@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/iommu/amd/init.c
+
+Source group: `group-002045-fa7e24f9b43d`
+Grouped report: `Docs/researches/groups/group-002045-fa7e24f9b43d_research.md`
+
+## `sources/bpf-next/drivers/iommu/amd/init.c`
+- Purpose: large AMD IOMMU initialization, teardown, firmware parsing, interrupt setup, suspend/resume, command-line parsing, SNP handling, and state-machine orchestration file.
+- Important symbols/configuration: ACPI IVRS/IVHD/IVMD parsing structs and constants; global state such as `amd_iommu_efr`, `amd_iommu_efr2`, `amd_iommu_pgtable`, `amd_iommu_guest_ir`, `amd_iommu_snp_en`, `amd_iommu_pre_enabled`; init state machine `enum iommu_init_state` plus `state_next()`/`iommu_go_to_state()`; PCI-segment table allocation helpers; hardware programming helpers like `iommu_set_device_table()`, `iommu_enable_command_buffer()`, `iommu_enable_event_buffer()`, `iommu_enable_gt()/ga()/xt()`, `early_enable_iommu()`; firmware-derived setup via `init_iommu_from_acpi()` and memory definitions via `init_unity_map_range()`; interrupt paths `iommu_setup_msi()` and `iommu_setup_intcapxt()`; exported entry points like `amd_iommu_detect()`, `amd_iommu_prepare()`, `amd_iommu_enable()`, `amd_iommu_disable()`, `amd_iommu_pasid_supported()`.
+- Dependencies: ACPI IVRS, PCI, x86 interrupt-remapping infrastructure, generic IOMMU core, crash-kernel/kdump support, SME/SNP/SEV plumbing, syscore suspend/resume, and optional IRQ remapping / KVM SNP configs.
+- Integration role: this is the control plane of the AMD driver. It discovers hardware, allocates per-segment/per-IOMMU structures, programs hardware MMIO state, wires sysfs/debugfs/irq domains, and manages special boot modes like kdump and SNP.
+- Risks: very high complexity and many boot-mode branches. Notable sharp edges include kdump reuse of prior device/event/command buffers, reuse of pre-enabled translation structures, feature negotiation across heterogeneous IOMMUs by intersecting EFR/EFR2, firmware-override command-line maps, and fallback behavior when partial initialization fails but IRQ remapping is already active. This code is security-sensitive because it determines whether untranslated DMA, interrupt remapping, and page-table modes are safely enforced.
+- Study notes: read in this order: global state and ACPI structs, IVRS parsing passes, buffer/MMIO setup, `early_enable_iommus()`, PCI/interrupt init, then the state machine. The comments describing the multi-pass IVRS parse and state machine are reliable guide rails.

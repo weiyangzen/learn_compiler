@@ -1,0 +1,15 @@
+## `sources/libabigail/tests/data/test-diff-suppr/test46-PR25128-new.xml`
+
+This chunk is generated ABIXML test data for libabigail, representing part of a 64-bit ARM64 Android kernel ABI snapshot. It is a “new” side fixture for a diff/suppression test, with many `<abi-instr>` blocks keyed by source translation-unit paths such as `arch/arm64/kernel/stacktrace.c`, `io.c`, `cpufeature.c`, `mm/init.c`, `mm/ioremap.c`, `lib/sort.c`, and `kernel/fork.c`.
+
+Important visible symbols include exported function declarations for `task_user_regset_view`, `save_stack_trace_regs`, `save_stack_trace_tsk`, `save_stack_trace`, `profile_pc`, `__memcpy_fromio`, `__memcpy_toio`, `__memset_io`, `return_address`, `cpu_set_feature`, `cpu_have_feature`, `cache_line_size`, `pfn_valid`, `__cpu_copy_user_page`, `__cpu_clear_user_page`, `__sync_icache_dcache`, `flush_dcache_page`, `__ioremap`, `iounmap`, `ioremap_cache`, `phys_mem_access_prot`, `sort_r`, and `sort`. Global variables include `cpu_hwcap_keys`, `arm64_const_caps_ready`, `cpu_hwcaps`, `cpu_number`, `pv_ops`, `memstart_addr`, `physvirt_offset`, `vmemmap`, `vabits_actual`, `kimage_voffset`, and `empty_zero_page`.
+
+The type graph is the main content: kernel structs/unions/enums are encoded with sizes, bit offsets, source file/line metadata, and `type-id-*` references. Visible high-value ABI types include `hw_perf_event`, `perf_sample_data`, `perf_branch_entry`, `perf_mem_data_src`, `pt_regs`, `user_pt_regs`, trace/ftrace structures, `stack_trace`, large anonymous `mm_types.h` structures, `paravirt_patch_template`, `pv_time_ops`, `linux_binfmt`, `linux_binprm`, `tty_struct`, `tty_driver`, `tty_port`, `tty_operations`, and related function-pointer typedefs. Several bitfield-heavy records are present, so layout offsets are ABI-relevant.
+
+Dependencies are expressed structurally through `type-id` references rather than includes. The XML depends on libabigail’s ABIXML schema conventions and on source metadata from Android kernel headers and C files under `/ws/android/kernel/aosp/common-mainline/common/...`.
+
+Integration role: this file is a fixture consumed by libabigail tests to compare ABI snapshots and validate suppression behavior. The exact symbol names, function signatures, data-member offsets, anonymous type identities, and pointer/function type references are part of the expected test input.
+
+Risks: manual edits are fragile because cross-referenced `type-id` values must remain consistent. Anonymous structs/unions, duplicated-looking declarations across translation units, bitfield offsets, and source-line metadata can all affect diff output. This chunk starts and ends mid-file, so no conclusions should be drawn about the full document root, complete type graph, or surrounding test expectations.
+
+Study notes: read this as a serialized ABI graph, not handwritten source. Start from exported `<function-decl>` and `<var-decl>` entries, then follow `type-id` references into structs, typedefs, pointer types, and function types. Sizes and offsets are in bits.

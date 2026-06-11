@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/tools/testing/selftests/coredump/coredump_socket_protocol_test.c
+
+Source group: `group-004608-68bb70c93ffc`
+Grouped report: `Docs/researches/groups/group-004608-68bb70c93ffc_research.md`
+
+## `sources/bpf-next/tools/testing/selftests/coredump/coredump_socket_protocol_test.c`
+Purpose: exercises the newer socket coredump request/ack protocol (`@@pattern`) including kernel-vs-userspace selection, rejection, invalid flag/size handling, signal/code exposure, and concurrent crash handling. Important symbols: repeated `TEST_F(coredump, ...)` cases, handshake helpers `read_coredump_req()`, `send_coredump_ack()`, `read_marker()`, `get_peer_pidfd()`, `get_pidfd_info()`, and protocol flags/markers like `COREDUMP_KERNEL`, `COREDUMP_USERSPACE`, `COREDUMP_REJECT`, `COREDUMP_WAIT`, `COREDUMP_MARK_*`. Dependencies: `coredump_test.h`, Linux coredump UAPI, pidfd info ioctl support, writable `/proc/sys/kernel/core_pattern`, AF_UNIX sockets, and crash-inducing child helpers. Integration role: validates the userspace-server side of the protocol and that kernel pidfd metadata reflects coredump state, signal, and code correctly during socket-mediated dumps. Risks: duplicated setup/teardown logic across many cases increases maintenance cost; tests are timing-sensitive and privilege-sensitive; they write global `core_pattern`. Study notes: `socket_multiple_crashing_coredumps_epoll_workers` is the most concurrency-oriented case, offloading stream draining to worker children after the protocol handshake.

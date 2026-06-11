@@ -1,0 +1,10 @@
+# Research: sources/binutils-gdb/gdb/symtab.h
+
+Source group: `group-000361-dc6da00e4d32`
+Grouped report: `Docs/researches/groups/group-000361-dc6da00e4d32_research.md`
+
+## `sources/binutils-gdb/gdb/symtab.h`
+- Purpose: central GDB symbol-table interface. It defines symbol identity, lookup naming rules, storage layout for full/minimal symbols, line tables, compilation-unit/file symbol tables, and the public lookup/search/completion APIs used across `symtab.c`, language frontends, debug readers, and address-to-source resolution.
+- Important symbols/config: `symbol_name_match_type` controls wildcard/full/search-name/expression matching; `lookup_name_info` caches per-language lookup forms and hashes, with Ada (`ada_lookup_name_info`) and demangling (`demangle_for_lookup_info`) specializations; `general_symbol_info` is the shared low-level symbol payload; `minimal_symbol` models cheap global/address mappings; `symbol` adds type/domain/location ownership and per-location impl indirection via `symbol_impls`.
+- Dependencies/integration: pulls in language/type/frame/completion utilities plus DWARF call-site support, regexes, iterator/range helpers, and obstack allocation. The header exposes hooks for runtime-registered location implementations (`register_symbol_*_impl`), PC-to-symbol/source mapping (`find_*`, `lookup_*`, `find_sal_*`), completion, global-symbol search, and IFUNC resolution.
+- Risks/study notes: many structs are explicitly “space critical”, so field order, bit widths, unions, and POD assumptions are ABI/memory-sensitive. `lookup_name_info` stores `std::string_view`, so caller-owned name lifetime matters; the rvalue-string constructor is deleted to prevent dangling views. Relocation/copy-relocation handling (`maybe_copied`, section fixups, unrelocated vs relocated addresses) is subtle. Good study path: trace `lookup_name_info` -> `symbol_matches_search_name` -> `lookup_symbol*`, then `symbol`/`minimal_symbol` relocation and `symtab`/`compunit_symtab` ownership.

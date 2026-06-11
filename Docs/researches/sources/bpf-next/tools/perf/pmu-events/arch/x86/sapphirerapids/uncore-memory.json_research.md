@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/tools/perf/pmu-events/arch/x86/sapphirerapids/uncore-memory.json
+
+Source group: `group-004521-4732a0885e65`
+Grouped report: `Docs/researches/groups/group-004521-4732a0885e65_research.md`
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/sapphirerapids/uncore-memory.json`
+- Purpose: large Sapphire Rapids uncore memory PMU catalog covering `M2HBM`, `MCHBM`, and `iMC` units. It mixes transport-side HBM events, HBM memory-controller events, standard integrated memory controller events, and 2LM/PMM scoreboard activity in one file.
+- Important schema/symbols: each object is an event descriptor keyed by `EventName`, `EventCode`, `Unit`, `Counter`, often `UMask`, plus optional `PerPkg`, `Experimental`, `PublicDescription`, `FCMask`, and `PortMask`. `PerPkg: "1"` marks socket/package-scoped uncore events rather than per-core events.
+- Visible event families: `UNC_M2HBM_*` covers directory state/lookups/updates, direct-to-core and direct-to-UPI overrides, distress/ordering, tracker and write queue activity, iMC channel reads/writes, and prefetch CAM occupancy/merge/drop behavior. `UNC_MCHBM_*` covers HBM activates, CAS/precharge, queues, ECC, and power/refresh. `UNC_M_*` covers DDR/iMC equivalents plus PMM queues, scoreboard/tag-check, and power throttling.
+- Dependencies/integration role: this file depends on perf’s JSON PMU event schema and on unit names matching platform PMUs exported by the kernel/perf tooling. It is effectively the architecture data source that lets `perf list`/`perf stat` surface Sapphire Rapids uncore memory events with proper encodings.
+- Risks: there are many aliases/near-duplicates (`CH0.ALL` vs `CH0_ALL`, `*_INSERTS` vs `*.INSERTS`), mixed hex casing, mixed specificity, and numerous `Experimental` entries. Some records visibly omit `UMask` while peers have one (`UNC_M2HBM_IMC_WRITES.CH0_FROM_TGR`, `...CH1_FROM_TGR`, `...FROM_TGR`, `...NI`, `...NI_MISS`), so correctness relies on perf/parser defaults or external interpretation. The breadth also raises maintenance risk for stale descriptions and inconsistent naming.
+- Study notes: read it by unit, not linearly. For `M2HBM`, group by routing/directory/prefetch/queue topics. For `MCHBM` and `iMC`, compare HBM and DDR analogs (`ACT_COUNT`, `CAS_COUNT`, `PRE_COUNT`, `RPQ/WPQ`, `RDB`) to see how the JSON encodes parallel controller models and 2LM/PMM-specific extensions.

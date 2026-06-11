@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/media/common/v4l2-tpg/v4l2-tpg-core.c
+
+Source group: `group-002103-99d525b1c7d6`
+Grouped report: `Docs/researches/groups/group-002103-99d525b1c7d6_research.md`
+
+## `sources/bpf-next/drivers/media/common/v4l2-tpg/v4l2-tpg-core.c`
+- Purpose: core implementation of the V4L2 test-pattern generator. It initializes state, classifies pixel formats, precalculates colors and pattern lines, converts among RGB/Y'CbCr/HSV/Luma encodings, renders two-pixel units into many packed/planar formats, overlays text, and fills output buffers with optional broadcast extras.
+- Important symbols/config: exported string tables (`tpg_pattern_strings`, `tpg_aspect_strings`), global `font8x16`, memory lifecycle (`tpg_init`, `tpg_alloc`, `tpg_free`), format setup (`tpg_s_fourcc`), color pipeline (`precalculate_color`, `color_to_ycbcr`, `ycbcr_to_color`, `color_to_hsv`), line cache generation (`tpg_precalculate_line`), text rendering (`tpg_gen_text`), and final buffer emission (`tpg_fill_plane_buffer`, `tpg_fillbuffer`). The `recalc_*` flags gate expensive recomputation.
+- Dependencies: relies on `v4l2-tpg.h` for `struct tpg_data`, helper macros like `tpg_hdiv()/tpg_hscale_div()`, and color tables from `v4l2-tpg-colors.c`. It also depends heavily on V4L2 enums/macros (`V4L2_PIX_FMT_*`, `V4L2_FIELD_*`, `V4L2_MAP_*_DEFAULT`) and kernel helpers (`vzalloc`, `vfree`, `get_random_u8`, `clamp`, `WARN_ON_ONCE`).
+- Integration role: this is the runtime engine used by media drivers/tests that want synthetic frames across many pixel formats and broadcast-style modes. It bridges abstract pattern/color controls to actual plane bytes, including Bayer layouts, subsampled YUV, RGB packings, field sequencing, and optional SAV/EAV/guard-band insertion.
+- Risks: `tpg_s_fourcc()` is a large format switch and must stay consistent across `color_enc`, plane counts, downsampling, masks, and `twopixelsize`; mistakes there corrupt all later rendering. Color conversion paths mix multiple ranges/encodings and assume internal Rec.709-derived full-range RGB, so quantization/range edge cases are easy to break. `gen_twopix()` is especially bug-prone because each format packs channels differently, including endian-sensitive and Bayer-specialized cases.
+- Study notes: follow the pipeline in this order: `tpg_s_fourcc()` -> `tpg_recalc()` -> `tpg_precalculate_colors()` -> `tpg_precalculate_line()` -> `tpg_fill_plane_buffer()`. The CSC pattern path is special: it pulls precomputed converted RGB triplets from `tpg_csc_colors` rather than raw `tpg_colors`.

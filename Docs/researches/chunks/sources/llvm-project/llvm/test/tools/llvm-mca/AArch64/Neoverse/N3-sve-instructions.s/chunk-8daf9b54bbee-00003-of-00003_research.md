@@ -1,0 +1,13 @@
+## `sources/llvm-project/llvm/test/tools/llvm-mca/AArch64/Neoverse/N3-sve-instructions.s`
+
+This chunk is a large FileCheck expectation block for `llvm-mca` resource-pressure output for AArch64 SVE instructions on the Neoverse N3 model. It validates that many SVE encodings are recognized by the scheduler model and mapped to expected execution resources/throughput columns.
+
+Important visible symbols are instruction mnemonics rather than code symbols: prefetches (`prfh`, `prfw`), predicate operations (`ptest`, `ptrue`, `ptrues`, `rdffr`, `wrffr`, `while*`, `zip/uzp/trn`), vector arithmetic/logical operations (`sub`, `smax`, `umin`, `sqadd`, `uqsub`, `sdot`, `udot`, `smmla`, `ummla`, `usmmla`), saturating/rounding shifts and narrows (`sqrshr*`, `uqshr*`, `sqxt*`, `uqxt*`), conversions/divides (`scvtf`, `ucvtf`, `sdiv`, `udiv`), and SVE memory operations (`st1*`, `st2*`, `st3*`, `st4*`, `stnt1*`, `str`). The numeric columns are the key configuration under test: examples include predicate ops at `0.50` on predicate resources, scalar count/vector-length ops at `0.25`, many vector ALU ops at paired `0.50 0.50`, divides at `8.00`/`16.00`, and multi-register stores scaling to `1.50` or `2.00`.
+
+Dependencies are LLVM’s lit/FileCheck test machinery and `llvm-mca`’s AArch64 Neoverse N3 scheduling/resource model. The test also depends on assembler parsing for SVE syntax, including predicate registers, vector registers, immediate forms, lane-indexed operands, `mul vl` addressing, gather/scatter-style vector base addressing, and sign/zero-extended address modes.
+
+Integration role: this is a regression oracle for ABI/binary-tooling-adjacent behavior in the LLVM machine model. It does not execute program logic; it pins the textual resource-pressure report emitted by `llvm-mca`, catching changes in SVE instruction scheduling, parser normalization, or resource names/order.
+
+Risks: the block is brittle because any legitimate scheduler model retuning, output formatting change, or resource-column reordering will require many expectation updates. The chunk begins mid-line with `HECK-NEXT`, likely due to the provided chunk boundary rather than necessarily source corruption. Repeated near-identical entries make accidental omissions or wrong operands hard to spot manually.
+
+Study notes: read this as table-driven coverage, not handwritten algorithmic code. The most useful review strategy is to group expectations by instruction family and compare resource patterns across operand forms, especially scalar vs vector predicates, immediate vs register variants, and single vs multi-register stores.

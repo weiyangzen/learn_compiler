@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/staging/rtl8723bs/hal/hal_com_phycfg.c
+
+Source group: `group-003347-0eeb4e107b02`
+Grouped report: `Docs/researches/groups/group-003347-0eeb4e107b02_research.md`
+
+## `sources/bpf-next/drivers/staging/rtl8723bs/hal/hal_com_phycfg.c`
+Implements shared PHY/TX-power bookkeeping: base power-by-rate extraction, decoding of PHY register-programming tables into per-rate offsets, absolute-to-relative dBm conversion, per-channel/rate TX power index calculation, regulatory limit lookup, and channel-plan-to-regulation mapping. Important symbols are `PHY_StoreTxPowerByRate`, `PHY_TxPowerByRateConfiguration`, `PHY_GetTxPowerIndexBase`, `phy_get_tx_pwr_lmt`, `PHY_ConvertTxPowerLimitToPowerIndex`, `PHY_SetTxPowerLimit`, and `Hal_ChannelPlanToRegulation`. It depends on `hal_com_data` arrays populated from PHY PG tables and on external setters/getters such as `PHY_SetTxPowerIndex`, `PHY_GetTxPowerIndex`, and `HAL_IsLegalChannel`. Integration role: this file translates static RF/BB config blobs into runtime power decisions used when programming transmit power. Risks/study notes: `phy_get_tx_pwr_lmt()` computes `channel = phy_GetChannelIndexOfTxPowerLimit(channel)` but never assigns `idx_channel`, so the later `idx_channel == -1` check makes the function effectively return `MAX_POWER_INDEX`; rate/register decoding is table-driven and easy to desynchronize from header blobs.

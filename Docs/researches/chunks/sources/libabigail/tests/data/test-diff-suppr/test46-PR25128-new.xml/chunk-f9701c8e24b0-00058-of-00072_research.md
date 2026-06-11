@@ -1,0 +1,13 @@
+## `sources/libabigail/tests/data/test-diff-suppr/test46-PR25128-new.xml`
+
+**Purpose:** This chunk is ABIXML-style test data for libabigail, representing a 64-bit C ABI corpus extracted from an Android/common-mainline kernel build. It records exported variables, functions, struct/union layouts, enums, pointer/function types, and source locations for ABI comparison/suppression testing.
+
+**Important symbols/configuration:** The visible chunk covers multiple `<abi-instr>` units under `net/core`, including `sock.c`, `skbuff.c`, `datagram.c`, `stream.c`, `scm.c`, `gen_stats.c`, `gen_estimator.c`, `net_namespace.c`, `secure_seq.c`, and part of `flow_dissector.c`. It declares many exported kernel networking symbols such as `sk_alloc`, `sk_free`, `sock_setsockopt`, `proto_register`, `__alloc_skb`, `skb_clone`, `skb_segment`, `skb_vlan_push`, `skb_ext_add`, `skb_recv_datagram`, `put_cmsg`, `gnet_stats_*`, `gen_*_estimator`, `register_pernet_subsys`, and `secure_tcp_seq`. ABI-relevant records include exact `type-id` references, sizes in bits, field offsets, enum values, ELF symbol IDs, source paths, and line/column metadata.
+
+**Dependencies:** The XML models Linux kernel networking data structures from headers such as `include/linux/skbuff.h`, `include/linux/netdevice.h`, `include/net/scm.h`, `include/net/net_namespace.h`, `include/net/flow_dissector.h`, `include/net/nexthop.h`, and netfilter headers. Dependencies are represented structurally through `type-id` links rather than source includes.
+
+**Integration role:** As test data, this file likely feeds libabigail comparison tools to verify ABI diff behavior against a “new” corpus. The chunk’s value is in preserving exported ABI shape: symbol presence, function signatures, struct sizes, union alternatives, array bounds, and layout offsets.
+
+**Risks:** The file is highly brittle by design. Small edits to `type-id`s, offsets, sizes, enum values, paths, or symbol names can change expected ABI comparison results. Anonymous structs/unions and infinite/flexible arrays are especially easy to corrupt manually. Because this is a partial chunk, cross-referenced `type-id`s may be defined elsewhere in the same XML and should not be renamed or normalized locally.
+
+**Study notes:** Read this as generated ABI metadata, not hand-authored kernel logic. Key things to track are exported symbol signatures and layout-sensitive records. For PR/regression work, compare corresponding “old” and “new” XML around the same `abi-instr` paths and symbol IDs, then inspect whether suppressions target function changes, type layout changes, anonymous type changes, or source-location noise.

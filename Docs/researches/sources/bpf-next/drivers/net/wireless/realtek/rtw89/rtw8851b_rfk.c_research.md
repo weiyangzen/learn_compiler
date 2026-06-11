@@ -1,0 +1,16 @@
+# Research: sources/bpf-next/drivers/net/wireless/realtek/rtw89/rtw8851b_rfk.c
+
+Source group: `group-002899-48ae717675c0`
+Grouped report: `Docs/researches/groups/group-002899-48ae717675c0_research.md`
+
+## `sources/bpf-next/drivers/net/wireless/realtek/rtw89/rtw8851b_rfk.c`
+- Purpose: 8851B RF calibration/control implementation; it covers DACK/ADDCK, RX DCK, IQK, DPK, RCK/LCK/AACK, TSSI programming, thermal tracking, and RF-side bandwidth/channel switching.
+- Important symbols/configuration: version constants (`DPK_VER_8851B`, `RTW8851B_IQK_VER`), calibration step enums (`dpk_id`, `rtw8851b_iqk_type`, `rf_mode`, ADC/DAC clock enums), TSSI DE register arrays, channel-group tables, and BB/RF backup register lists used during destructive calibration passes.
+- Main subsystems: `_dac_cal()` and helpers manage DAC/ADC calibration state capture/reload; `_iqk*` routines run TX/RX IQ calibration with multiple group selectors and one-shot NCTL commands; `_dpk*` routines build the distortion-precompensation flow including AGC search, IDL/MPA, gain normalization, and on/off enable; `_tssi_*` routines initialize thermal tables, DE offsets, alignment, and runtime tracking; `_ctrl_ch/_ctrl_bw/_rxbb_bw` program RF channel/bandwidth directly.
+- Public entry points: bottom-level exports like `rtw8851b_iqk()`, `rtw8851b_rx_dck()`, `rtw8851b_dpk()`, `rtw8851b_tssi()`, `rtw8851b_rck()`, `rtw8851b_lck_track()`, and `rtw8851b_set_channel_rf()` are what `rtw8851b.c` wires into chip ops.
+- Dependencies: deep dependence on generated RFK tables (`rtw8851b_rfk_table.h`), common RF/PHY/MAC register accessors, BTC notifications, per-device calibration state (`rtwdev->dack`, `iqk`, `dpk`, `tssi`, `lck`), and current channel context from the generic `rtw89` core.
+- Integration role: this file owns the invasive, stop-TX / force-clock / backup-register / restore-register calibration lifecycle; higher-level code surrounds these calls with scheduler pauses and coexistence notifications but the actual silicon procedure lives here.
+- Risks: heavy use of magic numbers and timeout-based polling means failures can be hard to root-cause; nearly all logic is single-path (`RF_PATH_A`) even when interfaces look path-generic; state restoration is nontrivial and a partial failure can leave RF/BB state inconsistent; many helpers rely on side effects from parser tables not visible here.
+- Visible correctness concern: `_dpk_information()` stores `band = chan->band_type`, `ch = chan->band_width`, and `bw = chan->channel`, but later code treats `.ch` like channel number and `.bw` like bandwidth (`_dpk_tpg_sel()`, `_dpk_rf_setting()`, debug strings). That assignment order looks inconsistent and is worth verifying against the actual `struct rtw89_dpk_bp` layout.
+- Visible naming/flag concern: several RX IQK paths update `iqk_info->is_wb_txiqk[path]` after RX calibration decisions, which may be intentional reuse or may be a TX/RX flag mix-up; this deserves cross-checking before relying on those status bits.
+- Study notes: read exported wrappers first, then dive into one subsystem at a time; the file is easier to understand as five independent state machines (DACK, RXDCK, IQK, DPK, TSSI) than as a single linear flow.

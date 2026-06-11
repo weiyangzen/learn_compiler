@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/llvm/unittests/Analysis/AssumeBundleQueriesTest.cpp
+
+Source group: `group-007225-671dfd36edd9`
+Grouped report: `Docs/researches/groups/group-007225-671dfd36edd9_research.md`
+
+## `sources/llvm-project/llvm/unittests/Analysis/AssumeBundleQueriesTest.cpp`
+Stress-tests the retained-knowledge/assume-bundle APIs by synthesizing IR with operand bundles, converting call-site attributes into `llvm.assume`, querying them back, and populating `RetainedKnowledgeMap`/`AssumptionCache`. Important symbols are `RunTest`, `buildAssumeFromInst`, `hasAttributeInAssume`, `fillMapFromAssume`, `getKnowledgeFromUseInAssume`, `getKnowledgeFromBundle`, `RetainedKnowledgeKey`, `MinMax`, and the global `ShouldPreserveAllAttributes`. Dependencies include `AssumeBundleQueries`, `AssumptionCache`, `AssumeBundleBuilder`, IR parser/intrinsics, regex/command-line support, and gtest; integration role is central for optimization passes that mine operand-bundle assumptions instead of directly inspecting source attributes. Risks include losing attribute/value information during assume construction, mishandling dropped/replaced operands, incorrect treatment of global vs operand-specific attributes, bad alignment encoding, and edge cases from huge/random operand bundles; study note: the randomized `RunRandTest` is especially useful for understanding robustness expectations of the knowledge-retention mechanism.

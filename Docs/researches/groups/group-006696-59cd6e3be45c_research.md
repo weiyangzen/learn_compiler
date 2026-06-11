@@ -1,0 +1,52 @@
+## `sources/llvm-project/llvm/lib/Transforms/Utils/SimplifyIndVar.cpp`
+- **Purpose:** Implements loop induction-variable cleanup and widening utilities used by other LLVM loop passes. It does not define a pass; it exposes helpers like `simplifyUsersOfIV`, `simplifyLoopIVs`, and `createWideIV`.
+- **Core pieces:** `SimplifyIndvar` handles local IV-user simplifications; `WidenIV` rewrites narrow integer IVs to a wider type and propagates the widened def-use chain. File-level `STATISTIC`s track transforms such as identity elimination, compare removal, remainder/division canonicalization, and widening effects.
+- **Key simplifications in `SimplifyIndvar`:**
+  - `foldIVUser` folds IV increments through `udiv`/`lshr` when SCEV proves equivalence, and drops `exact` when the fold invalidates it.
+  - `eliminateIVComparison` uses `ScalarEvolution::evaluatePredicateAt` / `getLoopInvariantPredicate` to replace compares with constants, hoist invariant compares to the preheader, or mark compares `samesign` and canonicalize to unsigned predicates.
+  - `simplifyIVRemainder`, `eliminateSDiv`, `replaceSRemWithURem` convert/removes `rem`/`sdiv` when non-negativity or range facts are known.
+  - `eliminateOverflowIntrinsic`, `eliminateSaturatingIntrinsic`, `eliminateTrunc`, `replaceFloatIVWithIntegerIV`, and `replaceIVUserWithLoopInvariant` remove redundant overflow checks, saturating ops, trunc-based compares, FP round-trips, and loop-invariant IV-derived expressions.
+  - `strengthenOverflowingOperation` and `strengthenRightShift` add `nuw`/`nsw`/`exact` flags from SCEV proofs rather than changing semantics.
+- **Widening path:** `WidenIV` creates a new wide phi via `SCEVExpander`, tracks extension kind (`Zero`/`Sign`) in `ExtendKindMap`, reuses a widened increment when possible, and rewrites users by:
+  - eliminating matching `sext`/`zext`,
+  - cloning arithmetic/bitwise users if their widened SCEV stays an `AddRec`,
+  - widening loop compares directly,
+  - falling back to inserting truncs to isolate the old narrow IV.
+- **Important supporting logic:** `getInsertPointForUses`, `findCommonDominator`, and post-increment range tracking (`calculatePostIncRanges`) are there to preserve dominance/LCSSA and recover non-negativity from control-dependent conditions and `experimental_guard`.
+- **Dependencies:** Heavy on `ScalarEvolution`, `LoopInfo`, `DominatorTree`, `SCEVExpander`, `TargetTransformInfo`, `ValueTracking`, `LoopUtils`, and IR pattern matching. The code is tightly coupled to SCEV’s notion of recurrences, range info, poison semantics, and safe code expansion.
+- **Integration role:** This is a utility layer for IndVarSimplify and other loop optimizations that preserve SCEV. It improves downstream canonicalization, unswitching (`RunUnswitching`), strength reduction, and dead-code cleanup by producing simpler IV users and wider canonical IVs.
+- **Risks / subtle points:**
+  - Correctness depends on dominance, LCSSA preservation, and poison handling (`impliesPoison`, dropping poison-generating annotations/flags).
+  - Many rewrites are intentionally gated by `isSafeToExpandAt`, expansion cost, and exact nowrap/signedness proofs; weakening those checks would risk code growth or semantic changes.
+  - `WidenIV` explicitly avoids some aggressive `forgetValue()` propagation because of compile-time pathologies.
+  - Several transforms reason in loop scope (`getSCEVAtScope`) and common-dominator contexts; using the wrong scope would misprove predicates.
+- **Study notes:** Read top-down in three phases: `simplifyUsers()` worklist, exported entry points, then `WidenIV`. Pay special attention to where SCEV equality is treated as insufficient without dominance/poison checks; that is the main correctness theme of the file.
+
+## `sources/llvm-project/llvm/lib/Transforms/Utils/SimplifyLibCalls.cpp`
+- **Purpose:** Central libcall simplification engine for LLVM IR. It recognizes known libc/libm/fortified calls and rewrites them into constants, intrinsics, cheaper libcalls, or direct IR sequences.
+- **Top-level structure:** `LibCallSimplifier::optimizeCall` dispatches by intrinsic first, fortified calls second, then `TargetLibraryInfo` `LibFunc` classification. `FortifiedLibCallSimplifier` separately lowers `_chk` variants when object-size checks are provably redundant.
+- **Important configuration knobs:**
+  - `EnableUnsafeFPShrink`: permits double-to-float libcall shrinking.
+  - `OptimizeHotColdNew`, `OptimizeExistingHotColdNew`, `OptimizeNoBuiltinHotColdNew`: govern memprof-driven operator `new` rewriting.
+  - `ColdNewHintValue`, `NotColdNewHintValue`, `HotNewHintValue`, `AmbiguousNewHintValue`: 8-bit hot/cold hint payloads validated by `HotColdHintParser`.
+- **Major string/memory optimizations:**
+  - Constant/string-shape folding for `strcat`, `strncat`, `strchr`, `strrchr`, `strcmp`, `strncmp`, `strlen`, `strnlen`, `strstr`, `strspn`, `strcspn`, `memchr`, `memrchr`, `memcmp`, `memcpy`, `memmove`, `memset`, `memccpy`, `mempcpy`, `bcopy`, etc.
+  - Many transforms lower to LLVM memory intrinsics or sibling libcalls via helpers like `emitMemCpy`, `emitMemCmp`, `emitStrLen`, `emitPutS`.
+  - Attribute refinement is a major theme: `annotateNonNullNoUndefBasedOnAccess`, `annotateDereferenceableBytes`, and `annotateNonNullAndDereferenceable` push argument facts back onto call sites.
+- **Math/libm optimizations:**
+  - Rewrites libcalls to intrinsics (`fabs`, `sqrt`, `exp2`, `ceil`, `floor`, `round`, `minnum`, etc.) when semantics allow.
+  - Algebraic transforms include `pow -> powi/exp/exp2/ldexp/sqrt`, `sqrt(exp(x))` merging, `log(pow(...))` / `log(exp(...))` folding, `fmod -> frem`, trig inversion pairs, and `cabs` decomposition.
+  - Fast-math flags and errno/exception behavior are explicitly checked; many folds require `doesNotAccessMemory()`, `isFast()`, `hasApproxFunc()`, or no-NaN/no-inf knowledge.
+- **Integer / parsing / IO optimizations:**
+  - `ffs`, `fls`, `abs`, `isdigit`, `isascii`, `toascii`, `atoi`, `strtol` family become direct IR or constants.
+  - `printf`/`sprintf`/`snprintf`/`fprintf` families fold trivial formats to `putchar`, `puts`, `fputs`, `fwrite`, `memcpy`, or specialized integer-only variants like `iprintf`/`siprintf`.
+  - Error-reporting calls are marked `cold` using `optimizeErrorReporting`.
+- **Fortified path:** `_chk` wrappers are lowered when `isFortifiedCallFoldable` proves the check is unnecessary, either because object size is unknown (`-1`), equal to the requested size, or large enough for a constant/known string length. This covers `memcpy_chk`, `strcpy_chk`, `snprintf_chk`, `vsprintf_chk`, and related APIs.
+- **Dependencies:** Uses `TargetLibraryInfo` as the semantic catalog, `BuildLibCalls` emission helpers for replacement calls, `ValueTracking`/`KnownBits`/`KnownFPClass` for safety proofs, `DataLayout` for size/alignment legality, and `OptimizationRemarkEmitter` for some explanatory remarks.
+- **Integration role:** This is shared transformation infrastructure used by InstCombine and other canonicalization passes to reduce libcalls into better IR or more optimizable library forms without requiring CFG rewrites.
+- **Risks / subtle points:**
+  - Many transforms preserve behavior only under precise conditions around `errno`, trapping/FP exceptions, signed zero, infinities, NaNs, and calling conventions.
+  - `copyFlags`/`mergeAttributesAndFlags` are critical: replacements must preserve tail-call style and sanitize attribute/type mismatches.
+  - Some pointer-returning comparisons intentionally materialize boolean results with `inttoptr`; these are safe only because the original uses are restricted to equality/null tests.
+  - The file deliberately refuses some profitable transforms under size optimization or when return values are used, because libcalls and replacements have different result contracts.
+- **Study notes:** Best read by dispatcher category: string/memory, floating-point, integer/stdio, then fortified. The recurring pattern is “prove semantic preconditions, emit a simpler primitive, and reattach attributes/flags safely.”

@@ -1,0 +1,12 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dcn/dcn_2_0_0_sh_mask.h`
+
+This chunk is a generated register-field definition header for DCN 2.0 display hardware, specifically the MPCC output gamma (`OGAM`) blocks. It exposes `__SHIFT` and `..._MASK` macros for programming MMIO register bitfields, not executable logic. The visible slice starts at the tail of `MPCC_OGAM0` and then covers large, repetitive address blocks for `MPCC_OGAM1` through `MPCC_OGAM6`, with comments such as `addressBlock: dce_dc_mpc_mpcc_ogamX_dispdec` indicating per-instance hardware blocks.
+
+Important symbols follow a strict pattern per OGAM instance:
+- Top-level controls: `MPCC_OGAM{N}_MPCC_OGAM_MODE`, `..._LUT_INDEX`, `..._LUT_DATA`, `..._LUT_RAM_CONTROL`.
+- Per-color control sets for both `RAMA` and `RAMB`: `START_CNTL_{B,G,R}`, `SLOPE_CNTL_{B,G,R}`, `END_CNTL1_{B,G,R}`, `END_CNTL2_{B,G,R}`.
+- Region packing registers: `RAMA_REGION_0_1` through `RAMA_REGION_32_33`, then the same for `RAMB`. Each region-pair register packs two regions: low half uses bits `0..8` for `LUT_OFFSET` and `12..14` for `NUM_SEGMENTS`; high half uses bits `16..24` and `28..30`. Start controls use a 18-bit start value plus a start-segment field at bit `0x14`; LUT index is 9 bits; LUT data is 19 bits; mode is 2 bits.
+
+Dependencies and integration role are purely preprocessor-level in this view: driver code elsewhere will include this header and combine these constants with register addresses to read/write OGAM state for each MPCC pipeline. This file is ABI/binary-tooling relevant because these constants encode the hardware register contract exactly; any mismatch would directly corrupt device programming. The repeated instance numbering shows the driver must select the right macro family for the targeted OGAM block, while the RAMA/RAMB split suggests dual LUT/config banks.
+
+Risks in this slice are mostly maintenance and correctness hazards from generated repetition: wrong-instance macro use (`OGAM2` vs `OGAM3`), confusing `RAMA`/`RAMB`, off-by-one region selection across `0..33`, and incorrect masking/shifting when composing register values. The chunk is also visibly partial: it begins mid-definition and ends truncated in `MPCC_OGAM6`, so it should be studied as an excerpt, not a complete file. For review, the useful mental model is “same register schema replicated per OGAM instance, with per-channel controls and packed region descriptors.”

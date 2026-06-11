@@ -1,0 +1,200 @@
+## `sources/binutils-gdb/libctf/ctf-hash.c`
+- Purpose: implements libctf’s dynamic hash map/set layer on top of GCC/binutils `hashtab`, used heavily during type insertion, lookup, deduplication, and linking.
+- Important symbols:
+  - `ctf_helem_t`: internal key/value cell, optionally carries `owner` so per-hash free hooks can be reached.
+  - `struct ctf_dynhash`: wraps `struct htab *` plus optional `key_free`/`value_free`.
+  - Hash/equality families: `ctf_hash_integer`, `ctf_hash_string`, `ctf_hash_type_key`, `ctf_hash_type_id_key` and matching `*_eq_*`.
+  - Core API: `ctf_dynhash_create[_sized]`, `insert`, `remove`, `lookup`, `lookup_kv`, `iter`, `iter_find`, `iter_remove`, `next`, `next_sorted`, `next_remove`, `destroy`.
+  - Set API: `ctf_dynset_create`, `insert`, `remove`, `lookup`, `exists`, `lookup_any`, `next`, `destroy`.
+- Dependencies: `ctf-impl.h` for types/callbacks/errors, `hashtab.h` for backing table, `libiberty.h` for `xcalloc`/`xstr*`, libc `strcmp`/`malloc`/`free`.
+- Integration role:
+  - This is foundational infrastructure for `ctf_dict_t` members declared in `ctf-impl.h` such as `ctf_structs`, `ctf_names`, `ctf_link_inputs`, dedup state hashes, symbol caches, and conflict sets.
+  - `ctf_dynhash_insert_type` and `ctf_dynhash_lookup_type` specifically bridge string-table names and `ctf_id_t` values for type-name tables.
+  - Iterator support is standardized through `ctf_next_t`, so other subsystems reuse one iterator model.
+- Risks / edge cases:
+  - Memory layout is intentionally variable-size: when no free hooks exist, allocation omits trailing fields via `offsetof`; callers must not assume `owner`, `key_free`, or `value_free` physically exist.
+  - `ctf_dynhash_lookup` returns `NULL` for missing keys, so `NULL` values are ambiguous.
+  - `ctf_dynhash_next_remove` checks `i->ctn_iter_fun` before null-checking `i`; callers must not pass an uninitialized iterator pointer.
+  - Dynset reserves/scrubs `HTAB_EMPTY_ENTRY` and `HTAB_DELETED_ENTRY` using replacement sentinel values, which matters if coerced integer keys can equal those sentinels.
+- Study notes:
+  - Sorted iteration is eager: `ctf_dynhash_next_sorted` snapshots all pairs into `ctf_next_hkv_t[]`, then sorts with `ctf_qsort_r`.
+  - Error convention differs for `_next` APIs: success `0`, errors are positive `ECTF_*`/`errno` values, not negative.
+
+## `sources/binutils-gdb/libctf/ctf-impl.h`
+- Purpose: central internal header for libctf implementation. It defines the private object model, compiler-attribute macros, core structs, iterator state, flags, and nearly all internal function prototypes.
+- Important symbols/configuration:
+  - Attribute/config macros: `_libctf_printflike_`, `_libctf_unlikely_`, `_libctf_unused_`, `_libctf_malloc_`, `_libctf_nonnull_`.
+  - Runtime assertion policy: `ctf_assert` uses `assert()` only in hash-debug builds; otherwise routes through `ctf_assert_internal`.
+  - Key opaque/private types: `ctf_dynhash_t`, `ctf_dynset_t`, `ctf_hash_t`, `ctf_next_t`.
+  - Core object: `struct ctf_dict`, which holds loaded CTF buffers, string tables, symbol tables, type/name hashes, dynamic definitions, linker state, dedup state, and error state.
+  - Link/dedup helper structs: `ctf_link_type_key_t`, `ctf_type_id_key_t`, `ctf_dedup_t`, `ctf_archive_internal`.
+  - Flag macros: `LCTF_CHILD`, `LCTF_LINKING`, `LCTF_STRICT_NO_DUP_ENUMERATORS`; type/index helpers like `LCTF_TYPE_ISPARENT`, `LCTF_INDEX_TO_TYPEPTR`.
+- Dependencies: `config.h`, public CTF headers, SHA1 helper, BFD/ELF headers, `hashtab.h`, i18n header, stdlib/stdint/sys types.
+- Integration role:
+  - All source files in this subset include this header; it is the internal ABI contract for libctf itself.
+  - It ties together the hash layer, open/load path, lookup machinery, dedup/link logic, string atom handling, and iterator protocol.
+- Risks / edge cases:
+  - `ctf_dict` is large and highly stateful; many fields are only valid in particular phases (opened readonly dict, writable dict, link target, dedup output, archive cache).
+  - Numerous fields are raw pointers into rebased/mmap’d buffers; code that reallocates or upgrades CTF data must refresh all dependent cached pointers.
+  - Several hash/set members own keys/values differently; lifetime rules matter.
+- Study notes:
+  - The comment blocks on `ctf_dedup_t` are especially useful for understanding terminology and dataflow.
+  - `ctf_next_t` is the shared iterator carrier for types, enums, dynhashes, dynsets, and archives; most `_next()` APIs validate iterator provenance via `ctn_iter_fun` and `cu`.
+
+## `sources/binutils-gdb/libctf/ctf-inlines.h`
+- Purpose: small inline helpers layered on top of `ctf-impl.h`, mainly to reduce casts/boilerplate and centralize tiny error helpers.
+- Important symbols:
+  - `ctf_get_ctt_size`: inline dispatch to version-specific `ctf_dictops`.
+  - `ctf_forwardable_kind`: recognizes forward-declarable kinds (`STRUCT`, `UNION`, `ENUM`).
+  - Const-friendly wrappers: `ctf_dynhash_cnext_sorted`, `ctf_dynhash_cnext`, `ctf_dynhash_cinsert`, `ctf_dynset_cnext`, `ctf_dynset_cinsert`.
+  - Error helpers: `ctf_assert_internal`, `ctf_set_errno`, `ctf_set_typed_errno`.
+- Dependencies: requires `ctf-impl.h` inclusion order; hard-fails if `_libctf_malloc_` is not defined.
+- Integration role:
+  - Used throughout the codebase to hide `void *` casts around hash APIs and to keep error propagation consistent.
+  - `ctf_set_errno`/`ctf_set_typed_errno` are the standard way to write `fp->ctf_errno` while returning the library’s expected sentinel values.
+- Risks / edge cases:
+  - `ctf_set_errno` always returns `-1`, while `ctf_set_typed_errno` returns `CTF_ERR`; callers must use the right one for `int` vs `ctf_id_t` APIs.
+  - `ctf_assert_internal` can call a failure handler even in non-debug builds, so assertions are part of normal defensive behavior.
+- Study notes:
+  - This file is small but semantically important because many functions rely on its return-value conventions.
+
+## `sources/binutils-gdb/libctf/ctf-intl.h`
+- Purpose: gettext/i18n shim for libctf, keeping this library’s message catalog separate from surrounding binutils programs.
+- Important symbols/configuration:
+  - Under `ENABLE_NLS`, redefines `gettext`/`ngettext` to `dgettext(PACKAGE, ...)` / `dngettext(PACKAGE, ...)`.
+  - Defines `_()` and `N_()` macros for translated and mark-for-translation strings.
+  - Without NLS, all macros degrade to passthrough stubs.
+- Dependencies: optional `<libintl.h>`, `PACKAGE` from configure-time setup.
+- Integration role:
+  - All error/warning sites using `_()` in this subset depend on this header to bind messages to libctf’s own domain.
+- Risks / edge cases:
+  - Behavior depends on build configuration; translations are compile-time optional.
+  - The wrapper deliberately changes normal gettext domain lookup, so library messages are isolated from client program catalogs.
+- Study notes:
+  - This is infrastructure, not algorithmic logic, but it explains why errors in `ctf-link.c`, `ctf-open.c`, etc. use `_()` safely inside a reusable library.
+
+## `sources/binutils-gdb/libctf/ctf-labels.c`
+- Purpose: reads and exposes the label section of a CTF dictionary, where labels map names to type-ID cut points/ranges.
+- Important symbols:
+  - `extract_label_info`: computes label section base/count from header offsets.
+  - Public APIs: `ctf_label_topmost`, `ctf_label_iter`, `ctf_label_info`.
+  - Callback adapter: `label_info_cb` searches label iteration for a named label.
+- Dependencies: `ctf-impl.h` types/accessors, raw header layout (`cth_lbloff`, `cth_objtoff`), string-table lookup via `ctf_strraw`.
+- Integration role:
+  - Provides label metadata access on already-opened dictionaries; read-only consumer of `ctf_buf` and header fields.
+- Risks / edge cases:
+  - `extract_label_info` trusts header-derived offsets and performs no local validation; safety depends on earlier open-time validation in `ctf-open.c`.
+  - Missing/invalid strings become `ECTF_CORRUPT`.
+  - `ctf_label_iter` treats callback nonzero returns as early-exit success/failure passthrough.
+- Study notes:
+  - Labels appear lightweight: no caching, just direct offset math over the label table each call.
+
+## `sources/binutils-gdb/libctf/ctf-link.c`
+- Purpose: implements high-level CTF linking: collecting input archives/dicts, optional CU remapping, deduplicating types, merging variables/symbols, and writing final CTF file/archive outputs.
+- Important symbols/configuration:
+  - `ctf_link_input_t`: tracks each link input by filename/archive/dict and insertion order `n`.
+  - Input management: `ctf_link_add_ctf`, `ctf_link_add_ctf_internal`, `ctf_link_lazy_open`.
+  - CU mapping/output management: `ctf_link_add_cu_mapping`, `ctf_create_per_cu`, `ctf_new_per_cu_name`.
+  - Deduplicating pipeline: `ctf_link_deduplicating_count_inputs`, `...open_inputs`, `...variables`, `...syms`, `...per_cu`, `ctf_link_deduplicating`.
+  - Output/write helpers: `ctf_link_add_strtab`, `ctf_link_add_linker_symbol`, `ctf_link_shuffle_syms`, `ctf_link_write`.
+  - Customization hooks: member name changer and variable filter setters.
+- Dependencies:
+  - Heavy use of dynhash/dynset from `ctf-hash.c`.
+  - Depends on dedup APIs declared in `ctf-impl.h`: `ctf_dedup`, `ctf_dedup_emit`, `ctf_dedup_fini`, `ctf_dedup_type_mapping`.
+  - Uses archive/dict open/close APIs, symbol iteration/lookups, string interning, error/warning reporting.
+- Integration role:
+  - This is the orchestration layer between loaded inputs (`ctf-open*.c`), type/name resolution (`ctf-lookup.c`), and dedup internals.
+  - It populates many `ctf_dict` link-state fields defined in `ctf-impl.h`: `ctf_link_inputs`, `ctf_link_outputs`, CU mapping hashes, shuffled dynsym state, and per-CU parent/child relations.
+- Risks / edge cases:
+  - Ownership is subtle: inputs may be lazy-opened archives, direct dict short-circuits (`clin_fp`), or renamed intermediates; cleanup paths are complex.
+  - `ctf_link()` sets `fp->ctf_flags |= LCTF_LINKING & LCTF_STRICT_NO_DUP_ENUMERATORS;`, which bitwise-ANDs instead of OR-ing both flags; as written this only sets common bits, likely not the intended “set both” semantics.
+  - Many paths rely on `ctf_next_t` iteration ending with `ECTF_NEXT_END`; unexpected iterator errors abort whole link phases.
+  - Symbol linking is intentionally incomplete for CU-mapped links.
+- Study notes:
+  - There are effectively two link modes here: ordinary dedup link, and CU-mapped two-phase link.
+  - `ctf_link_write` writes a plain dict if there are no per-CU outputs, otherwise constructs a CTF archive and can rename members late.
+
+## `sources/binutils-gdb/libctf/ctf-lookup.c`
+- Purpose: implements name/type/symbol/variable/enumerator lookup and iteration over symbol-bearing entries.
+- Important symbols:
+  - Parent-pointer cache maintenance: `grow_pptrtab`, `refresh_pptrtab`.
+  - C type-name parser: `ctf_lookup_by_name_internal` with qualifier skipping via `isqualifier`.
+  - ID lookup: `ctf_lookup_by_id`.
+  - Variable lookup: `ctf_lookup_variable_here`, `ctf_lookup_variable`.
+  - Enumerator lookup: `ctf_lookup_enumerator`, `ctf_lookup_enumerator_next`.
+  - Symbol resolution machinery: `ctf_lookup_symbol_name`, `ctf_lookup_symbol_idx`, `ctf_try_lookup_indexed`, `ctf_lookup_by_sym_or_name`.
+  - Symbol iteration: `ctf_symbol_next`, `ctf_symbol_next_static`.
+- Dependencies:
+  - Uses `ctf_lookups[]`, `ctf_ptrtab`, `ctf_pptrtab`, static symbol sections, dynamic symbol hashes, and iterator state from `ctf_dict_t`.
+  - Relies on ELF symbol conversion helpers and string lookup APIs.
+- Integration role:
+  - This is the main query surface over the structures built during open/init (`ctf-open.c`) and updated during linking (`ctf-link.c`).
+  - It bridges both static on-disk data and dynamic additions stored in hashes/lists.
+- Risks / edge cases:
+  - `ctf_lookup_by_name_internal` is intentionally not a full C parser; complex declarators may fail with `ECTF_SYNTAX`.
+  - Pointer lookup uses caches with special handling because zero is a valid type ID sentinel meaning “unknown/not found”.
+  - Symbol lookup behavior changes depending on whether symtabs are indexed, 1:1 translated, or linker-shuffled dynamic hashes exist.
+  - `ctf_symbol_next` mixes dynamic entries before static ones; mutations during iteration can perturb results.
+- Study notes:
+  - The perfect-hash-style `isqualifier()` is a local micro-optimization.
+  - The lookup stack prefers child/dynamic overrides, then falls back to parent/static data.
+
+## `sources/binutils-gdb/libctf/ctf-open-bfd.c`
+- Purpose: BFD-backed opening path for ELF files carrying `.ctf`, including extraction of matching symbol/string tables and fallback handling for raw CTF and CTF archives via file descriptors.
+- Important symbols:
+  - `ctf_bfdopen`: reads `.ctf` section from a BFD and delegates to `ctf_bfdopen_ctfsect`.
+  - `ctf_bfdopen_ctfsect`: couples a provided CTF section with ELF `.symtab`/`.dynsym` and `.strtab`/`.dynstr`.
+  - `ctf_fdopen`: probes fd contents in order: raw CTF preamble, CTF archive magic, then ELF/BFD.
+  - `ctf_open` / `ctf_arc_open`: convenience wrappers.
+  - `ctf_bfdclose`: archive-internal cleanup hook for BFD handles.
+- Dependencies: BFD, ELF internals, endian helpers, `ctf_arc_bufopen`, `ctf_simple_open`, mmap/pread helpers.
+- Integration role:
+  - Front door for opening from object files on systems/builds with BFD support.
+  - Produces `ctf_archive_t` wrappers consumed later by linking and archive iteration code.
+- Risks / edge cases:
+  - Conditional on `HAVE_BFD_ELF`; symbol/strtab harvesting is feature-gated.
+  - Several error cases map to generic `ECTF_FMT`; diagnostics rely on BFD error strings.
+  - When no symtab exists, the code may still attach a string table by section name only.
+- Study notes:
+  - `ctf_fdopen` does format sniffing manually before involving BFD, which avoids unnecessary ELF parsing for raw CTF/CTFA inputs.
+
+## `sources/binutils-gdb/libctf/ctf-open.c`
+- Purpose: core decoder/initializer for CTF dictionaries: header validation, decompression, endian conversion, version upgrade, type-table indexing, symbol-table translation, parent import, and object teardown.
+- Important symbols/configuration:
+  - Data models: `_libctf_models`, `_CTF_SECTION`, `_CTF_NULLSTR`.
+  - Version ops table: `ctf_dictops[]` with `get_kind/get_root/get_vlen/get_ctt_size/get_vbytes` per version.
+  - Symbol init: `init_symtab`.
+  - Buffer rebasing/versioning: `ctf_set_base`, `ctf_set_version`, `upgrade_header`, `upgrade_types_v1`, `upgrade_types`.
+  - Static type bootstrap: `init_static_types[_internal]`.
+  - Endian conversion: `ctf_flip_header`, `flip_lbls`, `flip_objts`, `flip_vars`, `flip_types`, `ctf_flip`.
+  - Public open/close/import/model APIs: `ctf_bufopen`, `ctf_simple_open`, `ctf_dict_close`, `ctf_import`, `ctf_import_unref`, `ctf_setmodel`, `ctf_cuname_set`, `ctf_parent_name_set`, etc.
+- Dependencies:
+  - zlib for compressed CTF.
+  - ELF symbol layouts, BFD types, string atom support, hash/set infrastructure, lookup helpers, list utilities, dedup/link cleanup.
+- Integration role:
+  - This file constructs the baseline `ctf_dict_t` state that every other subsystem expects.
+  - It initializes the name/type hashes consumed by `ctf-lookup.c`, the dynamic hashes/lists used by mutable operations, and the section metadata used by linking/serialization.
+- Risks / edge cases:
+  - Header validation is strict and central; many later assumptions depend on it.
+  - V1 upgrade reallocates and rewrites the type section; any cached pointer into the old buffer would become invalid.
+  - `upgrade_types()` ignores the return value of `upgrade_types_v1(fp, cth)` in the shown switch, so an upgrade failure could be lost.
+  - Endianness handling is split between CTF buffer flipping and separately-configurable symbol-table endianness via `ctf_symsect_endianness`.
+  - `ctf_dict_close` has very broad cleanup responsibilities and must tolerate partially initialized objects.
+- Study notes:
+  - `init_static_types_internal` is the key loader pass: count types, allocate hashes/tables, populate named-type hashes and pointer caches, then rescan enums for conflicting enumerator tracking.
+  - Parent import deliberately invalidates `ctf_pptrtab` so cross-dict pointer lookups refresh lazily.
+
+## `sources/binutils-gdb/libctf/ctf-qsort_r.c`
+- Purpose: local `qsort_r` implementation imported from Gnulib/glibc, exposed as `ctf_qsort_r` outside libc builds.
+- Important symbols/configuration:
+  - Macro remap under `!_LIBC`: `_quicksort` becomes `ctf_qsort_r`.
+  - Uses nonrecursive quicksort with explicit stack plus insertion sort for small partitions.
+  - Comparator type: `compar_d_fn_t` taking an extra `void *arg`.
+- Dependencies: `config.h`, libc `stdlib.h`/`string.h`, `ctf-decls.h`.
+- Integration role:
+  - Used by libctf code that needs stable access to a comparator-with-context sort API, e.g. dynhash sorted iteration and symbol index sorting.
+- Risks / edge cases:
+  - This is an unstable sort.
+  - Large-item swaps are bytewise (`SWAP`), which is generic but not specialized for alignment/performance.
+- Study notes:
+  - The implementation follows the classic Bentley/McIlroy tuned quicksort pattern: median-of-three pivoting, bounded stack depth, insertion-sort finish.

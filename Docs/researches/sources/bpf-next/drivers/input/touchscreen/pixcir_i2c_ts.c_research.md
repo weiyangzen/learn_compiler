@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/input/touchscreen/pixcir_i2c_ts.c
+
+Source group: `group-002035-f7e73b7adfaf`
+Grouped report: `Docs/researches/groups/group-002035-f7e73b7adfaf_research.md`
+
+## `sources/bpf-next/drivers/input/touchscreen/pixcir_i2c_ts.c`
+Purpose: I2C multitouch driver for Pixcir controllers with configurable power/interrupt modes, optional hardware contact IDs, and GPIO-based control lines. Important symbols/config: `pixcir_i2c_chip_data` distinguishes 2-finger no-ID vs 5-finger tracked-ID parts; `pixcir_ts_parse()` reads a report starting at register 0 and decodes touch count plus positions/IDs; `pixcir_ts_report()` either uses hardware IDs or `input_mt_assign_slots()`; `pixcir_set_power_mode()`, `pixcir_set_int_mode()`, and `pixcir_int_enable()` program controller policy registers; `running` gates a looped IRQ handler that polls until ATTB deasserts. Dependencies/integration: I2C SMBus/raw ops, `attb/reset/wake/enable` GPIOs, generic touchscreen properties, MT slots, and PM logic that may start the device for wakeup even when the input node is not open. Risks/study notes: suspend/resume semantics are subtle because wakeup mode can temporarily start a closed device; IRQ handler loops with `msleep(20)` until ATTB rises, so responsiveness depends on GPIO semantics; power mode “halt” requires reset to recover, but probe leaves the device in idle and then stops it.

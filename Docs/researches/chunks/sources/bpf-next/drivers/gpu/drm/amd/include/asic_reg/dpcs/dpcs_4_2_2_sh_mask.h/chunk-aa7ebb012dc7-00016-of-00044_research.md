@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dpcs/dpcs_4_2_2_sh_mask.h`
+
+This chunk is a partial view of an AMDGPU DPCS ASIC register shift/mask header. It consists entirely of C preprocessor `#define`s that describe bit positions (`__SHIFT`) and bit masks (`_MASK`) for 16-bit hardware register fields, mostly under `DPCSSYS_CR1_*`.
+
+Important visible register groups include `RAWLANE2`, `RAWLANE3`, and `RAWAONLANE0/1`. The `RAWLANE2` and `RAWLANE3` sections define PCS/PMA/FSM/IRQ/TX/RX control fields: override controls, TX/RX request/reset/ack bits, lane loopback enables, MPLL state controls, calibration status, DCC flags, RX adaptation, phase calibration, lane transceiver mode, and interrupt status/clear/mask bits. `RAWAONLANE0/1` defines always-on lane calibration/adaptation fields: DFE offsets, CTLE/VGA/ATT/IQ adaptation values, fast calibration flags, MPLL disable/status, signal detect filtering/calibration, VREF generator controls, and firmware config words.
+
+There are no functions, types, includes, or executable logic in this chunk. Dependencies are implicit: consumers must pair these masks/shifts with matching register address definitions elsewhere and with AMDGPU register access helpers/macros. The naming convention encodes register name and field name, so integration likely relies on generated-register consistency rather than hand-written abstraction.
+
+Integration role: this header provides ABI-relevant hardware bitfield constants used by AMD display/GPU driver code to read, write, mask, and compose DPCS register values for lane bring-up, calibration, IRQ handling, and PHY/PCS override paths. Correctness is tightly coupled to the hardware register spec.
+
+Risks: the chunk begins and ends mid-file, so surrounding guards and neighboring definitions are not visible. Manual edits are high risk because a one-bit mask/shift error can silently misprogram hardware. Many fields are repeated across lanes with near-identical names, increasing copy/paste mismatch risk. Reserved masks are explicitly defined and should be preserved when doing read-modify-write operations. Several fields are multi-bit values, so callers must shift and mask carefully rather than treating every field as boolean.
+
+Study notes: recognize the pattern `REGISTER__FIELD__SHIFT` plus `REGISTER__FIELD_MASK`. Single-bit masks such as `0x00000001L` represent enables/status bits; wider masks such as `0x00001FFFL`, `0x000003FFL`, or `0x0000FFFFL` represent encoded values or whole-register payloads. `*_OVRD_VAL` and `*_OVRD_EN` fields usually come in pairs: value plus enable. `*_IRQ`, `*_IRQ_CLR`, and `*_IRQ_MSK` define status, clear, and mask controls for the same interrupt sources.

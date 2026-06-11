@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/llvm/examples/ExceptionDemo/ExceptionDemo.cpp
+
+Source group: `group-006143-fb7452915471`
+Grouped report: `Docs/researches/groups/group-006143-fb7452915471_research.md`
+
+## `sources/llvm-project/llvm/examples/ExceptionDemo/ExceptionDemo.cpp`
+Purpose: large end-to-end example of generating LLVM IR that throws, catches, resumes, and interoperates with native C++ exceptions using Itanium EH concepts. Important symbols: custom exception structs (`OurExceptionType_t`, `OurBaseException_t`), runtime helpers (`createOurException`, `deleteOurException`, `ourPersonality`, LSDA readers), IR builders (`createCatchWrappedInvokeFunction`, `createThrowExceptionFunction`, `createStandardUtilityFunctions`), JIT harness `runExceptionThrow`. Dependencies: ORC `LLJIT`, DWARF EH encodings, `_Unwind_*` runtime ABI, LLVM IRBuilder/landingpad/personality support, generated globals for type infos. Integration role: demonstrates both the generated-code side and host-runtime side of EH interop, including foreign exceptions and cleanup/finally behavior. Risks: highly ABI-sensitive, assumes Itanium-style unwinding, manually parses LSDA tables, uses many globals and raw C runtime calls, and comments acknowledge platform/header fragility. Study notes: treat this as an educational deep dive into EH plumbing, not a minimal pattern; the most valuable part is how landingpads, selectors, and `_Unwind` callbacks line up.

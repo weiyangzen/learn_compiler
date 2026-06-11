@@ -1,0 +1,15 @@
+## `sources/libabigail/tests/data/test-diff-suppr/test46-PR25128-new.xml`
+
+**Purpose:** Partial XML ABI corpus used by libabigail tests, representing exported ABI declarations from an Android/common-mainline Linux kernel build. This chunk records C89 ABI instructions for IPv6 networking, netfilter, bridge, packet, and Bluetooth subsystems, with symbol names, source locations, type IDs, struct layouts, function signatures, globals, and ELF symbol IDs.
+
+**Important symbols/configuration:** The visible ABI surface includes IPv6 tunnel and netfilter APIs such as `xfrm6_tunnel_spi_lookup`, `xfrm6_tunnel_register`, `ip6t_do_table`, `nf_defrag_ipv6_enable`, `nf_ct_frag6_gather`, `nf_tproxy_get_sock_v6`, `nf_send_reset6`, `ip6_tnl_xmit`, `ipv6_skip_exthdr`, `csum_ipv6_magic`, `icmpv6_send`, `ip6_local_out`, `inet6_add_protocol`, `inet6_lookup`, and `udp_tunnel6_xmit_skb`. It also includes bridge APIs like `br_forward`, `br_handle_frame_finish`, `br_multicast_enabled`, and Bluetooth APIs like `bt_sock_register`, `bt_sock_recvmsg`, `hci_alloc_dev`, `hci_register_dev`, `hci_cmd_sync`.
+
+Important layout-bearing types include `ip6t_replace`, `ip6t_entry`, `ip6t_ip6`, `__ip6_tnl_parm`, `ipv6_stub`, `inet6_protocol`, `net_bridge_port`, `net_bridge`, `bt_sock_list`, `hci_dev`, `hci_conn`, and related Bluetooth/bridge helper structs. Many declarations preserve bit offsets and sizes, making this file relevant for ABI compatibility checks, not just symbol presence.
+
+**Dependencies:** The XML references Linux kernel headers and implementation paths under `/ws/android/kernel/aosp/common-mainline/common/...`, especially `include/net/*`, `include/linux/*`, `include/uapi/linux/*`, `net/ipv6/*`, `net/bridge/*`, and `net/bluetooth/*`. Type relationships are encoded through `type-id-*` references rather than inline C definitions, so correctness depends on consistent ID resolution elsewhere in the same XML document.
+
+**Integration role:** In libabigail testing, this file likely acts as the “new” ABI input for a suppression/diff test. The chunk provides exported symbols and type layouts that `abidiff`/test tooling can compare against an older ABI XML and suppression rules. The repeated `elf-symbol-id` attributes connect declarations to binary symbols.
+
+**Risks:** The file is large and type-ID dense; manual edits can easily break cross-references. Layout fields such as `size-in-bits` and `layout-offset-in-bits` are ABI-significant, especially for UAPI structs like `ip6t_replace`, `ip6t_entry`, bridge stats, and Bluetooth structs. Partial declarations and declaration-only structs are intentional; expanding or removing them could change diff behavior.
+
+**Study notes:** Treat this as generated ABI metadata, not hand-authored source. Focus on exported function signatures, global variables, struct layout stability, and whether suppression tests are expected to ignore or report changes. The visible chunk is mostly Linux networking ABI surface, with a transition near the end into detailed Bluetooth HCI device and connection layouts.

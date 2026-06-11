@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/gpu/drm/i915/gem/i915_gem_tiling.h
+
+Source group: `group-001673-a5e71f4b8a5f`
+Grouped report: `Docs/researches/groups/group-001673-a5e71f4b8a5f_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/i915/gem/i915_gem_tiling.h`
+Small header exporting tiling helpers: bit-17 swizzle query plus fence size/alignment calculations. It is used by VMA/GGTT and ioctl paths to keep fence logic centralized. No configuration beyond function signatures.

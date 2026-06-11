@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/llvm/lib/Target/AArch64/AArch64LoadStoreOptimizer.cpp
+
+Source group: `group-006405-e3eedcee3c52`
+Grouped report: `Docs/researches/groups/group-006405-e3eedcee3c52_research.md`
+
+## `sources/llvm-project/llvm/lib/Target/AArch64/AArch64LoadStoreOptimizer.cpp`
+- Purpose: post-register-allocation MIR peephole pass that rewrites AArch64 loads/stores into cheaper forms: pair ops (`LDP/STP`), widened zero stores, folded pre/post-index writebacks, folded reg+const-index forms, and load-from-store forwarding. It explicitly runs after prologue/epilogue insertion and CFI emission, so unwind-order constraints dominate the implementation.
+- Important symbols/config: `AArch64LoadStoreOpt` is the implementation; `AArch64LoadStoreOptLegacy` and `AArch64LoadStoreOptPass` expose legacy/new PM entrypoints. Tuning knobs are hidden `cl::opt`s: `LdStLimit`, `UpdateLimit`, `LdStConstLimit`, `EnableRenaming`. `STATISTIC`s and `DEBUG_COUNTER(RegRenamingCounter)` track/limit behavior. `LdStPairFlags` carries merge direction, sign-extension handling, and optional physical-register rename state.
+- Dependencies: heavy use of `AArch64InstrInfo`, `AArch64Subtarget`, `AArch64FunctionInfo`, `AliasAnalysis`, `LiveRegUnits`, `MachineInstrBuilder`, and target opcode tables. Many helpers encode AArch64-specific opcode mappings (`getMatchingPairOpcode`, `getPreIndexedOpcode`, `getPostIndexedOpcode`, `getBaseAddressOpcode`).
+- Integration role: block-local optimizer in backend codegen, preserving CFG while mutating MIR after RA. It consults subtarget feature flags (`disable-ldp/stp`, alignment-only modes, strict-align, endianness, MTE tagging, Windows CFI) and updates debug-instr substitutions when merged loads change value provenance.
+- Risks: correctness is constrained by alias checks, live physreg tracking, kill-flag repair, and not reordering `FrameSetup/FrameDestroy`/CFI-sensitive instructions. Notable conservative bailouts include calls, base-reg clobbers, SP/MTE cases, Windows unwind cases, big-endian load-from-store, and offset/alignment range limits. Comments also note known invalid KILL-marker situations after store pairing.
+- Study notes: main flow is `optimizeBlock`, which runs five passes in order: load-from-store promotion, narrow zero-store merge, pair formation, writeback merge, const-index merge. The most complex routines are `findMatchingInsn` and `mergePairedInsns`; they are where register renaming, alias screening, offset normalization, debug substitution, and SVE fill/spill special cases converge.

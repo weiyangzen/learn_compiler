@@ -1,0 +1,12 @@
+# Research: sources/binutils-gdb/gdb/valarith.c
+
+Source group: `group-000399-9a9e5e905ddd`
+Grouped report: `Docs/researches/groups/group-000399-9a9e5e905ddd_research.md`
+
+## `sources/binutils-gdb/gdb/valarith.c`
+- Purpose: implements arithmetic, comparison, concatenation, subscripting, vector widening, and overloaded-operator dispatch for GDB `value` objects across integers, floats, fixed-point values, complexes, vectors, pointers, arrays, and strings.
+- Important symbols/configuration: `value_ptradd`/`value_ptrdiff` handle pointer arithmetic; `value_subscript` and `value_subscripted_rvalue` implement array/string/vector element access with language-sensitive lower bounds; `value_x_binop`/`value_x_unop` dispatch C++ overloaded operators and xmethods; `fixed_point_binop`, `complex_binop`, `scalar_binop`, and `vector_binop` split numeric semantics by representation; `value_equal`, `value_less`, `value_neg`, `value_complement`, and `value_bit_index` are the general-purpose operators used by expression evaluation.
+- Dependencies: tightly coupled to GDB’s type/value system, current language semantics, target floating-point emulation (`target_float_*`), inferior-call support (`call_function_by_hand`), language hooks (C++, Rust, Ada), and style-aware error reporting.
+- Integration role: this is the evaluator backend beneath many expression operations in the CLI and language frontends. It mediates between debugger values and target-language rules, especially for overload resolution, pointer math, and vector/complex semantics.
+- Risks/quirks visible here: `find_size_for_pointer_math` checks `ptr_type->code () == TYPE_CODE_VOID` inside a pointer-only helper, which looks like a visible bug because it should likely test the target type for `void *`; `value_subscript` deliberately falls back from strict array bounds to C-style pointer behavior in some non-C cases; vector ops require exact bound/type compatibility and reject truncating scalar widening; shift handling explicitly diverges from raw C UB to avoid undefined behavior in GDB itself, with language-specific warning/error behavior; static xmethods are explicitly unsupported.
+- Study notes: start with `scalar_binop`, because most higher-level cases reduce to it. Then read `value_subscript`, `value_x_binop`/`value_x_unop`, and `vector_binop` to see how language semantics, operator overloading, and aggregate values layer on top.

@@ -1,0 +1,39 @@
+## `sources/llvm-project/clang/test/OpenMP/teams_generic_loop_codegen-1.cpp`
+- Purpose: regression test for Clang host-side LLVM IR generation of `#pragma omp target` + `#pragma omp teams loop`, covering explicit `num_teams/thread_limit`, VLAs, member/template contexts, and template instantiation. It also checks PCH round-trip stability and that `-fopenmp-simd` does not emit OpenMP/offload runtime calls.
+- Important symbols/configuration:
+  - `CK1`..`CK4` gate four scenarios: `teams_argument_global`, `teams_local_arg`, `SS<T,X,Y>::foo`, and `tmain/main`.
+  - `RUN:` lines exercise `powerpc64le` and `i386` host/target pairs, `-fopenmp` vs `-fopenmp-simd`, and `-emit-pch` / `-include-pch`.
+  - `CHECK1/3/9/11/17/19/25/27` encode architecture-specific expectations, especially pointer width, alignment, and integer cast width (`i64` on PPC64LE vs `i32` on i386 for many captured values).
+  - Checked runtime/tooling symbols include `__tgt_target_kernel`, `__kmpc_push_num_teams`, `__kmpc_fork_teams`, `__kmpc_for_static_init_4`, `__kmpc_for_static_fini`, `llvm.stacksave`, `llvm.stackrestore`, and the generated `__omp_offloading_*` outlined entry points.
+  - `[[STRUCT___TGT_KERNEL_ARGUMENTS]]`, `@.offload_sizes*`, and `@.offload_maptypes*` are central ABI-shaped artifacts being validated.
+- Dependencies: Clang `cc1`, FileCheck, OpenMP host/offload codegen, libomp/libomptarget ABI naming, LLVM IR intrinsics for VLA stack management.
+- Integration role: validates the lowering boundary between Clang front-end OpenMP semantics and the offload/runtime ABI. The file checks both the remote launch path (`__tgt_target_kernel`) and the local fallback outlined function, plus teams-loop scheduling inside the outlined region.
+- Risks:
+  - Highly brittle to harmless codegen shifts because checks are line-ordered and assert concrete allocas, stores, and kernel argument packing.
+  - Architecture width differences are a major source of churn; this file intentionally hard-codes many 32-bit vs 64-bit distinctions.
+  - VLA mapping (`teams_local_arg`, `main`) is subtle: wrong size computation, stack save/restore placement, or capture order would break ABI expectations.
+  - Template/member cases depend on exact mapping of `this` vs subobject pointers; changes in capture strategy could invalidate checks.
+- Study notes:
+  - `CK1` and `CK4` are the places to study `num_teams(te)` / `thread_limit(th)` lowering via `__kmpc_push_num_teams`.
+  - `CK2` and `CK4/main` show VLA offload packing: element count, byte-size patching into `DOTOFFLOAD_SIZES`, and `llvm.stacksave/stackrestore`.
+  - `CK3` shows that a member `teams loop` maps the base object and the array field separately, then forks teams with the captured object pointer.
+  - Comparing `CHECK1` vs `CHECK3`, `CHECK9` vs `CHECK11`, and `CHECK25` vs `CHECK27` is the fastest way to see the ABI impact of 64-bit vs 32-bit codegen.
+
+## `sources/llvm-project/clang/test/OpenMP/teams_generic_loop_codegen.cpp`
+- Purpose: regression test for non-target `#pragma omp teams loop` lowering with combined features: `reduction(+:sum)`, `collapse(2)`, `bind(parallel)`, `order(concurrent)`, and `lastprivate(j)`. It also verifies PCH round-trip emits identical IR.
+- Important symbols/configuration:
+  - Single function `foo()` with a 2D array reduction target `sum[10][10]`.
+  - `RUN:` lines only target `x86_64-pc-linux-gnu`, with normal and PCH-restored compilation checked by `IR` and `IR-PCH`.
+  - The outlined region `_Z3foov.omp_outlined` allocates a private reduction buffer `sum1`, linearizes the collapsed nest to iteration space `0..99`, reconstructs `i` and `j`, and performs the update.
+  - Reduction plumbing uses `__kmpc_reduce_nowait`, `__kmpc_end_reduce_nowait`, a generated reduction combiner `_Z3foov.omp_outlined.omp.reduction.reduction_func`, and `@.gomp_critical_user_.reduction.var`.
+  - `lastprivate(j)` is checked through the `DOTOMP_IS_LAST` path that stores `10` back through the captured `j` pointer.
+- Dependencies: Clang OpenMP lowering, FileCheck, libomp runtime entry points (`__kmpc_fork_teams`, `__kmpc_for_static_init_4/fini`, reduction APIs), and stable PCH serialization of OpenMP AST/codegen state.
+- Integration role: exercises combined-clause lowering for `teams loop` without offload, especially array reduction handling and collapsed-loop scheduling. It is a focused front-end/runtime contract test for teams outlining and reduction ABI.
+- Risks:
+  - Array reduction checks are verbose and sensitive to implementation details such as private-buffer initialization and combiner loop shape.
+  - `collapse(2)` reconstruction is asserted explicitly through `sdiv`/`sub` math; any alternative linearization strategy would require large test updates.
+  - The test visibly checks final IR shape, but some clauses (`bind(parallel)`, `order(concurrent)`) are only indirectly represented through emitted scheduling structure rather than isolated by unique runtime calls.
+- Study notes:
+  - Follow `_Z3foov.omp_outlined` first: it shows zero-initialization of the private reduction array, static scheduling, collapsed-index decode, `lastprivate`, then reduction merge.
+  - Compare reduction case `1` vs case `2`: one path does element-wise add under the runtime reduction protocol, the other uses `atomicrmw add`.
+  - `IR` and `IR-PCH` are intentionally near-duplicates; the file is also a serialization stability test, not just a codegen test.

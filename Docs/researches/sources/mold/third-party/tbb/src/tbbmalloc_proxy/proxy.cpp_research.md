@@ -1,0 +1,7 @@
+# Research: sources/mold/third-party/tbb/src/tbbmalloc_proxy/proxy.cpp
+
+Source group: `group-007411-c2a27e2c76eb`
+Grouped report: `Docs/researches/groups/group-007411-c2a27e2c76eb_research.md`
+
+## `sources/mold/third-party/tbb/src/tbbmalloc_proxy/proxy.cpp`
+Purpose: main proxy implementation for allocator interposition across Unix, macOS zone-overload, and Windows CRT patching. Important symbols/config: Unix `malloc/calloc/free/realloc/memalign/valloc/pvalloc/malloc_usable_size/posix_memalign` replacements, global `new/delete` overloads, `InitOrigPointers`, Windows `known_bytecodes`, `modules_to_replace`, `doMallocReplacement`, `DllMain`, and env toggle `TBB_MALLOC_DISABLE_REPLACEMENT`. Dependencies: `proxy.h`, scalable allocator API, safer wrapper exports from `tbbmalloc`, `function_replacement.h`, TBB environment utilities, `dlsym`/GLIBC hooks, Windows loader APIs, and macOS zone shim header. Integration role: this is the actual interposition layer users preload/link against; it forwards allocation to `scalable_*` and carefully defers some frees/reallocs to original CRT hooks when needed for safety. Risks/study notes: three platform strategies coexist in one file; Unix interposition depends on loader behavior and libc-specific symbols; Windows replacement is version/prologue fragile and may skip modules; exception behavior in `InternalOperatorNew` is conditional on build settings.

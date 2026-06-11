@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/clang/tools/scan-build-py/lib/libscanbuild/analyze.py
+
+Source group: `group-006103-8b82071a654b`
+Grouped report: `Docs/researches/groups/group-006103-8b82071a654b_research.md`
+
+## `sources/llvm-project/clang/tools/scan-build-py/lib/libscanbuild/analyze.py`
+Primary orchestration for `scan-build` and `analyze-build`: creates report dirs, decides whether to intercept or wrap builds, runs analyzer jobs, merges CTU artifacts, and emits reports. Key symbols are `scan_build`, `analyze_build`, `govern_analyzer_runs`, `run`, `run_analyzer`, `report_directory`, CTU helpers (`create_global_ctu_extdef_map`, `merge_ctu_extdef_maps`, `dispatch_ctu`), and flag filtering via `classify_parameters`. It depends on argument parsing, build/wrapper helpers, clang command synthesis, compilation parsing, report generation, and multiprocessing. Integration-wise this is the control plane between captured compile commands and final HTML/plist/SARIF output. Risks: heavy mutation of the shared `opts` dict across continuation-style stages, regex-based exclude matching on raw paths, `get_ctu_config_from_args` checking `args.ctu_phases.dir` even though later code normalizes `args.ctu_dir`, and parallel CTU temp file coordination relying on filesystem conventions rather than locking. Study notes: the pipeline is `run -> arch_check -> language_check -> filter_debug_flags -> dispatch_ctu/run_analyzer`; wrapper mode serializes analyzer config through env vars as JSON/string fields.

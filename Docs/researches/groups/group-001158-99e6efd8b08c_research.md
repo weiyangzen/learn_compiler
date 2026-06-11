@@ -1,0 +1,32 @@
+## `sources/bpf-next/drivers/clk/qcom/mmcc-apq8084.c`
+Purpose: Qualcomm MMCC driver for APQ8084 multimedia clocks, resets, and power domains. It models PLLs, root clock generators (`clk_rcg2`), branch gates, reset lines, and GDSCs, then registers them through a `qcom_cc_desc` in `mmcc_apq8084_probe()`.
+
+Important symbols/configuration: `mmpll0..mmpll4` and vote clocks define primary multimedia PLL sources; many parent maps (`mmcc_xo_*`) encode hardware mux indices separately from logical parent lists. Large `freq_tbl` arrays define allowed rates for AXI/AHB, camera, display, video, GPU, and VPU paths. `mmcc_apq8084_clocks[]`, `mmcc_apq8084_resets[]`, and `mmcc_apq8084_gdscs[]` are the ABI-facing registration tables keyed by DT binding IDs. Probe calls `qcom_cc_probe()`, then explicitly programs `mmpll1` and `mmpll3` via `clk_pll_configure_sr_hpm_lp()`.
+
+Dependencies/integration role: depends on common Qualcomm clock framework pieces from `common.h`, `clk-pll.h`, `clk-rcg.h`, `clk-branch.h`, `reset.h`, and `gdsc.h`, plus DT binding enums from `qcom,mmcc-apq8084.h`. This file is the SoC-specific wiring layer between Linux CCF and MMSS hardware blocks such as MDSS, CAMSS, Venus, Oxili GPU, OCMEM, and VPU.
+
+Risks: the file is table-heavy, so correctness depends on register offsets, parent ordering, and binding indices matching hardware exactly. Two visible audit points stand out: `csi1phytimer_clk_src` uses `mmcc_xo_mmpll0_1_4_gpll0_map` but its `parent_data` comes from `mmcc_xo_mmpll0_mmpll1_gpll0`, which is an apparent map/data mismatch; `mmpll4.mode_reg = 0x0080` does not follow the surrounding `0x00a*` block and is worth cross-checking for copy/paste error. Runtime behavior also relies on `CLK_SET_RATE_PARENT` propagation across many downstream branches.
+
+Study notes: read this as a layered graph: PLLs/votes -> parent maps -> `clk_rcg2` sources -> `clk_branch` consumers -> registration arrays. The GDSC definitions show which multimedia islands are power-gated and which clocks are listed as context-retention/control clocks (`cxcs`). For bring-up/debug, the registration arrays near the end are the quickest way to see the exported clock/reset/power-domain surface.
+
+## `sources/bpf-next/drivers/clk/qcom/mmcc-msm8960.c`
+Purpose: MMCC driver for MSM8960 and APQ8064-era multimedia subsystems. It exposes a shared clock/reset implementation with runtime selection between `mmcc_msm8960_desc` and `mmcc_apq8064_desc`, plus APQ8064-specific PLL15 and extra clock/reset coverage.
+
+Important symbols/configuration: legacy `clk_rcg`, `clk_dyn_rcg`, and `clk_branch` types dominate here instead of `clk_rcg2`. `pll2` and `pll15` are the local PLLs; `pll15` is configured in probe through `clk_pll_configure_sr()`. The custom `struct clk_pix_rdi` with `pix_rdi_set_parent()` / `pix_rdi_get_parent()` is the most distinctive logic: it handles a two-stage glitch-free mux for CSI PIX/RDI paths by temporarily enabling all three CSI parent clocks and sequencing the mux writes with `udelay(1)`. APQ8064 probe-time mutation swaps `gfx3d_src` to `clk_tbl_gfx3d_8064`, changes parent maps to PLL15, and replaces its init data.
+
+Dependencies/integration role: integrates with Qualcomm common clock helpers and DT binding IDs from `qcom,mmcc-msm8960.h` / reset bindings. It wires display, CSI/DSI, JPEG, VFE/VPE, VCAP, graphics, and video codec blocks into CCF. The two descriptor tables are the externally relevant registration surfaces for the two compatible strings.
+
+Risks: this file mutates global clock structures during probe for APQ8064, so behavior depends on one-time initialization assumptions and would be fragile if reused in a more dynamic multi-instance context. The `clk_pix_rdi` switching path is subtle and timing-sensitive: mux ordering, parent enable sequencing, and the hard-coded `udelay(1)` are all hardware assumptions. There are also many shared halt registers/bits and mixed legacy clock types, which increases copy/paste and bitfield drift risk.
+
+Study notes: focus first on the custom PIX/RDI mux implementation and on the APQ8064 override path, since those are the non-boilerplate parts. After that, the rest of the file mostly follows a repeated pattern of source clock definition, branch gate, registration table entry, and reset-map entry. Comparing `mmcc_msm8960_clks[]` vs `mmcc_apq8064_clks[]` is the fastest way to see SoC-surface differences.
+
+## `sources/bpf-next/drivers/clk/qcom/mmcc-msm8974.c`
+Purpose: MMCC driver shared between MSM8974 and the cut-down MSM8226 variant. It registers multimedia clocks, resets, and GDSCs for display, camera, Venus, Oxili, and OCMEM-related blocks, with probe-time specialization for the matched compatible.
+
+Important symbols/configuration: `mmpll0..mmpll3` plus vote clocks provide the main sources; `mmpll1_config` and `mmpll3_config` are only programmed on MSM8974 via `clk_pll_configure_sr_hpm_lp()`. `msm8226_clock_override()` is the key variant hook: it rewrites selected `freq_tbl` pointers for AXI, VFE, MDP, VCODEC, MCLK, and CPP clocks to MSM8226-specific limits instead of defining separate source instances. Two separate exported surfaces exist: `mmcc_msm8226_desc` and `mmcc_msm8974_desc`, each with its own clock table, resets, and GDSC list.
+
+Dependencies/integration role: uses the Qualcomm clock/reset/GDSC helpers plus DT binding enums from `qcom,mmcc-msm8974.h`. This file is the SoC-specific connectivity layer between CCF and multimedia hardware for two related chips, especially around CAMSS, MDSS, Venus, and GPU/OCMEM blocks.
+
+Risks: like the MSM8960 file, this driver mutates global objects at probe time for the variant path, here by replacing `freq_tbl` pointers in shared clock structs. That is simple but makes correctness depend on single-instance assumptions. The MSM8226 subset also reuses many shared structs while exposing a reduced registration table, so missing or mismatched overrides are an easy maintenance hazard. Table accuracy is again critical because clock parents, fractional divisors, and reset offsets are encoded entirely in static data.
+
+Study notes: understand this file by separating the common definitions from the variant-specific surfaces. `msm8226_clock_override()` and the two `*_clocks[]` / `*_gdscs[]` arrays tell most of the story about how MSM8226 differs from MSM8974. The GDSC blocks are also useful because they show power-domain topology differences, including `oxili_cx_gdsc_msm8226` replacing the MSM8974-style parented `oxilicx_gdsc`.

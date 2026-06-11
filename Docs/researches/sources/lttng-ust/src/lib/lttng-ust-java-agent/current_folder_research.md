@@ -1,0 +1,29 @@
+# Folder Research: sources/lttng-ust/src/lib/lttng-ust-java-agent
+
+This folder-level research note was generated from completed per-file research artifacts.
+
+## Coverage
+
+- Direct files: 1
+- Recursive files: 54
+- Direct child folders: 2
+
+## Direct Child Folders
+
+- `sources/lttng-ust/src/lib/lttng-ust-java-agent/java`
+- `sources/lttng-ust/src/lib/lttng-ust-java-agent/jni`
+
+## Direct File Signals
+
+### `sources/lttng-ust/src/lib/lttng-ust-java-agent/Makefile.am`
+
+- Status: `OK`
+- Source group: `group-007372-9dc2fa511dbc`
+- Grouped report: `Docs/researches/groups/group-007372-9dc2fa511dbc_research.md`
+
+
+## Integration Notes
+
+- Folder role is inferred from source-tree position, child folders, and direct per-file research notes.
+- Use child folder reports for deeper subsystem detail.
+- Risk and test signals should be checked at file level for exact evidence.

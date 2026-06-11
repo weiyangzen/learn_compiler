@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/llvm/lib/CodeGen/MachineBlockPlacement.cpp
+
+Source group: `group-006289-608d39e80ddc`
+Grouped report: `Docs/researches/groups/group-006289-608d39e80ddc_research.md`
+
+## `sources/llvm-project/llvm/lib/CodeGen/MachineBlockPlacement.cpp`
+- Purpose: implements machine-level basic block layout, building contiguous `BlockChain`s to improve fallthrough, locality, and loop layout while mostly preserving CFG/topological structure unless branch probabilities justify breaking it.
+- Important symbols/config: `BlockChain`, `MachineBlockPlacement`, `ComputedEdges`, `BlockToChain`, `TailDup`, `PreferredLoopExit`; many hidden knobs steer heuristics, including alignment (`align-all-blocks`, `align-all-nofallthru-blocks`), CFG-cost cutoffs (`block-placement-predecessor-limit`, `block-placement-exit-block-bias`), tail duplication (`tail-dup-placement-*`, `triangle-chain-count`), loop outlining (`loop-to-cold-block-ratio`), rotation modeling (`precise-rotation-cost`, `misfetch-cost`, `jump-inst-cost`), and ext-TSP (`ext-tsp-block-placement-max-blocks`, `apply-ext-tsp-for-size`).
+- Dependencies: consumes `MachineBranchProbabilityInfo`, `MBFIWrapper`, `MachineLoopInfo`, optional `MachinePostDominatorTree`, `ProfileSummaryInfo`, `TargetInstrInfo`, `TargetLoweringBase`; invokes `TailDuplicator`, `BranchFolder`, and `Transforms/Utils/CodeLayout` ext-TSP helpers.
+- Integration role: `run()` initializes thresholds, optionally precomputes triangle chains, builds loop/function chains, may redo layout after branch folding, optionally replaces the heuristic layout with ext-TSP, then finalizes branches and alignment. File also defines both legacy/new-PM pass entry points plus `MachineBlockPlacementStats` for post-layout branch statistics.
+- Risks: heavy mutation of CFG/layout state makes iterator/map consistency delicate, especially around `maybeTailDuplicateBlock` removal callbacks and loop filter updates; several heuristics are conservative fallbacks rather than proofs; compile-time blowups are mitigated with `PredecessorLimit`; `run()` always returns `true`, so pass managers cannot distinguish no-op layouts.
+- Study notes: the file’s core flow is `buildLoopChains` -> `buildCFGChains` -> `optimizeBranches` -> `alignBlocks`; the most nontrivial logic is successor choice (`selectBestSuccessor`), tail-dup profitability (`isProfitableToTailDup`), trellis/triangle handling, and loop rotation with/without profile.

@@ -1,0 +1,119 @@
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/AMDGPUImageIntrinsicOptimizer.cpp`
+- Purpose: `FunctionPass`/new-PM pass that merges multiple scalar `llvm.amdgcn.image.load.{2dmsaa,2darraymsaa}` calls into fewer `image_msaa_load` calls on GFX11+, reducing intrinsic count and address/data transfers when profitable.
+- Important symbols:
+  - `AMDGPUImageIntrinsicOptimizer` and `imageIntrinsicOptimizerImpl` drive legacy/new pass entrypoints.
+  - `collectMergeableInsts` scans straight-line instruction regions, stopping at side effects/barriers.
+  - `addInstToMergeableList` groups loads by intrinsic ID, return type, identical operands except fragment/sample ID, and sample IDs in the same 4-sample group (`frag_id / 4`).
+  - `optimizeSection` checks signature validity, computes profitability from `dmask`, D16 state, load count, and transfer counts, then creates replacement `image_msaa_load_*` intrinsics plus `extractelement`/`insertelement` rebuilds.
+- Dependencies/configuration:
+  - Relies on `AMDGPU::ImageDimIntrinsicInfo` metadata for operand indexes.
+  - Gated on `TargetMachine`, `GCNSubtarget`, `AMDGPU::isGFX11Plus`, and `!ST.hasMSAALoadDstSelBug()`.
+  - Early module scan avoids work unless relevant intrinsics exist.
+- Integration role: mid-level IR optimization before instruction selection; preserves semantics by only merging constant-fragment loads within side-effect-free basic-block slices.
+- Risks:
+  - Profitability heuristic is simple and intentionally permissive; comments note possible register-pressure regressions.
+  - Merge grouping requires pointer-equality on most operands, so equivalent-but-not-identical values are missed.
+  - Rebuild logic assumes valid intrinsic signatures and constant fragment IDs; malformed IR is ignored rather than repaired.
+- Study notes:
+  - `dmask` popcount determines how many replacement MSAA loads are emitted.
+  - For single-channel loads it extracts one vector element; for multi-channel loads it builds a vector by taking the same sample lane from each new MSAA load.
+  - The pass only merges within basic-block subsections separated by any side-effecting instruction.
+
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/AMDGPUInsertDelayAlu.cpp`
+- Purpose: machine pass that inserts `s_delay_alu` on GFX11+ to avoid scoreboard stalls between VALU/TRANS/SALU producers and dependent consumers.
+- Important symbols:
+  - `AMDGPUInsertDelayAlu::instructionWaitsForVALU` / `instructionWaitsForSGPRWrites` classify instructions with implicit hardware waits.
+  - `DelayType` splits producers into `VALU`, `TRANS`, `SALU`, `OTHER`.
+  - `DelayInfo` tracks remaining cycles plus relative recency counters for encodable delay classes; `merge` forms worst-case path unions at CFG joins.
+  - `DelayState` maps `MCRegUnit -> DelayInfo`; `advance` ages all pending hazards as issue cycles elapse.
+  - `emitDelayAlu` encodes immediate fields, opportunistically folds a new single delay into the prior emitted `s_delay_alu` using skip counts.
+- Dependencies/configuration:
+  - Uses `GCNSubtarget`, `SIInstrInfo`, `TargetRegisterInfo`, `TargetSchedModel`, and `SIMachineFunctionInfo`.
+  - Disabled unless `ST->hasDelayAlu()` and occupancy is greater than 1 wave/EU.
+  - Latency comes from `SchedModel->computeOperandLatency`; issue cost from `SIInstrInfo::getNumWaitStates`.
+- Integration role: post-isel / machine-level hazard mitigation. It first solves a forward dataflow fixed point over basic blocks (`BlockState`), then does a final emission pass once entry states stabilize.
+- Risks:
+  - Conservative behavior: `instructionWaitsForVALU` clears all outstanding delays, even SALU, per TODO.
+  - Only scans explicit uses/defs; implicit operand hazards are called out as TODOs.
+  - `LastSGPRFromVALU` uses regunit `0` as a sentinel even though comment notes `0` is valid.
+  - Skip-region folding is disabled around `S_SET_VGPR_MSB` because hardware counting is unclear.
+- Study notes:
+  - TRANS is treated separately from generic VALU because `s_delay_alu` has different encoding lanes and interaction rules.
+  - CFG convergence is handled by merging delay states from predecessors, not by recomputing per-instruction path histories.
+  - Bundles are inspected as top-level members only; no insertion occurs inside bundles.
+
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/AMDGPUInstCombineIntrinsic.cpp`
+- Purpose: AMDGPU-specific InstCombine logic for IR intrinsics, especially image/buffer ops, lane/shuffle intrinsics, special floating-point behaviors, compare/vote intrinsics, and packed/matrix operations.
+- Important symbols:
+  - `modifyIntrinsicCall` is the core helper for remangling/rebuilding overloaded intrinsics while preserving metadata and fast-math flags.
+  - `simplifyAMDGCNImageIntrinsic` handles image-specific canonicalizations: `_L -> _LZ`, removing zero `mip`/`bias`/`offset`, D16 result folding, and A16/G16 coordinate narrowing.
+  - Lane/shuffle optimization pipeline: `evalLaneExpr`, `tryBuildShuffleMap`, pattern matchers (`matchQuadPermPattern`, `matchRowRotatePattern`, `matchDsSwizzleBitmaskPattern`, etc.), and emitters (`createUpdateDpp`, `createPermlane16`, `createDsSwizzle`, ...), composed by `tryOptimizeShufflePattern`.
+  - `simplifyAMDGCNMemoryIntrinsicDemanded` trims load/store vectors and adjusts `dmask` or byte offsets for demanded-element simplification.
+  - `GCNTTIImpl::instCombineIntrinsic` is the large dispatcher over AMDGPU intrinsics.
+- Dependencies/configuration:
+  - Uses `GCNSubtarget` features heavily: D16/A16/G16 images, DPP/DPP8/permlane/ds_swizzle support, wave size, row-share/xmask support, `hasMed3_16`, default component broadcast/zero, etc.
+  - Depends on LLVM analyses/utilities: `InstCombiner`, `ValueTracking`, `ConstantFolding`, dominator tree, `PatternMatch`, `DataLayout`.
+  - Uses generated tables from `AMDGPUGenSearchableTables.inc` for image dmask intrinsic lookup.
+- Integration role: target-specific IR canonicalization and peephole reduction layer. It exposes hardware-aware transforms that generic InstCombine cannot safely perform because they depend on AMDGPU execution semantics.
+- Risks:
+  - Many transforms rely on subtle hardware semantics: legacy multiply rules, wave-lane uniformity, `EXEC`-masked compare behavior, denormal handling, and DPP/permlane lane legality.
+  - Several helpers are intentionally conservative (`isTriviallyUniform`, same-block checks, recursion depth limits), so optimization coverage is incomplete.
+  - Memory intrinsic shrinking must preserve special cases like image `dmask == 0`; the code explicitly avoids simplifying those.
+  - Some paths mutate existing calls in place (`mutateType`, `setCalledFunction`, operand rewrites), so reasoning about use-def stability matters when extending this file.
+- Study notes:
+  - This file is both semantic simplifier and hardware-pattern selector; lane shuffle lowering is effectively an IR-level instruction selection pre-pass.
+  - The image optimizer here complements, but does not duplicate, `AMDGPUImageIntrinsicOptimizer.cpp`: this file canonicalizes single intrinsics, while the other merges multiple calls.
+  - The demanded-elements helpers support both loads and stores; store simplification rewrites the input vector shape rather than result uses.
+
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/AMDGPUInstrInfo.cpp`
+- Purpose: small shared AMDGPU instruction-info utilities used outside per-subtarget instruction classes.
+- Important symbols:
+  - `AMDGPU::getIntrinsicID(const MachineInstr &)` extracts the intrinsic ID operand from `G_AMDGPU_INTRIN_*` pseudo opcodes by reading the operand after explicit defs.
+  - `AMDGPU::isUniformMMO(const MachineMemOperand *)` classifies machine memory operands as uniform.
+- Dependencies/configuration:
+  - Uses `MachineInstr`, `MachineMemOperand`, IR `Value`/`Instruction`/`Argument`, and AMDGPU address-space constants.
+  - Uniformity sources recognized here: constant-pool/stack/GOT/jump-table pseudo values, `UndefValue`/`Constant`/`GlobalValue`, constant 32-bit address space, SGPR-passed arguments, and instructions tagged with `"amdgpu.uniform"` metadata.
+- Integration role: shared backend predicate helpers for legality, scheduling, or lowering decisions that need a cheap uniform-memory test or intrinsic ID extraction at machine level.
+- Risks:
+  - `isUniformMMO` returns false for unknown pointers and only trusts a narrow set of proofs; that avoids unsoundness but may leave optimization on the table.
+  - Uniformity-by-metadata is only as sound as upstream metadata producers.
+- Study notes:
+  - The comment notes `isUniformMMO` overlaps conceptually with TTI/source-of-divergence logic; this duplication is intentional but a maintenance hotspot.
+  - Treating `UndefValue` as kernel input is a backend convention visible only from this code.
+
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/AMDGPUInstrInfo.h`
+- Purpose: declares shared AMDGPU instruction-info lookup APIs and image/intrinsic metadata structs used across IR and machine passes.
+- Important symbols:
+  - `isUniformMMO` and `getIntrinsicID`.
+  - `RsrcIntrinsic` and `lookupRsrcIntrinsic` for resource-operand metadata.
+  - `D16ImageDimIntrinsic` and `lookupD16ImageDimIntrinsic`.
+  - `ImageDimIntrinsicInfo`, which is the key schema for image intrinsic operand layout: counts, operand indexes, and overload-type argument positions (`BiasTyArg`, `GradientTyArg`, `CoordTyArg`).
+  - `getImageDimIntrinsicInfo` and `getImageDimIntrinsicByBaseOpcode`.
+- Dependencies/configuration:
+  - Includes `Utils/AMDGPUBaseInfo.h` for `MIMGDim` and related base target enums/types.
+  - Forward declares `MachineMemOperand` and `MachineInstr`.
+- Integration role: central contract between generated intrinsic tables and optimization/lowering code. Files like `AMDGPUImageIntrinsicOptimizer.cpp` and `AMDGPUInstCombineIntrinsic.cpp` depend on these indices instead of hardcoding operand positions.
+- Risks:
+  - This header encodes many positional fields; any intrinsic signature drift must be kept synchronized with the table producers and all consumers.
+  - Small integer field types (`uint8_t`) assume operand counts/indexes stay within range.
+- Study notes:
+  - `ImageDimIntrinsicInfo` is the most important artifact here; understanding its `VAddrStart`/`VAddrEnd` and specialized indices is essential for reading AMDGPU image optimizations.
+
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/AMDGPUInstrInfo.td`
+- Purpose: TableGen source defining AMDGPU SelectionDAG node type profiles, custom DAG nodes, and PatFrags that bridge LLVM intrinsics to AMDGPUISD/custom nodes.
+- Important symbols/configuration:
+  - Type profiles such as `AMDGPUDTIntTernaryOp`, `AMDGPUFPClassOp`, `AMDGPUFPPackOp`, `AMDGPUDivScaleOp`, `AMDGPUFmasOp` constrain operand/result typing for custom nodes.
+  - Control-flow/call nodes: `AMDGPUif`, `AMDGPUelse`, `AMDGPUloop`, `AMDGPUcall`, `AMDGPUtc_return*`, `AMDGPUtrap`, `AMDGPUendpgm`, `AMDGPUreturn_to_epilog`, etc.
+  - Math/bit-manipulation/custom hardware nodes: `AMDGPUrcp_impl`, `AMDGPUlog_impl`, `AMDGPUrsq_impl`, `AMDGPUpkrtz_f16_f32_impl`, `AMDGPUbfe_*`, `AMDGPUfmed3_impl`, `AMDGPUperm_impl`, and many others.
+  - Memory/register nodes: `AMDGPUregister_load/store`, `AMDGPUstore_mskor`, `AMDGPUatomic_cmp_swap`, `AMDGPUflat/global_load_monitor`.
+  - `PatFrags` map intrinsics and custom DAG nodes together, e.g. `AMDGPUrcp`, `AMDGPUfmed3`, `AMDGPUbfe_i32`, `AMDGPUpkrtz_f16_f32`, `AMDGPUdiv_fmas`.
+- Dependencies/configuration:
+  - Uses standard TableGen constructs (`SDNode`, `SDTypeProfile`, `PatFrags`, `SDNP*` flags).
+  - Encodes side effects, chains, glue behavior, commutativity/associativity, and memory semantics used later by ISel and DAG combines.
+- Integration role: foundational backend declarative layer. The `.td` definitions determine how AMDGPU-specific operations appear in SelectionDAG and how LLVM intrinsics/custom ops share matching infrastructure.
+- Risks:
+  - Incorrect `SDTypeProfile` or `SDNP*` flags can silently mis-model memory, control, or glue behavior, causing selection or scheduling bugs.
+  - PatFrag reuse couples intrinsic lowering and custom-node matching; changing one alias can affect multiple combine/select paths.
+- Study notes:
+  - This file is a map of backend vocabulary more than executable logic. The recurring `*_impl` nodes represent hardware-oriented operations, while PatFrags expose them through intrinsics and generic DAG patterns.
+  - The comments around special semantics, like legacy FP behavior or `mulhi24` non-associativity, are important because they justify why some nodes are not marked associative/commutative.

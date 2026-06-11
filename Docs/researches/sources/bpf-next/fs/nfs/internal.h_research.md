@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/fs/nfs/internal.h
+
+Source group: `group-003611-96cd19a35b71`
+Grouped report: `Docs/researches/groups/group-003611-96cd19a35b71_research.md`
+
+## `sources/bpf-next/fs/nfs/internal.h`
+Central private header for the NFS client subtree. It defines shared mount/client/I/O data structures (`nfs_client_initdata`, `nfs_fs_context`, `nfs_mount_request`, `nfs_direct_req`), many cross-file prototypes, and a large set of inline policy helpers for mountpoint detection, soft revalidation, O_DIRECT vs buffered mode, size/block normalization, verifier comparison, fatal error classification, and superblock lifetime helpers. Dependencies are broad: VFS, SUNRPC, NFSv4 headers, localio, page I/O, security labeling, and compile-time feature gates (`CONFIG_NFS_V4`, `CONFIG_NFS_LOCALIO`, `CONFIG_NFS_V3_ACL`, `CONFIG_PROC_FS`, etc.). Integration role: this is the glue contract for nearly every `.c` file here, especially mount setup, RPC client/server creation, page I/O, namespace crossing, and versioned client ops. Risks/study notes: behavior changes heavily under config guards; many inline helpers encode subtle invariants (`nfs_file_block_o_direct()` must hold exclusive `i_rwsem`, `nfs_igrab_and_active()` pairs with `nfs_iput_and_deactive()`, localio fallbacks return `-EINVAL`/`NULL`); tracing a call path usually starts here because exported prototypes and per-version hooks are centralized.

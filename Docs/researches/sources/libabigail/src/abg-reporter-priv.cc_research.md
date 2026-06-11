@@ -1,0 +1,13 @@
+# Research: sources/libabigail/src/abg-reporter-priv.cc
+
+Source group: `group-004739-8b860bf1afb3`
+Grouped report: `Docs/researches/groups/group-004739-8b860bf1afb3_research.md`
+
+## `sources/libabigail/src/abg-reporter-priv.cc`
+
+- Purpose: private reporting helpers for `abigail::comparison`; this file turns diff/model objects into human-readable ABI change text, with formatting driven by `diff_context`.
+- Important symbols: numeric formatting helpers (`convert_bits_to_bytes`, `emit_num_value`, `show_numerical_change`, `show_offset_or_size`), entity renderers (`represent` for methods, `represent_data_member`, `represent(const var_diff_sptr&)`, `represent(const subrange_diff&)`), aggregate reporters (`report_size_and_alignment_changes`, `report_name_size_and_alignment_changes`, `report_mem_header`, `emit_changed_fn_report`, `emit_changed_var_report`), and focused diagnostics (`maybe_report_diff_for_member`, `maybe_report_diff_for_variable`, `maybe_report_diff_for_symbol`, `maybe_report_unreachable_type_changes`, `maybe_report_interfaces_impacted_by_diff`, `maybe_report_base_class_reordering`).
+- Dependencies/configuration: heavily depends on comparison/diff APIs from `abg-comparison-priv.h`, category flags like `SIZE_OR_OFFSET_CHANGE_CATEGORY` and `ACCESS_CHANGE_CATEGORY`, filter helpers under `comparison::filtering`, ELF symbol metadata, and `diff_context` toggles such as hex output, bit-vs-byte display, linkage names, locations, unreachable types, impacted interfaces, and redundant-change handling.
+- Integration role: this is the formatting layer between semantic ABI diffs and final reports. It is used after filtering/suppression decisions, and it preserves diff graph deduplication state via `to_be_reported()`, `currently_reporting()`, `reported_once()`, and `reporter_base::diff_to_be_reported`.
+- Risks: `report_loc_info` calls `basename(const_cast<char*>(path.c_str()))`, which relies on non-const mutation semantics of `basename` and is portability-fragile. `emit_num_value` only accepts `uint64_t`, but `represent(const subrange_diff&)` passes signed bounds, so negative bounds can print as large unsigned values. Bit/byte helpers are bit-oriented, so callers passing non-bit units must be checked carefully.
+- Study notes: the large `represent(const var_diff_sptr&)` function encodes most of the special-case narrative for anonymous members, name/layout/size/access changes, and “fall off the edge of the map” fallback text; it is the main place to study report phrasing behavior. The class/unreachable-type reporters also show how libabigail groups and sorts leaf diffs before rendering.

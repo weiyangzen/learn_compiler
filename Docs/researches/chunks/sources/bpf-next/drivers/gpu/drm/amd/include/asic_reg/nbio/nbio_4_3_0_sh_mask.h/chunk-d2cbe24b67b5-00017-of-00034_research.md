@@ -1,0 +1,15 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_4_3_0_sh_mask.h`
+
+This chunk is a hardware register bitfield mask/shift header for AMD NBIO 4.3.0 PCIe/BIF configuration space. It contains only preprocessor constants, with no functions or data objects. The visible region defines `*_SHIFT` and `*_MASK` macros for virtual functions `VF3` through `VF7`, mostly under address blocks like `nbio_nbif0_bif_cfg_dev0_epf0_vf4_bifcfgdecp`.
+
+Important symbol families include `BIF_CFG_DEV0_EPF0_VF{4,5,6,7}_*` for PCI config header fields, PCIe capability registers, MSI/MSI-X registers, vendor-specific enhanced capabilities, Advanced Error Reporting, TLP header/prefix logs, and ARI capability/control. Examples include `*_COMMAND__BUS_MASTER_EN_MASK`, `*_DEVICE_CNTL__INITIATE_FLR_MASK`, `*_LINK_STATUS__NEGOTIATED_LINK_WIDTH_MASK`, `*_MSIX_MSG_CNTL__MSIX_EN_MASK`, and `*_PCIE_UNCORR_ERR_STATUS__ECRC_ERR_STATUS_MASK`.
+
+The definitions are highly repetitive across VFs. Each register field has a bit shift and a mask, usually matching PCI/PCIe layout conventions: 16-bit command/status fields, 32-bit BARs and capability registers, MSI/MSI-X table/PBA offsets, AER correctable/uncorrectable status and mask bits, and ARI capability/control fields. Full-width fields use masks like `0xFFFFFFFFL`; single-bit and packed fields use explicit hexadecimal masks with `L` suffixes.
+
+Dependencies are implicit: consumers must include this header from AMD DRM/NBIO register access code and combine these constants with actual register address definitions from companion ASIC register headers. This chunk does not define addresses, accessors, structs, enums, or helper macros, so it relies on other files for register selection and read/modify/write mechanics.
+
+Its integration role is ABI/binary-tooling-relevant because these constants encode hardware-visible register layouts. Driver code can use them to extract, test, set, or clear PCIe capability and error-reporting bits for SR-IOV virtual functions. A mismatch in any mask or shift can cause incorrect PCIe config emulation/control, broken interrupt programming, bad FLR behavior, or incorrect AER reporting.
+
+Risks are mostly maintainability and correctness risks from generated repetition. Copy/paste or generator errors would be hard to spot because `VF4`, `VF5`, `VF6`, and `VF7` blocks are nearly identical except for the VF number. The chunk starts mid-`VF3` AER definitions and ends mid-`VF7_LINK_CAP`, so this is only a partial view and cannot confirm header guards, include structure, complete VF coverage, or whether corresponding address macros exist elsewhere.
+
+Study notes: treat this as a generated register schema, not handwritten logic. When reading driver code that uses these symbols, map the macro name as `register__field__SHIFT/MASK`. For any field update, verify both mask width and shift; for status/error registers, also confirm whether hardware expects write-one-to-clear semantics in the actual register documentation or access code, since this header only describes bit positions.

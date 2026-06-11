@@ -1,0 +1,49 @@
+## `sources/llvm-project/llvm/lib/Target/SystemZ/SystemZInstrFormats.td`
+- Purpose: foundational TableGen schema for the SystemZ backend. It defines instruction base metadata, raw encoding formats, condition-code mnemonic variants, semantic instruction builder classes, pseudo instructions, aliases, and mapping tables used to relate opcode families.
+- Important symbols/configuration:
+  - `InstSystemZ` is the root class. It sets `Namespace`, operand DAGs, `Size`, `Pattern`, normalized `AsmString`, default side-effect/load/store flags, and packs backend-specific properties into `TSFlags`.
+  - String keys such as `DispKey`/`DispSize`, `OpKey`/`OpType`, `MemKey`/`MemType`, and `NumOpsKey`/`NumOpsValue` drive cross-instruction mappings and pseudo-to-real lowering.
+  - `TSFlags` bit layout is explicitly assigned for load/store simplicity, 20-bit offsets, indexed addressing, 128-bit pseudos, access size, CC behavior, logical/arithmetic distinction, and signed-wrap-sensitive CC semantics.
+  - `InstrMapping` defs like `getDisp12Opcode`, `getDisp20Opcode`, `getMemOpcode`, `getTargetMemOpcode`, and `getTwoOperandOpcode` are the lookup tables other backend code can query.
+  - Format classes (`InstE`, `InstRR`, `InstRX*`, `InstRXY*`, `InstVRI*`, `InstVRR*`, etc.) encode exact bit placement for operands. Vector formats consistently split the fifth register bit out into later instruction bits.
+  - `DirectiveInsn*` classes provide `.insn`-style assembly forms by exposing the encoding fields directly.
+  - `CondVariant`, `CV`, `ICV`, and `MnemonicCondBranchAlias` encapsulate condition-mask suffixes, alternate mnemonics, and dialect-specific naming (`gnu` vs `hlasm`).
+  - The large family of semantic helper classes (`Unary*`, `Binary*`, `Compare*`, `Cond*`, `Load*`, `Store*`, `CmpSwap*`, `Pseudo`, `Alias`, etc.) tie encodings to SelectionDAG patterns, operand constraints, and memory effects.
+- Dependencies:
+  - Relies on LLVM TableGen infrastructure such as `Instruction`, `InstrMapping`, `MnemonicAlias`, `RegisterOperand`, `TypedReg`, `SDPatternOperator`, and many operand/addressing-mode defs (`bdaddr12only`, `bdxaddr20only`, `pcrel32`, `cond4`, `VR128`, `GR64`, `CC`, feature predicates).
+  - Comments explicitly reference out-of-line lowering/expansion hooks in `SystemZTargetLowering::EmitInstrWithCustomInserter()` and `SystemZInstrInfo::expandPostRAPseudo()`.
+- Integration role: this is the backend’s instruction-definition framework. Other SystemZ `.td` files consume these classes to declare concrete opcodes, while assembler/disassembler behavior, instruction selection, memory folding, and post-RA pseudo expansion all depend on the metadata conventions established here.
+- Risks:
+  - The file is highly string-keyed and convention-driven; mismatched `DispKey`/`MemKey`/`OpKey` values would break mappings silently.
+  - Operand ordering is intentionally architecture-manual-oriented rather than always assembly-oriented, so wrapper classes must be chosen carefully.
+  - Manual bit slicing and replicated format families create a high maintenance burden, especially for vector encodings and condition-mask variants.
+  - `TSFlags` packing is a backend contract; changing bit assignments would ripple into C++ consumers.
+- Study notes:
+  - Read in layers: `InstSystemZ` -> `InstrMapping` -> raw format classes -> condition-mask helpers -> semantic helper classes -> pseudos/aliases.
+  - For any concrete instruction elsewhere, identify its format class first, then its semantic wrapper, then any `DispKey`/`MemKey` relationship.
+  - The conditional-instruction pattern usually comes in three forms: codegen form with embedded mask, raw assembly form with explicit mask operand, and fixed-mask mnemonic variants.
+
+## `sources/llvm-project/llvm/lib/Target/SystemZ/SystemZInstrHFP.td`
+- Purpose: declares SystemZ hexadecimal floating-point instructions for assembler/disassembler support only. The file states these are not used for code generation because HFP does not map to source-language types.
+- Important symbols/configuration:
+  - Uses the generic builders from `SystemZInstrFormats.td` to define concrete HFP opcodes by category: move/test, conversions, unary arithmetic, binary arithmetic, and comparisons.
+  - `let Defs = [CC]` marks instructions that update the condition code, including load/test, some conversions, sign/absolute-value operations, arithmetic groups, and compares.
+  - `let isCommutable = 1` is applied to commutative arithmetic groups like `AER/ADR/AXR`, `AUR/AWR`, and `MEER/MDR/MXR`.
+  - `let isAsmParserOnly = 1` introduces alternate assembler spellings sharing encodings, e.g. `LRER`/`LEDR`, `LRDR`/`LDXR`, `MER`/`MDER`, `ME`/`MDE`.
+  - Concrete defs are thin wrappers over shared helpers:
+    - Unary/register or memory forms: `UnaryRR`, `UnaryRRE`, `UnaryRXE`
+    - Binary forms: `BinaryRR`, `BinaryRRE`, `BinaryRX`, `BinaryRXE`
+    - Ternary fused ops: `TernaryRRD`, `TernaryRXF`
+    - Comparisons: `CompareRR`, `CompareRRE`, `CompareRX`
+- Dependencies:
+  - Depends directly on the instruction-construction classes and operand/register definitions from the formats file: `FP32`, `FP64`, `FP128`, `GR32`, `GR64`, `z_load`, `null_frag`, and `CC`.
+  - Semantics are mostly `null_frag`, reinforcing that these defs are encoding/assembly surface rather than IR-selection rules.
+- Integration role: this file is a consumer of the SystemZ instruction-format framework. It populates the HFP opcode set so the backend can parse and print these instructions consistently without enabling normal LLVM codegen for them.
+- Risks:
+  - Because most defs carry no SelectionDAG semantics, accidental reuse in codegen would be unsafe.
+  - Assembler-only aliases need to stay aligned with the canonical opcode owners to avoid mnemonic ambiguity.
+  - The comment on `MAY`/`MAYR` highlights a deliberate register-class compromise for assembler compliance; if codegen is ever added, these defs would need splitting to restore correct FP128 modeling.
+- Study notes:
+  - This file is a good compact example of how the large helper library in `SystemZInstrFormats.td` is meant to be used.
+  - Compare register and memory variants side by side (`ADR` vs `AD`, `SQDR` vs `SQD`, `CER` vs `CE`) to see how the common builders encode operand-shape differences.
+  - The HFP inventory is organized by operation family rather than encoding family, so use the helper class name to jump back into the format file when tracing exact bit layouts.

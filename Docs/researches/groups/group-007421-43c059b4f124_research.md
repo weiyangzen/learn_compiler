@@ -1,0 +1,255 @@
+## `sources/mold/third-party/tbb/test/tbb/test_partitioner.h`
+- Purpose: shared test utilities for TBB partitioner/range tests. It builds synthetic range types with controllable split behavior, collects split statistics, and models split trees/partitioner interaction edge cases.
+- Important symbols:
+  - `RangeStatisticData` and `RangeStatisticCollector`: track number of ranges created during proportional splitting and capture min/max range sizes once non-proportional balancing starts.
+  - `RangeBase<DerivedRange, T>`: CRTP base implementing `begin/end/size/is_divisible/empty` and both `split` constructors; proportional split behavior is customizable via `compute_right_part` and `round`.
+  - `TestRanges::*`: specialized fake ranges for rounding up/down, forced proportions (`Range1_2`, `Range1_999`, `Range999_1`), inverted proportions, exact integer splitting, and direct `tbb::blocked_range` coverage.
+  - `BinaryTree`/`TreeNode`: reconstruct and compare split interval trees; useful for validating partitioner-generated decomposition.
+  - `SimpleBody`, `SimpleReduceBody`: minimal bodies for algorithm tests.
+  - `interaction_with_range_and_partitioner::*`: ranges asserting whether proportional vs non-proportional split constructors are used.
+- Dependencies/configuration:
+  - Uses `common/test.h` for `CHECK_MESSAGE`, `common/utils_report.h` for `REPORT`.
+  - Uses `tbb::blocked_range`, `tbb::split`, `tbb::proportional_split`.
+  - Heavily relies on range-concept constructor semantics from TBB algorithms.
+- Integration role: this header is infrastructure for multiple partitioner/parallel algorithm tests, not a standalone test translation unit.
+- Risks:
+  - `RangeStatisticCollector` explicitly does not provide exclusive access; data collection is not thread-safe if shared concurrently.
+  - `BinaryTree` owns raw pointers and assumes pushed nodes form a proper interval hierarchy.
+  - Several checks depend on subtle split-constructor call ordering; implementation changes in TBB partitioners can break expectations without functional regressions.
+- Study notes:
+  - `m_provide_feedback` is stored in `RangeBase` but unused in this file; downstream tests likely inspect it via derived ranges.
+  - `ExactSplitRange` is the most precise model for studying proportional rounding behavior.
+  - `SplitConstructorAssertedRange` is a targeted probe for constructor dispatch, not a normal usable range.
+
+## `sources/mold/third-party/tbb/test/tbb/test_priority_queue_node.cpp`
+- Purpose: specification/regression tests for `tbb::flow::priority_queue_node`, covering ordering, reservation semantics, edge chaining, copy construction, deduction guides, node-set APIs, and `try_put_and_wait`.
+- Important symbols:
+  - `spin_try_get`: busy-waits until `try_get` succeeds.
+  - `parallel_puts`, `parallel_gets`, `parallel_put_get`: concurrency stress helpers. Values are encoded as `N*thread + offset`, and consumers assert descending priority order.
+  - `test_reservation`: validates `try_reserve/try_release/try_consume` and single outstanding reservation behavior.
+  - `test_parallel` and `test_serial`: core behavioral tests for direct use and chained nodes (`q -> q2 -> q3`).
+  - `test_pqueue_node_try_put_and_wait`: detailed scenarios for push, pull, and reserve paths through generic helpers from `test_buffering_try_put_and_wait.h`.
+- Dependencies/configuration:
+  - Depends on `tbb/flow_graph.h`, `tbb/global_control.h`, and common graph test helpers (`graph_utils.h`, `test_follows_and_precedes_api.h`).
+  - Feature-gated blocks:
+    - `__TBB_PREVIEW_FLOW_GRAPH_NODE_SET`
+    - `__TBB_CPP17_DEDUCTION_GUIDES_PRESENT`
+    - `__TBB_PREVIEW_FLOW_GRAPH_TRY_PUT_AND_WAIT`
+- Integration role: validates flow-graph buffering semantics specific to priority ordering; complements analogous queue/sequencer tests.
+- Risks:
+  - `spin_try_get` is an unbounded spin loop and can hang hard if the graph stops making progress.
+  - Comments say “FIFO relative to sender” in some places, but assertions actually validate priority order for the node’s externally observed output.
+  - `test_parallel_gets` only checks strict local monotonic decrease, not full global provenance.
+- Study notes:
+  - `wait_message` is intentionally a low-priority value so `try_put_and_wait` completion can be tested after all higher-priority items.
+  - Copy-constructor test expects copied node state to be empty and successor registration to work independently.
+  - This file is a good contrast point with `test_queue_node.cpp`: same harness shape, different ordering expectations.
+
+## `sources/mold/third-party/tbb/test/tbb/test_profiling.cpp`
+- Purpose: compile/run-sanity coverage for TBB profiling hooks, mostly `tbb::profiling::set_name` across mutexes, flow graph objects, and profiling events.
+- Important symbols:
+  - `TEST_CASE_TEMPLATE("Mutexes set_name", ...)`: exercises `set_name` on several mutex classes, including speculative variants.
+  - Windows-only wide-string overload test for `set_name`.
+  - Many one-off `TEST_CASE`s instantiate a flow-graph node type and call `tbb::profiling::set_name(node, "...")`.
+  - `tbb::profiling::event` test calls both instance `emit()` and static `emit("...")`.
+- Dependencies/configuration:
+  - Uses `common/test.h` doctest harness.
+  - Pulls in many TBB headers: synchronization primitives, flow graph, and `tbb/profiling.h`.
+  - Windows conditional for wchar overload coverage.
+- Integration role: interface coverage only; it confirms symbol availability and basic callability rather than observable profiling backend behavior.
+- Risks:
+  - No assertions on profiling side effects, emitted metadata, or backend integration.
+  - Some tested types (`speculative_spin_mutex`, etc.) depend on platform/build support and may exist mainly for compile coverage.
+- Study notes:
+  - The file is valuable for API surface inventory: it enumerates most flow-graph node types that expose profiling naming.
+  - `Body`, `async_body`, `mf_body`, and `seq_inspector` are just minimal constructors/helpers to satisfy node template requirements.
+
+## `sources/mold/third-party/tbb/test/tbb/test_queue_node.cpp`
+- Purpose: behavioral tests for `tbb::flow::queue_node`, emphasizing FIFO semantics, reservation APIs, concurrent producer/consumer correctness, chaining, deduction guides, node-set APIs, and `try_put_and_wait`.
+- Important symbols:
+  - `spin_try_get`: busy-wait with a missed-wakeup mitigation; after 1,000,000 failed polls it enqueues a dummy task in the current arena.
+  - `touches<T>`: tracks per-thread observations to ensure each item is seen once and in sender-relative order.
+  - `parallel_puts`, `parallel_gets`, `parallel_put_get`: concurrency stress harness.
+  - `test_reservation`: uses older queue-node reservation names (`reserve_item`, `release_reservation`, `consume_reservation`) and validates FIFO reservation behavior.
+  - `test_serial`, `test_parallel`, `test_queue_node_try_put_and_wait`: main coverage functions.
+- Dependencies/configuration:
+  - Same flow-graph/common helper stack as the priority-queue test.
+  - Feature gates for node-set APIs, deduction guides, and `try_put_and_wait`.
+  - Uses `CheckType<int>` and `Checker<T>` to validate object lifetime/destruction around buffered messages.
+- Integration role: reference test for plain buffering semantics in the flow graph; its structure is mirrored by priority/sequencer tests.
+- Risks:
+  - `touches::validate_touches()` logs missing values but the strict assertion is commented out, so some loss cases could degrade into diagnostics rather than failures.
+  - Busy-spin polling can still be slow/flaky under scheduler starvation despite the dummy-task workaround.
+  - Mixed use of `reserve_item` in one test and `try_reserve` in another reflects API compatibility coverage and may be confusing when tracing semantics.
+- Study notes:
+  - Order checks are sender-relative, not total global FIFO across all producers.
+  - The explicit “reserved queue_node” test verifies that reservation blocks both second reservation and `try_get`.
+  - This file is a close baseline for comparing against `priority_queue_node` and `sequencer_node`.
+
+## `sources/mold/third-party/tbb/test/tbb/test_resumable_tasks.cpp`
+- Purpose: stress and correctness tests for `tbb::task::suspend`/`resume` and resumable-task interaction with arenas, nested parallelism, observers, external threads, and ETS state.
+- Important symbols:
+  - `AsyncActivity` / `EpochAsyncActivity`: external thread pools that receive `tbb::task::suspend_point`s and later call `tbb::task::resume`; epoch variant increments a shared epoch on resume.
+  - `SuspendBody` / `EpochSuspendBody`: bodies passed to `tbb::task::suspend`, verifying same-thread callback execution and capturing epochs.
+  - `TestSuspendResume`: high-volume nested `parallel_for` suspend/resume test; checks `ets_suspend_aware` thread-local preservation and epoch advancement.
+  - `OutermostArenaBody` / `InnermostArenaBody`: nested arena recall tests, including same-arena vs different-arena paths.
+  - `TestCleanupMaster`, `TestNativeThread`, `TestObservers`: external-thread, cleanup, and observer-entry/exit coverage.
+  - `TestCaseGuard`: per-test guard that raises thread/stack limits and verifies no nested reentry of the test harness state.
+- Dependencies/configuration:
+  - Entire file is gated by `#if __TBB_RESUMABLE_TASKS`.
+  - Uses `tbb/task.h`, `task_arena`, `parallel_for`, `task_group`, `task_scheduler_observer`, `global_control`, and `enumerable_thread_specific` with `tbb::ets_suspend_aware`.
+  - Some tests are disabled on `EMSCRIPTEN`.
+- Integration role: exercises advanced scheduler internals around coroutine-like suspension, worker recall, and external resumption.
+- Risks:
+  - Heavy stress patterns and explicit thread pools can expose timing-sensitive flakiness.
+  - `CHECK(m_tagQueue.empty())` in async activity destructors assumes all queued suspend points were eventually resumed before shutdown.
+  - The nested arena correctness check is intentionally partial: comments note it is only guaranteed for “not-same” nested arena entry.
+- Study notes:
+  - The file is mostly scheduler-internal validation, not user-facing API examples.
+  - `ObserverTracker` verifies entry/exit balance using `thread_local` state; it is a useful model for arena-observer invariants.
+  - `iter_size` is reduced under sanitizers to keep runtime practical.
+
+## `sources/mold/third-party/tbb/test/tbb/test_scheduler_mix.cpp`
+- Purpose: randomized stress test mixing task arenas, enqueue/execute, parallel algorithms, and dynamic arena lifecycle to shake out scheduler races and lifetime bugs.
+- Important symbols:
+  - `Random`: thread-local RNG wrapper with per-thread `State` objects tracked in a `tbb::concurrent_vector` for cleanup.
+  - `aligned_malloc/aligned_free`: platform-specific aligned storage for `task_arena`.
+  - `PtrRWMutex<T, Alignment>`: custom pointer-plus-lock-state container encoding a pointer and RW-lock bits in aligned pointer low bits. Supports exclusive/shared locking and `trySet`.
+  - `Statistics`: per-thread counters for action categories; currently mostly diagnostic.
+  - `LifetimeTracker`: shutdown/reference gate preventing new arena operations while destruction drains in-flight users.
+  - `ArenaTable`: fixed-size arena registry with random create/destroy/acquire operations and per-thread lock tracking to avoid recursive self-locking.
+  - `actor<...>` specializations and `global_actor`: randomized workload dispatcher choosing arena create/destroy/acquire or `parallel_for` with varying partitioners.
+- Dependencies/configuration:
+  - Requires TBB task arena, concurrent vector, rw mutex headers, task group, `parallel_for`, `global_control`.
+  - Uses `common/utils_concurrency_limit.h`, `spin_barrier.h`.
+  - Main test is gated by `#if TBB_USE_EXCEPTIONS`.
+- Integration role: broad scheduler stress harness, closer to fuzzing than specification testing.
+- Risks:
+  - The custom low-bit lock encoding assumes alignment and pointer representation properties; correctness depends on `arenaAligment`.
+  - Randomized workloads are nondeterministic and may be hard to minimize when failures occur.
+  - `shutdown()` destroys any remaining arenas after a lifetime fence; misuse elsewhere would be catastrophic, though guarded here.
+- Study notes:
+  - `arenaAfterStealing` and `arenaLevel` model lock-ordering / deadlock avoidance by treating arena index as a resource hierarchy.
+  - `globalNumActions` caps total stress work at `100,000,000`.
+  - The test intentionally mixes external threads attached via `tbb::attach{}` with internally scheduled work.
+
+## `sources/mold/third-party/tbb/test/tbb/test_semaphore.cpp`
+- Purpose: internal tests for TBB semaphore implementations, including counting semaphore, binary semaphore, and a producer/consumer pipeline built on semaphores plus atomics.
+- Important symbols:
+  - `using tbb::detail::r1::semaphore;` and inclusion of `../../src/tbb/semaphore.h/.cpp`: tests internal implementation directly, not just public wrappers.
+  - Global `pCount` and `sBarrier`: coordinate concurrency and track active threads in critical sections.
+  - `Body`: repeated `P()`/`V()` critical-section exerciser that measures wait time and records max concurrent entrants.
+  - `Counter<S>` + `AddOne`: binary semaphore race test; each worker increments a shared counter `N_TIMES`.
+  - `FilterBase`: producer/consumer state machine using a ring buffer (`MAX_TOKENS` slots), semaphores, and token counters.
+  - `test_producer_consumer`: end-to-end correctness test for ordered token handoff and termination sentinel (`0`).
+- Dependencies/configuration:
+  - Includes internal source files directly, plus `dynamic_link.cpp` on Windows.
+  - Uses `common/utils.h`, `spin_barrier.h`, `tbb/tick_count.h`.
+  - Platform conditional for CRT warnings and Windows dynamic linking support.
+- Integration role: low-level synchronization regression test for internal TBB runtime pieces.
+- Risks:
+  - Direct inclusion of `.cpp` files ties the test tightly to internal source layout and build model.
+  - Global synchronization objects mean tests are not isolated for concurrent execution.
+  - Producer/consumer protocol uses `0` as a sentinel and assumes produced payloads are strictly nonzero.
+- Study notes:
+  - `test_semaphore` checks the key invariant `max_count <= sem_init_cnt`, which is the real concurrency guarantee being tested.
+  - `Binary semaphore` coverage is simple but important because it validates mutual exclusion by repeated increments under load.
+  - The ring-buffer producer/consumer test is effectively a miniature bounded pipeline benchmark.
+
+## `sources/mold/third-party/tbb/test/tbb/test_sequencer_node.cpp`
+- Purpose: tests for `tbb::flow::sequencer_node`, validating reordering by sequence key, duplicate rejection, chained behavior, concepts/constraints, deduction guides, and `try_put_and_wait`.
+- Important symbols:
+  - `seq_inspector<T>`: default sequencer extracting `size_t(v)`.
+  - `wait_try_get`: waits graph completion before `try_get`, important because sequencer delivery can depend on missing prior keys arriving.
+  - `parallel_puts`, `parallel_gets`, `parallel_put_get`: concurrent harnesses. Inputs are partitioned by thread, but output must appear in sequence order.
+  - `touches<T>`: checks each consumer thread sees increasing values locally and every value appears exactly once globally.
+  - `test_serial`: covers predecessor rejection, duplicate put rejection, ordered retrieval from in-order and reverse-order input, chaining, and edge removal.
+  - `test_parallel`: multi-thread sequencing and chained sequencer behavior.
+  - C++20 concept tests validate both message type constraints and sequencer callable shape.
+- Dependencies/configuration:
+  - Uses flow graph, `global_control`, common test helpers, concepts helpers, and generic `test_buffering_try_put_and_wait.h`.
+  - Feature gates:
+    - `__TBB_PREVIEW_FLOW_GRAPH_NODE_SET`
+    - `__TBB_CPP17_DEDUCTION_GUIDES_PRESENT`
+    - `__TBB_CPP20_CONCEPTS_PRESENT`
+    - `__TBB_PREVIEW_FLOW_GRAPH_TRY_PUT_AND_WAIT`
+- Integration role: specification coverage for flow-graph sequencing semantics, positioned between queue semantics and key-based ordering.
+- Risks:
+  - `spin_try_get` is unbounded and can hang if the expected next sequence number never becomes available.
+  - Sequencer behavior depends on unique, contiguous sequence keys in these tests; gaps or duplicates are intentionally rejected or stall retrieval.
+  - `touches::validate_touches` prints missing values but leaves one strict assertion commented out, similar to `test_queue_node.cpp`.
+- Study notes:
+  - The serial duplicate tests establish an important contract: once a key has been accepted, a second put of the same key must fail, even after retrieval.
+  - `test_deduction_guides_common` demonstrates accepted sequencer body forms: lambda, mutable lambda, free function.
+  - The `try_put_and_wait` expectations are FIFO only because the sequencer function is identity over increasing integers.
+
+## `sources/mold/third-party/tbb/test/tbb/test_split_node.cpp`
+- Purpose: tests for `tbb::flow::split_node`, including tuple fan-out across many tuple arities/types, serial and parallel feeding, node-set APIs, deduction guides, and `try_put_and_wait`.
+- Important symbols:
+  - `tuple_helper<N>`: recursively populates tuple elements with deterministic per-index values (`i * (element_index+1)`).
+  - `my_input_body<TupleType>`: `input_node` body generating a subsequence of tuples; multiple producers interleave arithmetic progressions.
+  - `sink_node_helper<ELEM, SType>`: recursive helper that allocates `queue_node` sinks for each output port, validates received values, and tears down edges.
+  - `parallel_test<SType>` and `serial_test<SType>`: reusable test drivers over varying `split_node<tuple<...>>` types.
+  - `test_follows_and_precedes_api`: validates bulk wiring via `follows(...)` and `precedes(...)`.
+  - `test_try_put_and_wait`: specific ordering test for broadcast from tuple ports into two function nodes, including reentrant puts from processing of `wait_message`.
+- Dependencies/configuration:
+  - Uses `tbb/flow_graph.h` plus common graph/assert helpers.
+  - Tuple-size-dependent tests are controlled by `MAX_TUPLE_TEST_SIZE`.
+  - Feature gates for node-set APIs, deduction guides, and `try_put_and_wait`.
+- Integration role: wide template-surface coverage for tuple splitting behavior in flow graphs.
+- Risks:
+  - Uses global `flags` and `all_sink_nodes`, so tests assume serialized execution within the binary.
+  - Validation maps values back to indices by division (`((int)v)/(ELEM+1)`); it depends on the specific tuple value-generation scheme.
+  - `test_try_put_and_wait` relies on detailed task spawn ordering comments; it is tightly coupled to current scheduling/broadcast behavior.
+- Study notes:
+  - `split_node` outputs are validated independently per port; this is primarily a fan-out correctness test, not a join/correlation test.
+  - Parallel input coverage scales producers from `1` to `MaxNInputs`, stressing ordering-insensitive completeness.
+  - The port-reference helper `test_output_ports_return_ref` indicates API-level expectations around `output_port<N>` accessors.
+
+## `sources/mold/third-party/tbb/test/tbb/test_tagged_msg.cpp`
+- Purpose: tests type-erased tagged message storage in `tbb::flow::tagged_msg`, including wrapper behavior for scalars, arrays, vectors, copy/assignment, runtime type checks, and exception paths.
+- Important symbols:
+  - `tagged_msg_type`: a large `tagged_msg` instantiation with tag type `size_t` and many payload alternatives, including arrays and non-POD containers.
+  - `TestWrapper()`: exercises `tbb::detail::d2::Wrapper<T>` for scalars, pointers, C arrays, vectors, and arrays of non-PODs.
+  - `RunTests()`: validates `is_a<T>`, `cast_to<T>`, default construction state, tag mutation, copy/assignment, `CheckType<int>` lifetime tracking, and invalid-cast exceptions.
+- Dependencies/configuration:
+  - Uses `common/checktype.h` for construction/destruction accounting.
+  - Depends on `tbb/flow_graph.h` for `tagged_msg`, `cast_to`, `is_a`.
+  - Exception checks are gated by `TBB_USE_EXCEPTIONS`.
+- Integration role: focused type-system and storage-layout regression test for flow-graph tagged messages.
+- Risks:
+  - Exception validation matches exact `runtime_error` text `"Illegal tagged_msg cast"`, which is brittle to message changes.
+  - Array handling is subtle; this file is testing ABI/storage edge cases more than typical user patterns.
+  - `CheckType<int>::check_type_counter` is global mutable state, so test ordering matters.
+- Study notes:
+  - The file demonstrates that `cast_to<array_type>` returns a pointer to the stored array element type, not a copied container abstraction.
+  - Assignment from a populated tagged message back to a default one is used to confirm destruction of previously active alternatives.
+  - `ref_i` intentionally binds to `cast_to<int>(i)` and then observes mutation after assignment, proving reference stability to the current stored value.
+
+## `sources/mold/third-party/tbb/test/tbb/test_task.cpp`
+- Purpose: extensive internal scheduler/task API tests spanning low-level `tbb::detail::d1::task`, `spawn`, `execute_and_wait`, cancellation, resumable tasks, arena submission, priority inversion, observers, and cleanup edge cases.
+- Important symbols:
+  - `CountingTask<Body>`: reusable task subclass tracking static execute/cancel counts and releasing a `wait_context`.
+  - `test_cancellation_on_exception`: repeatedly runs a throwing task through `execute_and_wait`, optionally resetting the `task_group_context` between iterations.
+  - Several parallelism tests combine `spawn`, `execute_and_wait`, barriers, and external `parallel_for` threads to validate scheduler throughput and correctness.
+  - `SpawningTaskBody`: tasks that actively spawn more tasks from a shared pool.
+  - Resumable-task section (`#if __TBB_RESUMABLE_TASKS`) introduces:
+    - `suspended_task`
+    - `bypass_task`
+    - isolation/resume interaction tests
+    - critical-task plus resume stress
+    - all-workers-sleep scenario
+  - `resubmitting_task`: repeatedly resubmits itself into an arena to stress scheduling.
+- Dependencies/configuration:
+  - Uses many internal TBB detail APIs: `tbb::detail::d1::task`, `wait_context`, `spawn`, `wait`, `execute_and_wait`, `submit`.
+  - Also depends on public `task_group`, `parallel_for`, `task_arena`, `global_control`, observers, `concurrent_vector`.
+  - Many tests are gated by `TBB_USE_EXCEPTIONS` or `__TBB_RESUMABLE_TASKS`.
+- Integration role: this is a deep scheduler/runtime regression file, covering internal ABI-sensitive behavior beyond normal public API usage.
+- Risks:
+  - High reliance on `tbb::detail::*` internals makes the test coupled to implementation details and internal ABI evolution.
+  - Several tests are intentionally stressy and timing-sensitive: priority inversion, enqueue with exception, arena destruction with pending enqueue, leaked proxy observers, thread-limit forcing.
+  - Static counters in `CountingTask` require explicit `reset()` and can cross-contaminate if a test aborts early.
+- Study notes:
+  - `execute()` and `cancel()` both release the wait context; this is critical for the cancellation tests not to deadlock.
+  - The resumable-task tests repeatedly assert that suspend callbacks run on the suspending thread before the task yields.
+  - `TEST_CASE("Force thread limit on per-thread reference_vertex")` is really about `task_group` reference management under many per-thread groups, despite the odd test title.

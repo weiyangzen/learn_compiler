@@ -1,0 +1,13 @@
+## `sources/llvm-project/llvm/test/MC/AMDGPU/gfx9_asm_vop3.s`
+
+This chunk is a partial view of a large AMDGPU MC assembly regression test for `gfx9` VOP3 E64 compare encodings. The visible content is almost entirely instruction/check pairs: each `v_cmp_*_e64` assembly form is followed by a `// CHECK:` line asserting the exact encoded byte sequence.
+
+Important covered symbols are VOP3 compare mnemonics across predicates and types, including `v_cmp_gt_*`, `v_cmp_le_*`, `v_cmp_lg_*`, `v_cmp_lt_*`, `v_cmp_ne_*`, `v_cmp_neq_*`, `v_cmp_nge_*`, and `v_cmp_ngt_*` for `f16`, `f32`, `f64`, signed integer widths, and unsigned integer widths. The test exercises scalar-pair destinations such as `s[10:11]`, `s[12:13]`, `s[100:101]`, `ttmp[14:15]`, plus `vcc` and `flat_scratch`. It also covers scalar/vector source encodings, register aliases and halves like `exec`, `exec_lo`, `exec_hi`, `vcc_lo`, `vcc_hi`, `flat_scratch_lo`, `flat_scratch_hi`, `m0`, `ttmp15`, `src_execz`, `src_scc`, `src_vccz`, and `src_lds_direct`.
+
+The instruction variants deliberately test operand modifiers and literal forms: negation (`-v1`, `-v[1:2]`), absolute value (`|v1|`, `|v[1:2]|`), combined modifiers, `clamp`, integer literals such as `-1` and `0`, and floating inline literals such as `0.5` and `-4.0`. For 64-bit forms, source operands use vector or scalar register pairs like `v[1:2]`, `v[2:3]`, `s[4:5]`, and `s[100:101]`.
+
+The visible dependency is LLVM’s MC/FileCheck-style test format: assembly input plus `// CHECK:` expectations containing canonical pretty-printed operands and exact encodings. No `RUN:` lines are visible in this chunk, so the precise invocation is not shown here.
+
+Integration-wise, this file locks down AMDGPU assembler/disassembler behavior for VOP3 E64 compare instructions on gfx9. The exact byte encodings make it ABI/binary-tooling relevant: changes in register numbering, source operand classes, modifier bits, clamp handling, or special-register aliasing would surface as test diffs.
+
+Main risks are maintenance and copy/paste drift. The file is highly repetitive and likely generated or table-driven; manual edits can easily update an instruction without updating its byte encoding, or preserve an encoding under the wrong mnemonic/type. Special aliases such as `src_lds_direct`, `src_execz`, `flat_scratch`, `vcc`, and `exec` are particularly sensitive because they map to compact encoded operand values. The chunk begins and ends mid-file, with the final visible `v_cmp_ngt_f64_e64` case truncated, so no conclusions should be drawn about file prologue, RUN lines, or the remaining coverage.

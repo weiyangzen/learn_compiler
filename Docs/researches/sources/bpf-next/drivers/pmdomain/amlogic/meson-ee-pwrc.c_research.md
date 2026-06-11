@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/pmdomain/amlogic/meson-ee-pwrc.c
+
+Source group: `group-003094-779efab20b91`
+Grouped report: `Docs/researches/groups/group-003094-779efab20b91_research.md`
+
+## `sources/bpf-next/drivers/pmdomain/amlogic/meson-ee-pwrc.c`
+Purpose: generic power-domain provider for Amlogic “everything-else” domains managed through AO/HHI syscon registers. Important symbols: rich domain description types (`meson_ee_pwrc_domain_desc`, `meson_ee_pwrc_top_domain`, `meson_ee_pwrc_mem_domain`), numerous SoC domain tables (`axg_pwrc_domains`, `sm1_pwrc_domains`, etc.), power sequencing callbacks `meson_ee_pwrc_on/off`, initialization helpers, and DT match table `meson_ee_pwrc_match_table`. Dependencies: regmap/syscon, reset and clock bulk APIs, OF genpd, dt-binding power IDs, and low-level AO/HHI bitfield definitions. Integration role: builds per-domain genpds that coordinate top-level sleep/iso bits, memory power domains, resets, and clocks; exports a onecell provider to DT consumers and powers down still-on domains at shutdown. Risks: domain init uses `devm_reset_control_array_get_exclusive()` / `devm_clk_bulk_get_all()` at device scope, so per-domain reset/clock counts are assumed to match the whole device’s resources; a documented VPU special case forces `GENPD_FLAG_ALWAYS_ON` when boot firmware left it enabled; missing error handling for some `regmap_read` calls is silent. Study notes: the domain description tables encode most hardware differences; the sequencing order in `meson_ee_pwrc_on/off` is the core logic.

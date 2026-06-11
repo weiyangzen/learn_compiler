@@ -1,0 +1,115 @@
+## `sources/bpf-next/drivers/net/ethernet/intel/e1000e/ich8lan.c`
+- Purpose: chipset-specific backend for Intel `e1000e` ICH8/ICH9/ICH10/PCH integrated NICs. It wires MAC/PHY/NVM ops, performs reset/init/link handling, implements flash-backed NVM access, and carries a large set of silicon and firmware workarounds.
+- Important symbols/configuration:
+  - Flash register access helpers `__er16flash/__er32flash/__ew16flash/__ew32flash` and packed unions like `ich8_hws_flash_status`, `ich8_hws_flash_ctrl`, `ich8_flash_protected_range` model hardware register layout directly.
+  - Variant setup is centralized in `e1000_get_variants_ich8lan()`, which calls `e1000_init_mac_params_ich8lan()`, `e1000_init_nvm_params_ich8lan()`, and one of the PHY init paths (`_ich8lan` vs `_pchlan`).
+  - PHY bring-up is split by generation: `e1000_init_phy_workarounds_pchlan()`, `e1000_phy_is_accessible_pchlan()`, `e1000_toggle_lanphypc_pch_lpt()`, `e1000_post_phy_reset_ich8lan()`.
+  - Link/runtime workarounds cluster in `e1000_check_for_copper_link_ich8lan()`, `e1000_set_eee_pchlan()`, `e1000_k1_*`, `e1000_enable_ulp_lpt_lp()`, `e1000_disable_ulp_lpt_lp()`, `e1000_platform_pm_pch_lpt()`.
+  - NVM handling uses shadow RAM plus dual-bank flash commit logic: `e1000_read_nvm_*`, `e1000_write_nvm_ich8lan()`, `e1000_update_nvm_checksum_*()`, `e1000_valid_nvm_bank_detect_ich8lan()`, `e1000e_write_protect_nvm_ich8lan()`.
+  - Op tables `ich8_mac_ops`, `ich8_phy_ops`, `ich8_nvm_ops`, `spt_nvm_ops` are the integration point consumed by `e1000_info` instances such as `e1000_ich8_info`, `e1000_pch2_info`, `e1000_pch_spt_info`.
+- Dependencies:
+  - Includes `e1000.h`; relies heavily on shared helpers from the rest of the driver: PHY IO (`e1e_rphy`, `e1e_wphy`, locked variants), MAC register macros `er32/ew32`, NVM helpers, generic link/flow-control code from `mac.c`, PCI config access, Linux sleep/mutex primitives.
+  - Uses hardware/firmware state in `struct e1000_hw`, `struct e1000_adapter`, and per-device `dev_spec.ich8lan`.
+- Integration role:
+  - This is the device-family specialization layer below generic `e1000e` logic. The rest of the driver calls through function pointers; this file decides which registers, reset flows, address tables, LED controls, and NVM protocol are valid for each chipset generation.
+  - It also bridges MAC-visible state and PHY-visible state, especially for PCH parts where LEDs, EEE, ULP, SMBus/PCIe interface mode, and manageability ownership interact.
+- Risks:
+  - Hardware sequencing is fragile: many paths depend on exact sleeps, retries, ownership semaphores, and firmware state bits (`FWSM`, `CTRL_EXT`, `EXTCNF_CTRL`). Small reorderings can strand the PHY in SMBus mode or break reset.
+  - Shadow-RAM/NVM commit logic is banked and signature-based; incorrect offset/word-vs-byte handling would corrupt active flash banks.
+  - Several paths intentionally swallow failures or downgrade behavior depending on management engine presence, so debugging regressions requires tracing both device generation and firmware ownership.
+  - There are multiple generation forks (`< pch_lpt`, `>= pch_spt`, etc.); behavior changes materially across those comparisons.
+- Study notes:
+  - Read this file in four passes: variant/op-table setup, PHY/reset flow, link-time workarounds, then flash/NVM commit path.
+  - Watch the unit conversions: many flash helpers accept word offsets then convert to bytes; SPT+ switches to 32-bit-only flash access semantics.
+  - `e1000_check_for_copper_link_ich8lan()` is a good summary of runtime policy because it stitches together speed-specific PHY tuning, EEE, K1, LTR, and flow control.
+
+## `sources/bpf-next/drivers/net/ethernet/intel/e1000e/ich8lan.h`
+- Purpose: register/bitfield definition header for the ICH8/PCH-specific implementation in `ich8lan.c`.
+- Important symbols/configuration:
+  - Flash/NVM register map and protocol constants: `ICH_FLASH_*`, `ICH_CYCLE_*`, `ICH_FLASH_*_TIMEOUT`, sector sizes, signature constants `E1000_ICH_NVM_*`.
+  - PCH/firmware coordination bits: `E1000_ICH_FWSM_*`, `E1000_H2ME_*`, `E1000_FWSM_WLOCK_MAC_*`.
+  - PHY-page/register addressing helpers: `PHY_PAGE_SHIFT`, `PHY_REG(page, reg)`, many page-specific PHY register aliases like `HV_LED_CONFIG`, `HV_PM_CTRL`, `I217_*`, `I82579_*`.
+  - Power and low-power features: ULP (`I218_ULP_CONFIG1_*`), SMBus address/control (`HV_SMB_ADDR`, `CV_SMB_CTRL`), EEE/LPI, K1/PLL, LTR, Rapid Start related PHY registers.
+  - Receive address and RAR sizing constants: `E1000_ICH_RAR_ENTRIES`, `E1000_PCH2_RAR_ENTRIES`, `E1000_PCH_LPT_RAR_ENTRIES`.
+- Dependencies:
+  - Depends on generic driver macros/types from `e1000.h` for things like `BM_PHY_REG`, LED mode values, and `struct e1000_hw`.
+- Integration role:
+  - Provides the ABI-level contract between the chipset-specific C file and hardware register space. The bit definitions here explain why `ich8lan.c` branches so often by MAC/PHY generation.
+- Risks:
+  - Many constants are generation-sensitive but share similar names; using a PCH-S/P-T register definition on an older ICH path would silently misprogram hardware.
+  - Several masks encode units or field positions that are non-obvious (`*_SHIFT`, encoded LTR scales, EMI register numbers), so mistakes propagate into wrong hardware programming rather than compile failures.
+- Study notes:
+  - Keep this header open while reading `ich8lan.c`; most “magic values” in the C file resolve here.
+  - Group symbols mentally by subsystem: flash/NVM, firmware/manageability, PHY/EEE/K1, ULP/SMBus, address filtering, LTR.
+
+## `sources/bpf-next/drivers/net/ethernet/intel/e1000e/mac.c`
+- Purpose: generic MAC-side support shared across `e1000e` devices: PCIe bus discovery, address table programming, multicast/VLAN filters, generic link handling, flow-control negotiation, LED control, semaphores, and adaptive IFS.
+- Important symbols/configuration:
+  - Bus and function setup: `e1000e_get_bus_info_pcie()`, `e1000_set_lan_id_multi_port_pcie()`, `e1000_set_lan_id_single_port()`.
+  - Receive filtering/address programming: `e1000e_init_rx_addrs()`, `e1000e_rar_set_generic()`, `e1000_hash_mc_addr()`, `e1000e_update_mc_addr_list_generic()`, VLAN helpers.
+  - Link handling: `e1000e_check_for_copper_link()`, `e1000e_check_for_fiber_link()`, `e1000e_check_for_serdes_link()`, `e1000e_setup_link_generic()`, `e1000e_setup_fiber_serdes_link()`.
+  - Flow control pipeline: `e1000_set_default_fc_generic()`, `e1000_commit_fc_settings_generic()`, `e1000e_force_mac_fc()`, `e1000e_config_fc_after_link_up()`, `e1000e_set_fc_watermarks()`.
+  - Misc platform support: hardware semaphore helpers, `e1000e_disable_pcie_master()`, no-snoop setup, LED generic ops, adaptive IFS reset/update.
+- Dependencies:
+  - Uses `linux/bitfield.h`, `e1000.h`, PCI capability helpers, PHY read/write helpers, and MAC op callbacks filled by family-specific files like `ich8lan.c`.
+- Integration role:
+  - This is the reusable mid-layer beneath device-specific op tables. `ich8lan.c` either reuses these routines directly or wraps them with generation-specific behavior.
+  - Especially important to ICH/PCH code: `e1000e_init_rx_addrs()`, flow-control negotiation functions, `e1000e_get_bus_info_pcie()`, and `e1000e_disable_pcie_master()`.
+- Risks:
+  - Flow control logic has separate copper and serdes negotiation paths and assumes correct `mac->autoneg` / media type state; mis-set media metadata causes wrong MAC programming.
+  - Generic RAR programming assumes hardware accepts direct `RAL/RAH` writes; PCH variants override this because manageability reserves address slots.
+  - Semaphore polling and reset wait loops are timing-sensitive and depend on `word_size`-derived timeout sizing.
+- Study notes:
+  - For ICH/PCH reading, focus on the functions referenced in `ich8_mac_ops` and on flow-control resolution after link-up.
+  - The generic code expresses the contract that family files must satisfy via callbacks: media type, `rar_set`, `setup_physical_interface`, `check_for_link`, `get_link_up_info`.
+
+## `sources/bpf-next/drivers/net/ethernet/intel/e1000e/mac.h`
+- Purpose: public prototypes for shared MAC-layer routines implemented in `mac.c`.
+- Important symbols/configuration:
+  - Declares generic link/LED/flow-control helpers, address programming helpers, semaphore helpers, PCIe setup, and adaptive IFS routines.
+  - Notable exports consumed by `ich8lan.c`: `e1000e_get_bus_info_pcie`, `e1000_set_lan_id_single_port`, `e1000e_init_rx_addrs`, `e1000e_rar_set_generic`, `e1000e_rar_get_count_generic`, `e1000e_config_collision_dist_generic`, `e1000e_disable_pcie_master`, `e1000e_setup_link_generic`.
+- Dependencies:
+  - Requires `struct e1000_hw` and related enums/macros from `e1000.h`.
+- Integration role:
+  - Defines the callable surface for MAC-generic services that chipset-specific files install into op tables or call directly.
+- Risks:
+  - Thin header, but missing/incorrect prototype alignment here would break the driver’s function-pointer-based architecture.
+- Study notes:
+  - Best read as an index into `mac.c` and as a checklist of generic services used by device-family files.
+
+## `sources/bpf-next/drivers/net/ethernet/intel/e1000e/manage.c`
+- Purpose: manageability / host-interface support for AMT/ASF-like firmware interaction, including host interface command transport, DHCP payload upload, management-mode detection, and TX packet filtering policy.
+- Important symbols/configuration:
+  - `e1000_calculate_checksum()` is the local utility used for host-interface cookies and command headers.
+  - `e1000_mng_enable_host_if()` validates ARC/host-interface readiness via `HICR` and waits for previous command completion.
+  - `e1000e_enable_tx_pkt_filtering()` reads a DHCP cookie from host-interface RAM, validates checksum/signature, and decides whether firmware wants TX filtering.
+  - `e1000_mng_host_if_write()` and `e1000_mng_write_cmd_header()` serialize arbitrary payloads plus headers into the HOST_IF shared memory window.
+  - `e1000e_mng_write_dhcp_info()` emits a `E1000_MNG_DHCP_TX_PAYLOAD_CMD` command to firmware.
+  - `e1000e_enable_mng_pass_thru()` decides whether the interface should remain active for management traffic based on `MANC`, `FWSM`, `FACTPS`, and some device/NVM-specific fallback logic.
+- Dependencies:
+  - Uses `e1000.h`, MMIO register access, `hw->mng_cookie`, NVM reads, and `mac.ops.check_mng_mode`.
+  - Depends on ARC subsystem validity (`mac.arc_subsystem_valid`) being set correctly by device-family setup; `ich8lan.c` explicitly marks ARC unsupported for its MAC family.
+- Integration role:
+  - This is the firmware/host-management side-channel used by higher-level driver suspend/resume and filtering policy. Device-family code supplies the correct management-mode callback (`e1000_check_mng_mode_*` or generic).
+- Risks:
+  - Host-interface writes are manually packed/aligned across dword boundaries; offset/length mistakes can corrupt command memory.
+  - Checksum and signature failures default to conservative filtering behavior, so broken manageability reads can look like unexplained TX filtering.
+  - Behavior depends on subtle combinations of `MANC`, `FWSM`, `FACTPS`, and NVM bits across MAC generations.
+- Study notes:
+  - Trace `e1000e_enable_tx_pkt_filtering()` first if studying management-plane influence on datapath behavior.
+  - For ICH/PCH specifically, note that `ich8lan.c` overrides management-mode detection but sets `arc_subsystem_valid = false`, which constrains host-if command paths.
+
+## `sources/bpf-next/drivers/net/ethernet/intel/e1000e/manage.h`
+- Purpose: declarations and protocol constants for the manageability subsystem in `manage.c`.
+- Important symbols/configuration:
+  - Exports generic management helpers: `e1000e_check_mng_mode_generic`, `e1000e_enable_tx_pkt_filtering`, `e1000e_mng_write_dhcp_info`, `e1000e_enable_mng_pass_thru`.
+  - Defines management modes `enum e1000_mng_mode`.
+  - Encodes host-interface protocol constants: cookie offsets/lengths, timeout, DHCP command ID, `HICR` bits, `E1000_IAMT_SIGNATURE`, `E1000_FWSM_MODE_*`.
+- Dependencies:
+  - Consumed by generic management code and by device-family code that needs mode constants or helper prototypes.
+- Integration role:
+  - Serves as the constant table for firmware-facing ABI: cookie layout, command signaling, and management mode decoding.
+- Risks:
+  - These values are firmware protocol constants; changing them would break driver-firmware interoperability rather than just internal logic.
+- Study notes:
+  - Pair with `manage.c` and the family-specific `check_mng_mode` implementations in `ich8lan.c` to understand which firmware mode checks are generic versus chipset-specific.

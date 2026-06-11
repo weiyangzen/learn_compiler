@@ -1,0 +1,56 @@
+## `sources/bpf-next/sound/soc/codecs/mt6359.h`
+- Purpose: giant register/bitfield header for the MT6359 PMIC audio codec block. It is the hardware contract for the unseen `mt6359.c`: raw register addresses, field shifts/masks, small helper macros, enums, driver-private state, and exported calibration/protocol hooks.
+- Important symbols: register namespaces are split across audio top (`MT6359_AUD_TOP_*`), analog encoder/decoder (`MT6359_AUDENC_*`, `MT6359_AUDDEC_*`), accessory detect (`MT6359_ACCDET_*`), ZCD/gain (`MT6359_ZCD_*`), GPIO/DCXO, and AFE/MTKAIF digital audio. Most fields follow the standard `_SFT`, `_MASK`, `_MASK_SFT` pattern for `regmap_update_bits()` style use.
+- Integration role: the header couples multiple subsystems in one place: jack/accessory detection, mic-bias routing, ADC/DAC/DMIC control, MTKAIF link calibration, gain tables, and DAPM sequencing enums (`SUPPLY_SEQ_*`). `struct mt6359_priv` is the shared runtime state between control paths and DAI/power code.
+- Dependencies: uses ALSA SoC types/macros (`SNDRV_CTL_ELEM_IFACE_MIXER`, `snd_soc_info_enum_double`, `struct snd_soc_component`), Linux device/regmap types, and `BIT()`. It also assumes the implementation consumes the enums for mux/gain/state bookkeeping.
+- Risks: the file is extremely duplication-heavy and hand-maintained; a wrong shift/mask silently programs hardware incorrectly. The visible excerpt also references identifiers not visibly defined earlier, notably `MT6359_AUXADC_CON15`, so this header is fragile to missing or mismatched register declarations.
+- Risks: there are repeated macro blocks for the same registers/fields in both short-form and later “full register map” sections. If one copy changes without the other, preprocessor redefinition noise or, worse, divergent semantics can appear.
+- Study notes: treat it as a datasheet transcription, not algorithmic code. The highest-value clusters to trace in the implementation are `ACCDET_*`/`RG_EINT*` for jack detection, `MTKAIF_*` for digital link calibration, and the `SUPPLY_SEQ_*` plus gain enums for power-up/down behavior.
+
+## `sources/bpf-next/sound/soc/codecs/mt6660.c`
+- Purpose: complete ASoC I2C codec driver for the MT6660 speaker amplifier, including custom regmap I/O, probe/reset/ID flow, DAPM graph, mixer controls, runtime PM, and DAI hardware-parameter setup.
+- Important symbols: `mt6660_reg_size_table` drives variable-width register transactions; `mt6660_reg_write()`/`mt6660_reg_read()` implement big-endian SMBus block transfers; `mt6660_setting_table` is the hard-coded post-probe tuning script; `_mt6660_chip_power_on()`, `_mt6660_chip_sw_reset()`, `_mt6660_chip_id_check()`, and `_mt6660_read_chip_revision()` form the bring-up sequence.
+- DAPM/integration: playback route is `aif_playback -> DAC -> PGA -> ClassD -> OUTP/OUTN`; capture route is `ClassD -> VI ADC -> aif_capture`. Power sequencing is embedded in `mt6660_codec_dac_event()` and `mt6660_codec_classd_event()`, which add delay, switch boost mode, enable voltage sensing, and apply pop-noise workarounds around amp power transitions.
+- ALSA controls: exposes digital volume TLV, hard clip, clip, boost mode, DRE, DC protect, data-output channel selection, calibration selector, and a read-only “Chip Rev” value sourced from `chip->chip_rev`.
+- Runtime format handling: `mt6660_component_aif_hw_params()` accepts 16..32-bit physical words and programs audio bit depth into `MT6660_REG_SERIAL_CFG1` plus slot/word length into `MT6660_REG_TDM_CFG3`.
+- Dependencies: Linux I2C/PM runtime/regmap/ASoC frameworks; register definitions and `struct mt6660_chip` from `mt6660.h`.
+- Risks: large parts of the hardware init are encoded as unexplained magic values in `mt6660_setting_table`; verification requires the datasheet or vendor reference. The driver also carries an `io_lock` mutex that is initialized/destroyed but never used in visible code, suggesting either dead state or missing serialization.
+- Study notes: the most useful review path is probe order and power state transitions. The driver powers the chip on during probe, enables runtime PM, and later relies on runtime suspend/resume to toggle low-power mode by one `SYSTEM_CTRL` bit.
+
+## `sources/bpf-next/sound/soc/codecs/mt6660.h`
+- Purpose: local hardware header for the MT6660 driver. It defines the private chip/platform-data structs and the register-address constants consumed by `mt6660.c`.
+- Important symbols: `struct mt6660_chip` holds `i2c`, `dev`, optional `param_dev`, `plat_data`, `io_lock`, `regmap`, and `chip_rev`; register constants cover device ID, clocking, serial/TDM, gain/protection, PLL/DRE, and several reserved/vendor-tuning registers.
+- Integration role: `mt6660.c` depends on this header for register numbers, chip state layout, and the optional platform tuning arrays in `struct mt6660_platform_data`.
+- Dependencies: kernel mutex/regmap types and I2C/platform device types via transitive includes from the C file.
+- Risks: both `struct mt6660_platform_data` and `struct mt6660_chip` are wrapped in `#pragma pack(push, 1)`. Packing a kernel runtime object containing pointers and a `struct mutex` is unusual and can create misalignment/performance issues on stricter architectures.
+- Risks: the platform-data fields are not used by the visible driver implementation, so they may be stale API surface or unfinished support.
+- Study notes: this header is intentionally thin; the most interesting thing to verify against the implementation is whether packed layout is actually required anywhere. Nothing visible suggests that it is.
+
+## `sources/bpf-next/sound/soc/codecs/nau8315.c`
+- Purpose: minimal GPIO-gated ASoC platform driver for NAU8315/NAU8318 class-D amplifiers. It does not program codec registers; it only exposes a playback DAI and ties stream/DAPM state to an optional enable GPIO.
+- Important symbols: `struct nau8315_priv` stores the optional `enable` GPIO descriptor and a software gate `enpin_switch`; `nau8315_daiops_trigger()` asserts/deasserts the GPIO on PCM trigger commands; `nau8315_enpin_event()` tracks DAPM power state for the `EN_Pin` output driver widget.
+- DAPM/integration: route is `HiFi Playback -> EN_Pin -> Speaker`. The DAI is playback-only (`8000..96000 Hz`, `S16_LE`/`S24_3LE`) and the actual amp-enable transition happens only when both DAPM has armed `enpin_switch` and the trigger callback sees a start/resume event.
+- Dependencies: platform driver framework, GPIO descriptor API, OF/ACPI matching, and basic ALSA SoC component/DAI/DAPM infrastructure.
+- Risks: the driver assumes GPIO toggling is the whole hardware contract; there is no delay, fault handling, or format negotiation beyond advertising the DAI capabilities.
+- Risks: `gpiod_set_value()` is used directly on an optional descriptor acquired via `devm_gpiod_get_optional()`. If the backing GPIO can sleep, this split between fast and sleepable GPIO APIs is worth checking.
+- Study notes: this file is mostly glue. The key behavior is the interaction between DAPM event timing and PCM trigger timing; if either ordering assumption changes, the speaker-enable GPIO could miss a start edge.
+
+## `sources/bpf-next/sound/soc/codecs/nau8325.c`
+- Purpose: full I2C/regmap ASoC driver for the NAU8325 stereo class-D codec, handling register defaults, regmap access policy, clock derivation, stream format setup, device-property parsing, DAPM, and basic analog initialization.
+- Important symbols: `target_srate_table`, `mclk_n1_div`, `mclk_n2_div`, `mclk_n3_mult`, and `osr_dac_sel` define the clock-selection model; `nau8325_clock_config()` and helpers choose a valid MCLK path; `nau8325_init_regs()` programs analog defaults, ALC, power-up policy, and VREF/VMID settings from firmware properties.
+- DAPM/integration: graph is `AIFRX -> DACL/DACR -> SPKL/SPKR`, gated by a synthetic `"Power Up"` supply. `nau8325_dac_event()` uses soft-mute plus 30 ms delay around DAC power transitions to reduce pop noise. `nau8325_powerup_event()` toggles default power-up behavior when automatic clock detection is disabled.
+- Stream configuration: `nau8325_dai_startup()` constrains max sample rate from the selected DAC oversampling ratio; `nau8325_hw_params()` validates `fs * osr <= CLK_DA_AD_MAX`, programs the DAC clock source, computes clock divisors/multipliers, and sets the I2S word length; `nau8325_set_fmt()` supports slave-only operation with I2S/left/right-justified/DSP A/B framing.
+- Probe flow: allocate/read device properties, create regmap, reset hardware and software, read device ID, initialize registers, then register the ASoC component/DAI. Device properties control ALC, clock-detection behavior, VMID impedance, and DAC reference voltage.
+- Dependencies: Linux I2C/regmap/property APIs plus ASoC core; heavy dependence on `nau8325.h` bitfield definitions and local structs.
+- Risks: `nau8325_clksrc_choose()` appears to stop at the first valid divider/multiplier combination via `goto proc_done`, so the “best” clock search never actually explores alternatives after a match. The surrounding comparison logic suggests the original intent was to choose an optimal candidate.
+- Risks: many `regmap_update_bits()`/`regmap_write()` calls in init/event code ignore return values; I/O failures during bring-up or power transitions may leave partial configuration with no surfaced error. `nau8325_init_regs()` also repeats some ALC/clock-detection programming blocks, increasing drift risk.
+- Study notes: the clock path is the core logic here. Read `nau8325_clksrc_n2()`, `target_srate_attribute()`, and `nau8325_srate_clk_apply()` together; that is where stream rate, MCLK, divider selection, and analog multiplier enables are coupled.
+
+## `sources/bpf-next/sound/soc/codecs/nau8325.h`
+- Purpose: NAU8325 register map, bitfields, driver-private structs, and clock/rate helper structs shared by `nau8325.c`.
+- Important symbols: register IDs `NAU8325_R00...R73`, bit masks for clocking/I2S/DAC/ALC/analog power, `struct nau8325` runtime state, and the clock-description structs `nau8325_src_attr`, `nau8325_srate_attr`, and `nau8325_osr_attr`.
+- Integration role: this header is the authoritative hardware schema for the C driver’s regmap programming, DAI formatting, and firmware-property-backed initialization.
+- Dependencies: expects kernel integer and `bool` types from includers; it is internal-driver style rather than a standalone UAPI header.
+- Risks: several macro names/definitions look typo-prone and deserve verification against the datasheet. Examples visible here include `NAU8325_IRQOUT_SEL_SEF`, `NAU8325_PDM_LCH_EDGE__MASK`, `NAU8325_I2S_DF_RIGTH`, and especially `NAU8325_POWER_DOWN_R_MASK`, which shifts by `NAU8325_DACREFCAP_SFT` instead of `NAU8325_POWER_DOWN_R_SFT`.
+- Risks: there are many “mask” macros whose names imply one field but whose values are full shifted bitmasks; consumers must be consistent about whether a helper expects raw values or pre-shifted values.
+- Study notes: the header is dense but structured. The most useful clusters are `CLK_CTRL`/`CLK_DET_CTRL` for clock derivation, `I2S_PCM_CTRL1` for DAI format, `ANALOG_CONTROL_*` for bring-up, and the trailing structs/enums that define how the `.c` clock-selection code interprets those registers.

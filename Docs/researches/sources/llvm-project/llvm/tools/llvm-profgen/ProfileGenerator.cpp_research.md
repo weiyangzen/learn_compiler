@@ -1,0 +1,14 @@
+# Research: sources/llvm-project/llvm/tools/llvm-profgen/ProfileGenerator.cpp
+
+Source group: `group-007212-cf57f82c7b23`
+Grouped report: `Docs/researches/groups/group-007212-cf57f82c7b23_research.md`
+
+## `sources/llvm-project/llvm/tools/llvm-profgen/ProfileGenerator.cpp`
+- Purpose: implements sample-profile construction for `llvm-profgen`, covering both context-insensitive (`ProfileGenerator`) and context-sensitive (`CSProfileGenerator`) generation from raw counters or imported LLVM sample profiles.
+- Important configuration: many `cl::opt` flags shape output and normalization, notably `--format`, `--use-md5`, `--populate-profile-symbol-list`, `--fill-zero-for-all-funcs`, `--compress-recursion`, `--trim-cold-profile`, `--mark-all-context-preinlined`, `--csprof-merge-cold-context`, `--csprof-max-cold-context-depth`, `--csprof-max-context-depth`, density knobs, `--update-total-samples`, `--gen-cs-nested-profile`, and `--infer-missing-frames`.
+- Important symbols: `ProfileGeneratorBase::create`, `write`, `findDisjointRanges`, `updateBodySamplesforFunctionProfile`, `collectProfiledFunctions`, `calculateDensity`; `ProfileGenerator::{generateProfile, generateLineNumBasedProfile, generateProbeBasedProfile, preprocessRangeCounter}`; `CSProfileGenerator::{generateProfile, populateInferredFunctionSamples, convertToProfileMap, postProcessProfiles, getContextNodeForLeafProbe}`.
+- Core logic: range counters are converted into disjoint inclusive ranges, then mapped either to line locations or pseudo probes; call branches become called-target samples and head samples; CS mode builds a context trie first, then converts it to `SampleProfileMap`.
+- Dependencies: heavily depends on `ProfiledBinary` for address-to-function/probe/context lookup, on `PerfReader` data types (`RangeSample`, `BranchSample`, `ContextSampleCounterMap`), and on LLVM sample-profile APIs such as `FunctionSamples`, `SampleProfileWriter`, `SampleProfileSummaryBuilder`, `SampleContextTracker`.
+- Integration role: this is the main transformation layer between parsed profiling events and serialized `.prof` output; `llvm-profgen.cpp` creates one of these generators and then calls `generateProfile()` and `write()`.
+- Risks: `findDisjointRanges` is subtle and uses inclusive endpoints plus zero-range tracking; off-by-one behavior around `Address - 1` / `Address + 1` is critical. Count semantics differ between line-based and probe-based profiles, and `UpdateTotalSamples` can materially change hotness. Ambiguous canonicalized names (`__cxx_global_var_init`, `__tls_init`) are intentionally filtered to avoid false matches.
+- Study notes: pay attention to the split between “body samples”, “total samples”, “head samples”, and “called target samples”; CS mode also mixes trie-time mutation with later destructive `convertToProfileMap()`, so lifetime and one-shot conversion assumptions matter.

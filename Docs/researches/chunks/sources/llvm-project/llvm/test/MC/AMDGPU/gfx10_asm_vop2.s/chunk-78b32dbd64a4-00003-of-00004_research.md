@@ -1,0 +1,15 @@
+## `sources/llvm-project/llvm/test/MC/AMDGPU/gfx10_asm_vop2.s`
+
+This chunk is a partial LLVM MC regression test for AMDGPU GFX10 VOP2 assembly encodings. It enumerates many instruction forms and expected encoded byte sequences using FileCheck-style comments, plus mode-specific diagnostics for wave32 versus wave64 operand legality.
+
+Important visible instruction families include `v_sub_nc_u32`, `v_subrev_nc_u32`, carry/borrow forms such as `v_add_co_ci_u32`, `v_sub_co_ci_u32`, `v_subrev_co_ci_u32`, floating multiply-add forms `v_fmac_f32/f16`, literal-immediate forms `v_fmamk_*` and `v_fmaak_*`, conversion `v_cvt_pkrtz_f16_f32`, and many `f16` arithmetic ops: `v_add_f16`, `v_sub_f16`, `v_subrev_f16`, `v_mul_f16`, `v_max_f16`, and the beginning of `v_min_f16`.
+
+The test covers multiple AMDGPU operand encodings: VGPRs like `v5`, `v255`; SGPRs like `s1`, `s101`, `s[12:13]`; special registers `vcc`, `vcc_lo`, `vcc_hi`, `m0`, `exec_lo`, `exec_hi`, `ttmp11`; inline constants such as `0`, `-1`, `0.5`, `-4.0`; and literal constants such as `0xaf123456`, `0x11213141`, `0xfe0b`, and `0x1121`. It also validates encoding variants `e32`, `e64`, `sdwa`, and `dpp`.
+
+Configuration and check prefixes visible here include `GFX10`, `W32`, `W64`, `W32-ERR`, and `W64-ERR`. The `W32/W64` split is central for carry-out/carry-in operands: `vcc` pair operands are accepted in `W64` and rejected in `W32`, while `vcc_lo` scalar-style operands are accepted in `W32` and rejected in `W64`. Error checks use `:[[@LINE-n]]:` references, so adjacency between test input and expected diagnostic matters.
+
+The SDWA coverage is broad: `dst_sel`, `dst_unused`, `src0_sel`, and `src1_sel` are checked for defaults and explicit values such as `BYTE_0..BYTE_3`, `WORD_0`, `WORD_1`, `DWORD`, `UNUSED_PAD`, `UNUSED_SEXT`, and `UNUSED_PRESERVE`. The tests also exercise SDWA source modifiers like `sext(v1)`, `-v1`, `|v1|`, `-v2`, and `|v2|`. DPP coverage validates `quad_perm`, `row_mirror`, `row_half_mirror`, `row_shl`, `row_shr`, `row_ror`, `row_share`, `row_xmask`, `row_mask`, `bank_mask`, `bound_ctrl`, and source neg/abs modifier bits.
+
+Integration-wise, this file is ABI/binary-tooling relevant because it locks down exact AMDGPU machine-code encodings emitted by the LLVM MC assembler for GFX10. Any parser, encoder, operand-class, wavefront-mode, or modifier-bit change in the AMDGPU backend can surface as byte-sequence or diagnostic drift here.
+
+Main risks are brittleness from exact byte encodings and large generated repetition. Small opcode-table or operand-printer changes can cause many failures. The `W32/W64` diagnostic checks are especially sensitive because they assert both legality and error column locations. The visible `bound_ctrl:0` inputs checking as `bound_ctrl:1` are worth studying carefully before editing, since that may reflect assembler normalization rather than a typo. The chunk starts and ends mid-file, so surrounding run lines, earlier instruction groups, and the rest of `v_min_f16` are not visible here.

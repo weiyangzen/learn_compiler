@@ -1,0 +1,91 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/smuio/smuio_15_0_8_sh_mask.h`
+- Purpose: generated bitfield definition header for SMUIO 15.0.8 registers. It provides `__SHIFT` and `__MASK` macros for programming or decoding SMUIO register values without embedding literals in driver code.
+- Important symbols/configuration:
+  - TSC/power sequencing: `PWROK_REFCLK_GAP_CYCLES`, `GOLDEN_TSC_*`, `SOC_GOLDEN_TSC_SHADOW_*`, `SOC_GAP_PWROK`.
+  - Power/display timer and interrupt handling: `PWR_DISP_TIMER_CONTROL`, `PWR_DISP_TIMER2_CONTROL`, `PWR_DISP_TIMER_GLOBAL_CONTROL`, `PWR_IH_CONTROL`, `PWR_VIRT_RESET_REQ`.
+  - Misc topology/strap state: `SMUIO_MCM_CONFIG`, `IP_DISCOVERY_VERSION`, `SCRATCH_REGISTER0..7`.
+  - Two DesignWare-style I2C blocks: `CKSVII2C_*` and mirrored `CKSVII2C1_*`, including control, target/slave address, FIFO thresholds, interrupt status/mask, enable/status, timing, and component parameter/version/type registers.
+  - ROM/SPI flash access: `ROM_CNTL`, `PAGE_MIRROR_CNTL`, `ROM_STATUS`, `ROM_INDEX`, `ROM_DATA`, `ROM_SW_*`.
+  - GPIO/padmux/interrupt fabric: `SMU_GPIOPAD_*`, `SMUIO_GPIO_INT[0-3]_SELECT`, `SMIO_*`, `OPEN_DRAIN_SELECT`.
+- Dependencies: meant to be paired with matching register offset headers for SMUIO 15.x so code can combine an MMIO address macro with these field masks/shifts. The repeated naming pattern suggests machine-generated ASIC register metadata.
+- Integration role: low-level ABI surface between AMDGPU SMU/SMUIO code and hardware. These macros are the canonical layout contract for composing MMIO writes and extracting fields from MMIO reads.
+- Risks:
+  - Very version-specific; using these masks with another SMUIO revision would silently corrupt field programming.
+  - Some registers only expose comments or shifts, with no masks shown for all fields; callers must know when full-width access is intended.
+  - Large duplicated I2C/I2C1 blocks increase copy/paste error risk when writing call sites.
+  - Several one-bit enables/resets (`*_clk_gate_en`, `*_reset_en`, interrupt ack bits) are easy to misuse if write-1-to-clear/write-1-to-trigger semantics are assumed incorrectly elsewhere.
+- Study notes:
+  - Read in functional clusters rather than top-to-bottom: TSC, timers, misc, I2C, ROM, GPIO.
+  - The `CKSVII2C_*` layout closely resembles Synopsys DW_apb_i2c register conventions, which helps interpret `*_INTR_STAT`, `*_CLR_*`, and `*_COMP_*`.
+  - `ROM_SW_DATA_1..64` indicates a wide software-command data window for ROM/SPI transactions.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/smuio/smuio_9_0_offset.h`
+- Purpose: register offset map for SMUIO 9.0. It assigns MMIO word offsets and `BASE_IDX` values for the SMUIO block.
+- Important symbols/configuration:
+  - Declares block base address comment `0x5a000`.
+  - ROM access register offsets: `mmROM_CNTL` through `mmROM_SW_DATA_64`.
+  - Two extra SVI-related registers at the end: `mmSMUSVI0_PLANE0_CURRENTVID` and `mmSMUSVI0_TEL_PLANE0`.
+  - Every symbol has a matching `*_BASE_IDX`, all `0` in this file.
+- Dependencies: designed to pair with `smuio_9_0_sh_mask.h`; offsets supply the address, masks supply field layout.
+- Integration role: address-level ABI for MMIO accessors in SMU/SMUIO code. The long contiguous `mmROM_SW_DATA_n` range supports indexed software ROM command payload reads/writes.
+- Risks:
+  - Offsets are relative, not absolute; callers must apply the correct block base/window.
+  - Version skew with other SMUIO generations is easy because symbol names are similar while layouts can differ.
+  - The SVI registers are appended outside the ROM sequence and could be missed by code that assumes this header is ROM-only.
+- Study notes:
+  - The ROM software data registers are contiguous from `0x002e` to `0x006d`, which is useful when reviewing loops or burst transfers.
+  - `BASE_IDX` staying zero suggests this header does not encode banked instances; any instance selection must happen elsewhere.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/smuio/smuio_9_0_sh_mask.h`
+- Purpose: bitfield mask/shift header for SMUIO 9.0. It describes how to encode/decode fields inside the offsets defined in the companion 9.0 offset header.
+- Important symbols/configuration:
+  - ROM block fields: `ROM_CNTL`, `ROM_STATUS`, `CGTT_ROM_CLK_CTRL0`, `ROM_INDEX`, `ROM_DATA`, `ROM_START`, `ROM_SW_CNTL`, `ROM_SW_STATUS`, `ROM_SW_COMMAND`, `ROM_SW_DATA_1..64`.
+  - Voltage telemetry fields: `SMUSVI0_PLANE0_CURRENTVID__CURRENT_SVI0_PLANE0_VID` and `SMUSVI0_TEL_PLANE0__SVI0_PLANE0_VDDCOR`.
+  - Notable widths: `ROM_INDEX`/`ROM_START` are `0x00FFFFFF`, while `ROM_DATA` and `ROM_SW_DATA_n` are full 32-bit.
+  - `ROM_SW_CNTL` encodes `DATA_SIZE`, `COMMAND_SIZE`, and `ROM_SW_RETURN_DATA_ENABLE`.
+- Dependencies: paired with `smuio_9_0_offset.h`; intended for use by register helper macros/functions elsewhere.
+- Integration role: hardware contract for ROM access sequencing and a small amount of SVI voltage readout. It is the only visible source here describing where the voltage/current VID subfields live.
+- Risks:
+  - Field definitions are sparse compared with 15.0.8; code needing undocumented fields must rely on other sources.
+  - `ROM_SW_CNTL` bit positions differ from the 15.0.8 header, so cross-generation reuse would be unsafe.
+  - Only two SVI fields are defined; consumers may over-assume complete SVI coverage.
+- Study notes:
+  - Best read together with the offset header: ROM command flow is `ROM_SW_COMMAND` + `ROM_SW_CNTL` + `ROM_SW_STATUS` + `ROM_SW_DATA_n`.
+  - The SVI macros are isolated at the end, implying they are special additions rather than part of the main ROM register cluster.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/thm/thm_10_0_default.h`
+- Purpose: default/reset-value header for THM 10.0 registers. It captures the expected power-on or reference configuration values for thermal, SMBus, and sideband registers.
+- Important symbols/configuration:
+  - Core thermal control defaults: `mmTHM_TCON_CUR_TMP_DEFAULT`, `mmTHM_TCON_HTC_DEFAULT`, `mmTHM_TCON_THERM_TRIP_DEFAULT`, `mmTHM_THERMAL_INT_*_DEFAULT`.
+  - Temperature monitor defaults: `mmTHM_TMON0_*_DEFAULT`, `mmTHM_TMON_CONFIG_DEFAULT`, `mmTHM_TMON_CONFIG2_DEFAULT`, `mmTHM_TMON0_COEFF_DEFAULT`.
+  - Local thermal controller defaults: `mmTHM_TCON_LOCAL0..13_DEFAULT`.
+  - Sideband/SMBus/SBRMI defaults: `mmSMUSBI_*_DEFAULT`, `mmSBTSI_REMOTE_TEMP_DEFAULT`, `mmSBRMI_*_DEFAULT`, `mmSMBUS_*_DEFAULT`.
+  - Remote monitor ranges: `mmTHM_TMON[0-3]_REMOTE_{START,END}_DEFAULT`.
+- Dependencies: pairs naturally with THM offset and mask headers; default values are typically used in init code, validation, or register programming tables.
+- Integration role: static configuration baseline for THM/SMBus-related bring-up. It defines what “known good” or “reset” means for this ASIC family from software’s perspective.
+- Risks:
+  - These constants are not self-describing beyond names; using them blindly without field-level context can hide important mode bits.
+  - Defaults can be hardware-revision sensitive; transplanting them across ASIC generations would be unsafe.
+  - Some nonzero defaults are operationally significant, especially interrupt control, thermal config, SMBus timing, and Prochot behavior.
+- Study notes:
+  - Most `*_DATA_DEFAULT` registers are zero, so the interesting values are concentrated in control/timing/config registers.
+  - `mmTHM_TMON_CONFIG_DEFAULT`, `mmTHM_TMON_CONFIG2_DEFAULT`, `mmSMBUS_TIMING_CNTL*`, and `mmCG_MULT_THERMAL_CTRL_DEFAULT` are good anchors for understanding the intended initial thermal subsystem behavior.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/thm/thm_10_0_offset.h`
+- Purpose: MMIO offset map for the THM 10.0 block.
+- Important symbols/configuration:
+  - Declares THM base address comment `0x59800`.
+  - Thermal control and interrupt registers: `mmTHM_TCON_*`, `mmTHM_CTF_DELAY`, `mmTHM_GPIO_PROCHOT_CTRL`, `mmTHM_THERMAL_INT_*`.
+  - Large TMON0 window: `mmTHM_TMON0_RDIL0..15_DATA`, `mmTHM_TMON0_RDIR0..15_DATA`, `mmTHM_TMON0_INT_DATA`, `mmTHM_TMON0_CTRL`, `mmTHM_TMON0_CTRL2`, `mmTHM_TMON0_DEBUG`.
+  - Die/software temperature and config registers: `mmTHM_DIE1_TEMP`, `mmTHM_DIE2_TEMP`, `mmTHM_DIE3_TEMP`, `mmTHM_SW_TEMP`, `mmTHM_TMON_CONFIG*`, `mmTHM_TMON0_COEFF`.
+  - Sideband interfaces and SMBus/SBRMI block: `mmSMUSBI_*`, `mmSBTSI_REMOTE_TEMP`, `mmSBRMI_*`, `mmSMBUS_*`.
+  - Four remote-monitor apertures: `mmTHM_TMON0_REMOTE_START..END` through `mmTHM_TMON3_REMOTE_START..END`.
+- Dependencies: intended to be combined with THM field/default headers and generic MMIO access helpers.
+- Integration role: register-address ABI for the GPU thermal subsystem, including thermal sensing, throttling/interrupts, remote sensor capture, and embedded SMBus/SBRMI support.
+- Risks:
+  - The file mixes several logical sub-blocks under one address map; code review should track whether a caller is touching thermal control, SBI, SMBus, or remote monitor space.
+  - Dense contiguous windows (`REMOTE_START..END`) are likely used by loops; off-by-one mistakes would be easy.
+  - All `BASE_IDX` values are zero, so multi-instance handling is not encoded here.
+- Study notes:
+  - The layout is clustered: low offsets for core thermal control, mid-range for config/SBI/SMBus, high ranges for remote monitor buffers.
+  - The contiguous remote ranges (`0x0100..0x01ff`) are especially important when reading code that bulk-dumps or scans thermal samples.

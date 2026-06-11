@@ -1,0 +1,66 @@
+## `sources/llvm-project/llvm/unittests/TargetParser/RISCVISAInfoTest.cpp`
+- Purpose: exhaustive unit coverage for `llvm::RISCVISAInfo` parsing, normalization, feature emission, extension ordering, and help/diagnostic printing. This is effectively a specification-by-tests for accepted `-march` syntax and implied/forbidden RISC-V extension combinations.
+- Important symbols:
+  - Local `operator==` for `RISCVISAUtils::ExtensionVersion` enables direct version comparisons in assertions.
+  - Main APIs under test: `parseNormalizedArchString`, `parseArchString`, `toString`, `getExtensions`, `getXLen`, `getFLen`, `getMinVLen`, `getMaxELen`, `getMaxELenFp`, `toFeatures`, `isSupportedExtensionWithVersion`, `getTargetFeatureForExtension`, `printSupportedExtensions`, `printEnabledExtensions`.
+  - `RISCVISAUtils::OrderedExtensionMap` ordering is validated explicitly.
+- Dependencies/configuration:
+  - Uses LLVM error plumbing via `takeError()` and `toString(...)`.
+  - Uses LLVM test helper `ASSERT_THAT_EXPECTED(..., Succeeded())`.
+  - Uses GoogleTest/GoogleMock matchers like `ElementsAre`, `EndsWith`, `HasSubstr`.
+  - Output-printing tests depend on `outs()` flushing and `testing::internal::CaptureStdout()`.
+- Integration role:
+  - Guards front-end/backend agreement for RISC-V ISA strings, especially expansion of shorthand (`g`, `gcv`, profiles), implication rules, experimental-extension gating, and conversion into LLVM target features.
+  - The huge golden help-text test also locks the public extension/profile inventory and formatting.
+- Risks:
+  - Very brittle to intentional spec churn: extension versions, experimental status, profile membership, output formatting, and ordering changes will require synchronized test updates.
+  - Some tests document current behavior rather than normative intent; comments admit this for duplicate profile extensions and experimental transitions.
+  - The long captured-output literal is high-maintenance and can fail on benign formatting/list-order changes.
+- Study notes:
+  - Strong coverage exists for malformed syntax classes: bad base ISA, separators, duplicate extensions, version syntax, unsupported names/versions.
+  - Implied-extension logic is a major focus: `g`, `v`, crypto groups, `zce`, `zca`, `zcmp`, `zcmt`, vector minimum lengths, and conflict/dependency diagnostics.
+  - Normalized parsing is intentionally more permissive for unknown multi-letter extensions than standard `parseArchString`, which defaults to rejecting unknowns.
+
+## `sources/llvm-project/llvm/unittests/TargetParser/RISCVTargetParserTest.cpp`
+- Purpose: targeted tests for RISC-V target-parser utilities outside ISA-string parsing, mainly vector `vtype` encoding helpers and tune-feature parsing/validation.
+- Important symbols:
+  - `RISCVVType::getSameRatioLMUL`, `getSEWLMULRatio`, `encodeVTYPE`.
+  - `RISCVVType::IME::*` helpers validate lambda encoding/decoding and extra VTYPE bitfield packing for RV32/RV64.
+  - `RISCV::getAllTuneFeatures`, `parseTuneFeatureString`, `getCPUConfigurableTuneFeatures`.
+- Dependencies/configuration:
+  - Uses `SmallVector`/`StringRef` utilities and `is_contained`.
+  - Error checking mixes `errorToBool(...)`, `toString(...)`, and type checks like `Err.isA<RISCV::ParserWarning>()`.
+- Integration role:
+  - Protects ABI/encoding-sensitive logic for VTYPE bit layouts, including exact expected encoded constants such as `0x3c0000d0ULL` and `0x7e000000000000d0ULL`.
+  - Validates tune-feature directive parsing used by processor-specific optimization configuration, including implications, inverses, alias directive names, warnings, and per-CPU allowlists.
+- Risks:
+  - Hard-coded encoded VTYPE constants will fail on any bit assignment/layout refactor, even if semantically intended.
+  - Tune-feature tests assume exact inventory counts (`20U`) and exact implication sets; adding/removing TableGen-marked features or changing implication graphs will break them.
+  - Warning-vs-error behavior is part of the contract here; parser severity changes will be visible.
+- Study notes:
+  - `IME` tests imply `Lambda=0` is a special “dynamic”/absent encoding case.
+  - Tune-feature parsing distinguishes plain features, inverse directives, and custom directive spellings like `enable-default-unroll`.
+  - CPU configurability is explicit: `sifive-x280/x390/x180` expose only `single-element-vec-fp64` and `full-vec-fp64`, while `rocket` exposes none.
+
+## `sources/llvm-project/llvm/unittests/TargetParser/TargetParserTest.cpp`
+- Purpose: broad cross-target parser regression suite covering ARM and AArch64 architecture parsing, CPU tables, default FPUs/extensions, feature-string mapping, extension dependency handling, and printed extension inventories.
+- Important symbols:
+  - ARM helpers: `parseCPUArch`, `getDefaultFPU`, `getDefaultExtensions`, `getCPUAttr`, `fillValidCPUArchList`, `parseArch`, `getDefaultCPU`, `getSubArch`, `parseArchExt`, `getExtensionFeatures`, `appendArchExtFeatures`, `parseArchEndian`, `parseArchISA`, `parseArchProfile`, `parseArchVersion`, `getARMCPUForArch`, `PrintSupportedExtensions`.
+  - AArch64 helpers: `parseCpu`, `parseArch`, `parseArchExtension`, `getExtensionFeatures`, `getArchExtFeature`, `PrintSupportedExtensions`, `ExtensionSet::{addArchDefaults, addCPUDefaults, parseModifier, toLLVMFeatureList, reconstructFromParsedFeatures}`.
+  - Test infrastructure includes `ARMCPUTestParams`, `AArch64CPUTestParams`, alias fixtures, and custom flag serializers/comparators.
+- Dependencies/configuration:
+  - Pulls in many target-parser headers plus `Triple`, `ARMBuildAttributes`, `FormatVariadic`, GTest, and GMock.
+  - Parameterized tests hold large CPU/arch tables and “magic counts” (`NumARMCPUArchs = 95`, `NumAArch64CPUArchs = 98`).
+  - Uses both integer ARM extension flags and `AArch64::ExtensionBitset`.
+- Integration role:
+  - Serves as a regression harness for target database contents: CPU aliases, architecture versions, default extension sets, feature spellings, and dependency propagation rules.
+  - Especially important for command-line parsing and codegen feature reconstruction, since it checks conversions between arch/ext names and LLVM `+feature`/`-feature` lists.
+- Risks:
+  - Extremely data-coupled: adding CPUs, aliases, extensions, or changing defaults/implications requires many synchronized updates.
+  - Some tests depend on exact counts and full extension inventories, which are intentionally brittle against table growth.
+  - Output-format tests for supported extensions are sensitive to formatting and filtering policy.
+  - Dependency tests encode nuanced ordering/override semantics (`+feature` after `-feature`, or vice versa); parser behavior changes can create widespread churn.
+- Study notes:
+  - ARM coverage is table-heavy: CPU name -> arch/FPU/default flags/CPU attribute, plus arch/endian/profile/version parsing.
+  - AArch64 coverage splits into CPU parsing, alias equivalence, arch partial order, direct extension membership, full feature-name mapping, and dependency closure from modifiers.
+  - `ExtensionSet::reconstructFromParsedFeatures` explicitly preserves unknown/non-extension feature options separately while canonicalizing recognized extension state.

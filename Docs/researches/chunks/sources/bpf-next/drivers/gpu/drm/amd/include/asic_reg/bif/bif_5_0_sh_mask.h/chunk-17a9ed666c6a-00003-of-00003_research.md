@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/bif/bif_5_0_sh_mask.h`
+
+This chunk is a pure register-bitfield definition header for AMD BIF/PCIe hardware. It exposes `*_MASK` and `*__SHIFT` macros only, with no executable logic. The visible portion covers late-file definitions for TX lane overrides (`PB1_TX_LANE14/15_*`), large blocks of per-port/per-lane PIF control for `PB0_*` and `PB1_*`, PCIe endpoint/control-path registers (`PCIEP_*`, `PCIE_*`, `PCIEMSIX_*`), link-control/equalization/state registers (`PCIE_LC_*`), and BIF reset/powerdown/impedance-calibration controls (`BIF_RFE_*`, `BIF_IMPCTL_*`).
+
+Important symbols are organized by hardware block and naming is consistent: register name, field name, then paired mask/shift macros. Notable groups in this chunk are:
+- `PB0_PIF_*` / `PB1_PIF_*`: per-port PHY interface controls for PLL power, TX/RX power states, ready/status delays, override routing, lane ganging, and per-lane override values.
+- `PB0_PIF_LANE[0-7]_OVRD{,2}` and mirrored `PB1_*`: dense per-lane override programming for gang mode, freq div, link speed, TX/RX power, FOM, coefficients, and CDR enable/value.
+- `PCIE_TX_*`, `PCIE_RX_*`, `PCIE_ERR_CNTL`, `PCIE_FC_*`: transaction-layer sequencing, replay, requester ID, credits, error injection/handling, and receive policy.
+- `PCIE_LC_*`: link training, lane width, speed change, equalization, state history, and ASPM/L0s/L1/L23 behavior; these are likely central to bring-up and link-management flows.
+- `PCIEMSIX_*`: MSI-X vector address/data/control field encodings.
+- `BIF_RFE_*` / `BIF_PWDN_*` / `BIF_IMPCTL_*`: reset fabric, power domain, timeout, MMCFG routing, and impedance calibration knobs.
+
+The main dependency is on code that reads/writes MMIO registers and composes field values using these masks/shifts; this header alone does not define register addresses or helper macros. Its integration role is therefore ABI-critical metadata: any caller using the wrong mask/shift combination will program the wrong hardware bits. Risks are mostly maintenance and correctness risks typical of generated bitfield headers: very high repetition, mirrored `PB0`/`PB1` sections that invite copy/paste mistakes in consumers, no type safety, and many multi-bit control fields where callers must pre-shift and mask carefully. Study notes: treat this as a machine-readable register map, not hand-authored logic; read it by block, track repeated lane patterns once and reuse that mental template, and pay extra attention to control groups that affect link training/equalization (`PCIE_LC_*`) and calibration/reset (`BIF_RFE_*`, `BIF_IMPCTL_*`) because those fields are most likely to have hardware-state side effects.

@@ -1,0 +1,11 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_7_0_offset.h`
+
+This is a generated-style AMD NBIO 7.0 register-offset header. The visible chunk contains only license text, an include guard (`_nbio_7_0_OFFSET_HEADER`), address-block comments, and many `#define` constants mapping symbolic PCI/NBIO/IOMMU register names to offsets.
+
+Important visible groups include `cfgNB_NBCFG0_NB_*` northbridge config registers, `cfgIOMMU_L2_0_*` IOMMU L2 config registers, PCIe root-complex blocks such as `cfgBIF_CFG_DEV0_RC0_*`, `cfgBIF_CFG_DEV1_RC0_*`, dummy PCIe config blocks, endpoint function blocks for `DEV0_EPF0` through `DEV0_EPF7`, `DEV1_EPF0` through `DEV1_EPF2`, and the start of `cfgBIFPLR0_0_*`. Most address blocks show `base address: 0x0`, so the constants are offsets within their decoded config spaces.
+
+The symbols cover standard PCI config fields (`VENDOR_ID`, `DEVICE_ID`, `COMMAND`, `STATUS`, BARs, capability pointers), PCIe capability structures, MSI/MSI-X, AER, ACS/ATS/PASID/SR-IOV/LTR/ARI, and AMD GPU IOV vendor-specific registers such as `*_GPUIOV_*`, VF frame-buffer allocation registers, scheduler dwords, and mailbox/context fields. Some offsets intentionally alias depending on capability mode, for example MSI address/data/mask fields sharing offsets such as `0x00a8`, `0x00ac`, and `0x00b0`.
+
+There are no C functions, structs, includes, or runtime dependencies in the visible chunk. Its integration role is as a low-level ABI/hardware-description include for code that needs stable symbolic names for NBIO/PCIe config-space accesses. Consumers must supply the actual register access mechanism and choose correct width/space semantics.
+
+Risks are typical for register headers: offsets appear byte-oriented because fields occur at `0x0002`, `0x0006`, etc., so treating them as dword indices would be wrong. The generic `cfgVENDOR_ID`, `cfgDEVICE_ID`, and related `cfg*` names in the DEV0 EPF0 block can collide with other headers or obscure which function block is being addressed. The commented-out `cfgBIF_CFG_DEV0_EPF0_*` aliases suggest a deliberate naming replacement, so re-enabling or duplicating them could cause namespace churn. The chunk ends mid-definition at `cfgBIFPLR0_0_PCIE_TLP_PREFIX_LOG3`, so the complete macro value and file terminator are not visible here.

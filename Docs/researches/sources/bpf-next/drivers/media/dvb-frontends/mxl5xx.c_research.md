@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/media/dvb-frontends/mxl5xx.c
+
+Source group: `group-002119-92436004e0fa`
+Grouped report: `Docs/researches/groups/group-002119-92436004e0fa_research.md`
+
+## `sources/bpf-next/drivers/media/dvb-frontends/mxl5xx.c`
+Implements the MaxLinear Hydra/MxL5xx DVB-S/S2 frontend driver around `struct mxl_base` (shared chip state per I2C address) and `struct mxl` (per-demod frontend instance), exposing `mxl5xx_attach()` and a `dvb_frontend_ops` with tune/status/statistics paths. Key logic is low-level register/command transport over I2C (`read_register*`, `write_register`, `send_command`), firmware validation/download (`check_fw`, `do_firmware_download`, `firmware_download`), demod/tuner control (`set_parameters`, `cfg_demod_abort_tune`, `enable_tuner`), and TS output programming (`config_ts`, `cfg_ts_pad_mux`, `config_mux`). It depends heavily on constants/macros/ABI structs from `mxl5xx_defs.h` and `mxl5xx_regs.h`, integrates with the DVB core via `dtv_property_cache`, and multiplexes multiple logical frontends onto one physical chip through global/base lists and `tune_lock`/`status_lock`/`i2c_lock`. Main risks are opaque magic register programming, many unchecked helper return values in TS/mux setup, endian conversion via XOR swaps, busy-wait timing tied to firmware versions, and subtle shared-resource bugs around `tuner_in_use`, `next_tune`, and base lifetime.

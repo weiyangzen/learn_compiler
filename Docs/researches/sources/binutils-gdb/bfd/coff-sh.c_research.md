@@ -1,0 +1,13 @@
+# Research: sources/binutils-gdb/bfd/coff-sh.c
+
+Source group: `group-000090-a411aaf03cbb`
+Grouped report: `Docs/researches/groups/group-000090-a411aaf03cbb_research.md`
+
+## `sources/binutils-gdb/bfd/coff-sh.c`
+
+- **Purpose:** Super-H COFF backend with a strong focus on link-time relaxation and instruction scheduling fixes. It supports plain COFF, optional PE/Windows CE variants, and SH-specific relocations that are mostly meaningful during relaxation rather than final relocation.
+- **Key configuration/macros:** `COFF_DEFAULT_SECTION_ALIGNMENT_POWER` changes under `COFF_WITH_PE`; `COFF_PAGE_SIZE` is enabled for PE images; `COFF_LONG_FILENAMES` is always on. `RTYPE2HOWTO`, `CALC_ADDEND`, `coff_bfd_relax_section`, `coff_relocate_section`, and `coff_bfd_get_relocated_section_contents` customize generic `coffcode.h` behavior around SH relocation/addend rules.
+- **Important symbols:** `sh_coff_howtos` defines supported SH relocations (`R_SH_IMM32`, `R_SH_PCDISP`, `R_SH_USES`, `R_SH_COUNT`, `R_SH_ALIGN`, etc., plus PE-only `R_SH_IMM32CE` and `R_SH_IMAGEBASE`). `sh_reloc` handles simple final relocation. `sh_relax_section` is the main optimizer: it turns indirect `jsr` call sequences tracked by `R_SH_USES`/`R_SH_COUNT` into direct `bsr`, deletes dead load/address materialization, and then calls `sh_align_loads` to swap misaligned load/store instructions when safe.
+- **Opcode/dependency model:** A large set of static opcode tables (`sh_opcodes`, `sh_dsp_opcodef`, `sh_insn_info`, `sh_insns_conflict`, `sh_load_use`) provides a lightweight instruction semantics database for swap safety analysis. The file depends on generic COFF symbol/reloc readers, and optionally PE helpers like `.reloc` filtering and `ImageBase` handling.
+- **Integration role:** This backend plugs into generic COFF but overrides relocation, relaxation, and relocated-section-content generation. It also declares the normal big/little SH targets and “small” variants whose main distinction is lower default section alignment via `coff_small_new_section_hook` and a custom `bfd_coff_small_swap_table`.
+- **Risks / study notes:** Relaxation is invasive: it mutates section contents, relocs, and raw external symbol tables in place, and explicitly fails if generic symbols were already materialized. It assumes relocs are in address order and relies on assembler-emitted pseudo-relocs (`R_SH_CODE`, `R_SH_DATA`, `R_SH_LABEL`, `R_SH_USES`, `R_SH_COUNT`) as control metadata. The opcode tables are also mutable at runtime for DSP mode (`sh_opcodes[0xf]` is rewritten), which is easy to miss when reasoning about thread safety or reuse.

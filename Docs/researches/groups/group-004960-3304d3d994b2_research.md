@@ -1,0 +1,135 @@
+## `sources/llvm-project/clang/lib/Sema/AnalysisBasedWarnings.cpp`
+- Purpose: central dispatcher for Sema warnings driven by inexpensive CFG / libAnalysis passes. It builds `AnalysisDeclContext` / CFGs, selects enabled analyses from diagnostics and language options, runs them per function/block/method, and emits diagnostics or fix-its.
+- Important symbols:
+  - `UnreachableCodeHandler`, `CheckUnreachable`: wrapper around `reachable_code::FindUnreachableCode`, with suppression for headers, duplicate conditional-value reports, and `[[fallthrough]]`.
+  - `LogicalErrorHandler`: CFG callback emitting tautological comparison / bitwise-logic diagnostics, skipping macro-expanded expressions.
+  - Recursive / noexcept checks: `checkRecursiveFunction`, `checkThrowInNonThrowingFunc`, `throwEscapes`, `visitReachableThrows`.
+  - Fallthrough / missing-return logic: `CheckFallThrough`, `CheckFallThroughForBody`, `CheckFallThroughDiagnostics`, `DiagnoseSwitchLabelsFallthrough`, `FallthroughMapper`.
+  - Uninitialized analysis reporting: `ContainsReference`, `SuggestInitializationFixit`, `DiagUninitUse`, `DiagnoseUninitializedUse`, `UninitValsDiagReporter`.
+  - ObjC / ARC and callback analyses: `diagnoseRepeatedUseOfWeak`, `CalledOnceInterProceduralData`, `CalledOnceCheckReporter`.
+  - Thread-safety / consumed / unsafe-buffer reporters: `ThreadSafetyReporter`, `ConsumedWarningsHandler`, `UnsafeBufferUsageReporter`.
+  - TU-level flow: `CallableVisitor`, `LifetimeSafetyTUAnalysis`, `AnalysisBasedWarnings::IssueWarnings(...)`, `PrintStats()`.
+- Dependencies and configuration:
+  - Pulls in many analyses from `clang/Analysis/Analyses/*` plus CFG, call graph, reachability, thread safety, unsafe buffer usage, consumed-state, and lifetime-safety helpers.
+  - Heavily gated by diagnostics and `LangOpts`; many analyses are skipped if warnings are ignored, in dependent contexts, for system headers, or after uncompilable errors.
+  - CFG build options are tuned per need: cheap default mode vs `setAllAlwaysAdd()` for analyses needing linearized CFGs.
+- Integration role:
+  - This is the coordination layer between parser/Sema state (`FunctionScopeInfo`, delayed diagnostics, `Sema`) and reusable analysis libraries.
+  - It also preserves interprocedural state for block analyses via `InterProceduralData`, mainly for called-once parameter checking.
+  - TU-wide `IssueWarnings(TranslationUnitDecl*)` currently drives unsafe-buffer-usage and optional TU lifetime-safety traversal over callable definitions.
+- Risks / tricky behavior:
+  - Diagnostic quality depends on CFG shape and heuristics; many branches explicitly suppress false positives in templates, headers, macros, unreachable switch cases, or unbuilt CFGs.
+  - `AnalysisDeclContext` options differ across call sites; adding a new analysis can accidentally change CFG cost or semantics.
+  - Some logic mutates or relies on registered CFG expressions / delayed diagnostics, so ordering matters.
+  - Unsafe buffer and lifetime safety paths are split between per-function and TU-level flows, which is easy to regress when changing feature flags.
+- Study notes:
+  - Read top-down from `AnalysisBasedWarnings::IssueWarnings(...)`; it shows the real execution order and all gating conditions.
+  - Use reporter classes as entry points into each warning family; they encode the user-facing diagnostics.
+  - `CheckFallThrough` and `DiagnoseSwitchLabelsFallthrough` are dense but important for CFG reasoning patterns reused elsewhere.
+
+## `sources/llvm-project/clang/lib/Sema/CMakeLists.txt`
+- Purpose: build definition for the `clangSema` library and generated inputs used by Sema.
+- Important configuration:
+  - `LLVM_LINK_COMPONENTS`: `Core`, `Demangle`, `FrontendHLSL`, `FrontendOpenMP`, `MC`, `Support`, `TargetParser`.
+  - TableGen step: `clang_tablegen(OpenCLBuiltins.inc -gen-clang-opencl-builtins ...)` producing `ClangOpenCLBuiltinsImpl`.
+  - `add_clang_library(clangSema ...)` enumerates implementation units, including `AnalysisBasedWarnings.cpp`, `CheckExprLifetime.cpp`, `CodeCompleteConsumer.cpp`, and many `Sema*.cpp` files.
+  - `DEPENDS`: generated artifacts and option tables (`ClangOpenCLBuiltinsImpl`, `acc_gen`, `omp_gen`, `ClangDriverOptions`).
+  - `LINK_LIBS`: `clangAPINotes`, `clangAST`, `clangAnalysis`, `clangAnalysisLifetimeSafety`, `clangBasic`, `clangEdit`, `clangLex`, `clangSupport`.
+- Dependencies and integration role:
+  - Confirms `AnalysisBasedWarnings.cpp` relies on `clangAnalysis` and explicit `clangAnalysisLifetimeSafety`.
+  - Shows lifetime-safety is a first-class link dependency of Sema, not a plugin or optional external library.
+  - Build ordering matters because generated OpenCL/OpenACC/OpenMP artifacts are prerequisites.
+- Risks / maintenance points:
+  - This file is a manual manifest; adding or moving Sema sources requires explicit edits here.
+  - Link dependency drift is a likely source of breakage when new analysis code starts using additional libraries.
+  - Generated dependency names are part of the ABI/build contract for the Sema target.
+- Study notes:
+  - Use this as the authoritative boundary for what lives inside `clangSema`.
+  - The presence of both `clangAnalysis` and `clangAnalysisLifetimeSafety` helps explain why lifetime-related checks appear in otherwise Sema-local sources.
+
+## `sources/llvm-project/clang/lib/Sema/CheckExprLifetime.cpp`
+- Purpose: statement-local lifetime analysis for temporaries, locals, pointer-like types, and lifetime annotations during initialization, assignment, capture, return, and musttail handling.
+- Important symbols:
+  - Lifetime classification: `LifetimeKind` plus `getEntityLifetime()` maps `InitializedEntity::Kind` to rules like `LK_Extended`, `LK_Return`, `LK_MemInitializer`, `LK_Assignment`, `LK_LifetimeCapture`.
+  - Traversal machinery: `IndirectLocalPathEntry`, `IndirectLocalPath`, `visitLocalsRetainedByReferenceBinding`, `visitLocalsRetainedByInitializer`, `RevertToOldSizeRAII`.
+  - GSL / lifetimebound logic: `isContainerOfPointer`, `isContainerOfOwner`, `isStdInitializerListOfPointer`, `shouldTrackFirstArgumentForConstructor`, `visitFunctionCallArguments`.
+  - Diagnostics core: `checkExprLifetimeImpl(...)` with `TemporaryVisitor`, plus public wrappers `checkInitLifetime`, `checkAssignmentLifetime`, `checkCaptureByLifetime`, `checkExprLifetimeMustTailArg`.
+- Dependencies and configuration:
+  - Depends on AST expression forms, `InitializedEntity` / Sema initialization machinery, diagnostics, and lifetime annotation helpers from `clang/Analysis/Analyses/LifetimeSafety/LifetimeAnnotations.h`.
+  - Diagnostics are feature-gated by warning enables, especially GSL-pointer and dangling-pointer assignment warnings.
+  - Uses language-version checks for evolving standard behavior, for example C++23 and C++26 cases.
+- Integration role:
+  - This is a semantic checker used during initialization / assignment reasoning, not a whole-function CFG analysis.
+  - It both emits diagnostics and mutates AST state in one place: lifetime extension is implemented by setting the extending decl on `MaterializeTemporaryExpr`.
+  - It bridges core C++ temporary lifetime rules with Clang-specific annotation systems such as `[[clang::lifetimebound]]`, `lifetime_capture_by`, GSL pointer/owner annotations, and coroutine lifetimebound special cases.
+- Risks / tricky behavior:
+  - Path-sensitive reasoning is heuristic and encoded via `IndirectLocalPathEntry`; subtle ordering bugs can change whether lifetime extension is allowed.
+  - The code intentionally mixes standard rules, Clang extensions, and GSL heuristics; false positives/negatives are possible for containers-of-owner/pointer patterns.
+  - `checkExprLifetimeImpl` is large and multi-mode; changes for one `LifetimeKind` can affect others because they share traversal and path analysis.
+  - AST mutation via `MTE->setExtendingDecl(...)` is powerful but easy to misuse.
+- Study notes:
+  - Start with `getEntityLifetime()` to understand when analysis should warn versus extend.
+  - Then read `visitLocalsRetainedByReferenceBinding` and `visitLocalsRetainedByInitializer`; they define the reachable-object model.
+  - Finally study `checkExprLifetimeImpl` as the policy layer translating paths into concrete diagnostics.
+
+## `sources/llvm-project/clang/lib/Sema/CheckExprLifetime.h`
+- Purpose: public Sema-local interface for the lifetime checker implemented in `CheckExprLifetime.cpp`.
+- Important symbols:
+  - `AssignedEntity`: models assignment targets with `Expr *LHS` and optional `CXXMethodDecl *AssignmentOperator`.
+  - `CapturingEntity`: models lifetime capture targets; `Entity == nullptr` means global/unknown capture destination.
+  - Entry points: `checkInitLifetime`, `checkAssignmentLifetime`, `checkCaptureByLifetime`, `checkExprLifetimeMustTailArg`.
+- Dependencies and integration role:
+  - Includes AST expressions plus `Initialization.h` and `Sema.h`, so callers can invoke these checks during semantic initialization / assignment handling.
+  - Acts as the narrow contract between general Sema code and the large implementation in `CheckExprLifetime.cpp`.
+- Risks / maintenance points:
+  - The structs are small but semantically loaded; callers must populate them correctly or diagnostics will be misattributed.
+  - Header comments say “statement-local lifetime analysis”, which is a useful scope constraint when extending behavior.
+- Study notes:
+  - This header is the quickest map of supported lifetime-check entry modes.
+  - Use it to locate call sites elsewhere in Sema when tracing how dangling diagnostics are triggered.
+
+## `sources/llvm-project/clang/lib/Sema/CodeCompleteConsumer.cpp`
+- Purpose: implementation of code-completion context/result formatting, storage, ordering, and a printing consumer used by Clang’s completion interfaces.
+- Important symbols:
+  - `CodeCompletionContext::wantConstructorResults()` and `getCompletionKindString(...)`: policy and naming for completion contexts.
+  - `CodeCompletionString::Chunk` helpers and `CodeCompletionString` methods (`getAsString`, `getTypedText`, `getAllTypedText`): encode completion snippets/chunks.
+  - `CodeCompletionAllocator::CopyString`, `CodeCompletionTUInfo::getParentName`, `CodeCompletionBuilder`: arena-backed construction and parent-context caching.
+  - `CodeCompleteConsumer::OverloadCandidate` accessors: normalize functions, templates, aggregates, and proto-type-loc overloads into a common parameter view.
+  - `PrintingCodeCompleteConsumer::ProcessCodeCompleteResults` / `ProcessOverloadCandidates`: textual output including fix-it ranges.
+  - `CodeCompletionResult::computeCursorKindAndAvailability`, `getOrderedName`, and `operator<`: availability mapping and deterministic ordering.
+- Dependencies and configuration:
+  - Uses libclang cursor/availability enums from `clang-c/Index.h`, AST decl/type metadata, preprocessor filter text, and lexer token-length measurement for fix-its.
+  - Sorting is stable and name-based, with case-insensitive then case-sensitive comparison.
+- Integration role:
+  - Converts sema-produced completion candidates into user-facing strings and metadata.
+  - Bridges internal Clang AST objects to libclang-style cursor/availability concepts.
+  - `PrintingCodeCompleteConsumer` appears tailored for command-line / testing output, preserving older overload display conventions.
+- Risks / tricky behavior:
+  - Memory layout of `CodeCompletionString` is manually packed after the object; changes must preserve allocation/construction assumptions.
+  - Parent-name caching uses an empty `StringRef` with non-null data as a sentinel, which is subtle.
+  - Completion ordering depends on synthesized names for selectors and special declarations; regressions here affect UX and tests.
+  - Fix-it output depends on source decomposition and token-length adjustment, so macro/token edge cases can be delicate.
+- Study notes:
+  - Read `CodeCompletionString::Chunk` and `CodeCompletionBuilder` together; they define the completion snippet model.
+  - `OverloadCandidate` is the key normalization layer if you need to understand overload help formatting.
+  - `PrintingCodeCompleteConsumer` is useful for seeing what information Sema expects downstream consumers to expose.
+
+## `sources/llvm-project/clang/lib/Sema/CoroutineStmtBuilder.h`
+- Purpose: declaration of a builder that synthesizes the implicit statements making up a coroutine body.
+- Important symbols:
+  - `CoroutineStmtBuilder : public CoroutineBodyStmt::CtorArgs`: the builder directly populates constructor arguments for `CoroutineBodyStmt`.
+  - Constructor captures `Sema &S`, `FunctionDecl &FD`, `sema::FunctionScopeInfo &Fn`, `Stmt *Body`.
+  - State fields: `IsValid`, `Loc`, `ParamMovesVector`, `IsPromiseDependentType`, `PromiseRecordDecl`.
+  - Public phases: `buildStatements()` and `buildDependentStatements()`.
+  - Private builders: `makePromiseStmt`, `makeInitialAndFinalSuspend`, `makeNewAndDeleteExpr`, `makeOnFallthrough`, `makeOnException`, `makeReturnObject`, `makeGroDeclAndReturnStmt`, `makeReturnOnAllocFailure`.
+- Dependencies and integration role:
+  - Uses coroutine AST nodes (`StmtCXX.h`, `ExprCXX.h`), Sema internals, preprocessor, and declaration metadata.
+  - Encapsulates the lowering of coroutine semantic requirements into synthesized AST statements after Sema has identified a coroutine function.
+  - Split between normal and “promise dependent” construction suggests template/dependent-type staging.
+- Risks / maintenance points:
+  - Coroutine lowering is order-sensitive; the named helper methods imply a fixed construction sequence that likely mirrors language rules.
+  - `IsPromiseDependentType` and `buildDependentStatements()` indicate deferred work when promise lookup/overload resolution cannot yet be finalized.
+  - As a header-only view, exact invariants are not visible; callers must rely on `isInvalid()` after build steps.
+- Study notes:
+  - This file is mainly an interface map; the private method list is the most useful guide to coroutine body synthesis stages.
+  - The inheritance from `CoroutineBodyStmt::CtorArgs` is a strong hint that the builder’s output is assembled directly into the final AST node rather than through many intermediate wrappers.

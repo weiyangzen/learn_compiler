@@ -1,0 +1,11 @@
+## `sources/libabigail/tests/data/test-diff-suppr/test46-PR25128-new.xml`
+
+This chunk is a partial ABI XML fixture, likely emitted by libabigail tooling for a kernel-like binary. The visible content is a long sequence of `<elf-symbol>` entries describing exported ELF function symbols. Each entry records the symbol name plus ABI-relevant attributes: `type='func-type'`, `binding='global-binding'`, `visibility='default-visibility'`, and `is-defined='yes'`.
+
+Important visible symbol groups include kernel subsystem APIs and helpers: `debugfs_*`, `dev_*`, `device_*`, `devm_*`, `devres_*`, `dm_*`, `dma_*`, `drm_*`, `dquot_*`, `efi*`, `extcon_*`, `fib*`, `filemap_*`, `fscrypt_*`, `fsnotify_*`, `ftrace_*`, `fuse_*`, and `fwnode_*`. The chunk appears alphabetically ordered from part of `debugfs...` through `gcd`, and both the beginning and end are truncated, so the enclosing XML structure, corpus metadata, type definitions, and remaining symbols are not visible here.
+
+Dependencies are declarative rather than executable: consumers must be XML parsers or libabigail test tooling that understand ABI corpus XML and `elf-symbol` records. The data integrates as a regression-test input under `tests/data/test-diff-suppr`, presumably paired with an “old” XML and suppression rules for ABI diff behavior around PR25128. In this visible region, the file’s role is to define the “new” binary’s exported function-symbol surface.
+
+Risks and maintenance notes: because this fixture is large and mechanically generated, hand edits are easy to get wrong. Symbol spelling, ordering, and attributes are significant for ABI comparison tests. A missing, renamed, or attribute-changed `<elf-symbol>` can alter test expectations even without any type-definition changes. The repeated `global/default/defined` attributes also mean the test may be sensitive to symbol-table export status, not just C/C++ declarations.
+
+Study notes: treat this chunk as ABI inventory, not implementation. It does not define function signatures or behavior in the visible section, only exported ELF symbol presence and linkage metadata. For debugging test failures, compare symbol-level additions/removals first, then inspect non-visible type/corpus sections if a reported difference refers to declarations or types.

@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/tools/testing/selftests/coredump/coredump_test_helpers.c
+
+Source group: `group-004608-68bb70c93ffc`
+Grouped report: `Docs/researches/groups/group-004608-68bb70c93ffc_research.md`
+
+## `sources/bpf-next/tools/testing/selftests/coredump/coredump_test_helpers.c`
+Purpose: implementation of shared coredump test machinery: synthetic crashing process creation, detached tmpfs creation, UNIX server setup, peer pidfd lookup, pidfd-info ioctl, coredump protocol parsing/acking, tmpfile handling, and epoll-based worker draining. Important symbols: `crashing_child()`, `create_detached_tmpfs()`, `set_core_pattern()`, `get_peer_pidfd()`, `get_pidfd_info()`, `read_coredump_req()`, `send_coredump_ack()`, `check_coredump_req()`, `open_coredump_tmpfile()`, and `process_coredump_worker()`. Dependencies: `../filesystems/wrappers.h` for fsopen/fsconfig/fsmount wrappers, `../pidfd/pidfd.h`, Linux coredump UAPI, pthreads, sockets, and epoll. Integration role: provides the ABI-facing logic reused by all protocol/socket tests, especially size negotiation and marker handling. Risks: `read_coredump_req()` has subtle size arithmetic and a discard path that must match kernel framing exactly; heavy debug logging goes to stderr; `process_coredump_worker()` exits the process, so it is only safe in dedicated worker children. Study notes: `get_pidfd_info()` explicitly requests `PIDFD_INFO_COREDUMP_SIGNAL` in addition to exit/coredump info, which is why later tests can assert signal/code fields.

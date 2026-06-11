@@ -1,0 +1,14 @@
+# Research: sources/bpf-next/drivers/gpu/drm/amd/pm/swsmu/smu13/smu_v13_0_5_ppt.c
+
+Source group: `group-001605-a76134dc504a`
+Grouped report: `Docs/researches/groups/group-001605-a76134dc504a_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/amd/pm/swsmu/smu13/smu_v13_0_5_ppt.c`
+- Purpose: SMU 13.0.5 power-play backend for an APU path. It wires SMU message/register mappings, allocates SMU-facing tables, exposes sensors/metrics, manages clock/DPM controls, and publishes a `pptable_funcs` vtable into `smu_context`.
+- Important symbols/configuration: `smu_v13_0_5_dpm_features` defines the feature bits considered “DPM running”; `smu_v13_0_5_message_map`, `smu_v13_0_5_feature_mask_map`, and `smu_v13_0_5_table_map` translate generic SMU APIs to 13.0.5 firmware IDs; `smu_v13_0_5_ppt_funcs` is the integration surface; `smu_v13_0_5_init_msg_ctl()` hard-codes MP1 mailbox registers (`mmMP1_C2PMSG_*`) and timeout behavior.
+- Table lifecycle: `smu_v13_0_5_init_smc_tables()` initializes watermark/DPM/metrics table descriptors, allocates cached host-side copies, and creates the driver GPU metrics table; `smu_v13_0_5_fini_smc_tables()` frees them and tears down the driver table.
+- Metrics/sensors: `smu_v13_0_5_get_smu_metrics_data()` maps selected `MetricsMember_t` values out of `SmuMetrics_t`; `smu_v13_0_5_read_sensor()` converts that into `amd_pp_sensors` outputs, including unit conversions for power, temperature, and clock readouts; `smu_v13_0_5_get_gpu_metrics()` fills a `gpu_metrics_v2_1` cache object.
+- Clock/DPM control: `smu_v13_0_5_get_dpm_ultimate_freq()`, `smu_v13_0_5_set_soft_freq_limited_range()`, `smu_v13_0_5_emit_clk_levels()`, `smu_v13_0_5_force_clk_levels()`, `smu_v13_0_5_set_performance_level()`, and `smu_v13_0_5_od_edit_dpm_table()` implement manual/per-profile clock policies. GFX uses explicit SMU messages; VCLK/DCLK use VCN min/max messages; UCLK/FCLK/SOCCLK are mostly read-only here.
+- Dependencies/integration: relies on common SMU helpers (`smu_cmn_*`), shared v13.0 helpers (`smu_v13_0_*`), firmware interface structs from `smu13_driver_if_v13_0_5.h`, and AMDGPU core types (`amdgpu_device`, `gpu_metrics_v2_1`). `smu_v13_0_5_set_ppt_funcs()` marks `smu->is_apu = true` and installs the whole backend.
+- Risks: `smu_v13_0_5_init_smc_tables()` returns `-ENOMEM` for any failure after `smu_driver_table_init()`, so non-allocation errors are collapsed; `read_sensor()` exposes `AMDGPU_PP_SENSOR_SS_APU_SHARE` and `SS_DGPU_SHARE`, but `get_smu_metrics_data()` has no matching cases, so those requests fall through to `UINT_MAX`; `set_soft_freq_limited_range()` ignores `automatic`; FCLK/UCLK min/max logic assumes DF P-state ordering in `DfPstateTable`.
+- Study notes: trace the path `read_sensor -> get_smu_metrics_data -> smu_cmn_get_metrics_table`; compare the manual overdrive path with `set_performance_level()`; note that this file is much narrower than later SMU13 variants and only programs one mailbox argument register.

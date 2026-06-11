@@ -1,0 +1,14 @@
+# Research: sources/bpf-next/drivers/clk/qcom/gcc-eliza.c
+
+Source group: `group-001129-1a64c8d580c0`
+Grouped report: `Docs/researches/groups/group-001129-1a64c8d580c0_research.md`
+
+## `sources/bpf-next/drivers/clk/qcom/gcc-eliza.c`
+- Purpose: GCC driver for the Eliza platform. It defines a newer Qualcomm clock tree with Lucid OLE alpha PLLs, external PHY-fed muxes, DFS-capable QUPV3 sources, GDSCs, resets, and custom probe-time register tweaks.
+- Important symbols/configuration: `gcc_gpll0`, `gcc_gpll4`, `gcc_gpll7`, `gcc_gpll8`, and `gcc_gpll9` are the main PLL roots; `gcc_gpll0_out_even` exposes a post-divided output used widely as a source. Parent selection is encoded in `gcc_parent_map_{0..8}` and corresponding `clk_parent_data`, including special cases for sleep-clock, PCIe pipe clocks, UFS symbol clocks, and USB3 pipe clocks.
+- Clock topology: the file mixes `clk_rcg2` sources, read-only dividers, ordinary muxes, and PHY mux wrappers. Notable source groups include GP clocks, PCIe aux/pipe/rechange, PDM, two QUPV3 wrappers, SDCC1/2, UFS PHY AXI/ICE/AUX/UNIPRO, and USB3 primary clocks. Most programmable sources set `hw_clk_ctrl = true`, indicating hardware-assisted ownership/handshake.
+- Advanced integration hooks: `gcc_eliza_driver_data` adds three extra behaviors beyond the basic descriptor. It marks a set of CBCRs as critical (`gcc_eliza_critical_cbcrs`), registers DFS-capable RCGs for the QUPV3 wrapper clocks, and installs `clk_eliza_regs_configure()`, which forces memory-core-on for the UFS PHY ICE core and UFS PHY AXI branches.
+- Dependencies: uses a broad Qualcomm clock stack (`clk-alpha-pll.h`, `clk-regmap-divider.h`, `clk-regmap-mux.h`, `clk-regmap-phy-mux.h`, `gdsc.h`, `reset.h`, `common.h`) and DT clock IDs from `qcom,eliza-gcc.h`. Several parents are external DT clocks coming from PCIe, UFS PHY, and USB3 PHY providers.
+- Power/reset role: `gcc_eliza_gdscs[]` exposes eight power domains, including separate GDSCs for PCIe controllers, PCIe PHYs, UFS mem/PHY, and USB3 blocks. The reset map covers camera/display/GPU, PCIe controller and PHY sub-blocks, PDM, QUPV3 wrappers, SDCC, UFS PHY, USB3 PHY blocks, and video resets.
+- Risks: this file depends heavily on correct mux encoding and halt-check policy (`SKIP`, `VOTED`, `DELAY`, `ENABLE_VOTED`, `AON`), so wrong metadata would break runtime sequencing even if rates are correct. The explicit force-mem-core workaround suggests some branches have non-obvious retention requirements. Repeated QUPV3 source definitions are structured but still susceptible to copy/paste divergence.
+- Study notes: the most useful way to read it is `PLL roots/postdiv -> parent maps -> RCGs/dividers/muxes -> branches -> exported clock array -> driver_data extras`. The QUPV3 clocks are the densest part of the file; they are also the only visible set explicitly enrolled in DFS, which makes them a good focal point for understanding Eliza-specific behavior.

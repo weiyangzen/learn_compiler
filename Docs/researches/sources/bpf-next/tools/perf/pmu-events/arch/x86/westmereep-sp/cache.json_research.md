@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/tools/perf/pmu-events/arch/x86/westmereep-sp/cache.json
+
+Source group: `group-004533-63beb151277e`
+Grouped report: `Docs/researches/groups/group-004533-63beb151277e_research.md`
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/westmereep-sp/cache.json`
+This is the largest visible SP cache/locality table, covering L1/L2 activity, prefetch, writebacks, lock traffic, longest-latency cache events, precise retired memory loads/stores, memory-latency-threshold PEBS events (`MSRIndex 0x3F6`, counter `3`, `PEBS=2`), offcore request counts, outstanding queues, and a very large `OFFCORE_RESPONSE.*` matrix driven by `MSRIndex "0x1a6,0x1a7"`. Important symbol groups are `L1D*`, `L1I*`, `L2_*`, `LONGEST_LAT_CACHE.*`, `MEM_INST_RETIRED.*`, `MEM_LOAD_RETIRED.*`, `MEM_UNCORE_RETIRED.*`, `OFFCORE_REQUESTS*`, `OFFCORE_REQUESTS_OUTSTANDING*`, and `OFFCORE_RESPONSE.*` across data/code/RFO/prefetch classes. Integration-wise this is the primary cache and memory-locality source for WestmereEP-SP, combining request-side, response-side, and precise retire-side views. Risks are high because the table is repetition-heavy, mixes counter restrictions (`0`, `3`, or `0-3`), and contains threshold/MSR-programmed events whose correctness depends on exact MSR values; study it as three layers: cache hierarchy counters, precise retired load/store locality, then offcore filter matrices.

@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/gc/gc_11_0_3_offset.h`
+
+This chunk is a generated-style AMD GPU register offset header for the GC 11.0.3 graphics block. It contains only C preprocessor constants: `reg...` symbols map named hardware registers to numeric offsets, and matching `reg..._BASE_IDX` symbols select the register base index, mostly `0` for earlier GDS/RAS entries and `1` for the later GC/GFX/PF blocks.
+
+Important visible register groups include GDS VMID/resource/context-switch registers, RAS signature registers, GUS arbitration/QoS/cache-credit registers, a large `gc_gfxdec0` context-state range for depth buffer, color buffer, viewport/scissor, SPI, VGT, PA/SC, blend, DCC, and draw-state registers, plus PF/VF and PF-only control/debug/power blocks. Later visible blocks cover command processor state, scratch registers, DMA/IB/ST/DB buffers, event/fence addresses, performance counters, primitive/index setup, and coherency controls.
+
+Dependencies are implicit rather than syntactic: this header has no includes, functions, structs, or types in the visible chunk. Its consumers are expected to include it from AMD DRM/AMDGPU code and pass these constants into register read/write helpers or packet-building logic. The address-block comments, such as `gc_gusdec`, `gc_gfxdec0`, `gc_pfonly_cpdec`, and `gc_gfxudec`, document the hardware decode region and base address used to derive the compact offsets.
+
+Integration role is hardware ABI/binary-tooling critical. These constants define the exact MMIO or register-index contract between driver code and GC 11.0.3 hardware. They are likely paired with separate mask/shift headers for bitfield interpretation; this file only names register locations, not field layouts.
+
+Notable risks: any incorrect offset or `_BASE_IDX` can route reads/writes to the wrong hardware register. Some names intentionally alias the same offset, for example `regCP_PIPEID`/`regCP_RINGID`, `regCP_HPD_MES_ROQ_OFFSETS`/`regCP_HPD_ROQ_OFFSETS`, `regSCRATCH_REG_ATOMIC`/`regSCRATCH_REG_CMPSWAP_ATOMIC`, and several `CP_*_PREOP` aliases, so deduplication tools must preserve names. The chunk begins mid-file with a truncated line (`E_IDX 0`) and ends mid-definition at `regVGT_NUM_INSTANCES_BASE_IDX`, so surrounding guards, earlier GDS VMID entries, and later registers are not visible here.
+
+Study notes: treat this as generated register-map data, not hand-authored logic. The repeated pattern is `#define regNAME offset` followed by `#define regNAME_BASE_IDX base`. For analysis, group by `// addressBlock` comments and watch offset discontinuities; gaps usually indicate reserved or unavailable hardware registers rather than missing code.

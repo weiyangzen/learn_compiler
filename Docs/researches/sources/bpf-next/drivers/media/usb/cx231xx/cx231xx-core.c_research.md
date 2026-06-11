@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/media/usb/cx231xx/cx231xx-core.c
+
+Source group: `group-002245-0c0ce6128144`
+Grouped report: `Docs/researches/groups/group-002245-0c0ce6128144_research.md`
+
+## `sources/bpf-next/drivers/media/usb/cx231xx/cx231xx-core.c`
+- Purpose: central cx231xx device core. It manages driver-wide extension registration, USB vendor/control transfers, alternate-interface selection, GPIO sequences, mode switching, streaming URB lifecycle, device bring-up/teardown, and several low-level register/I2C helpers.
+- Important symbols/config: `core_debug`, `reg_debug`, `alt` module params; global device/extension lists `cx231xx_devlist` and `cx231xx_extension_devlist`; exported entry points such as `cx231xx_send_usb_command()`, `cx231xx_set_alt_setting()`, `cx231xx_init_isoc()`, `cx231xx_init_bulk()`, `cx231xx_dev_init()`, `cx231xx_set_mode()`.
+- Dependencies: Linux USB, list, mutex, atomic, waitqueue, URB, and V4L2/tuner infrastructure; register constants from `cx231xx-reg.h`; board/model metadata and callbacks from `cx231xx.h`; many external helpers are called here (`cx231xx_i2c_register`, `cx231xx_set_power_mode`, `cx231xx_capture_start`, `video_mux`, `cx231xx_set_gpio_value`, etc.).
+- Integration role: this file is the substrate used by the rest of the subset. `cx231xx-dvb.c` depends on its mode switching and URB streaming; `cx231xx-i2c.c` routes all transfers through `cx231xx_send_usb_command()`; board/interface mapping from PCB config is consumed by `cx231xx_set_alt_setting()` and `cx231xx_set_video_alternate()`.
+- Risks: heavy use of board-model switch statements and magic request/interface values makes maintenance brittle; `cx231xx_send_vendor_cmd()` mutates `wValue` while chunking >4-byte transfers and relies on request-code-specific semantics; `cx231xx_demod_reset()` overwrites `status` repeatedly and only returns the final operation; `cx231xx_ep5_bulkout()` duplicates and sends `EP5_BUF_SIZE` bytes regardless of `size`; several helpers assume preinitialized `alt_max_pkt_size` arrays and valid interface indices.
+- Study notes: `__usb_control_msg()` is the DMA-safe control-transfer wrapper around `dev->urb_buf`; bulk vs isoc streaming paths are structurally parallel; `cx231xx_dev_init()` shows the real initialization order: I2C buses/mux, optional scan, power mode, tuner reset GPIO, AFE/DIF/I2S, control pins, AGC, then alt settings; the internal I2C read/write helpers at the end are convenience layers over the USB-backed I2C path.

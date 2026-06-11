@@ -1,0 +1,7 @@
+# Research: sources/mold/third-party/blake3/b3sum/src/main.rs
+
+Source group: `group-007382-ab45ee106887`
+Grouped report: `Docs/researches/groups/group-007382-ab45ee106887_research.md`
+
+## `sources/mold/third-party/blake3/b3sum/src/main.rs`
+Purpose: full `b3sum` CLI implementation for hashing files/stdin and verifying checksum files. Important symbols/config: `Inner` derives `clap::Parser` with modes `--keyed`, `--derive-key`, `--length`, `--seek`, `--num-threads`, `--no-mmap`, `--raw`, `--tag`, `--check`, `--quiet`; `Args` wraps parsed state and constructs a base `blake3::Hasher`; `hash_path` chooses stdin, plain file IO, or `update_mmap_rayon`; output paths are `write_hex_output` and `write_raw_output`; checksum verification uses `parse_check_line`, `split_untagged_check_line`, `split_tagged_check_line`, `unescape`, `check_for_invalid_characters`, `check_one_line`, and `check_one_checkfile`; `main` builds a Rayon thread pool and exits with status based on `files_failed`. Dependencies/integration: depends on `anyhow` for error handling, `clap` for CLI parsing, `rayon-core` for thread-pool control, `wild` for Windows glob expansion, and the local `blake3` crate for hashing/XOF/TLS-like mmap helpers. Risks/study notes: security-sensitive parsing intentionally prefers false negatives over false positives in `--check` mode, forbidding ambiguous paths (`\0`, replacement char, Windows backslashes after unescaping); raw mode is single-input only; keyed mode consumes stdin for the key and forbids `-` file inputs.

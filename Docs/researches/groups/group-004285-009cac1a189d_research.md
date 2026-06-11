@@ -1,0 +1,55 @@
+## `sources/bpf-next/sound/soc/codecs/da7219-aad.c`
+- Purpose: accessory detect (AAD) companion driver for DA7219. It handles jack insertion/removal, 4-pole headset button detection, headphone-vs-lineout discrimination, firmware property parsing, and suspend/resume behavior around the codec’s accessory block.
+- Important symbols: `da7219_aad_jack_det()` binds/unbinds an ALSA jack and toggles `DA7219_ACCDET_EN_MASK`; `da7219_aad_irq_thread()` is the main event state machine; `da7219_aad_btn_det_work()` raises mic bias and enables button detection; `da7219_aad_hptest_work()` temporarily reconfigures the audio path and tone generator to classify output as `SND_JACK_HEADPHONE` or `SND_JACK_LINEOUT`; `da7219_aad_fw_to_pdata()` converts child-node firmware properties into `da7219_aad_pdata`; `da7219_aad_init()/exit()/probe()` allocate state, workqueue, IRQ, and pdata.
+- Dependencies/configuration: relies on `snd_soc_component_*`, DAPM pin forcing for `"Mic Bias"`, `regmap`, `clk_prepare_enable()` for optional `mclk`, and enums/macros from `da7219.h`, `da7219-aad.h`, and public `<sound/da7219-aad.h>`. Firmware properties are read from child node `da7219_aad` with `dlg,*` keys.
+- Integration role: plugs into the main codec via `da7219->aad`, shares `ctrl_lock`/`pll_lock`, updates codec registers directly, and reports standardized jack/button events back into ALSA jack reporting.
+- Risks: heavy use of asynchronous work plus IRQ cancellation makes race handling central; validity depends on `jack_inserted` checks and timely `cancel_*_sync()`. Several “magic” register accesses (`0xFB`, `0xF0`, `0x75`) are hardware-specific and undocumented in this file. HP test rewrites many live audio registers and depends on regcache restore order being correct.
+- Study notes: trace the lifecycle `probe -> init -> set_jack -> IRQ/workqueue -> suspend/resume`. Pay attention to how 4-pole detection diverges into button mode while 3-pole detection runs the HP impedance/tone-generator test.
+
+## `sources/bpf-next/sound/soc/codecs/da7219-aad.h`
+- Purpose: private AAD register map, bitfields, timing constants, state struct, and exported helper prototypes for the DA7219 accessory-detection path.
+- Important symbols: register block `DA7219_ACCDET_STATUS_A` through `DA7219_ACCDET_CONFIG_8`; event masks like `DA7219_E_JACK_INSERTED_MASK`; aggregate report mask `DA7219_AAD_REPORT_ALL_MASK`; timing constants for micbias checks and HP test; `struct da7219_aad_priv` holding work items, IRQ, jack pointer, pulse config, and insertion state.
+- Dependencies/configuration: depends on ALSA SoC core types, jack API, and public AAD enum definitions from `<sound/da7219-aad.h>`.
+- Integration role: this is the bridge between generic codec code and AAD implementation, exposing `da7219_aad_jack_det()`, suspend/resume shims, init/exit, and I2C probe helper.
+- Risks: header mixes hardware ABI and driver-private runtime state, so register/mask mistakes propagate widely. Comments contain a typo (`DA7322`), which is harmless but a signal to verify copied assumptions carefully.
+- Study notes: useful as the decoding key for `da7219-aad.c`; most IRQ logic there is only readable when cross-referenced with these masks and timing macros.
+
+## `sources/bpf-next/sound/soc/codecs/da7219.c`
+- Purpose: main DA7219 ASoC codec driver. It defines user controls, DAPM graph, DAI operations, clock/PLL management, regmap defaults, power sequencing, firmware-data handling, and the I2C/component registration path.
+- Important symbols: locked control helpers `da7219_volsw_locked_*` and `da7219_enum_locked_*`; ALC calibration path `da7219_alc_calib()`; tone-generator 16-bit register accessors `da7219_tonegen_freq_get/put()`; DAPM event handlers for mic bias delay, DAI clocking, settling, mixout pop suppression, and gain-ramp overrides; DAI ops `da7219_hw_params`, `da7219_set_dai_sysclk`, `da7219_set_dai_pll`, `da7219_set_dai_fmt`, `da7219_set_dai_tdm_slot`; shared PLL routine `da7219_set_pll()`; probe/remove/suspend/resume and `da7219_set_jack()`.
+- Dependencies/configuration: extensive ALSA SoC/DAPM use, `regmap`, bulk regulators, Common Clock Framework, DT/ACPI property parsing, and the AAD module via `da7219_aad_probe/init/exit/suspend/resume`. Firmware properties include wakeup-source, clock-output names, micbias voltage, and mic input topology.
+- Integration role: central owner of `struct da7219_priv`, register cache, clocks, supplies, and codec component registration. It also exposes DA7219-generated WCLK/BCLK as CCF clocks and delegates headset handling to `da7219-aad.c`.
+- Risks: clocking and power sequencing are delicate. `set_dai_tdm_slot()` only supports `DA7219_DAI_TDM_MAX_SLOTS == 2`, so “TDM” is narrow. Probe temporarily bypasses regcache, issues resets, then reinitializes the cache; failures here can desynchronize software/hardware state. Many paths depend on `master`, `tdm_en`, and `mclk` presence, so mode transitions deserve careful review.
+- Study notes: split study into subsystems: controls/TLVs, DAPM graph, DAI clock path, probe/power path, and AAD hook-in. The reg defaults and `volatile_reg` table explain why some operations use raw regmap access instead of cached component helpers.
+
+## `sources/bpf-next/sound/soc/codecs/da7219.h`
+- Purpose: private DA7219 hardware definition header with register addresses, bitfields, timing/PLL constants, enums, private driver state, and the shared `da7219_set_pll()` prototype.
+- Important symbols: full register map from gain-status registers through `DA7219_SYSTEM_ACTIVE`; dense bitfield definitions for DAI, PLL, HP/mixer paths, ALC, tone generator, and power controls; constants like `DA7219_PLL_FREQ_OUT_98304`, settling delays, and SRM/system polling retry counts; `struct da7219_priv` with locks, regmap, supplies, clocks, mode flags, AAD pointer, and pdata.
+- Dependencies/configuration: includes kernel clk/regmap/regulator APIs and public `<sound/da7219.h>` platform-data definitions.
+- Integration role: shared hardware ABI for both `da7219.c` and `da7219-aad.c`; the `da7219_priv` layout is the core cross-file integration point.
+- Risks: this header is effectively the driver’s hardware contract. Any mismatch between these macros and silicon behavior affects control definitions, cache sync, IRQ handling, and clocking. Some constants encode semantic values rather than masks, so callers must distinguish them carefully.
+- Study notes: use this as the authoritative reference when reading register writes in the `.c` files. The private-struct fields also show the driver’s concurrency model: separate `ctrl_lock` and `pll_lock`, plus state flags for ALC, micbias, master/TDM, and wakeup.
+
+## `sources/bpf-next/sound/soc/codecs/da732x.c`
+- Purpose: older DA732X ASoC codec driver covering controls, DAPM topology, clock/PLL setup, offset calibration for headphone outputs, and I2C/component registration.
+- Important symbols: `struct da732x_priv` stores `regmap`, `sysclk`, `pll_en`; `da732x_reg_cache` is the register-default table; `da732x_get_input_div()` programs PLL input range; `da732x_set_charge_pump()` manages headphone pump hardware; `da732x_hpf_get/set()` implements custom HPF mode mapping; DAPM event handlers `da732x_adc_event()` and `da732x_out_pga_event()` control clocks, reset, PD, and Hi-Z; `da732x_hw_params()` and `da732x_set_dai_fmt()` configure AIFs; `da732x_set_dai_pll()` computes fractional PLL divisors; `da732x_dac_offset_adjust()` and `da732x_output_offset_adjust()` perform binary-search DC offset calibration; `da732x_set_bias_level()` is the main power/init state machine.
+- Dependencies/configuration: relies on local hardware headers `da732x.h` and `da732x_reg.h`, ALSA SoC/DAPM, regmap, and I2C. Two DAIs are exposed (`AIFA`, `AIFB`) with shared ops.
+- Integration role: self-contained codec driver for DA732X family. Compared with DA7219, it embeds more board-bringup logic directly in bias transitions, including charge pump enablement, DSP bypassing, and explicit DC offset calibration.
+- Risks: several initialization paths use raw writes with little abstraction, making sequence order critical. There are visible inconsistencies/typos in control labels and register selection, for example `"ACD2 EQ..."` names and `ADC2 EQ Overall Volume` targeting `DA732X_REG_ADC1_EQ5`; those may be copy/paste bugs. `da732x_set_dai_pll()` exists but is not wired into `snd_soc_dai_ops`, only `.set_pll` at component level.
+- Study notes: this file is best read as four blocks: register defaults, user controls/DAPM graph, DAI/AIF configuration, and analog bringup calibration. The calibration routines are notable because they search hardware comparator outputs directly rather than trusting static trim values.
+
+## `sources/bpf-next/sound/soc/codecs/da732x.h`
+- Purpose: DA732X private constants header defining generic masks, clock/calibration constants, control-related limits, dB scale anchors, and sample-rate enum values.
+- Important symbols: PLL/output frequency constants, MCLK range buckets, DAI IDs, HPF mode constants, enable/disable flags, dB min/increment values for TLV controls, and `enum da732x_sysctl` sample-rate codes.
+- Dependencies/configuration: lightweight helper header used with `da732x_reg.h`; includes only `<sound/soc.h>`.
+- Integration role: supplies semantic values used by `da732x.c` for TLVs, clock validation, calibration steps, and DAI identifiers.
+- Risks: several constants are policy choices rather than pure hardware ABI, so misuse can alter user-visible TLV scaling or clock logic. Names are uneven (`DA723X_CP_DIS` in reg header vs DA732X naming nearby), so careful symbol matching matters.
+- Study notes: read alongside `da732x_reg.h`; this file mostly explains “why these numbers,” while `da732x_reg.h` explains “where they go.”
+
+## `sources/bpf-next/sound/soc/codecs/da732x_reg.h`
+- Purpose: exhaustive DA732X register and bitfield definition header covering analog blocks, PLL/AIF/DSP routing, EQ/HPF controls, DMA, and power/charge-pump hardware.
+- Important symbols: full register map `DA732X_REG_*`; bit definitions for bias, micbias, input muxes, headphone detect, offset calibration comparators, charge pump, PLL/AIF clocks, ADC/DAC enable/mute fields, HPF mode encodings, EQ bands, and DSP DMA control.
+- Dependencies/configuration: pure macro header consumed by `da732x.c`.
+- Integration role: hardware ABI foundation for the DA732X driver; nearly every control, DAPM widget, and init sequence in `da732x.c` translates directly through this file.
+- Risks: very dense and typo-prone; there are visible comment/address inconsistencies and some reused register descriptions that require checking actual macro values rather than comments. Because many fields are encoded as literal bit patterns, mixing masks and pre-shifted values is an easy maintenance hazard.
+- Study notes: indispensable when reviewing `da732x_set_bias_level()`, calibration routines, and DAI configuration. The HPF/EQ sections are especially useful for understanding how custom ALSA controls map onto packed multi-bit analog/digital control registers.

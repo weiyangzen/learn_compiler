@@ -1,0 +1,13 @@
+## `sources/llvm-project/llvm/test/MC/AMDGPU/gfx7_asm_mubuf.s`
+
+**Purpose:** This chunk is an LLVM MC regression test for AMDGPU GFX7 MUBUF assembly encoding. It checks that buffer memory instructions assemble to exact 8-byte encodings and that canonical disassembly text is stable through `// CHECK:` expectations.
+
+**Important symbols/configuration:** The visible coverage includes `buffer_load_ushort`, store variants `buffer_store_byte`, `buffer_store_short`, `buffer_store_dword`, `buffer_store_dwordx2`, `buffer_store_dwordx3`, `buffer_store_dwordx4`, typed format stores `buffer_store_format_x`, `xy`, `xyz`, `xyzw`, plus cache invalidation instructions `buffer_wbinvl1` and `buffer_wbinvl1_vol`. Operands exercise `v` scalar and vector ranges, `off`, `v0`, `v[0:1]`, SGPR resource descriptors like `s[8:11]`, `s[12:15]`, `s[100:103]`, temporary descriptors `ttmp[8:11]`, scalar offsets `s3`/`s4`, inline constants, and special scalar sources such as `exec_lo`, `exec_hi`, `m0`, `vcc_lo`, `src_scc`, `src_execz`, `tba_*`, and `tma_*`.
+
+**Dependencies:** This is test data for LLVM’s AMDGPU MC assembler/disassembler path and the lit/FileCheck testing style. The `CHECK` comments bind each assembly form to an expected printed form and byte encoding.
+
+**Integration role:** The file protects ABI/binary-tooling behavior for GFX7 MUBUF instruction encoding. It validates opcode selection, operand field placement, source-register encoding, modifier bits, and canonical assembly formatting. The chunk specifically stresses boundary and alias cases: `offset:0` prints as no offset, `offset:4095` exercises the visible maximum 12-bit offset case, `glc`/`slc` set distinct encoding bits, and `idxen`, `offen`, and `addr64` change address-mode bits.
+
+**Risks:** The test is highly repetitive, so accidental copy/paste drift in one byte can silently misrepresent the intended operand field. Edge register ranges like `v[252:255]`, `v[253:255]`, `v[254:255]`, and `v255` are important because vector-width validation and destination/source base encoding can regress independently. Special sources and inline constants share operand positions with normal SGPR offsets, making parser or encoder changes risky.
+
+**Study notes:** MUBUF encodings here are 8 bytes, little-endian in the expected arrays. The first two bytes commonly carry offset and mode/cache bits; opcode bytes distinguish operations such as `0x28` for `buffer_load_ushort`, `0x60` for byte store, `0x70` for dword store, and `0x10`-style format stores. The repeated matrix is useful for learning how one instruction’s opcode remains stable while individual operands affect only targeted encoding bytes.

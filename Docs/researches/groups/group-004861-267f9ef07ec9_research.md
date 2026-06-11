@@ -1,0 +1,62 @@
+## `sources/llvm-project/clang/lib/CIR/CodeGen/CIRGenExprCXX.cpp`
+- Purpose: lowers C++-specific expression semantics from Clang AST into CIR/MLIR, covering member/operator calls, constructors/destructors, `new`/`delete`, dynamic casts, RTTI/typeid, CUDA kernel calls, and array initialization.
+- Important symbols:
+  - `commonBuildCXXMemberOrOperatorCall` centralizes `this`/implicit-arg setup and call argument ordering.
+  - `emitCXXMemberPointerCallExpr`, `emitCXXMemberOrOperatorMemberCallExpr`, `emitCXXMemberOrOperatorCall` handle direct, virtual, and member-pointer dispatch.
+  - `emitCXXConstructExpr`, `emitNullBaseClassInitialization`, `emitNewArrayInitializer`, `emitNewInitializer` implement construction and array element initialization paths.
+  - `emitCXXNewAllocSize`, `calculateCookiePadding`, `enterNewDeleteCleanup`, `CallDeleteDuringNew` implement allocation sizing, cookie handling, and EH cleanup for failed initialization.
+  - `emitCXXDeleteExpr`, `emitDeleteCall`, `emitObjectDelete`, `emitDestroyingObjectDelete` cover delete semantics.
+  - `emitDynamicCast`, `emitCXXTypeidExpr`, `emitCXXTypeidFromVTable` route RTTI-dependent operations through the ABI layer.
+- Dependencies/configuration: heavily depends on `CIRGenCXXABI`, `CIRGenFunction`, `CIRGenConstantEmitter`, Clang C++ AST nodes, CIR dialect ops/builders, and `LangOpts`/target info (`CUDAIsDevice`, `HIP`, `AppleKext`, `StrictVTablePointers`, constructor elision, aligned allocation).
+- Integration role: this is the main C++ expression lowering bridge between semantic AST and CIR runtime/ABI hooks. Virtual dispatch, destructor routing, array cookies, RTTI, and CUDA runtime integration are delegated outward, but the sequencing/evaluation rules live here.
+- Risks:
+  - Many explicit `errorNYI` / `MissingFeatures` guardrails: sanitizers, MS ABI, AppleKext, type-aware allocation, vector deleting dtors, strict vtable pointers, several array-init cases, Objective-C lifetime paths.
+  - Devirtualization is intentionally conservative; covariant returns and unsupported derived-to-base `this` adjustments fall back to virtual dispatch.
+  - `new[]` sizing and overflow logic is subtle; dynamic paths rely on overflow ops plus all-ones fallback to force allocator failure.
+  - EH cleanup for `new` is complex and bifurcates on conditional-branch context, using temporary allocas to preserve dominance.
+- Study notes:
+  - Assignment operators honor C++17 RHS-before-LHS evaluation by pre-emitting right-to-left args into `rtlArgStorage`.
+  - Array initialization has several optimized fast paths: string-literal copy, memset-based zero init, trivial constructor short-circuiting.
+  - Result-pointer handling in `emitCXXNewExpr` is carefully staged so cookie-adjusted pointers survive cleanup scopes and null-check regions.
+
+## `sources/llvm-project/clang/lib/CIR/CodeGen/CIRGenExprComplex.cpp`
+- Purpose: lowers complex-valued expressions into CIR using a dedicated `StmtVisitor`, including loads/stores, casts, unary/binary ops, assignments, conditionals, calls, and initialization forms.
+- Important symbols:
+  - `ComplexExprEmitter` is the core visitor.
+  - `emitLoadOfLValue` / `emitStoreOfComplex` define complex memory semantics, including atomic-store fallback.
+  - `emitComplexToComplexCast` and `emitScalarToComplexCast` map AST cast kinds to CIR cast kinds.
+  - `emitBinAdd/Sub/Mul/Div` generate CIR complex ops or mixed scalar/complex decompositions.
+  - `emitPromoted`, `emitPromotedComplexOperand`, `getPromotionType` manage excess-precision promotion/unpromotion.
+  - `emitCompoundAssignLValue`, `emitCompoundAssign`, `emitBinAssignLValue` implement C/C++ assignment result rules and lvalue updates.
+- Dependencies/configuration: uses `CIRGenBuilder`, `CIRGenFunction`, `CIRGenConstantEmitter`, AST `StmtVisitor`, CIR complex ops (`ComplexAddOp`, `ComplexMulOp`, `ComplexDivOp`, `ComplexCreate`, real/imag extractors), and FP options via `FPOptions` / `LangOptions::ComplexRangeKind`.
+- Integration role: this file is the complex-expression specialization behind `CIRGenFunction::emitComplexExpr`, `emitComplexExprIntoLValue`, complex assignment helpers, and pre/post inc/dec support.
+- Risks:
+  - Large surface of NYI cases: ObjC nodes, pseudo objects, rewritten binary operators, many cast families, some atomic paths, OpenMP, `co_yield`.
+  - Complex division assumes CIR op coverage for full complex/complex cases; scalar/complex special cases are only partially hand-expanded.
+  - Promotion logic is nontrivial; scalar/complex mixed compound assignments are especially sensitive to correct element-type conversion ordering.
+- Study notes:
+  - Mixed scalar/complex add/sub/mul/div are lowered by extracting real/imag and rebuilding the complex result rather than forcing everything through a generic complex op.
+  - Unary `+`/`-` and binary ops intentionally preserve excess precision during computation, then call `emitUnPromotedValue` afterward.
+  - Conditional expressions use `cir::TernaryOp` plus `ConditionalEvaluation` scopes, so cleanup/dominance concerns are handled at the expression boundary.
+
+## `sources/llvm-project/clang/lib/CIR/CodeGen/CIRGenExprConstant.cpp`
+- Purpose: emits CIR constant attributes and constant lvalues for initializers and evaluated `APValue`s, including arrays, records, vectors, member pointers, complex constants, null constants, and global-address constants.
+- Important symbols:
+  - `ConstantAggregateBuilder` incrementally assembles aggregate constants with offset tracking, padding insertion, overwrite support, and final record construction.
+  - `ConstRecordBuilder` lowers record/union initializers and `APValue` record states, including bitfields, base subobjects, vptr setup, and zero-init padding.
+  - `ConstExprEmitter` is the AST visitor for constant-emittable expressions like init lists, trivial constructors, string literals, and some casts.
+  - `ConstantLValueEmitter` handles address constants for globals, functions, RTTI, string literals, temporaries, and flat-offset indexing.
+  - `ConstantEmitter` is the public coordinator for initializer emission, abstract vs non-abstract modes, APValue fallback, and memory-form conversion.
+  - `emitNullConstant`, `emitNullConstantForBase`, `emitNullConstantAttr` synthesize zero/null layouts for records, pointers, and member pointers.
+- Dependencies/configuration: relies on `CIRGenModule`, `CIRGenCXXABI`, `CIRGenRecordLayout`, `APValue`, AST record layout/type APIs, MLIR attributes/types, CIR data layout, and builder helpers for record/array/vector/global-view attrs.
+- Integration role: this is the constant-materialization layer used by global/static initialization and any code path that needs a compile-time CIR attribute instead of runtime emission.
+- Risks:
+  - Many core gaps remain: `split()` is NYI, which limits overlapping aggregate updates and some bitfield/padding rewrites.
+  - Array/vector initializer-list handling is incomplete in `ConstExprEmitter`; many cases intentionally fall back or return null.
+  - Numerous NYI branches remain for designated updates, Objective-C constructs, block/call lvalues, atomic tail padding, `_BitInt`, virtual-base null constants, and some cast kinds.
+  - Constant lvalue support is mostly attribute-based; non-attribute offsetting and non-pointer destinations are not implemented.
+- Study notes:
+  - Aggregate construction distinguishes “natural layout” from packed layout and can synthesize explicit padding to preserve ABI layout.
+  - Record emission supports `[[no_unique_address]]` by allowing later overwrites into tail padding.
+  - `ConstantLValueEmitter` computes structured indices from a flat byte offset so a `GlobalViewAttr` can represent subobject addresses without emitting runtime GEP-like code.
+  - Function-address constants intentionally use the destination pointer type rather than the function symbol type to stay valid if a declaration is later replaced by a prototyped definition.

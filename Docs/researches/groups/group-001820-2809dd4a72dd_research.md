@@ -1,0 +1,147 @@
+## `sources/bpf-next/drivers/gpu/drm/vc4/vc4_hdmi.c`
+- Purpose: main VC4/VC5/VC6 HDMI bridge/connector driver. It binds platform resources, exposes a DRM HDMI connector/encoder, manages hotplug, mode validation, infoframes, scrambler/SCDC, audio over MAI, optional CEC, runtime PM, and per-SoC variant behavior.
+- Important symbols/configuration:
+  - Variant split is driven by `struct vc4_hdmi_variant` instances at the end of the file (`bcm2835_variant`, `bcm2711_hdmi{0,1}_variant`, `bcm2712_hdmi{0,1}_variant`).
+  - Scrambling path: `vc4_hdmi_supports_scrambling()`, `vc4_hdmi_mode_needs_scrambling()`, `vc4_hdmi_enable_scrambling()`, `vc4_hdmi_disable_scrambling()`, delayed poll worker `vc4_hdmi_scrambling_wq()`.
+  - Modeset lifecycle is staged through encoder hooks: `pre_crtc_configure`, `pre_crtc_enable`, `post_crtc_enable`, `post_crtc_disable`, `post_crtc_powerdown`.
+  - Infoframe packet RAM helpers: `vc4_hdmi_stop_packet()`, `vc4_hdmi_clear_infoframe()`, `vc4_hdmi_write_infoframe()`, then typed wrappers for AVI/vendor/audio/HDR/SPD.
+  - Audio path uses DRM HDMI audio helper callbacks plus ASoC glue: `vc4_hdmi_audio_startup/prepare/shutdown`, `vc4_hdmi_audio_init()`.
+  - CEC path is under `CONFIG_DRM_VC4_HDMI_CEC`, with IRQ handlers and `drmm_connector_hdmi_cec_register()`.
+- Dependencies:
+  - DRM HDMI helpers (`drm_atomic_helper_connector_hdmi_*`, `drm_scdc_*`, `drm_connector_hdmi_audio_init`, `drmm_connector_hdmi_init`, CEC helpers).
+  - Linux PM/clk/reset/gpio/of/i2c subsystems.
+  - ASoC + DMAEngine PCM for HDMI audio.
+  - Register access and variant register maps from `vc4_hdmi_regs.h`; PHY callbacks from `vc4_hdmi_phy.c`; broader SoC state from `vc4_drv.h` / HVS feature flags.
+- Integration role:
+  - Sits between KMS atomic state and hardware programming. Connector state changes are copied into `vc4_hdmi` (`saved_adjusted_mode`, `output_bpc`, `output_format`) so non-KMS paths like ALSA/CEC can safely consult current output settings.
+  - Consults `vc4->hvs` feature flags (`vc5_hdmi_enable_hdmi_20`, `vc5_hdmi_enable_4096by2160`) to reject clocks or warn about config.txt prerequisites.
+  - Runtime PM resume resets hardware and re-primes clocks/CEC; bind path powers the block early enough for reset/CEC/audio setup.
+- Risks:
+  - Locking is subtle: both `hw_lock` and `mutex` are used, and some hotplug/CEC paths intentionally avoid `mutex` because of reentrancy concerns.
+  - Many register writes assume runtime PM is active and `drm_dev_enter()` succeeds; misuse outside these guards would be hazardous.
+  - Variant-specific clock/rate workarounds are policy-heavy: HSM margining, Wi-Fi-avoidance clock tweak, BCM2712 post-disable special case, unsupported odd horizontal timings on BCM2711.
+  - Audio/CEC lifetimes rely on cross-framework behavior and comments explicitly note imperfect cleanup ordering.
+- Study notes:
+  - Read in this order: variant table -> bind/init -> encoder hooks -> connector hooks -> infoframe helpers -> audio -> CEC.
+  - The file is a good map of how modern DRM HDMI helper APIs are layered over SoC-specific register programming.
+
+## `sources/bpf-next/drivers/gpu/drm/vc4/vc4_hdmi.h`
+- Purpose: shared VC4 HDMI interface and state definitions for the HDMI core and PHY implementation.
+- Important symbols/configuration:
+  - `enum vc4_hdmi_phy_channel` models logical TMDS lanes plus clock lane.
+  - `struct vc4_hdmi_variant` is the central per-SoC dispatch table: resource init, reset, CSC setup, timing programming, PHY control, channel map, hotplug detect, capabilities (`supports_hdr`, `unsupported_odd_h_timings`, `external_irq_controller`).
+  - `struct vc4_hdmi_audio` embeds ASoC card/link objects and DMA metadata.
+  - `struct vc4_hdmi` is the full runtime object: platform resources, register bases, clocks/reset, debugfs regsets, cross-framework synchronization, cached output state, jack/CEC/audio state, and delayed scrambling work.
+- Dependencies:
+  - Includes DRM connector APIs, media CEC, DMAEngine PCM, HDMI codec, ASoC, and `vc4_drv.h`.
+  - PHY function prototypes are provided for implementations in `vc4_hdmi_phy.c`.
+- Integration role:
+  - This header is the contract between `vc4_hdmi.c`, `vc4_hdmi_phy.c`, and register helpers. The variant callback table is what makes one core driver handle BCM2835, BCM2711, and BCM2712.
+- Risks:
+  - `struct vc4_hdmi` layout matters: comments in `vc4_hdmi_audio_init()` depend on `audio` and `card` being at offset 0.
+  - Cached fields like `saved_adjusted_mode`, `output_bpc`, `output_format`, `scdc_enabled`, `packet_ram_enabled` are only valid under `mutex`.
+- Study notes:
+  - Treat `vc4_hdmi_variant` as the primary abstraction boundary; most large conditionals in `vc4_hdmi.c` are reduced to callback selection here.
+
+## `sources/bpf-next/drivers/gpu/drm/vc4/vc4_hdmi_phy.c`
+- Purpose: low-level TMDS PHY programming for VC4, VC5/BCM2711, and VC6/BCM2712 HDMI blocks.
+- Important symbols/configuration:
+  - Large macro set defines PHY bitfields for reset, power, PLL, calibration, RM offset, lane drive, and VC6 channel controls.
+  - VC4 path is simple: `vc4_hdmi_phy_init/disable` mostly toggle resets; RNG helpers control PHY random generator power.
+  - VC5 path computes PLL and drive settings dynamically: `phy_get_vco_freq()`, `phy_get_cp_current()`, `phy_get_rm_offset()`, `phy_get_vco_gain()`, static `vc5_hdmi_phy_settings[]`, and `vc5_hdmi_phy_init()`.
+  - VC6 path uses a different programming model with `vc6_phy_get_vco_freq()`, `vc6_hdmi_phy_settings[]`, and `vc6_hdmi_phy_init()`.
+- Dependencies:
+  - Uses `HDMI_READ/WRITE` from `vc4_hdmi_regs.h` and lane mapping from `vc4_hdmi_variant`.
+  - Consumes `conn_state->hdmi.tmds_char_rate` to select electrical settings.
+- Integration role:
+  - Called from the encoder pre-configure / powerdown path through variant callbacks. It is the hardware-specific endpoint after the generic HDMI core has chosen mode, bpc, and color format.
+- Risks:
+  - Tables are effectively silicon tuning data; accidental edits are high-risk and hard to validate without hardware.
+  - VC6 disable is currently empty (`vc6_hdmi_phy_disable()`), unlike VC4/VC5; that asymmetry is worth understanding before changing powerdown behavior.
+  - Programming order is critical: reset, PLL/RM setup, lane controls, then power-up/reset release.
+- Study notes:
+  - For VC5/VC6, focus on how TMDS rate drives table selection and VCO divider choice; the rest is mostly field packing.
+  - Compare lane mapping use against variant definitions to see why HDMI0/HDMI1 differ on BCM2711.
+
+## `sources/bpf-next/drivers/gpu/drm/vc4/vc4_hdmi_regs.h`
+- Purpose: register namespace abstraction for all VC4/VC5/VC6 HDMI sub-blocks plus safe-ish read/write helpers.
+- Important symbols/configuration:
+  - `enum vc4_hdmi_regs` names register banks (`VC4_HDMI`, `VC4_HD`, `VC5_CEC`, `VC5_CSC`, `VC5_DVP`, `VC5_PHY`, `VC5_RAM`, `VC5_RM`).
+  - `enum vc4_hdmi_field` is the global symbolic register ID space used throughout the driver.
+  - `struct vc4_hdmi_register` maps symbolic IDs to bank + offset.
+  - Static arrays `vc4_hdmi_fields`, `vc5_hdmi_hdmi{0,1}_fields`, `vc6_hdmi_hdmi{0,1}_fields` encode variant-specific register layouts.
+  - `__vc4_hdmi_get_field_base()`, `vc4_hdmi_read()`, `vc4_hdmi_write()` provide the indirection layer behind `HDMI_READ` / `HDMI_WRITE`.
+- Dependencies:
+  - Requires `struct vc4_hdmi` and variant metadata from `vc4_hdmi.h`.
+  - Uses PM-runtime state checks and KUnit hooks (`kunit_fail_current_test`) during register access.
+- Integration role:
+  - This is the reason most higher-level code can be variant-agnostic. The core logic talks in `HDMI_*` symbolic fields and the active variant resolves offsets/base windows.
+- Risks:
+  - `enum vc4_hdmi_field` ordering must stay aligned with the variant register arrays; this is an ABI-like internal contract.
+  - `vc4_hdmi_write()` asserts `hw_lock`, but `vc4_hdmi_read()` does not; call sites must still enforce their own locking discipline.
+  - Invalid register IDs or wrong `num_registers` silently degrade to warnings and zero reads/writes.
+- Study notes:
+  - Start with the register arrays for one SoC generation, then inspect how `vc4_hdmi_build_regset()` in `vc4_hdmi.c` reuses the same metadata for debugfs dumps.
+
+## `sources/bpf-next/drivers/gpu/drm/vc4/vc4_hvs.c`
+- Purpose: manages the HVS (Hardware Video Scaler) shared compositing engine: register/debugfs exposure, display list memory, LUT/filter resources, channel startup/shutdown, underrun handling, COB/LBM/UPM setup, and HVS hardware init across VC4/VC5/VC6.
+- Important symbols/configuration:
+  - Debugfs support includes register dumps, display-list dumps, underrun counter, and VC6 UPM allocation state.
+  - Display-list/filter helpers: `vc4_hvs_upload_linear_kernel()`, `mitchell_netravali_1_3_1_3_kernel`.
+  - Channel control is generation-specific: `vc4_hvs_init_channel()` / `vc6_hvs_init_channel()`, `vc4_hvs_stop_channel()`, `vc4_hvs_atomic_enable/disable/flush`.
+  - Resource managers are created in `__vc4_hvs_alloc()` for DLIST, LBM, and on VC6 also UPM.
+  - Hardware init splits into `vc4_hvs_hw_init()` and `vc6_hvs_hw_init()`, then `vc4_hvs_cob_init()` partitions the composite output buffer.
+- Dependencies:
+  - DRM atomic/KMS core, `vc4_crtc` / `vc4_plane` state helpers, `drm_mm`, platform/clock/firmware APIs.
+  - `vc4_kms.c` consumes HVS global state and clock/load calculations; HDMI code consults `hvs` capability flags for HDMI 2.0 support.
+- Integration role:
+  - This file is the shared compositor backend for all display outputs. CRTC code builds per-plane display list fragments; HVS code allocates memory, writes final display lists, programs channel state, and reports underruns.
+  - BCM2711/BCM2712 probing also determines max core clock via firmware and publishes `vc5_hdmi_enable_hdmi_20` / `vc5_hdmi_enable_4096by2160`, which directly influence HDMI mode validity.
+- Risks:
+  - Channel/display-list state spans hardware, per-CRTC state, and global allocators; ordering bugs can manifest as underruns or stale display lists.
+  - Generation branching is pervasive and semantic, not cosmetic; VC4/5 and VC6 use materially different register models.
+  - `vc4_hvs_hw_init()` contains duplicated “Set AXI panic mode” logic, suggesting historical churn and a place to read carefully before refactoring.
+- Study notes:
+  - For modeset flow, follow `vc4_hvs_atomic_check()` -> `vc4_hvs_atomic_enable()` -> `vc4_hvs_atomic_flush()`.
+  - For platform bring-up, follow `vc4_hvs_bind()` -> `__vc4_hvs_alloc()` -> generation-specific HW init -> filter upload -> COB init.
+
+## `sources/bpf-next/drivers/gpu/drm/vc4/vc4_irq.c`
+- Purpose: interrupt management for the V3D engine on VC4 generation 4: handles binning/render completion and binner overflow memory.
+- Important symbols/configuration:
+  - `V3D_DRIVER_IRQS` selects the three interrupts this driver owns: `OUTOMEM`, `FLDONE`, `FRDONE`.
+  - Workqueue recovery for overflow memory is in `vc4_overflow_mem_work()`.
+  - Completion handlers split binning and render phases: `vc4_irq_finish_bin_job()` and `vc4_irq_finish_render_job()`.
+  - Install/reset lifecycle: `vc4_irq_prepare()`, `vc4_irq_enable()`, `vc4_irq_disable()`, `vc4_irq_install()`, `vc4_irq_uninstall()`, `vc4_irq_reset()`.
+- Dependencies:
+  - V3D register macros from `vc4_regs.h`, VC4 job queue/perfmon/fence helpers from `vc4_drv.h`, tracepoints from `vc4_trace.h`.
+  - Linux IRQ/workqueue primitives and DRM device logging.
+- Integration role:
+  - Connects hardware completion interrupts to the VC4 job scheduler. It advances jobs between bin/render queues, signals fences, wakes waiters, and keeps the GPU fed.
+- Risks:
+  - Explicitly guarded to VC4 Gen4 only; higher gens should not use this path.
+  - Correctness depends on `job_lock`, `bin_bo_lock`, and queue ordering. Overflow handling also depends on deferred work re-enabling `OUTOMEM` only after memory is provisioned.
+- Study notes:
+  - The render path is the most important: it updates `finished_seqno`, moves jobs to `job_done_list`, handles perfmon lifetime, and signals fences.
+
+## `sources/bpf-next/drivers/gpu/drm/vc4/vc4_kms.c`
+- Purpose: top-level KMS glue for VC4: atomic check/commit policy, framebuffer creation quirks, CTM/private-object management, load tracking, HVS FIFO/channel assignment, and core clock calculation.
+- Important symbols/configuration:
+  - Private atomic objects:
+    - `vc4_ctm_state` for the single-HVS CTM block.
+    - `vc4_load_tracker_state` for aggregate HVS/memory-bus load.
+    - `vc4_hvs_state` (from other headers) for per-channel FIFO ownership/load and core clock requirements.
+  - Atomic pipeline: `vc4_atomic_check()` combines PV muxing, CTM constraints, generic DRM checks, load tracker checks, and core clock calculation; `vc4_atomic_commit_tail()` sequences the actual commit.
+  - PV/HVS muxing differs by generation: `vc4_hvs_pv_muxing_commit()`, `vc5_hvs_pv_muxing_commit()`, `vc6_hvs_pv_muxing_commit()`.
+  - VC4-only framebuffer quirk: `vc4_fb_create()` derives modifier from BO tiling state when userspace omits modifiers.
+- Dependencies:
+  - Heavy DRM atomic/KMS usage, HVS helpers from `vc4_hvs.c`, VC4 CRTC/plane private state, clk API for BCM2711 core/disp clock rate management.
+- Integration role:
+  - This file is the policy layer above per-block drivers. It decides which HVS FIFO/channel a CRTC gets, enforces CTM/load constraints, coordinates commit ordering, and dynamically raises/lowers HVS core clocks on VC5.
+  - HDMI and HVS both depend on outcomes here: FIFO assignment, mux routing, and computed core clock all affect display feasibility.
+- Risks:
+  - PV mux assignment is stateful across commits and intentionally considers old/new CRTC enable state, not just “currently in atomic state”; this is easy to break with naive refactors.
+  - CTM support is intentionally narrow: one CRTC at a time and only coefficients representable in S0.9 hardware format.
+  - Load tracker gates VC4 bandwidth but also feeds VC5 core-clock requests, so “debug/perf” state and correctness are partially coupled.
+- Study notes:
+  - Read `vc4_pv_muxing_atomic_check()` carefully; it explains the persistent FIFO assignment model and why sorting CRTCs by HVS output works for current routing graphs.
+  - `vc4_atomic_commit_tail()` is the best single function for understanding commit ordering across HVS, CTM, plane updates, and modeset enable/disable.

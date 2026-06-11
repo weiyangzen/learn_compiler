@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/usb/dwc2/hcd_queue.c
+
+Source group: `group-003409-85fd72afa573`
+Grouped report: `Docs/researches/groups/group-003409-85fd72afa573_research.md`
+
+## `sources/bpf-next/drivers/usb/dwc2/hcd_queue.c`
+- Purpose: owns host-side queue heads/descriptors and periodic bandwidth scheduling. It creates/frees QHs, links/unlinks QTDs, manages active/inactive/ready/waiting lists, and reserves microframe/full-frame bandwidth for periodic traffic.
+- Important symbols: generic bitmap scheduler `pmap_schedule()` / `pmap_unschedule()`; periodic reservation entry points `dwc2_do_reserve()`, `dwc2_do_unreserve()`, `dwc2_schedule_periodic()`, `dwc2_deschedule_periodic()`; transfer schedulers `dwc2_uframe_schedule_hs()`, `_ls()`, `_split()`; runtime frame advancement `dwc2_pick_first_frame()`, `dwc2_next_for_periodic_split()`, `dwc2_next_periodic_start()`. Queue lifecycle centers on `dwc2_hcd_qh_create()`, `dwc2_hcd_qh_add()`, `dwc2_hcd_qh_unlink()`, `dwc2_hcd_qh_deactivate()`, `dwc2_hcd_qtd_add()`, `dwc2_hcd_qtd_init()`.
+- Configuration-sensitive behavior: `hsotg->params.uframe_sched` selects sophisticated bitmap scheduling vs simpler channel/usec accounting. `dma_desc_enable` changes whether periodic QHs start in `ready` vs `inactive`. Timer constants `DWC2_UNRESERVE_DELAY` and `DWC2_RETRY_WAIT_DELAY` control reserved-bandwidth grace and NAK retry pacing.
+- Dependencies: consumes TT metadata from `dwc2_host_get_tt_info()` / `dwc2_host_put_tt_info()`, uses USB bus-time calculations via `usb_calc_bus_time()`, and depends on list/timer/hrtimer infrastructure. It is called from interrupt completion paths in `hcd_intr.c` and feeds back into `dwc2_hcd_select_transactions()` / `dwc2_hcd_queue_transactions()`.
+- Integration role: this file is the scheduler/control-plane complement to `hcd_intr.c`’s completion/data-plane logic. It converts endpoint characteristics into QH scheduling metadata and preserves reservations across short resubmission gaps per USB “reserved bandwidth” expectations.
+- Risks: split periodic scheduling is intentionally complex and encoded with spec-specific heuristics; several comments note known limitations for partial first OUT splits. The gcd-based compressed periodic map can overreserve for certain intervals by design. Timer-based deferred unreserve and wait/retry logic introduce races that are explicitly managed with `unreserve_pending` and `wait_timer_cancel`.
+- Study notes: read `dwc2_qh_init()` first to understand computed fields (`host_us`, `device_us`, `host_interval`, `schedule_low_speed`, `num_hs_transfers`), then trace `dwc2_hcd_qh_add()` for admission and `dwc2_hcd_qh_deactivate()` for rescheduling after a transfer completes.

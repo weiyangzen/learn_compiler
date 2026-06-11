@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/tools/perf/pmu-events/arch/arm64/nvidia/t410/spec_operation.json
+
+Source group: `group-004451-e858edde4d52`
+Grouped report: `Docs/researches/groups/group-004451-e858edde4d52_research.md`
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/arm64/nvidia/t410/spec_operation.json`
+Captures speculative execution activity on T410, mixing many `ArchStdEvent` entries with a small set of vendor extras for branch prediction, TLBI execution, SIMD/crypto decode, and value-predicted loads. Important symbols include broad speculative totals (`INST_SPEC`, `OP_SPEC`), operation-class counters (`LD_SPEC`, `ST_SPEC`, `DP_SPEC`, `ASE_SPEC`, `VFP_SPEC`, `CRYPTO_SPEC`), control-flow/barrier classes, SVE predicate coverage splits, and vendor-only branch predictor/stall signals like `BR_SPEC_PRED_TAKEN*` and `SPEC_RET_STACK_FULL`. Dependencies include the arm64 architectural event catalog and cross-file pairing with retired counters to reason about bad speculation. Integration role is the speculative half of topdown-style or pipeline-efficiency analysis on T410. Risks are subset overlap everywhere and mixed semantic levels: some entries count architecturally visible instruction classes, others count decoder/predictor internals or “speculatively or otherwise” TLBI activity. Study note: read this file with `retired.json` and `stall.json` together; alone it does not distinguish useful speculation from flushed work.

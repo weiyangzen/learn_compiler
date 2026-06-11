@@ -1,0 +1,13 @@
+## `sources/libabigail/tests/data/test-diff-suppr/test46-PR25128-new.xml`
+
+**Purpose:** Partial ABIXML corpus for a libabigail diff/suppression regression test, likely the “new” ABI side for `test46-PR25128`. This chunk records serialized Linux kernel type information with exact sizes, member offsets, source file paths, line/column metadata, and type-id references.
+
+**Important symbols/configuration:** The visible ABI graph covers many kernel structs/enums/typedefs, including `address_space_operations`, `dev_pagemap`, `pid_namespace`, `net`, `netns_ipv4`, `netns_ipv6`, `sk_buff`, `signal_struct`, `io_context`, `rhashtable`, `inet_frag_queue`, and XFRM/netfilter/conntrack namespace structs. It also includes ABI-relevant typedefs such as `sector_t`, `dma_addr_t`, `resource_size_t`, `phys_addr_t`, `pgtable_t`, `seqlock_t`, `siphash_key_t`, and network endian aliases like `__be16`, `__be32`, `__wsum`.
+
+**Dependencies:** This XML is not executable source; it depends on libabigail’s ABIXML parser and diff machinery. Internally, declarations depend on `type-id-*` references, many of which point to definitions elsewhere in the same XML file outside this chunk. The source paths embedded in metadata reference an Android common-mainline arm64 kernel tree, but this file is a captured test artifact, not live kernel headers.
+
+**Integration role:** In the test suite, this file serves as fixed ABI input for comparing “old” vs “new” type graphs and validating suppression behavior. The large number of layout-sensitive kernel structures makes it useful for testing member-offset handling, anonymous structs/unions, bitfields, pointer type indirection, function-pointer fields, and recursive type references.
+
+**Risks:** The chunk is partial and starts/ends mid-document, so type graph completeness cannot be verified here. Manual edits are risky because `type-id` references, bit offsets, sizes, and anonymous type nesting must remain internally consistent. Several structs contain dense bitfields and anonymous unions, especially `sk_buff` and `signal_struct`; small changes can alter ABI diff output substantially.
+
+**Study notes:** Treat this as generated ABI fixture data. Key things to inspect when debugging related tests are whether `type-id` references resolve, whether member offsets match expected ABI layout, and whether suppression rules intentionally ignore or report changes in these kernel types. The most ABI-sensitive visible areas are callback tables (`address_space_operations`, `dst_ops`, `dev_pagemap_ops`), large namespace state structs (`net`, `netns_ipv4`, `netns_ipv6`, `netns_xfrm`), and packet/task structures with packed flags or anonymous unions (`sk_buff`, `signal_struct`).

@@ -1,0 +1,104 @@
+## `sources/llvm-project/clang/lib/AST/JSONNodeDumper.cpp`
+- Purpose: emits JSON for many Clang AST node kinds. This is the implementation side of `JSONNodeDumper`, covering declarations, statements, types, comments, template arguments, Objective-C/C++ special cases, source locations, and selected semantic metadata.
+- Important symbols:
+  - `Visit(...)` overloads are the main dispatch surface for `Attr`, `Stmt`, `Type`, `QualType`, `TypeLoc`, `Decl`, comments, template arguments, ctor initializers, requirements, literals, statements, and many concrete AST subclasses.
+  - `addPreviousDeclaration` uses generated `DeclNodes.inc` cases to call `writePreviousDeclImpl(...)` for every concrete `Decl` kind.
+  - Source rendering helpers: `writeIncludeStack`, `writeBareSourceLocation`, `writeSourceLocation`, `writeSourceRange`.
+  - JSON helpers: `createPointerRepresentation`, `createQualType`, `writeBareDeclRef`, `createBareDeclRef`, `createCastPath`, `createCXXRecordDefinitionData`, `createCXXBaseSpecifier`, `createFPOptions`.
+  - Naming/mangling hook: `VisitNamedDecl` uses `ASTNameGen.getName(ND)` when mangled names are meaningful.
+- Configuration/data dependencies:
+  - Relies on `SourceManager`, `Lexer::MeasureTokenLength`, `ASTContext`, printing policy, comment command traits, and LLVM JSON types.
+  - Generated tables/macros from `AttrList.inc`, `DeclNodes.inc`, `TransformTypeTraits.def`, `FPOptions.def` drive enum-to-string coverage.
+  - `attributeOnlyIfTrue`/`JOS`/`Inner*Visitor` are central but defined elsewhere in the dumper framework.
+- Integration role:
+  - Converts Clang semantic AST state into machine-readable JSON, likely backing `-ast-dump=json` style tooling.
+  - Balances structural identity (`id` pointer strings) with readable semantic fields (`type`, `name`, `mangledName`, source ranges, template/default-arg provenance).
+  - Carefully preserves ABI-relevant and semantic flags for C++, ObjC, vector types, member pointers, linkage-adjacent declarations, exception specs, constructor properties, etc.
+- Risks/edge cases:
+  - Output stability is sensitive to AST evolution; many `Visit*` functions must be extended when new node kinds or enum cases appear.
+  - Pointer-string IDs are process-local identities, useful for graph stitching but not stable across runs.
+  - Several intentional omissions/FIXMEs exist: attribute spelling kind, some exception-spec expressions, template-template argument dumping, character literal fidelity, OpenACC/OpenMP clauses mostly empty.
+  - `writeBareSourceLocation` deduplicates repeated file/line fields via `LastLoc*` state; consumers must tolerate context-sensitive omission.
+  - Mangled names are intentionally suppressed in dependent/local/deduction-guide contexts to avoid meaningless or crashing queries.
+- Study notes:
+  - Read this as a catalog of which AST facts Clang considers valuable for JSON export.
+  - The most reusable patterns are: common prelude per node kind, JSON-only-if-present flags, and helper objects for cross-node references.
+  - Good landmarks: `Visit(const Decl*)`, `VisitNamedDecl`, `createQualType`, and `writeSourceLocation`.
+
+## `sources/llvm-project/clang/lib/AST/Linkage.h`
+- Purpose: internal AST utility declarations for computing `LinkageInfo` and visibility for declarations, types, template arguments, and values.
+- Important symbols:
+  - `LVComputationKind` is a compact policy object controlling whether visibility is computed for types vs values, whether explicit visibility attrs are ignored, and whether all visibility is ignored.
+  - `LVComputationKind::forLinkageOnly()` configures a linkage-only query by suppressing all visibility effects.
+  - `LinkageComputer` owns the computation API and a memoization cache.
+  - Public entry points: `computeLVForDecl`, `getLVForDecl`, `computeTypeLinkageInfo`, `getDeclLinkageAndVisibility`, `getTypeLinkageAndVisibility`.
+  - Private helpers break the problem down by namespace-scope decls, class members, closures, locals, types, template parameter lists, template argument lists, and `APValue`s.
+- Configuration/data dependencies:
+  - Depends on AST declaration/type classes and `LinkageInfo`.
+  - Caching key is `llvm::PointerIntPair<const NamedDecl *, 3>` where the integer encodes `LVComputationKind`.
+  - Uses `std::optional` for cache lookup misses.
+- Integration role:
+  - Centralizes the rule-heavy linkage/visibility algorithm behind a reusable object instead of recomputing recursively at every call site.
+  - The cache specifically targets template-heavy recursive patterns that would otherwise cause exponential behavior.
+  - The split between `compute*` and `get*` suggests “raw calculation” vs “cached/retrieved canonical query” usage.
+- Risks/edge cases:
+  - Cache correctness depends on `LVComputationKind::toBits()` uniquely encoding all policy choices.
+  - Because the cache key is `NamedDecl*`, callers must use canonical/appropriate decl identities consistently.
+  - Visibility rules differ for type vs value contexts; using the wrong `ExplicitVisibilityKind` would silently skew results.
+- Study notes:
+  - This header is the map of the linkage subsystem, not the rules themselves.
+  - The private helper list is a good outline of the language features that materially affect linkage/visibility in Clang.
+
+## `sources/llvm-project/clang/lib/AST/Mangle.cpp`
+- Purpose: implements generic AST-side mangling support outside ABI-specific manglers, especially for Objective-C names, blocks, calling-convention-based C mangling, asm labels, and AST name enumeration utilities.
+- Important symbols:
+  - Free function `clang::mangleObjCMethodName(...)` formats Objective-C method symbols, with optional IR prefix byte and direct-ABI suffix `D`.
+  - `MangleContext::shouldMangleDeclName` decides if a declaration needs mangling based on calling convention, modules-for-linkage, unique internal linkage, asm labels, GUID decls, or C++ naming rules.
+  - `MangleContext::mangleName` is the main frontend mangling entry point, handling `AsmLabelAttr`, `MSGuidDecl`, wasm `main(argc, argv)`, ObjC methods, C++ names, and stdcall/fastcall/vectorcall decorations.
+  - Block helpers: `mangleFunctionBlock`, `mangleGlobalBlock`, `mangleCtorBlock`, `mangleDtorBlock`, `mangleBlock`.
+  - `emitLLDBAsmLabel` injects ctor/dtor kind metadata into LLDB synthetic function labels.
+  - `ASTNameGenerator::Implementation` bridges frontend mangling and backend `llvm::Mangler::getNameWithPrefix`, and can enumerate multiple manglings for ObjC classes, constructors/destructors, and virtual thunks.
+- Configuration/data dependencies:
+  - Depends on `TargetInfo`, `TargetCXXABI`, LLVM `DataLayout`, backend mangler, vtable/thunk info, and language/runtime options.
+  - Calling-convention mangling is target-sensitive, especially Microsoft ABI and wasm special-casing.
+  - ObjC mangling differs for GNU-family runtimes vs non-GNU runtimes.
+- Integration role:
+  - Sits between AST declarations and final symbol spelling used by IR/codegen and tools.
+  - Provides a stable service surface for AST consumers such as `ASTNameGenerator` and JSON dumping of mangled names.
+  - Handles cases where frontend symbol spelling must coordinate with backend prefixes and target object format.
+- Risks/edge cases:
+  - Mangling decisions are ABI- and target-sensitive; wrong branch selection changes linker-visible symbols.
+  - `AsmLabelAttr` bypasses normal mangling and can suppress/add the `\01` prefix depending on target prefix rules.
+  - Stdcall/fastcall/vectorcall byte counts rely on complete parameter types; incomplete types truncate the calculation.
+  - Multiple symbol variants for structors and thunks are easy to miss if a consumer assumes one mangling per decl.
+  - GNU ObjC mangling is explicitly collision-prone around underscores.
+- Study notes:
+  - Best entry points for understanding behavior: `shouldMangleDeclName`, `mangleName`, then `ASTNameGenerator::getAllManglings`.
+  - This file does not implement Itanium/MSVC full C++ encodings; it orchestrates when and how those encoders are used.
+
+## `sources/llvm-project/clang/lib/AST/MicrosoftCXXABI.cpp`
+- Purpose: implements AST-side support specific to the Microsoft C++ ABI, mainly numbering contexts, inheritance-model queries, unnamed-tag bookkeeping, default method calling convention, and member-pointer layout metadata.
+- Important symbols:
+  - `MicrosoftNumberingContext` numbers lambdas, blocks, static locals, thread locals, and reuses provided MS local mangling numbers for vars/tags.
+  - `MSHIPNumberingContext` and `MSSYCLNumberingContext` combine Microsoft host numbering with Itanium-based device numbering for CUDA/HIP and SYCL-related flows.
+  - `MicrosoftCXXABI` stores:
+    - `RecordToCopyCtor` for exception object copy ctor mapping,
+    - maps from unnamed `TagDecl` to `DeclaratorDecl` / `TypedefNameDecl`,
+    - optional `DeviceMangler` when host/device ABIs differ.
+  - `CXXRecordDecl::calculateInheritanceModel`, `getMSInheritanceModel`, `nullFieldOffsetIsZero`, `getMSVtorDispMode` expose MS-ABI-facing class properties.
+  - `getMSMemberPointerSlots` and `MicrosoftCXXABI::getMemberPointerInfo` compute representation width/alignment/padding for MS member pointers.
+- Configuration/data dependencies:
+  - Depends on `TargetInfo`, target triple bitness/arch, ABI helpers such as `inheritanceModelHasNVOffsetField`, and diagnostics (`diag::err_ms_mangle_number_overflow`).
+  - Constructor chooses an Itanium device mangler for CUDA auxiliary targets and SYCL device-style numbering.
+- Integration role:
+  - Supplies ABI policy to the broader AST/semantic layer through the `CXXABI` interface.
+  - Ensures host-side Microsoft mangling/layout decisions remain consistent with special numbering needs across translation units and host/device compilation modes.
+  - Member-pointer metadata here is likely consumed downstream by layout/codegen logic that needs exact width/alignment.
+- Risks/edge cases:
+  - Host/device combined numbering packs device and host IDs into 16-bit halves; overflow triggers a diagnostic.
+  - `usesMultipleInheritanceModel` is intentionally heuristic over direct-base chains and polymorphism transitions; correctness matters for ABI layout/classification.
+  - `getMemberPointerInfo` has architecture-specific alignment behavior, especially 32-bit aggregate memptrs and 64-bit padding.
+  - `isNearlyEmpty` is deliberately unsupported for MS ABI and will `llvm_unreachable`.
+- Study notes:
+  - The most ABI-relevant logic here is member-pointer representation and inheritance model selection.
+  - The numbering-context classes matter for reproducible manglings across TUs, especially for lambdas/locals/blocks in Microsoft-mode toolchains.

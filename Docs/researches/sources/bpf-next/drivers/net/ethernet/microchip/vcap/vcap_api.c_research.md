@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/net/ethernet/microchip/vcap/vcap_api.c
+
+Source group: `group-002596-b550f79cd70d`
+Grouped report: `Docs/researches/groups/group-002596-b550f79cd70d_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/microchip/vcap/vcap_api.c`
+- Purpose: core VCAP engine implementation. It encodes/decodes rule key/action bitstreams, validates rule/keyset/actionset compatibility, manages rule lifetime and placement in hardware address space, handles lookup enablement/chaining, and exposes counter/query helpers.
+- Important symbols: `vcap_stream_iter` helpers (`vcap_iter_*`) map logical bit offsets into cache registers while skipping `vcap_typegroup` holes; `vcap_encode_field`/`vcap_decode_field` and `vcap_encode_typegroups` implement the ABI between logical fields and HW streams; `vcap_copy_to_w32be`/`vcap_copy_from_w32be` handle the special “32-bit-word big-endian” packing; `vcap_val_rule`, `vcap_add_rule`, `vcap_mod_rule`, `vcap_del_rule`, `vcap_get_rule` are the public lifecycle path.
+- Dependencies/configuration: driven entirely by `struct vcap_control` model data (`vcaps`, `stats`) and platform callbacks in `ops`; relies on generated key/action enums and set tables from `vcap_ag_api.h`; uses Linux `list_head`, `mutex`, `net_device`, and exported symbols for other driver code.
+- Integration role: this is the repository’s main abstraction layer between driver policy and hardware-specific cache/move/update callbacks. Admin instances contribute address ranges, lookup ranges, and cached streams; clients build `vcap_rule` objects and this file translates them into HW operations.
+- Risks: `vcap_verify_actionstream_actionset()` is intentionally incomplete and currently returns true once basic metadata exists, so actionset decode validation is weaker than keyset validation; `vcap_add_type_keyfield()` always returns `0` even if `vcap_rule_add_key_*()` failed, so type-field insertion errors are effectively ignored; lock ownership is non-local (`vcap_get_locked_rule()` returns with `admin->lock` held), which is easy to misuse; address packing/move logic is subtle and depends on rule-size alignment.
+- Study notes: mask streams are inverted by platform callbacks in the KUnit scaffolding, so stream values seen here are not the literal HW form; rule state is tri-modal (`PERMANENT`, `ENABLED`, `DISABLED`) and external-client rules may live only in software until the chain path is enabled; rule ordering is by `sort_key = (max_size - size, user, priority)` so larger rules get placed earlier to simplify packing.

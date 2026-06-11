@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/llvm/test/tools/llvm-mca/X86/Generic/resources-avx512gfnivl.s
+
+Source group: `group-007109-d7ceb5707390`
+Grouped report: `Docs/researches/groups/group-007109-d7ceb5707390_research.md`
+
+## `sources/llvm-project/llvm/test/tools/llvm-mca/X86/Generic/resources-avx512gfnivl.s`
+Purpose: regression test for `llvm-mca` instruction-table output for AVX-512 GFNI VL instructions on the generic `x86-64` model (`-mtriple=x86_64-unknown-unknown -mcpu=x86-64`). It exercises `vgf2p8affineinvqb`, `vgf2p8affineqb`, and `vgf2p8mulb` across XMM/YMM widths, register and memory operands, broadcast forms (`{1to2}`, `{1to4}`), and masked/zero-masked variants. Dependencies are only the integrated assembler syntax accepted by `llvm-mca` and `FileCheck`; the expected model uses `SBPort0/1/4/5/23` resources. Integration role: this locks down latency/uOp/throughput/resource-pressure numbers for the Generic X86 scheduler description so future backend changes do not silently alter MCA output. Risks: the file is auto-generated and numerically brittle, and `vgf2p8affineqb` visibly repeats unmasked cases instead of a plain `{k1}` block, so masked-nonzero coverage for that opcode appears absent in the source even though nearby patterns suggest it was intended. Study notes: affine GFNI ops are modeled as port-0 bound with 5-cycle reg latency and extra load pressure for memory/broadcast forms; `vgf2p8mulb` is much cheaper (1-cycle latency, 0.50 throughput) and uses ports 1+5 instead.

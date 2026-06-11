@@ -1,0 +1,107 @@
+## `sources/binutils-gdb/bfd/elfxx-mips.h`
+- Purpose: shared MIPS ELF backend interface for BFD. This header centralizes backend entry points, small relocation helpers, and `elf_backend_*` macro bindings that plug MIPS behavior into generic ELF code.
+- Important symbols/configuration:
+  - `enum reloc_check { check_std, check_inplace, check_shuffle }` classifies relocation range-check behavior.
+  - `MIPS_DEFAULT_R6` defaults to `0`, so consumers can override it externally.
+  - Large `extern` surface declares object/section hooks, symbol processing, dynamic linking, relocation, relaxation, GC, ECOFF debug parsing, stub/PLT support, ABI-flag access, and GNU-style backend hooks.
+  - Inline helpers:
+    - `gprel16_reloc_p` recognizes GP-relative relocation kinds across MIPS16 and microMIPS.
+    - `literal_reloc_p` recognizes literal relocations.
+    - `_bfd_mips_elf_sign_extend` performs generic sign extension for a bit width.
+  - Backend integration macros such as `elf_backend_common_definition`, `elf_backend_special_sections`, `elf_backend_init_file_header`, and `elf_backend_record_xhash_symbol` map generic ELF backend slots to MIPS implementations.
+  - `elf_backend_always_renumber_dynsyms true` is a notable policy choice.
+- Dependencies:
+  - Includes ELF common/internal definitions plus `elf/mips.h`.
+  - Uses core BFD/ELF types like `bfd`, `asection`, `arelent`, `Elf_Internal_Sym`, `bfd_link_info`, `elf_link_hash_entry`, and ABI-specific types such as `elf_internal_abiflags_v0`.
+- Integration role:
+  - Acts as the contract between generic BFD ELF machinery and MIPS-specific implementation files.
+  - The macro aliases are the key bridge: generic backend code refers to `elf_backend_*`, while MIPS supplies concrete handlers here.
+- Risks:
+  - The API surface is large and tightly coupled; signature drift between declarations and definitions would be costly.
+  - Inline relocation predicates hardcode relocation enums; missing new ISA/ABI relocation kinds would silently misclassify behavior.
+  - Backend macro bindings are global and compile-time driven, so misuse or conflicting inclusion patterns could be difficult to debug.
+- Study notes:
+  - Read this as an index of MIPS backend responsibilities: object lifecycle, relocation, dynamic sections, relaxation, symbol attributes, and debug/unwind support.
+  - The inline helpers expose recurring concepts worth tracing in implementations: GP-relative handling, literal relocations, relocation shuffling, and sign extension.
+
+## `sources/binutils-gdb/bfd/elfxx-riscv.c`
+- Purpose: core RISC-V ELF backend support in BFD, combining relocation metadata, ISA extension/profile parsing, subset-list management, instruction-class feature checks, and GNU property merge logic.
+- Important symbols/configuration:
+  - Relocation handling:
+    - `howto_table[]` defines public ELF relocation semantics via `HOWTO(...)`: width, PC-relative behavior, overflow policy, masks, and special handlers.
+    - `howto_table_internal[]` holds internal-only relocation encodings such as `R_RISCV_RVC_LUI`, `R_RISCV_GPREL_I/S`, `R_RISCV_TPREL_I/S`.
+    - `riscv_reloc_map[]` maps BFD relocation codes to ELF relocation numbers.
+    - `riscv_reloc_type_lookup`, `riscv_reloc_name_lookup`, `riscv_elf_rtype_to_howto` are the public lookup entry points.
+    - `riscv_elf_add_sub_reloc` is the special handler for ADD/SUB relocations; it supports both relocatable/prelinked flows and final relocation by reading old field contents with `bfd_get` and writing back with `bfd_put`.
+    - `riscv_elf_ignore_reloc` intentionally preserves relocations that need no data rewrite.
+  - ISA extension modeling:
+    - `riscv_implicit_subsets[]` encodes implicit extension expansion rules, with predicate helpers such as `check_implicit_for_i`, `check_implicit_for_zcf`, `check_implicit_for_zcd`.
+    - `riscv_profiles_table[]` maps named RISC-V Profiles like `rva22u64`, `rva23s64`, `rvb23u64` to explicit `-march` strings.
+    - `riscv_supported_std_ext`, `riscv_supported_std_z_ext`, `riscv_supported_std_s_ext`, `riscv_supported_vendor_x_ext` enumerate supported extensions and versions.
+    - `EXT_DEFAULT` plus `riscv_set_default_arch` control default subset population.
+  - Parsing/order logic:
+    - `riscv_ext_canonical_order` and `riscv_ext_order[]` define canonical extension ordering.
+    - `parse_config[]` and `riscv_get_prefix_class` distinguish `z`, `s`, `zxm`, `x`, and single-letter classes.
+    - `riscv_compare_subsets`, `riscv_lookup_subset`, `riscv_add_subset`, `riscv_remove_subset`, `riscv_copy_subset_list`, `riscv_release_subset_list` manage ordered subset lists.
+    - `riscv_parse_subset` is the top-level parser for `rv32/rv64` or profile-based ISA strings.
+    - `riscv_parse_extensions`, `riscv_parsing_subset_version`, `riscv_parse_add_subset`, `riscv_parse_add_implicit_subsets`, `riscv_parse_check_conflicts` implement detailed parsing, implicit expansion, and validation.
+    - `riscv_update_subset` and `riscv_update_subset_norvc` support incremental `.option arch`-style mutations.
+    - `riscv_arch_str` rebuilds canonical architecture strings with explicit versions.
+  - Instruction gating:
+    - `riscv_subset_supports`, `riscv_multi_subset_supports`, and `riscv_multi_subset_supports_ext` check whether a parsed subset list satisfies an `enum riscv_insn_class`, and produce missing-extension diagnostics.
+  - GNU properties:
+    - `_bfd_riscv_elf_link_setup_gnu_properties` locates or creates GNU property note sections and merges `GNU_PROPERTY_RISCV_FEATURE_1_AND`.
+    - `_bfd_riscv_elf_parse_gnu_properties` parses property notes from input objects.
+    - `_bfd_riscv_elf_merge_gnu_properties` merges property state during linking, applying AND semantics and removal when all bits clear.
+- Dependencies:
+  - Includes BFD core (`bfd.h`, `libbfd.h`, `elf-bfd.h`), RISC-V ELF/opcode headers (`elf/riscv.h`, `opcode/riscv.h`, `elfxx-riscv.h`, `cpu-riscv.h` indirectly), utility libs (`libiberty.h`, `safe-ctype.h`).
+  - Relies heavily on generic BFD allocation/error/property helpers: `xmalloc`, `xstrdup`, `bfd_set_error`, `_bfd_error_handler`, `_bfd_elf_get_property`, `_bfd_elf_find_property`, `bfd_make_section_with_flags`.
+- Integration role:
+  - This file is both backend data and policy engine. It supplies relocation descriptors to generic ELF relocation code, ISA parsing services to assembler/linker attribute handling, and GNU property behavior to ELF link-time property merging.
+  - The parser side appears shared infrastructure for architecture strings, extension checks, and instruction legality decisions beyond simple linker relocation logic.
+- Risks:
+  - The relocation tables are large and enum-indexed; mismatches between `R_RISCV_*` numbering and table layout would be severe and subtle.
+  - ISA support is encoded across many parallel tables and switch statements; adding a new extension likely requires coordinated edits in multiple places.
+  - Conflict checking is explicit and incomplete by construction; unsupported combinations not encoded here may pass.
+  - `riscv_compare_subsets` indexes `riscv_ext_order` with `*subset - 'a'`; it assumes expected lowercase/normalized inputs.
+  - GNU property merging uses bitwise AND semantics plus external `and_prop`; mistakes here affect emitted property notes and downstream loader/tool behavior.
+- Study notes:
+  - Best reading order: relocation tables and lookup functions first, then subset parsing/order management, then instruction-class support checks, then GNU property routines.
+  - The most reusable mental model is: parse ISA string into ordered subset list -> add implicit subsets -> check conflicts -> use list for instruction admission and canonical string regeneration.
+  - For ABI/tooling work, track three tables carefully: `howto_table`, `riscv_profiles_table`, and the supported-extension arrays.
+
+## `sources/binutils-gdb/bfd/elfxx-riscv.h`
+- Purpose: public/internal header for the RISC-V ELF backend, exposing relocation lookup APIs, ISA subset data structures and parsing helpers, option plumbing, and GNU property hooks.
+- Important symbols/configuration:
+  - `RISCV_UNKNOWN_VERSION` is `-1` and drives deferred/default version resolution.
+  - `riscv_plt_type` defines PLT modes: `PLT_NORMAL` and `PLT_ZICFILP_UNLABELED`.
+  - `struct riscv_elf_params` currently exposes two link/backend knobs:
+    - `relax_gp` for GP-relative relaxation.
+    - `check_uleb128` for validating non-zero addends on `SUB_ULEB128`.
+  - Relocation APIs:
+    - `riscv_reloc_name_lookup`
+    - `riscv_reloc_type_lookup`
+    - `riscv_elf_rtype_to_howto`
+  - ISA subset model:
+    - `struct riscv_subset_t` stores extension name and version in a linked list.
+    - `riscv_subset_list_t` tracks `head`, `tail`, and cached `arch_str`.
+    - `riscv_parse_subset_t` packages parser state: subset list, error callback, `xlen`, `isa_spec`, and whether unknown prefixed extensions should be rejected.
+  - Parser/list utility exports include `riscv_parse_subset`, `riscv_add_subset`, `riscv_lookup_subset`, `riscv_update_subset`, `riscv_update_subset_norvc`, `riscv_arch_str`, `riscv_compare_subsets`, `riscv_copy_subset_list`, `riscv_subset_supports`, `riscv_multi_subset_supports`, and `riscv_multi_subset_supports_ext`.
+  - GNU property integration exports:
+    - `_bfd_riscv_elf_link_setup_gnu_properties`
+    - `_bfd_riscv_elf_parse_gnu_properties`
+    - `_bfd_riscv_elf_merge_gnu_properties`
+    - `#define elf_backend_parse_gnu_properties _bfd_riscv_elf_parse_gnu_properties`
+- Dependencies:
+  - Includes ELF common/internal headers, `opcode/riscv.h`, and `cpu-riscv.h`.
+  - Exposes BFD-facing signatures using `bfd`, `bfd_link_info`, `reloc_howto_type`, `elf_property`, and `enum riscv_insn_class`.
+- Integration role:
+  - Serves as the declaration boundary between `elfxx-riscv.c` and the rest of BFD/binutils.
+  - The final macro binding makes the RISC-V GNU property parser visible through the generic ELF backend hook mechanism.
+- Risks:
+  - The parser/list APIs expose mutable linked-list ownership; callers must pair construction/copy with `riscv_release_subset_list`.
+  - `riscv_parse_subset_t` depends on externally provided storage (`xlen`, `isa_spec`) and callback correctness.
+  - As with the C file, feature support is spread across enum-based APIs; extending instruction classes or properties requires synchronized updates.
+- Study notes:
+  - This header is the quickest map of the RISC-V backend’s callable surface.
+  - The most important conceptual split is between relocation lookup APIs and ISA-subset parsing/validation APIs; both are consumed by backend/linker/assembler-side code.

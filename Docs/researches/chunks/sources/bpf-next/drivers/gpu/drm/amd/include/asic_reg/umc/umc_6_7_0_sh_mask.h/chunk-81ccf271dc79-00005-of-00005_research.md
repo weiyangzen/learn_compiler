@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/umc/umc_6_7_0_sh_mask.h`
+
+This chunk is the tail of an AMDGPU ASIC register shift/mask header for UMC 6.7.0. It defines preprocessor constants for bitfield positions and masks used when reading or programming Unified Memory Controller channel decode, ECC error counter, and performance monitor registers.
+
+Important visible symbols are all `#define` register-field helpers. The chunk covers the end of `UMCCH5_3`, then full-looking repeated blocks for `UMCCH6_3` and `UMCCH7_3` under address blocks `umc_w_phy_umc3_umcch6_umcchdec` and `umc_w_phy_umc3_umcch7_umcchdec`. Register groups include `BaseAddrCS0`, `AddrMaskCS01`, `AddrSelCS01`, `AddrHashBank0` through `AddrHashBank5`, `EccErrCntSel`, `EccErrCnt`, `PerfMonCtlClk`, `PerfMonCtrClk_{Lo,Hi}`, and `PerfMonCtl1` through `PerfMonCtl8` with matching counter low/high registers.
+
+The constants encode hardware layout, not executable logic. Naming follows the AMD register-header convention: `REGISTER__FIELD__SHIFT` gives the bit offset, while `REGISTER__FIELD_MASK` gives the field mask. Examples include chip-select enable/base address fields, address hash XOR controls, ECC counter select/enable/interrupt fields, and performance-monitor event selection, masks, counter enable, overflow, and threshold fields.
+
+Dependencies are implicit C preprocessor use by AMDGPU driver code that includes this header alongside matching register-offset headers. The file itself has no functions, types, includes, or runtime dependencies in this visible chunk. Its integration role is ABI/binary-tooling relevant because these masks must match the GPU hardware register specification exactly; consumers likely combine them with MMIO read/write helpers to extract or set fields.
+
+Risks are mostly correctness and maintenance risks. A wrong shift or mask can silently program the wrong hardware bits, misread ECC/performance counters, or corrupt memory-channel address decode behavior. The repeated channel blocks are highly regular, which makes copy/paste generation likely; that reduces design complexity but increases the chance of systematic duplicated mistakes. The chunk starts mid-definition context and ends with `#endif`, so include guards and earlier channel/register definitions are not visible here.
+
+Study notes: treat this file as generated or hardware-spec-derived data. When using these macros, prefer existing field helper macros in the driver if available rather than open-coding shifts and masks. Compare channel blocks carefully when debugging UMC behavior: `UMCCH6_3` and `UMCCH7_3` share the same visible field layouts, and perf counter control registers `1..8` repeat the same field schema.

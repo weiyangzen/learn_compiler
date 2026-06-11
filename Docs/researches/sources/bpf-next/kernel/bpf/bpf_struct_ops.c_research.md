@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/kernel/bpf/bpf_struct_ops.c
+
+Source group: `group-003899-0c333a2e6bfa`
+Grouped report: `Docs/researches/groups/group-003899-0c333a2e6bfa_research.md`
+
+## `sources/bpf-next/kernel/bpf/bpf_struct_ops.c`
+- Purpose: implements `BPF_MAP_TYPE_STRUCT_OPS`, including descriptor initialization from BTF, map lifecycle, program association, trampoline generation, ksym publication, link-based attach/update/detach, and reference management for live kernel struct-ops objects.
+- Important symbols/configuration: `struct bpf_struct_ops_map` is the core state container; `prepare_arg_info()` derives verifier arg metadata from CFI stub prototypes using `__nullable` and `__ref` suffixes; `bpf_struct_ops_desc_init()` validates struct/value BTF layout and precomputes per-member metadata; `bpf_struct_ops_map_update_elem()` is the main load/register path; `bpf_struct_ops_prepare_trampoline()` allocates/fills executable trampoline pages; `bpf_struct_ops_link_create()` and `bpf_struct_ops_map_link_update()` implement `BPF_F_LINK` workflows.
+- Dependencies: heavy coupling to BTF, verifier types, kallsyms, JIT trampoline APIs, RCU, modules/BTF object FDs, ksym infrastructure, generic `bpf_link` and `bpf_map` code, and per-subsystem callbacks through `struct bpf_struct_ops_desc` / `struct bpf_struct_ops`.
+- Integration role: this file is the generic engine that turns a user-provided struct value containing program FDs into a kernel-native operations table with executable trampoline function pointers, then registers that table into a target subsystem through callbacks like `init_member`, `validate`, `reg`, `update`, and `unreg`.
+- Risks: many invariants are layout-sensitive and BTF-sensitive; map update mixes user-visible value rewriting (`prog id` substitution) with kernel-only `kvalue` population; image-page accounting is capped by `MAX_TRAMP_IMAGE_PAGES`; cleanup paths are complex and must undo partially associated programs, ksyms, and executable images; lifetime safety depends on RCU plus extra waits (`synchronize_rcu_mult`) before trampoline image release.
+- Study notes: there are two distinct modes: non-link maps register immediately on update, while `BPF_F_LINK` maps stop at `READY` and require a separate link attach. The `__nullable`/`__ref` suffix parsing here is directly relevant to `bpf_lsm_proto.c`, showing how naming in stub prototypes feeds verifier argument typing.

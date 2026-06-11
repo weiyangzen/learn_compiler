@@ -1,0 +1,106 @@
+## `sources/llvm-project/llvm/lib/IR/DataLayout.cpp`
+- Purpose: implements LLVM IR data layout semantics: parsing layout strings, caching `StructLayout`, and answering size/alignment/indexing questions used by IR construction and analysis.
+- Important symbols:
+  - `StructLayout`: computes member offsets, padding, aggregate size, and max alignment for a concrete `StructType`.
+  - `StructLayoutMap`: lazy cache keyed by `StructType*`, manually owning placement-new allocations.
+  - `DataLayout::{PrimitiveSpec, PointerSpec}`: per-integer/float/vector/pointer ABI and preferred alignment records.
+  - Parsing helpers: `parsePrimitiveSpec`, `parseAggregateSpec`, `parsePointerSpec`, `parseSpecification`, `parseLayoutString`.
+  - Query helpers: `getAlignment`, `getTypeAllocSize`, `getStructLayout`, `getIndexedOffsetInType`, `getGEPIndexForOffset`, `getGEPIndicesForOffset`, `getPreferredAlign`.
+- Configuration and format handling:
+  - Seeds default integer/float specs plus AS0 pointer spec in the default constructor.
+  - Accepts layout fragments for endianness, native ints, stack alignment, mangling, address spaces, vector alignment mode, aggregate alignment, and pointer properties including unstable/external/null-value flags.
+  - Non-integral address spaces are applied after full parse by rewriting pointer specs.
+- Dependencies:
+  - Heavy use of IR type/value classes (`Type`, `StructType`, `PointerType`, `ArrayType`, `VectorType`, `GlobalVariable`).
+  - Uses `TypeSize`/`Align`/`APInt` and math helpers like `alignTo`, `PowerOf2Ceil`, `divideCeil`.
+  - GEP offset logic depends on `GetElementPtrTypeIterator`.
+- Integration role:
+  - This is the IR-layer ABI oracle: passes and utilities consult it for allocation sizes, ABI/preferred alignment, pointer/index integer types, and constant GEP offset decomposition.
+  - `getPreferredAlign(const GlobalVariable *)` bridges pure type layout with global-object placement policy.
+- Risks and edge cases:
+  - `StructLayout` explicitly assumes current scalable-struct support is limited to homogeneous scalable vectors; comments note this must change if arbitrary scalable members are allowed.
+  - `getElementContainingOffset` is invalid for scalable structs and asserts accordingly.
+  - `getGEPIndexForOffset` deliberately refuses vector GEP decomposition because semantics are known-problematic.
+  - Equality ignores `StringRepresentation`, so textual layouts can differ while semantic layouts compare equal.
+  - Layout cache ownership is manual (`safe_malloc` + placement new + `free`), so lifetime correctness depends on destructor paths.
+- Study notes:
+  - Integer alignment lookup intentionally rounds up to the next larger known integer spec, or falls back to the largest known one.
+  - Struct allocation size is computed twice conceptually: `StructLayout` computes raw padded size, then `getTypeAllocSize` may re-align unpacked structs to aggregate ABI alignment again.
+  - Pointer specs are sorted by address space and looked up with `lower_bound`; AS0 is always the fallback/default.
+
+## `sources/llvm-project/llvm/lib/IR/DebugInfo.cpp`
+- Purpose: implements IR-level debug-info utilities, metadata discovery, stripping/downgrading passes, assignment-tracking support, and a large portion of the LLVM C debug-info API surface.
+- Important symbols:
+  - Hot-path lookup helpers: `findDVRDeclares`, `findDVRDeclareValues`, `findDVRValues`, `findDbgValues`, `findDbgUsers`.
+  - `DebugInfoFinder`: traverses modules/functions/instructions to collect compile units, subprograms, globals, types, scopes, and macros.
+  - Stripping utilities: `stripDebugInfo(Function&)`, `StripDebugInfo(Module&)`, `stripNonLineTableDebugInfo(Module&)`.
+  - `DebugTypeInfoRemoval`: remaps full debug metadata to line-tables-only form while preserving enough scope/location structure.
+  - Assignment tracking namespace `at`: `getAssignmentInfo`, `calculateFragmentIntersect`, `trackAssignments`, `remapAssignID`, `RAUW`, plus `AssignmentTrackingPass`.
+  - C API entry points: `LLVMCreateDIBuilder*`, `LLVMDIBuilderCreate*`, metadata getters/setters, and new-debug-record insertion APIs.
+- Dependencies:
+  - Depends on core IR debug classes (`DIBuilder`, `DILocation`, `DbgVariableRecord`, `DIAssignID`, `DIExpression`, `DISubprogram`, `DICompileUnit`).
+  - Uses `DataLayout` for fragment and storage offset reasoning in assignment tracking.
+  - Pass infrastructure via `PassManager.h`; module materialization via `GVMaterializer`.
+- Integration role:
+  - Central “glue” layer between raw metadata classes and transformation passes: it discovers reachable debug metadata, rewrites it during stripping, and synthesizes `dbg.assign` records from stores/allocas/memory intrinsics.
+  - The C bindings here expose the same metadata construction/manipulation model to external frontends and tools.
+- Risks and edge cases:
+  - `updateLoopMetadataDebugLocationsRecursive` has an explicit TODO about infinite recursion on unexpected metadata cycles.
+  - Many C API insertion functions assert the module is already in the new debug-info format; misuse will trip asserts rather than degrade gracefully.
+  - `trackAssignments` intentionally skips non-empty `dbg.declare` expressions, VLAs, scalable allocas, and non-constant destination offsets.
+  - `stripDebugInfo` and `stripNonLineTableDebugInfo` drop more than `DebugLoc`: loop metadata debug locations, `heapallocsite`, `DIAssignID`, and attached debug records are also removed/remapped.
+  - `getAssignmentInfoImpl` refuses scalable sizes, negative GEP offsets, and non-alloca bases.
+- Study notes:
+  - `findDbgIntrinsics` deduplicates `DbgVariableRecord` users because a value can appear multiple times through `DIArgList` or both address/value sides of a `dbg.assign`.
+  - `DebugTypeInfoRemoval` keeps `DIFile` nodes, collapses many scope nodes to parent scopes, and recreates `DISubprogram` carefully to avoid accidental uniquing when linkage names differed pre-strip.
+  - Assignment tracking uses `DIAssignID` as the join key between store-like instructions and generated `dbg.assign` records, then removes replaced `dbg.declare`s.
+
+## `sources/llvm-project/llvm/lib/IR/DebugInfoMetadata.cpp`
+- Purpose: implements the concrete debug metadata node classes and most of their factory/validation/manipulation logic, including `DILocation` merge behavior and `DIExpression` semantics.
+- Important symbols:
+  - Global options: `EnableFSDiscriminator`, `PickMergedSourceLocations`.
+  - `DILocation::getImpl`, `getMergedLocation`, `encodeDiscriminator`, `decodeDiscriminator`.
+  - Metadata factories for most node kinds: `DIFile`, `DICompileUnit`, `DISubprogram`, `DICompositeType`, `DIDerivedType`, `DIBasicType`, `DISubrange`, `DIMacro`, `DIImportedEntity`, etc.
+  - `DICompositeType::{buildODRType,getODRType,getODRTypeIfExists}`: ODR uniquing and forward-decl patch-up.
+  - `DIExpression`: validation, classification (`isImplicit`, `isComplex`, `isSingleLocationExpression`), rewriting helpers, fragment helpers, offset extraction, constant folding, fragment intersection math.
+  - `DIArgList`: uniqued variadic-location container with metadata tracking and RAUW-on-collision behavior.
+- Dependencies:
+  - Uses `LLVMContextImpl` uniquing tables directly.
+  - Depends on DWARF enums/opcodes from `llvm/BinaryFormat/Dwarf.h`.
+  - Interacts with IR values/types via `ValueAsMetadata`, `ConstantAsMetadata`, `Function`, `IntrinsicInst`, `PoisonValue`.
+- Integration role:
+  - This is the backing implementation for nearly every debug metadata object exposed through IR and the C++ APIs.
+  - `DILocation` merge semantics directly influence instruction location merging in optimizations and debug preservation.
+  - `DIExpression` utilities are used by debug assignment/value tracking to reason about fragments, offsets, stack values, and variadic operands.
+- Risks and edge cases:
+  - Many invariants are assert-only: canonical `MDString`s, operand shapes, storage-kind restrictions, tag-specific accessors.
+  - Columns are truncated to 16 bits by `adjustColumn`; overflow becomes unknown column `0`.
+  - `DICompileUnit` and `DIAssignID` explicitly cannot be uniqued.
+  - `DIExpression::isValid` recognizes only a bounded opcode set and has strict placement rules for `DW_OP_stack_value`, `DW_OP_LLVM_fragment`, and entry values.
+  - `createFragmentExpression` refuses to split values across arithmetic it cannot model safely.
+  - `DILocation::getMergedLocation` can collapse to line `0:0` when scopes are irreconcilable; with `PickMergedSourceLocations`, it instead picks one deterministic original location.
+- Study notes:
+  - The `DEFINE_GETIMPL_*` macros hide a consistent pattern: uniquing lookup, optional early return, then placement-new storage in context-owned folding sets.
+  - ODR type handling mutates an existing distinct forward declaration in place once a full definition arrives.
+  - `DIArgList::handleChangedOperand` is unusual: after operand mutation it may RAUW itself with an already-existing uniqued arg list and delete the current node.
+
+## `sources/llvm-project/llvm/lib/IR/DebugLoc.cpp`
+- Purpose: implements the lightweight `DebugLoc` wrapper around `DILocation`, plus optional build-time tracking for missing-location origin/coverage.
+- Important symbols:
+  - Optional instrumentation under `LLVM_ENABLE_DEBUGLOC_TRACKING_ORIGIN` and `LLVM_ENABLE_DEBUGLOC_TRACKING_COVERAGE`: `DbgLocOrigin`, `DILocAndCoverageTracking`.
+  - Core accessors: `get`, `getLine`, `getCol`, `getScope`, `getInlinedAt`, `getInlinedAtScope`, `getFnDebugLoc`.
+  - Rewrite helpers: `replaceInlinedAtSubprogram`, `appendInlinedAt`, `getMergedLocation`, `getMergedLocations`.
+  - Diagnostics: `print`, `dump`.
+- Dependencies:
+  - Delegates semantic work to `DILocation` and helper `getDISubprogram` from `DebugInfo.h`.
+  - Optional origin tracking uses `sys::getStackTrace`.
+- Integration role:
+  - Serves as the instruction-facing debug location value type: passes manipulate `DebugLoc`, while actual metadata storage remains in `DILocation`.
+  - Inline-chain rebuilding helpers support cloning/inlining-style transforms without directly exposing metadata surgery everywhere.
+- Risks and edge cases:
+  - `getFnDebugLoc` falls back to empty when the scope chain does not resolve to a `DISubprogram`.
+  - `getMergedLocation` prefers non-annotated empty locations over annotated empties when coverage tracking is compiled in.
+  - `setImplicitCode` mutates the underlying `DILocation`; callers need to be aware this is not a pure wrapper operation.
+- Study notes:
+  - `replaceInlinedAtSubprogram` and `appendInlinedAt` both use a cache to avoid rebuilding duplicate metadata chains.
+  - `print` emits `file:line[:col]` plus recursive `@[ ... ]` inline context, making it a compact textual view of nested `inlinedAt` chains.

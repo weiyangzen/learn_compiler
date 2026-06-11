@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega10_powertune.c
+
+Source group: `group-001589-50cdaaf19ff7`
+Grouped report: `Docs/researches/groups/group-001589-50cdaaf19ff7_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega10_powertune.c`
+- Purpose: Vega10 power-tuning and power-containment implementation. It hardcodes register programming tables for DIDT/EDC/CAC/PSM modes, toggles the matching SMU features, initializes SMC PPTable power limits, and exposes runtime power-limit / overdrive control hooks.
+- Important symbols/configuration: large `static const struct vega10_didt_config_reg ...[]` tables encode register `offset/mask/shift/value` sequences, terminated by `0xFFFFFFFF`. Runtime entry points are `vega10_enable_didt_config`, `vega10_disable_didt_config`, `vega10_initialize_power_tune_defaults`, `vega10_enable_power_containment`, `vega10_disable_power_containment`, `vega10_set_power_limit`, and `vega10_power_control_set_level`.
+- Core helpers: `vega10_program_didt_config_registers()` writes indirect DIDT/GC_CAC/SE_CAC registers by read-modify-write; `vega10_program_gc_didt_config_registers()` does the same for direct MMIO GC registers; `vega10_didt_set_mask()` enables/disables per-block DIDT/EDC bits based on `PP_CAP(...)` capability flags and optionally sends `PPSMC_MSG_ConfigureGfxDidt`.
+- Mode selection: `registry_data.didt_mode` maps mode `0` to CAC-driven SE DIDT, `2` to PSM GC DIDT, `3` to SE EDC, `1/4/5` to PSM GC EDC, and `6` to SE EDC force-stall. After successful programming, the code toggles the `GNLD_DIDT` SMU feature bitmap.
+- Dependencies/integration: tightly coupled to `pp_hwmgr`, `vega10_hwmgr`, SMU messaging (`smum_send_msg_to_smc*`, `vega10_enable_smc_features`), indirect register access via CGS, GRBM broadcast indexing, and RLC safe-mode transitions. `vega10_initialize_power_tune_defaults()` consumes `phm_ppt_v2_information->tdp_table` and populates the SMC `PPTable_t`.
+- Risks: most enable/disable helpers accumulate `result` but still return `0`, so register-programming failures can be silently dropped. The file is dominated by magic constants with no semantic comments beyond block labels, making hardware retuning brittle. The sentinel-table model makes accidental truncation or malformed entries catastrophic. `vega10_program_gc_didt_config_registers()` has no null-table assertion unlike the indirect helper.
+- Study notes: this file is effectively a policy layer between BIOS-derived limits and hardcoded hardware tuning presets. The DIDT tables are static silicon tuning data, while power-containment paths are the dynamic runtime knobs.

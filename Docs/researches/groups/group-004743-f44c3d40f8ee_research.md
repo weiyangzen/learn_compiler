@@ -1,0 +1,56 @@
+## `sources/libabigail/tests/data/test-abidiff-exit/test-leaf-stats-v1.cc`
+Purpose: minimal ABI fixture for `--leaf-changes-only` accounting, specifically to ensure one variable and one function signature change are counted. Important symbols are `changed_var` and `changed_fun()`, both widened to `long`, with comments documenting the baseline as `int`. It has no local dependencies beyond the C++ front end and pairs with an unseen older object version in the same test family. Risk/study note: the test intent lives mostly in comments and type width assumptions, so host ABI differences or comment drift would make failures harder to interpret.
+
+## `sources/libabigail/tests/data/test-abidiff-exit/test-member-size-v0.cc`
+Purpose: baseline layout fixture for member-size propagation through direct members, pointers, nested aggregates, and an anonymous struct inside `U`. Key types are forward-declared `M`, then mutually referential `S`/`M`, plus wrappers `T` and `U`; exported anchors `reg1(S*, T*, T*)` and `reg2(U*)` keep those types reachable in debug/ABI data. Dependencies are only language-level layout rules and pointer/reference relationships. Study note: `S` is embedded by value inside both `T` and `U`, so any later `S` size change should cascade into those enclosing types.
+
+## `sources/libabigail/tests/data/test-abidiff-exit/test-member-size-v1.cc`
+Purpose: changed version of the member-size fixture, adding `int y;` to `S` to force a concrete layout delta. The same symbols (`S`, `M`, `T`, `U`, `reg1`, `reg2`) are preserved so diffing isolates structure growth rather than symbol churn. Integration role is to verify that abidiff reports member-size changes not only on `S` but also on enclosing `T`/`U` if layout propagation is modeled correctly. Risk/study note: because `M` only points to `S`, it should not change size itself, which makes this a useful selective-propagation case.
+
+## `sources/libabigail/tests/data/test-abidiff-exit/test-net-change-v0.c`
+Purpose: baseline for net-change accounting across removed symbols, changed symbols, and changed types. Important symbols are `var_removed`, `fun_removed`, `var_changed`, `fun_changed`, `struct type_removed`, `struct type_changed`, and `victim(struct type_changed*)`, where `victim` forces `type_changed` to be used. Dependencies are plain C object/function/type emission rules. Study note: this file is designed so a later version can offset removals with additions while still preserving a true type change on `type_changed`.
+
+## `sources/libabigail/tests/data/test-abidiff-exit/test-net-change-v1.c`
+Purpose: counterpart to the net-change baseline, adding `var_added`, `fun_added`, and `struct type_added`, while widening the previously existing `var_changed`, `fun_changed`, and `struct type_changed::x` from `int` to `long`. `victim` remains as the reachability anchor for `type_changed`. Integration role is to test whether abidiff’s exit or summary logic distinguishes net additions/removals from genuine type/signature changes. Risk/study note: additions and removals can numerically cancel, so the changed shared symbols are the critical signal.
+
+## `sources/libabigail/tests/data/test-abidiff-exit/test-non-leaf-array-v0.c`
+Purpose: baseline for a non-leaf change under a flexible/zero-length trailing array pattern. Key types are `struct buzz { int a; }` and `struct flexible { long count; struct buzz lightyear[0]; }`, with global `var` and by-value `fun(struct flexible)` ensuring the type is materialized. Dependencies are compiler support for zero-length arrays, which is a GNU extension rather than strict ISO C. Study note: the enclosing `struct flexible` header size stays stable even if `buzz` changes, making this a targeted test of nested non-leaf reporting.
+
+## `sources/libabigail/tests/data/test-abidiff-exit/test-non-leaf-array-v1.c`
+Purpose: changed version of the non-leaf array fixture, widening `struct buzz::a` from `int` to `long` while leaving `struct flexible` textually unchanged. The same global `var` and by-value `fun` keep the enclosing type present in the ABI. Integration role is to verify whether abidiff treats the nested element-type change as non-leaf rather than as a direct top-level layout change on `flexible`. Risk/study note: zero-length array semantics are compiler-specific, so this test is tightly coupled to the producer used for debug info.
+
+## `sources/libabigail/tests/data/test-abidiff-exit/test-rhbz2114909-v0.cc`
+Purpose: baseline for a multiple-inheritance layout/regression case tied to a specific bug (`rhbz2114909`). `ns2::C` inherits from three bases (`ns2::base_1`, `ns1::base_1`, `ns1::base_2`), has data members `m0` and `m1`, and is referenced by `foo(ns2::C&)`. Dependencies are C++ object layout and base-subobject ordering rules. Study note: this setup is sensitive to base-class count and order, so later inheritance pruning should create a clear ABI shape change even with unchanged members.
+
+## `sources/libabigail/tests/data/test-abidiff-exit/test-rhbz2114909-v1.cc`
+Purpose: reduced-inheritance variant of the regression fixture, where `ns2::C` now inherits only from `ns1::base_2`. Symbols stay otherwise stable: `ns1::*`, `ns2::base_1`, `ns2::C`, and `foo(ns2::C&)`. Integration role is to exercise abidiff handling of drastic base-subobject changes without needing method overrides or virtual inheritance. Risk/study note: `ns2::base_1` remains defined but unused by `C`, which helps separate “type still exists” from “inheritance edge removed.”
+
+## `sources/libabigail/tests/data/test-abidiff-exit/test1-voffset-change-v0.cc`
+Purpose: baseline vtable-order test; comments show it is meant to be compiled with debug info into an object file. Class `C` declares `virtual int virtual_func0();` then `virtual char virtual_func1();`, and both out-of-line definitions are provided to force emission. Dependencies are C++ virtual dispatch layout rules, especially slot order by declaration order. Study note: no data members are present, so the interesting ABI surface is purely the virtual function ordering.
+
+## `sources/libabigail/tests/data/test-abidiff-exit/test1-voffset-change-v1.cc`
+Purpose: changed vtable-order fixture where the declaration order is reversed: `virtual_func1` precedes `virtual_func0`. Implementations remain the same, so the intended delta is vtable slot/voffset movement rather than symbol addition or removal. Integration role is to validate that abidiff catches virtual offset changes induced solely by declaration reordering. Risk/study note: this depends on compiler ABI conventions that preserve declaration-order slot assignment.
+
+## `sources/libabigail/tests/data/test-abidiff-exit/test2-filtered-removed-fns-v0.c`
+Purpose: baseline for a function-removal test that is meant to interact with filtering rules. It exports two no-op functions, `to_erase()` and `to_keep()`, and the compile comment indicates simple debug-object generation. Dependencies are minimal C symbol emission only. Study note: the naming strongly suggests downstream test logic filters out the removed symbol so exit-status behavior can be checked.
+
+## `sources/libabigail/tests/data/test-abidiff-exit/test2-filtered-removed-fns-v1.c`
+Purpose: filtered-removal counterpart where `to_erase()` has been deleted and only `to_keep()` remains. The file keeps the same compile-mode comment and otherwise changes nothing. Integration role is to verify that a removed function can be ignored or specially treated when external filters are applied. Risk/study note: without the harness configuration this file alone is ambiguous; the test meaning depends on the filter setup, not on the source itself.
+
+## `sources/libabigail/tests/data/test-abidiff/test-PR27616-v0.xml`
+Purpose: minimal serialized ABI corpus-group fixture for XML parsing/regression coverage. It defines an `abi-corpus-group` and a nested `abi-corpus` for `vmlinux`, both tagged `architecture='elf-arm-aarch64'`, with explicit open/close tags rather than self-closing syntax. Dependencies are libabigail’s XML reader and its normalization of structurally empty corpus nodes. Study note: this is effectively a syntax-shape baseline, not a semantic ABI dataset.
+
+## `sources/libabigail/tests/data/test-abidiff/test-PR27616-v1.xml`
+Purpose: same logical corpus fixture as v0, but the inner `abi-corpus` is self-closed. Important configuration is unchanged: path `vmlinux` and architecture `elf-arm-aarch64`. Integration role is to confirm that parser/diff logic treats the two XML serializations equivalently. Risk/study note: any observed diff here would likely indicate XML canonicalization or parser-state bugs rather than ABI-model differences.
+
+## `sources/libabigail/tests/data/test-abidiff/test-PR27985-v0.c`
+Purpose: baseline for pointer-to-changed-leaf handling. `struct leaf` contains `int numbers[2]`; `struct node` contains only `struct leaf* ptr`; `foo(struct node*)` keeps `node` live. Dependencies are straightforward C array and pointer type emission. Study note: because `node` points to `leaf` instead of embedding it, later `leaf` size changes should not directly resize `node`, making this a good indirection test.
+
+## `sources/libabigail/tests/data/test-abidiff/test-PR27985-v1.c`
+Purpose: changed version of the pointer-leaf fixture, enlarging `leaf.numbers` from length 2 to 3. `struct node` and `foo(struct node*)` remain unchanged, preserving the indirection pattern. Integration role is to test whether abidiff reports the nested pointee-type change without falsely attributing a layout change to `node`. Risk/study note: this isolates array-bound changes as ABI-significant even when only reachable through a pointer.
+
+## `sources/libabigail/tests/data/test-abidiff/test-crc-0.xml`
+Purpose: rich ABI XML baseline for kernel module symbol/CRC handling before CRCs are populated. At the top level it models one ELF corpus for `one_of_each.ko`, listing exported function and variable symbols without `crc` attributes; the embedded `abi-instr` blocks describe one small source TU (`one_of_each.c`) plus a very large generated/module TU (`one_of_each.mod.c`) with many Linux kernel structs, typedefs, pointers, and function types. Dependencies are libabigail’s XML schema, ELF symbol identity (`elf-symbol-id` links), and its ability to ingest large, highly connected kernel type graphs. Study note: despite the volume, the salient test surface is the absence of CRC metadata on otherwise identical exported symbols.
+
+## `sources/libabigail/tests/data/test-abidiff/test-crc-1.xml`
+Purpose: counterpart to `test-crc-0.xml` where the exported ELF symbols now carry explicit `crc='0x…'` attributes. The corpus path, architecture, exported symbol set, and the enormous ABI/type graph remain textually the same, so the intended delta is metadata-only on `exported_function`, `exported_function_gpl`, `exported_variable`, and `exported_variable_gpl`. Integration role is to verify that abidiff can read and compare Linux modversion CRCs independently of the rest of the ABI graph. Risk/study note: because the rest of the XML is effectively duplicated, failures should be interpreted as CRC-field comparison or symbol-table association issues, not structural ABI mismatches.

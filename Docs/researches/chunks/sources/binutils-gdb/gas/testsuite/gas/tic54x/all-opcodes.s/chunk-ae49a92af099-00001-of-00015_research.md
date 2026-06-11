@@ -1,0 +1,25 @@
+## `sources/binutils-gdb/gas/testsuite/gas/tic54x/all-opcodes.s`
+
+- Purpose: this chunk is an exhaustive TI C54x GAS assembler test source. It enumerates legal mnemonic/operand combinations rather than implementing program logic. The file is structured as a coverage matrix for opcode parsing and encoding.
+- Visible structure: a `.title` directive and a single `start:` label introduce long opcode families. Each family is preceded by a comment like `; ADD16smem_I ... : 720`, which documents the operand form and the intended case count.
+- Important symbols and syntax:
+  - Registers/accumulators: `A`, `B`, `ASM`, `AR0`-`AR7`.
+  - Addressing forms: `*ARn`, `*ARn-`, `*ARn+`, `*ARn-0B`, `*ARn+0B`, `*ARn-%`, `*ARn+0%`, `*ARn(offset)`, `*+ARn(offset)`, `*(addr)`, and `%`-suffixed variants.
+  - Immediate/small-memory operands: `#...h` and byte/word-like hex literals such as `00h`, `0Bh`.
+  - Shift/immediate fields: `16`, signed shifts `-16..15`, and variants where shift is omitted.
+- Opcode coverage visible in this chunk:
+  - `ABDST` exhaustively combines X/Y memory operands, especially `AR2`-`AR5`.
+  - `ABS` covers accumulator source/destination permutations.
+  - `ADD` is expanded across many operand classes: immediate, small memory, indirect memory, shift forms, and extended addressing.
+  - `ADDC`, `ADDM`, `ADDS` similarly exercise direct and indirect operand families.
+- Dependencies and integration role: this source depends on GAS understanding C54x-specific operand grammar and encoding rules. Its role is to drive assembler-side regression coverage for mnemonic recognition, operand validation, and emission across dense addressing-mode combinations.
+- Risks and maintenance concerns:
+  - The file is highly repetitive and hand-expanded; edits are error-prone.
+  - Commented counts can silently drift from the actual number of emitted cases.
+  - Because operands differ by tiny syntax changes (`+0`, `+0%`, `+0B`, `*+ARn(...)`), parser regressions may be localized and hard to spot by inspection.
+  - The chunk is only a partial view, so completeness of opcode family coverage cannot be judged from this excerpt alone.
+- Study notes:
+  - Treat comments as the spec for each operand class.
+  - The major thing being tested is assembler syntax surface area, not runtime behavior.
+  - The extended-addressing additions called out in the file header are visible in forms like indexed `*ARn(offset)`, `*+ARn(offset)`, and `%` variants.
+  - If investigating a backend bug, search for the exact mnemonic family and then compare which addressing variants are present or missing within that family.

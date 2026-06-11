@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/staging/rtl8723bs/core/rtw_cmd.c
+
+Source group: `group-003343-b5f0e1985042`
+Grouped report: `Docs/researches/groups/group-003343-b5f0e1985042_research.md`
+
+## `sources/bpf-next/drivers/staging/rtl8723bs/core/rtw_cmd.c`
+Purpose: central host-to-controller command path for the RTL8723BS driver. It defines the command dispatch tables, owns the command thread/event worker lifecycle, builds many MLME/power/BT coexistence commands, and post-processes firmware command completion callbacks.
+
+- Important symbols/configuration: `rtw_cmd_callback[]` maps command IDs to completion callbacks; `wlancmds[]` maps command IDs to handler functions and expected parameter sizes. `rtw_init_cmd_priv()` and `rtw_init_evt_priv()` allocate aligned command/response buffers and C2H event queue state. `rtw_cmd_thread()` is the core executor: wait for `cmd_queue_comp`, dequeue, round command size to 4 bytes, invoke `wlancmds[cmdcode].h2cfuns`, complete submit contexts, then run callback or free the object.
+- Dependencies: heavy coupling to `struct adapter` submodules (`mlmepriv`, `securitypriv`, `stapriv`, `recvpriv`, `xmitpriv`, `pwrctrl_priv`, `mlmeextpriv`), HAL helpers (`rtw_hal_*`, `hal_btcoex_*`), MLME helpers (`rtw_restruct_sec_ie`, `rtw_restruct_wmm_ie`, `rtw_restructure_ht_ie`, `rtw_append_exented_cap`), queue primitives, timers, kernel workqueues/completions, and Linux list/spinlock APIs.
+- Integration role: higher-level connect/scan/disconnect flows enqueue typed command objects here (`rtw_sitesurvey_cmd`, `rtw_joinbss_cmd`, `rtw_setstakey_cmd`, `rtw_lps_ctrl_wk_cmd`, `rtw_c2h_wk_cmd`). Deferred maintenance work such as dynamic checks, LPS transitions, high-queue draining, C2H handling, BT info handling, and security reset all funnel through `_Set_Drv_Extra`.
+- Risks: command ownership is subtle. `_JoinBss_CMD_` and `_CreateBss_CMD_` intentionally do not free `parmbuf` in `rtw_free_cmd_obj()` because they borrow persistent structures; other paths allocate/free per-command buffers. Callback error handling is inconsistent: `rtw_disassoc_cmd_callback()` returns early on failure without freeing `pcmd`, which looks leak-prone from this partial view. Several paths rely on magic lengths/offsets (`16`-byte C2H payload, IE offset `12`). Queue comments say caller/thread protect `cmd_q`, but actual code uses `spin_lock_irqsave`; lock/interrupt expectations matter.
+- Study notes: trace `_Set_Drv_Extra` as the internal deferred-work bus. For connect flow, follow `rtw_joinbss_cmd()` IE reconstruction, then `rtw_cmd_thread()`, then `rtw_joinbss_cmd_callback()` and the MLME event side. For power save behavior, combine `traffic_status_watchdog()`, `dynamic_chk_wk_hdl()`, and `lps_ctrl_wk_hdl()`.

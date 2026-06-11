@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_4_3_0_sh_mask.h`
+
+This chunk is a partial view of an AMD GPU NBIO register shift/mask header. It defines C preprocessor constants for bit positions (`__SHIFT`) and bit masks (`_MASK`) for PCIe configuration-space fields exposed by NBIO/BIF virtual functions. The visible range covers the tail of VF9 PCIe error-capability definitions, then complete repeated register layouts for `VF10_1`, `VF11_1`, `VF12_1`, and the beginning of `VF13_1`.
+
+Important symbols are all macro constants, with names encoding hierarchy and field identity, for example `BIF_CFG_DEV0_EPF0_VF10_1_DEVICE_CNTL__MAX_PAYLOAD_SIZE__SHIFT` and `..._MASK`. The main register groups visible are standard PCI/PCIe config fields: vendor/device IDs, command/status, revision/class/header/BIST, BARs, subsystem IDs, ROM base, capability pointers, interrupt line/pin, PCIe capability/device/link control and status, MSI/MSI-X capability fields, vendor-specific extended capability fields, AER uncorrectable/correctable error status/mask/severity, header/TLP prefix logs, ARI capability/control, and RTR timing data.
+
+Dependencies are implicit: this header is meant to be included by AMDGPU/NBIO code that reads or writes hardware registers and needs stable bit encodings. It does not define functions, types, or storage. It depends on consumers using the exact register address definitions elsewhere, since this file only provides field shifts and masks.
+
+Integration role is ABI/binary-tooling relevant because these constants describe hardware-visible register layouts. Driver code can combine masks and shifts to extract, set, clear, or report fields for SR-IOV-style virtual functions. The repeated `VF10_1`, `VF11_1`, and `VF12_1` blocks appear structurally identical in the visible chunk, differing only by VF number in macro names.
+
+Risks: manual edits are high risk because a single incorrect bit position or mask would silently corrupt hardware register access. The chunk begins and ends mid-file, so surrounding include guards, register addresses, generation metadata, and later VF13 fields are not visible. The duplicated naming pattern also makes copy/paste mistakes plausible, especially around `_MASK_MASK` names for mask-register fields.
+
+Study notes: treat this as generated hardware-description data, not hand-authored logic. To understand usage, search consumers for exact macro prefixes such as `BIF_CFG_DEV0_EPF0_VF10_1_DEVICE_CNTL` or field names like `INITIATE_FLR`, `MSIX_EN`, and `PCIE_UNCORR_ERR_STATUS`. Pay attention to whether consumers use generic `REG_GET_FIELD`/`REG_SET_FIELD` helpers, because these macros are designed for that style of field extraction and composition.

@@ -1,0 +1,46 @@
+## `sources/bpf-next/drivers/net/geneve.c`
+- Purpose: full Geneve tunnel netdevice implementation for Linux, covering per-netns device/socket management, RX decapsulation, TX encapsulation, GRO/GSO support, and rtnetlink configuration.
+- Important symbols: `struct geneve_dev`, `struct geneve_sock`, `struct geneve_config`, `geneve_udp_encap_recv()`, `geneve_rx()`, `geneve_gro_receive()/geneve_gro_complete()`, `geneve_build_skb()`, `geneve_xmit_skb()/geneve6_xmit_skb()`, `geneve_nl2info()`, `geneve_configure()`, `geneve_link_ops`. `log_ecn_error` is a module parameter controlling ECN corruption logging.
+- Dependencies/config: relies on UDP tunnel helpers, `ip_tunnel_info`, `dst_cache`, `gro_cells`, rtnl/pernet infrastructure, and optional IPv6 (`CONFIG_IPV6`). Netlink policy exposes VNI, remote IP, TTL/TOS, DF mode, metadata mode, UDP checksum controls, port range, `inner_proto_inherit`, and `gro_hint`.
+- Integration role: registers rtnl kind `"geneve"`, publishes rx ports to lower devices via notifier callbacks, and exports `geneve_dev_create_fb()` for metadata-driven users such as OVS-style fallback devices. RX lookup is keyed by VNI plus outer source address unless `collect_md` is enabled.
+- Risks/study notes: the socket/device lifecycle is RCU-heavy (`sock4/sock6`, VNI hash chains, quiesce/unquiesce paths). GRO hint parsing is explicitly defensive because hints arrive from untrusted peers, but the path is still subtle because it rewrites nested transport/IP lengths and GSO metadata. `collect_md` is mutually exclusive per destination port, and `inner_proto_inherit` changes the device to a point-to-point, headerless netdev, which affects higher-layer expectations. MTU/headroom accounting intentionally ignores Geneve option growth in some places and relies on later PMTU checks.
+
+## `sources/bpf-next/drivers/net/gtp.c`
+- Purpose: GTP/GTP-U tunnel driver implementing dataplane encapsulation/decapsulation plus a generic-netlink control plane for PDP context management and echo handling.
+- Important symbols: `struct pdp_ctx`, `struct gtp_dev`, `gtp0_pdp_find()/gtp1_pdp_find()`, `ipv4_pdp_find()/ipv6_pdp_find()`, `gtp0_udp_encap_recv()`, `gtp1u_udp_encap_recv()`, `gtp_rx()`, `gtp_build_skb_ip4()/gtp_build_skb_ip6()`, `gtp_encap_enable()`, `gtp_genl_new_pdp()/del/get/dump`, `gtp_genl_send_echo_req()`.
+- Dependencies/config: uses UDP tunnel encapsulation, rtnl link ops, per-netns state, IPv4/IPv6 routing, ICMP/ICMPv6 PMTU signaling, and generic netlink family `"gtp"`. Sockets may be created by the kernel (`IFLA_GTP_CREATE_SOCKETS`) or borrowed from userspace fds (`IFLA_GTP_FD0/FD1`).
+- Integration role: rtnl kind `"gtp"` creates the netdev; generic netlink commands manipulate PDP contexts keyed by MS address and GTP identifiers. TX resolves a PDP context from inner subscriber address, then emits GTPv0 or GTPv1-U over IPv4 or IPv6 outer transport.
+- Risks/study notes: PDP tables are split across hash buckets by TEI/TID and MS address and updated under RCU, so deletion/update ordering matters. IPv6 PDP matching intentionally compares only the upper 64 bits of the address, reflecting the 3GPP /64 prefix model. Echo request/response support is effectively IPv4-only in this file; AF_INET6 branches mostly reject. The fd-based socket takeover path validates socket type/family and installs `encap_destroy`, so ownership/lifetime of reused sockets is a key area to study.
+
+## `sources/bpf-next/drivers/net/hyperv/Kconfig`
+- Purpose: Kconfig entry for the Hyper-V synthetic network driver.
+- Important symbols/config: `CONFIG_HYPERV_NET` is a tristate gated by `HYPERV_VMBUS`; it selects `UCS2_STRING` and `NLS`.
+- Dependencies/integration: this is the build-time enablement switch for the Hyper-V netvsc stack and ties the driver to the VMBus subsystem.
+- Risks/study notes: no runtime logic here; the main point is that the driver is unavailable without VMBus support and will build as a module or builtin depending on this symbol.
+
+## `sources/bpf-next/drivers/net/hyperv/Makefile`
+- Purpose: build recipe for the Hyper-V network driver objects.
+- Important symbols/config: `obj-$(CONFIG_HYPERV_NET) += hv_netvsc.o`; composite object members are `netvsc_drv.o`, `netvsc.o`, `rndis_filter.o`, `netvsc_trace.o`, and `netvsc_bpf.o`.
+- Dependencies/integration: shows that `netvsc.c` is only one layer; datapath, control plane, tracing, and BPF/XDP support are split across multiple objects and linked into `hv_netvsc`.
+- Risks/study notes: useful for scoping code reading. Any behavior around ndo wiring, RNDIS negotiation, or tracepoints may live outside the visible subset.
+
+## `sources/bpf-next/drivers/net/hyperv/hyperv_net.h`
+- Purpose: central shared header for the Hyper-V network stack, defining the host/guest NVSP ABI, RNDIS message formats, device/channel state, feature constants, and helper interfaces.
+- Important symbols: `struct netvsc_device_info`, `struct rndis_device`, `struct netvsc_channel`, `struct netvsc_device`, `struct net_device_context`, many packed NVSP/RNDIS/NDIS structs, and helper `netvsc_get_hash()`. Protocol version constants (`NVSP_PROTOCOL_VERSION_*`) and capability/offload structures are defined here.
+- Dependencies/config: pulls in Hyper-V, RNDIS, jhash, and XDP headers. The many `__packed` wire structs and bitfield layouts are ABI-sensitive and are shared across `netvsc`, `rndis_filter`, and BPF support.
+- Integration role: acts as the contract layer between driver source files and between guest driver code and Hyper-V host protocol. It also exposes public function prototypes used across the component objects named in the Makefile.
+- Risks/study notes: this file mixes transport ABI, device-private runtime state, and feature flags, so changes here ripple widely. Packed bitfields, versioned offload structs, and message unions must remain layout-accurate. Constants like queue counts, buffer sizes, and hash table sizes directly bound memory use and datapath behavior. `netvsc_get_hash()` falls back to software hashing on addresses when configured L4 hashing is unavailable.
+
+## `sources/bpf-next/drivers/net/hyperv/netvsc.c`
+- Purpose: core Hyper-V NetVSC datapath and host-channel management layer, responsible for VMBus open/close, NVSP negotiation, GPADL-backed send/receive buffers, RX/TX completion handling, NAPI polling, and batched TX.
+- Important symbols: `netvsc_switch_datapath()`, `alloc_net_device()`, `netvsc_init_buf()`, `negotiate_nvsp_ver()`, `netvsc_connect_vsp()`, `netvsc_device_add()/remove()`, `netvsc_send()`, `netvsc_send_pkt()`, `netvsc_receive()`, `netvsc_poll()`, `netvsc_channel_cb()`.
+- Dependencies/config: depends on VMBus packet APIs, Hyper-V GPADL setup/teardown, NAPI, XDP RX queue registration, RNDIS receive callback (`rndis_filter_receive()`), and Hyper-V isolation handling via DMA bounce mapping.
+- Integration role: this is the lower transport engine underneath the visible netdevice driver. It negotiates the highest supported NVSP version, configures NDIS capabilities, allocates shared buffers, processes raw VMBus packets into RNDIS frames, and services TX completions and RX completion acks.
+- Risks/study notes: cleanup and error paths are intricate because host protocol version, GPADL teardown rules, and channel rescind behavior all matter. TX batching is optimized around send-buffer sections and may combine copied payloads with direct page-buffer references, so `cp_partial`, `send_buf_index`, and `msd` state are worth tracing carefully. Isolation-mode DMA mapping rewrites page-buffer PFNs to swiotlb bounce addresses and requires symmetric unmap. Host-provided RX metadata is validated aggressively (message type, transfer-page set id, offsets, lengths), which is a strong signal that malformed host input has been a real concern.
+
+## `sources/bpf-next/drivers/net/hyperv/netvsc_bpf.c`
+- Purpose: XDP/BPF support for NetVSC, including RX program execution, ndo_bpf program install/remove, VF propagation, and XDP frame transmit.
+- Important symbols: `netvsc_run_xdp()`, `netvsc_xdp_fraglen()`, `netvsc_xdp_get()/set()`, `netvsc_vf_setxdp()`, `netvsc_bpf()`, `netvsc_ndoxdp_xmit()`, `netvsc_ndoxdp_xmit_fm()`.
+- Dependencies/config: uses XDP/BPF core helpers, VF `ndo_bpf`/`ndo_xdp_xmit` if present, per-channel `bpf_prog` pointers from `struct netvsc_channel`, and `netvsc_xdp_xmit()`/`netvsc_get_hash()` from the rest of the driver.
+- Integration role: RX path copies the current RSC packet fragment into a fresh page-backed `xdp_buff`, runs the attached program, and accounts redirect/drop stats. Program install updates all channel pointers and mirrors the program to the associated VF when possible. XDP TX prefers the VF datapath when the VF is active; otherwise it converts frames to skbs and uses the synthetic path.
+- Risks/study notes: XDP attach is rejected when `mtu + headers` exceeds one page or when LRO is enabled, so feature interactions are explicit. RX currently copies packet data into a new page before BPF execution instead of running directly on shared buffers, which simplifies ownership but adds cost. VF propagation failure triggers rollback on the synthetic side. Per-channel program refcounting is manual (`bpf_prog_add` plus repeated `bpf_prog_put`), so channel-count assumptions are important when auditing lifetime bugs.

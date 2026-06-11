@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/fs/ntfs/attrib.c
+
+Source group: `group-003630-fc9d3f04c427`
+Grouped report: `Docs/researches/groups/group-003630-fc9d3f04c427_research.md`
+
+## `sources/bpf-next/fs/ntfs/attrib.c`
+- Purpose: core NTFS attribute engine. It handles attribute lookup across MFT records and attribute lists, runlist mapping, resident/non-resident conversion, size changes, allocation/deallocation, metadata updates, range punching/collapse/insert, fallocate, and whole-attribute reads.
+- Important symbols/configuration: `AT_UNNAMED`, `NTFS_ATTR_READALL_MAX_SIZE`, `struct ntfs_attr_search_ctx` flows, runlist helpers (`ntfs_map_runlist_nolock()`, `ntfs_attr_find_vcn_nolock()`, `ntfs_attr_map_whole_runlist()`), lookup helpers (`ntfs_attr_find()`, `ntfs_external_attr_find()`, `ntfs_attr_lookup()`), size/residency helpers (`ntfs_attr_record_resize()`, `ntfs_resident_attr_value_resize()`, `ntfs_attr_make_non_resident()`, `ntfs_attr_make_resident()`), mapping-pair writer `ntfs_attr_update_mapping_pairs()`, and lifecycle entry points such as `ntfs_attr_open()`, `ntfs_attr_add()`, `ntfs_attr_rm()`, `ntfs_attr_truncate()`, `ntfs_attr_fallocate()`.
+- Dependencies: relies heavily on MFT mapping APIs (`map_mft_record()`, `map_extent_mft_record()`), runlist/mapping-pair code, cluster allocator/free paths, attribute-list maintenance, inode/page-cache I/O helpers, and NTFS metadata/type definitions from `ntfs.h`, `mft.h`, `attrlist.h`, `lcnalloc.h`, `iomap.h`.
+- Integration role: this is the main policy layer between on-disk NTFS attribute records and in-memory inode state. Higher-level file operations depend on it to locate data, resize streams, update allocation metadata, and keep base/extent records plus `$ATTRIBUTE_LIST` synchronized.
+- Risks: extremely stateful search-context restore logic; many error paths intentionally degrade to `-EIO`; metadata mutation often happens before all follow-up work completes, so rollback quality matters; mapping-pair updates can force extent creation/removal and attribute relocation; some functions return mixed conventions (e.g. offsets vs negative errno), which increases call-site fragility.
+- Study notes: trace three hot paths first: `ntfs_attr_lookup()` for metadata discovery, `ntfs_attr_update_mapping_pairs()` for on-disk allocation encoding, and `ntfs_resident_attr_resize()/ntfs_non_resident_attr_expand()/..._shrink()` for size transitions. The code assumes strong invariants around `lowest_vcn`/`highest_vcn`, runlist lock state, and base-vs-extent context ownership.

@@ -1,0 +1,157 @@
+## `sources/bpf-next/tools/perf/builtin-kvm.c`
+- Purpose: implements `perf kvm` subcommands, especially `stat` workflows for KVM tracepoint recording, offline reporting, and optional live reporting.
+- Important symbols:
+  - `cmd_kvm()` dispatches `record`, `report`, `top`, `diff`, `buildid-list`, and `stat`.
+  - `kvm_cmd_stat()` routes `perf kvm stat {record,report,live}` and falls back to `cmd_stat`.
+  - `struct kvm_hists`, `struct kvm_dimension`, `struct kvm_fmt` build custom histogram columns/sort keys for KVM event stats.
+  - `find_create_kvm_event()`, `handle_begin_event()`, `handle_end_event()`, `handle_kvm_event()` form the event pairing/stat accumulation path.
+  - `read_events()` handles offline `perf.data` processing; `kvm_events_live()` and helpers build the live tracepoint session.
+- Configuration/guards:
+  - Large parts are compiled only with `HAVE_LIBTRACEEVENT`; live mode additionally needs `HAVE_TIMERFD_SUPPORT`.
+  - Default KVM data file name is chosen by `get_filename_for_perf_kvm()` from `perf_host` / `perf_guest`.
+  - Supported sort keys are hardcoded in `is_valid_key()`; output columns are rebuilt by `kvm_hists__reinit()`.
+- Dependencies:
+  - Heavy use of perf core session/evlist/evsel/hists APIs, browser UI, ordered events, tracepoint decoding, and `util/kvm-stat.h` ops tables.
+  - ISA- and machine-specific behavior is delegated via `register_kvm_events_ops()`, `cpu_isa_init()`, `kvm_events_tp()`, `kvm_skip_events()`.
+- Integration role:
+  - Bridges raw KVM tracepoints into perf hist entries and user-facing tabular/browser output.
+  - Reuses generic `cmd_record`, `cmd_report`, `cmd_top`, `cmd_stat`, but injects KVM-specific event selection and reporting logic.
+- Risks:
+  - Live mode is stateful and timing-sensitive: mismatched begin/end timestamps, partial mmap flushing, and dropped events are explicitly handled but still fragile.
+  - Per-vCPU storage expands dynamically with `realloc`; failed expansion drops state.
+  - Output/sort key handling is string-based and limited to predefined names.
+- Study notes:
+  - Read the flow in this order: `cmd_kvm` -> `kvm_cmd_stat` -> `kvm_events_report_vcpu`/`kvm_events_live` -> `process_sample_event` -> `handle_kvm_event`.
+  - The histogram layer is custom but thin: dimensions only wrap `struct kvm_event` fields into perf HPP callbacks.
+
+## `sources/bpf-next/tools/perf/builtin-kwork.c`
+- Purpose: implements `perf kwork` for kernel work profiling across `irq`, `softirq`, `workqueue`, and `sched`, supporting `record`, `report`, `latency`, `timehist`, and `top`.
+- Important symbols:
+  - `cmd_kwork()` is the main dispatcher and initializes a static `struct perf_kwork`.
+  - `struct sort_dimension` plus `setup_sorting()` control multi-key ordering.
+  - `atom_new()` / `atom_free()` manage per-event state objects from page-based pools.
+  - `work_push_atom()` / `work_pop_atom()` are the core correlation primitives for raise/entry/exit style tracepoints.
+  - Class objects `kwork_irq`, `kwork_softirq`, `kwork_workqueue`, `kwork_sched` define tracepoint handlers and work identity extraction.
+- Configuration:
+  - Default sort orders differ by mode: runtime (`runtime,max,count`), latency (`avg,max,count`), top (`rate,runtime`).
+  - Default event list is `"irq, softirq, workqueue"`; top defaults to `"sched, irq, softirq"`.
+  - Optional BPF paths are compiled under `HAVE_BPF_SKEL`.
+- Dependencies:
+  - Uses perf session/event-handler registration, tracepoint field extraction via `evsel__intval`/`evsel__strval`, callchain APIs, symbol resolution, and libtraceevent format helpers.
+  - Relies on types and helper contracts from `util/kwork.h`.
+- Integration role:
+  - Converts tracepoint streams into per-work aggregates (`runtime`, `latency`) or streaming views (`timehist`) and CPU/task utilization summaries (`top`).
+  - `perf_kwork__check_config()` binds report mode to a `trace_kwork_handler` vtable and installs per-class tracepoint handlers into the session.
+- Risks:
+  - State matching is sensitive to missing or reordered tracepoints; skipped atoms are counted and reported.
+  - Several work names are heap-backed (`strdup`, `machine__resolve_kernel_addr`, `evsel__softirq_name`) and lifetime assumptions depend on external cleanup not shown here.
+  - `top` mode subtracts IRQ/softirq runtime from sched runtime heuristically; overlap assumptions matter.
+- Study notes:
+  - The clearest entry path is `cmd_kwork` -> mode-specific function -> `perf_kwork__read_events()` -> `perf_kwork__process_tracepoint_sample()`.
+  - The design is class-driven: each work source defines `class_init`, `work_init`, and naming, while shared logic handles correlation and reporting.
+
+## `sources/bpf-next/tools/perf/builtin-list.c`
+- Purpose: implements `perf list`, printing available events, PMUs, SDT probes, metrics, and metric groups in text or JSON.
+- Important symbols:
+  - `struct print_state` carries filters and output mode; `struct json_print_state` extends it with separator state.
+  - `default_print_event()` / `default_print_metric()` emit human-readable output.
+  - `json_print_event()` / `json_print_metric()` emit JSON objects.
+  - `fix_escape_fprintf()` performs minimal JSON-safe escaping for formatted fields.
+  - `cmd_list()` parses options and dispatches to PMU/event/metric printers.
+- Configuration:
+  - Filters include `--unit`, hidden `--cputype`, arbitrary event glob arguments, `--deprecated`, `--details`, `--long-desc`, and JSON mode.
+  - `exclude_abi` suppresses PMUs with ABI event types `< PERF_TYPE_MAX` except raw.
+  - `default_skip_duplicate_pmus()` changes duplicate-PMU suppression behavior depending on `long_desc`.
+- Dependencies:
+  - Relies on `print_events`, `perf_pmus__print_pmu_events`, `print_sdt_events`, `metricgroup__print`, and optional libpfm support.
+  - Uses pager helpers and string utilities like `strglobmatch`.
+- Integration role:
+  - This is mostly a presentation/orchestration layer over perf’s PMU and metric enumeration subsystems.
+  - It supports both broad listing and filtered lookup by topic/name/pattern.
+- Risks:
+  - Output mode state is mutable and reused across argument iterations; bugs here would surface as filtering/duplication issues.
+  - JSON escaping is custom and limited to the explicit `%S` pathway.
+  - `fopen(output_path, "w")` is unchecked for failure after assignment to `ps->fp`.
+- Study notes:
+  - The main logic is in `cmd_list()` argument classification; actual event discovery lives in called utility layers.
+  - Compare `default_print_*` and `json_print_*` to see the exact data model exposed to users.
+
+## `sources/bpf-next/tools/perf/builtin-lock.c`
+- Purpose: implements `perf lock` with classic lock tracing/reporting plus lock contention analysis, including a BPF-backed contention mode.
+- Important symbols:
+  - `cmd_lock()` dispatches `record`, `report`, `script`, `info`, and `contention`.
+  - `thread_stat_findnew*()` and `get_seq()` maintain per-thread/per-lock sequencing state.
+  - `report_lock_*` handlers reconstruct lock acquire/contend/release state machines from tracepoints.
+  - `report_lock_contention_begin_event()` / `_end_event()` handle contention tracepoints, filters, and callstack-based aggregation.
+  - `select_key()`, `setup_output_field()`, and `print_*` functions manage report sorting and formatting.
+- Configuration:
+  - Aggregation modes are `LOCK_AGGR_ADDR`, `TASK`, `CALLER`, and `CGROUP`; contention mode chooses among them from CLI flags.
+  - Optional BPF path is controlled by `--use-bpf` and `HAVE_BPF_SKEL`.
+  - CSV output is enabled by `symbol_conf.field_sep`; some separators are rejected in `check_lock_contention_options()`.
+  - Filters can target lock type, address/symbol/slab, callstack contents, cgroups, and injected delays.
+- Dependencies:
+  - Uses perf session machinery, tracepoint handlers, callchain resolution, cgroup helpers, lock-contention BPF support, and lock stats/hash types from included utilities.
+  - Offline report mode depends on recorded lock tracepoints; contention mode can also operate from live BPF collection.
+- Integration role:
+  - Bridges low-level lock trace events into per-lock or per-caller contention summaries and classic lock statistics.
+  - `__cmd_record()` auto-selects tracepoints depending on whether legacy lock stat tracepoints are present.
+- Risks:
+  - Sequence reconstruction is delicate; broken state transitions are tracked in `bad_hist` and can invalidate stats.
+  - Caller aggregation hashes callchains; collisions are possible by design.
+  - Many global/statics (`session`, `target`, filters, trees) mean command state is not reentrant.
+- Study notes:
+  - There are really two analyzers here: legacy lock event accounting and contention-focused aggregation.
+  - For contention, read `__cmd_contention()` first, then the begin/end handlers, then the print path.
+
+## `sources/bpf-next/tools/perf/builtin-mem.c`
+- Purpose: implements `perf mem record` and `perf mem report`, including raw sample dumping and automatic sort-key construction for memory-access profiling.
+- Important symbols:
+  - `struct perf_mem` stores mode flags such as operation type, physical address inclusion, page-size inclusion, and raw-dump mode.
+  - `parse_record_events()` configures PMU-specific memory event selection.
+  - `__cmd_record()` synthesizes a `perf record` argv with memory event arguments from `perf_mem_events__record_args()`.
+  - `report_raw_events()` opens a perf session and prints decoded raw memory samples.
+  - `get_sort_order()` derives report sort columns from operation type and extra flags.
+- Configuration:
+  - Supported sampling ops are `load` and `store`, parsed by `parse_mem_ops()`.
+  - `--phys-data` and `--data-page-size` affect both recording and reporting columns.
+  - `--type-profile` forces inclusion of `type` in report sorting.
+  - CPU filtering is supported in both record and raw-report paths.
+- Dependencies:
+  - Uses perf mem-event PMU helpers (`perf_mem_events_find_pmu`, `perf_pmu__mem_events_*`), auxtrace/itrace synthesis, symbol/map resolution, and generic `cmd_record`/`cmd_report`.
+  - Raw dump relies on `machine__resolve()` and prints `sample->data_src`, `weight`, addresses, optional physical/page-size metadata.
+- Integration role:
+  - Acts mostly as a thin frontend that parameterizes generic perf record/report behavior for memory events.
+  - Raw report mode bypasses generic `cmd_report` and processes the session directly.
+- Risks:
+  - Record argument sizing is manual and depends on PMU count and option combinations.
+  - Raw dump path mutates `symbol_conf.field_sep` when none is set.
+  - Report sorting is assembled as a string; unsupported combinations defer to downstream handling.
+- Study notes:
+  - The code splits cleanly into synthesized `record`, raw session processing, and delegated `report`.
+  - `report_raw_events()` is the best place to see exactly what fields perf considers part of a memory sample.
+
+## `sources/bpf-next/tools/perf/builtin-probe.c`
+- Purpose: implements `perf probe` for adding, deleting, listing, and introspecting kprobes/uprobes from probe definitions, line specs, and function/variable queries.
+- Important symbols:
+  - Global `params` struct holds command mode, target path/module, filter, namespace info, parsed events, and line range.
+  - `parse_probe_event()` and `parse_probe_event_argv()` convert CLI input into `struct perf_probe_event`.
+  - `opt_set_target()` / `set_target()` select uprobe or module targets; `opt_set_target_ns()` captures namespace context.
+  - `perf_add_probe_events()` converts, applies, and prints resulting trace events.
+  - `perf_del_probe_events()` and `del_perf_probe_caches()` remove probe definitions or cached entries.
+- Configuration:
+  - Many features depend on `HAVE_LIBDW_SUPPORT`; without it, line/vars/source-oriented options are disabled.
+  - Filters are accumulated with `params_add_filter()` using `strfilter`.
+  - `probe_conf` flags drive behavior such as `force_add`, `show_ext_vars`, `no_inlines`, `cache`, `bootconfig`, and `max_probes`.
+- Dependencies:
+  - Uses probe-specific subsystems: probe finder, probe event conversion/application, probe files, probe cache, symbol configuration, build-id cache, and namespace helpers.
+  - Target resolution can use `nsinfo__realpath()` and namespace switching context.
+- Integration role:
+  - This file is the CLI/control plane over deeper probe parsing and tracefs/cache manipulation layers.
+  - `cmd_probe()` just wraps lifecycle; `__cmd_probe()` performs the actual command selection and execution.
+- Risks:
+  - Target binding is order-sensitive: `-x/-m` must follow probe definitions, enforced late.
+  - The code carefully avoids double cleanup after failed `perf_add_probe_events()` by zeroing `params->nevents`; this is a fragile ownership edge.
+  - Behavior differs substantially between cache mode, online kernel probe files, and offline target parsing.
+- Study notes:
+  - Read command dispatch in `__cmd_probe()` first, then the add/delete helpers.
+  - The visible code mainly validates inputs and orchestrates helper libraries; most semantic heavy lifting is delegated to probe utility layers.

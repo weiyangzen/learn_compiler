@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/spi/spi-pl022.c
+
+Source group: `group-003308-f7b5f83a18d3`
+Grouped report: `Docs/researches/groups/group-003308-f7b5f83a18d3_research.md`
+
+## `sources/bpf-next/drivers/spi/spi-pl022.c`
+- Purpose: AMBA SPI/SSP master driver for ARM PL022 and vendor derivatives (plain ARM, ST extended variants, PL023, LSI CS-control variant). It implements per-device setup, polling/IRQ/DMA transfer paths, runtime PM, and AMBA probe/remove.
+- Important symbols/configuration: `struct vendor_data` encodes FIFO depth, max bits-per-word, extended control register support, loopback, and internal CS handling; `struct pl022` is controller runtime state; `struct chip_data` stores per-slave register images and transfer mode. Register programming is built around `SSP_CR0/CR1/CPSR/DMACR/IMSC/ICR/CSR` plus `DEFAULT_SSP_REG_*` presets.
+- Transfer engine: `readwriter()` is the core FIFO pump and tracks `exp_fifo_level` to avoid overfilling small FIFOs. `set_up_next_transfer()` selects typed read/write handlers via enums (`READING_U8/U16/U32`, `WRITING_*`). `do_polling_transfer()` busy-polls; `do_interrupt_dma_transfer()` enables IRQs or configures DMA first; `pl022_interrupt_handler()` handles FIFO service and RX overrun termination.
+- DMA path: guarded by `CONFIG_DMA_ENGINE`. `configure_dma()` derives burst widths from FIFO trigger enums and from data width, builds SG tables page-by-page, maps them, submits RX/TX descriptors, and finalizes on RX callback. There are two acquisition modes: generic DT auto-probe via `dma_request_chan()` and legacy filter-based platform DMA.
+- Integration role: plugs into `spi_controller` with `setup`, `transfer_one`, `set_cs`, `handle_err`, and `unprepare_transfer_hardware`; consumes `pl022_ssp_controller` platform/DT data; uses runtime PM and pinctrl sleep/idle/default states. `pl022_setup()` translates DT properties like `pl022,interface`, `pl022,com-mode`, FIFO trigger levels, control length, wait state, and duplex into register images.
+- Risks/study notes: the code has many variant-specific bit layouts, especially extended ST CR0/CR1 and PL023 quirks. Residue checking (`len % n_bytes`) and surplus-read warnings show that word-size alignment is critical. DMA teardown correctness depends on `dma_running`; overrun handling deliberately disables SSP early. `terminate_dma()` declares local variables after an early return, so this file assumes modern C as used by the kernel build.

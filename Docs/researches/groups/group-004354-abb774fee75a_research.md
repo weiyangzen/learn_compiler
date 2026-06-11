@@ -1,0 +1,198 @@
+## `sources/bpf-next/sound/soc/fsl/fsl_sai.c`
+- Purpose: main Freescale/NXP SAI ASoC CPU-DAI driver. It programs serial format, clocks, TDM slot layout, FIFO/DMA setup, runtime PM, IRQ handling, and SoC-specific quirks.
+- Important symbols/config:
+  - `fsl_sai_rates` / `fsl_sai_rate_constraints`: allowed sample rates, later filtered against available PLL clocks.
+  - Timestamp mixer controls in `fsl_sai_timestamp_ctrls`, enabled only when `VERID` advertises `FSL_SAI_VERID_TSTMP_EN`.
+  - Format/clock setup path: `fsl_sai_set_dai_fmt_tr()`, `fsl_sai_set_dai_sysclk()`, `fsl_sai_set_bclk()`.
+  - Stream config path: `fsl_sai_hw_params()`, `fsl_sai_trigger()`, `fsl_sai_hw_free()`.
+  - DT dataline parsing: `fsl_sai_read_dlcfg()` plus `struct fsl_sai_dl_cfg`.
+  - SoC tables `fsl_sai_*_data` and `fsl_sai_ids[]` drive FIFO depth, register layout, DMA style, PM QoS, MCLK quirks.
+- Dependencies:
+  - ALSA SoC core and dmaengine PCM APIs.
+  - `regmap`, `clk`, `pinctrl`, runtime PM, syscon/IOMUXC, SCMI for i.MX95 audio-mix mode.
+  - Local helpers from `fsl_utils.h` and optional `imx-pcm`.
+- Integration role:
+  - Registers up to three DAIs (`sai-tx-rx`, `sai-tx`, `sai-rx`) plus one component.
+  - Chooses between `imx_pcm_dma_init()` and generic `snd_dmaengine_pcm_register()`.
+  - Bridges DT properties such as `fsl,sai-asynchronous`, `fsl,sai-synchronous-rx`, `fsl,dataline`, `fsl,sai-mclk-direction-output`, `fsl,sai-amix-mode` into hardware state.
+- Risks:
+  - Clock/sync logic is intricate; `fsl_sai_dir_is_synced()` influences which side’s `CR2/CR4/CR5` gets programmed.
+  - `RIGHT_J` format is explicitly unimplemented.
+  - Probe mutates the global `fsl_sai_regmap_config` based on `reg_offset`; that pattern is easy to misuse if copied elsewhere.
+  - Multi-FIFO and dataline selection rely on DT masks being internally consistent; invalid masks fail probe or `hw_params`.
+  - Several reset/workaround paths reflect hardware errata (`mclk_with_tere`, repeated software reset on stop/resume).
+- Study notes:
+  - Read `fsl_sai_hw_params()` together with `fsl_sai.h` bit macros; most runtime behavior is encoded directly in `CR1..CR5`, `CSR`, and `MR`.
+  - The driver treats playback as `TX==1`, capture as `RX==0`; that convention is used throughout arrays like `mclk_id[]`, `slots[]`, `slot_width[]`.
+
+## `sources/bpf-next/sound/soc/fsl/fsl_sai.h`
+- Purpose: register definitions, bitfields, format masks, clock IDs, dataline constants, and private structs for the SAI driver.
+- Important symbols/config:
+  - `FSL_SAI_FORMATS` includes PCM plus DSD container formats.
+  - Full register map, including timestamp/bit-counter registers and newer `MCTL/MDIV`.
+  - Direction-generic macros such as `FSL_SAI_xCSR(tx, ofs)`, `FSL_SAI_xCRn(...)`, `FSL_SAI_xMR(tx)`.
+  - `struct fsl_sai_soc_data` captures per-compatible capabilities and quirks.
+  - `struct fsl_sai` is the driver’s state container: clocks, regmap, DMA params, sync mode, dataline configs, PM QoS, pinctrl, rate constraints.
+- Dependencies:
+  - ALSA dmaengine types, i.MX DMA peripheral config, kernel bit macros.
+- Integration role:
+  - Shared ABI between `fsl_sai.c` and any local helpers; all register programming in the C file depends on these masks/macros being correct.
+- Risks:
+  - `FAL_SAI_NUM_RATES` appears to be a typo in the macro name, though it is used consistently for the constraint array size.
+  - `FSL_SAI_CR4_FCOMB_SHIFT` is defined as `BIT(26)` rather than a numeric shift value; current code uses `FSL_SAI_CR4_FCOMB_MASK/SOFT`, not the shift macro.
+- Study notes:
+  - The `TX`/`RX` constants are intentionally `1` and `0`, which makes the boolean indexing in the C file work.
+
+## `sources/bpf-next/sound/soc/fsl/fsl_spdif.c`
+- Purpose: Freescale S/PDIF CPU-DAI driver covering playback/capture, clock derivation, IEC958 controls, interrupt handling, and runtime PM.
+- Important symbols/config:
+  - `struct fsl_spdif_soc_data` describes SoC differences: raw-capture support, interrupt count, root-clock sharing, bursts, supported TX formats.
+  - `struct fsl_spdif_priv` holds clocks, regmap, DMA params, DPLL state, cached clock-divider solutions, channel-status/user-bit state.
+  - Playback clock/rate path: `fsl_spdif_probe_txclk()`, `fsl_spdif_txclk_caldiv()`, `spdif_set_sample_rate()`, `spdif_reparent_rootclk()`.
+  - Control surface: IEC958 playback/capture status, subcode/Q-subcode, V-bit, RX sample rate, bypass mode, user-sync mode, optional raw capture mode.
+  - Startup/trigger/shutdown handle SCR/STC programming and interrupt/DMA enablement.
+- Dependencies:
+  - ALSA SoC, `regmap`, runtime PM, `bitrev`, clock framework, `imx-pcm`, local PLL helper functions in `fsl_utils`.
+- Integration role:
+  - Exposes one DAI with fixed stereo channels, SoC-specific rate/format masks, and many mixer controls.
+  - Uses multiple IRQ lines on some SoCs and can reparent/set root clocks unless the platform marks the root clock as shared.
+- Risks:
+  - Clock solving logic is permissive and optimized for “best fit”, not exactness unless available; small deviation is accepted.
+  - `fsl_spdif_bypass_put()` directly mutates PCM `substream_count`, which is effective but subtle state manipulation.
+  - Several interrupt handlers only log conditions; comments mark some clear/recovery paths as FIXME.
+  - Raw capture mode mutates `cpu_dai->driver->capture.formats` at runtime.
+- Study notes:
+  - The driver treats received channel/user/Q data as a sideband control plane, not just PCM transport.
+  - For sample-rate understanding, follow `spdif_set_sample_rate()` into `STC_*` fields from `fsl_spdif.h`.
+
+## `sources/bpf-next/sound/soc/fsl/fsl_spdif.h`
+- Purpose: S/PDIF register map, bit definitions, format/rate masks, and small enums/constants consumed by `fsl_spdif.c`.
+- Important symbols/config:
+  - `REG_SPDIF_*` register layout, including extended 192-bit channel-status windows.
+  - SCR/SRPC/SIE/STC field macros for FIFO behavior, DMA enable, raw capture mode, DPLL gain/clock source, TX clock source/dividers.
+  - `enum spdif_txrate` defines indexed playback rates for cached divider tables.
+  - `FSL_SPDIF_RATES_*` and `FSL_SPDIF_FORMATS_*` encode the exported ALSA capabilities.
+- Dependencies:
+  - ALSA PCM format/rate flags and kernel bit macros.
+- Integration role:
+  - This header is effectively the hardware-programming contract for `fsl_spdif.c`.
+- Risks:
+  - Many fields are raw shifts/masks without typed wrappers; correctness depends on careful pairing in the C file.
+  - `REG_SPDIF_SIS` and `REG_SPDIF_SIC` alias the same offset for read-vs-write semantics; callers must respect access direction.
+- Study notes:
+  - Capture format support is intentionally narrow by default (`S24_LE` only) and widened only when raw capture mode is enabled.
+
+## `sources/bpf-next/sound/soc/fsl/fsl_ssi.c`
+- Purpose: Freescale SSI ASoC driver supporting I2S/Left-J/DSP/AC97, DMA or FIQ-based transport, synchronous/asynchronous operation, TDM, and older i.MX/MPC8610 variants.
+- Important symbols/config:
+  - `struct fsl_ssi` centralizes DAI format, cached register values, clock handles, DMA/FIQ mode, FIFO configuration, SoC flags, debug stats, AC97 helpers.
+  - Regmap access policy is explicit via `fsl_ssi_readable_reg()`, `volatile_reg()`, `precious_reg()`, `writeable_reg()`.
+  - Cached enable/disable model: `fsl_ssi_setup_regvals()`, `fsl_ssi_config_enable()`, `fsl_ssi_config_disable()`.
+  - Clocking/format path: `_fsl_ssi_set_dai_fmt()`, `fsl_ssi_set_bclk()`, `fsl_ssi_hw_params()`, `fsl_ssi_set_dai_tdm_slot()`.
+  - AC97-specific path includes `fsl_ssi_setup_ac97()`, `fsl_ssi_ac97_read/write()`, `snd_ac97_bus_ops`.
+  - DT probe logic selects synchronous mode, DMA vs FIQ, FIFO depth, dual/multi FIFO scripts, and legacy card/autoprobe behavior.
+- Dependencies:
+  - ALSA SoC, AC97 core, regmap, device tree, DMA/FIQ-backed i.MX PCM helpers, debugfs helper file.
+- Integration role:
+  - Registers one SSI DAI per device, optionally AC97-flavored.
+  - On i.MX, initializes either DMA or FIQ transport; on AC97 or older bindings, it may also register a secondary platform device to trigger machine/codec binding.
+- Risks:
+  - Shared-register and synchronous-mode handling is subtle; the code carefully excludes bits needed by the opposite stream, but this is an easy area for regressions.
+  - Some SoCs are “offline-config only”; reconfiguration while active is unsafe and baked into control flow.
+  - AC97 operations rely on fixed delays instead of hardware-ready polling, matching comments about hardware limitations.
+  - FIQ mode exists specifically to work around AC97/DMA shortcomings on some boards.
+- Study notes:
+  - The file is split between generic SSI transport logic and platform/DT glue; read `fsl_ssi_probe_from_dt()` early to understand which branches matter for a given compatible.
+
+## `sources/bpf-next/sound/soc/fsl/fsl_ssi.h`
+- Purpose: SSI register map, bitfield macros, debugfs-facing debug structs, and helper declarations for the SSI driver.
+- Important symbols/config:
+  - Full register layout for core SSI, FIFO control, option register, and AC97-specific registers.
+  - `SSI_SCR_*`, `SSI_SIER_*`, `SSI_STCR_*`, `SSI_SRCR_*`, `SSI_SxCCR_*`, `SSI_SFCSR_*`, `SSI_SOR_*`, `SSI_SACNT_*` drive nearly all programming in `fsl_ssi.c`.
+  - Conditional `CONFIG_DEBUG_FS` section defines `struct fsl_ssi_dbg` and no-op stubs when debugfs is absent.
+- Dependencies:
+  - Kernel debugfs types and generic `struct device`.
+- Integration role:
+  - Shared hardware/ABI definition layer for `fsl_ssi.c` and `fsl_ssi_dbg.c`.
+- Risks:
+  - Several macros encode register fields as packed arithmetic rather than typed helpers; invalid caller inputs can silently produce bad register values.
+  - The header mixes generic SSI and AC97-specific programming details, so consumers must know which mode they are in.
+- Study notes:
+  - `REG_SSI_SxCR/SxCCR/SxMSK` and `SSI_SOR_xX_CLR(tx)` are heavily used to share TX/RX logic.
+
+## `sources/bpf-next/sound/soc/fsl/fsl_ssi_dbg.c`
+- Purpose: optional debugfs support for SSI interrupt statistics.
+- Important symbols/config:
+  - `fsl_ssi_dbg_isr()` increments per-flag counters from `SISR`.
+  - `fsl_ssi_stats_show()` prints counters.
+  - `fsl_ssi_debugfs_create()` creates a per-device directory and `stats` file; `fsl_ssi_debugfs_remove()` tears it down.
+- Dependencies:
+  - `debugfs`, `seq_file` helpers via `DEFINE_SHOW_ATTRIBUTE`, and the debug struct/macros from `fsl_ssi.h`.
+- Integration role:
+  - Called from the main SSI IRQ path and probe/remove paths; purely observational, no hardware side effects.
+- Risks:
+  - `SIER_SHOW()` gates output by compile-time nonzero enable-bit constants, not runtime interrupt-enable state, despite the comment implying “enabled” counters.
+- Study notes:
+  - This file is useful for understanding which SSI interrupt conditions the main driver considers relevant, but it does not influence behavior.
+
+## `sources/bpf-next/sound/soc/fsl/fsl_utils.c`
+- Purpose: shared Freescale ASoC helpers for DMA-channel lookup, PLL clock retrieval/reparenting, rate constraint derivation, and PM-safe volatile mixer accessors.
+- Important symbols/config:
+  - `fsl_asoc_get_dma_channel()` parses an old-style SSI DMA phandle and fabricates `dai->platforms->name`.
+  - `fsl_asoc_get_pll_clocks()`, `fsl_asoc_reparent_pll_clocks()`, `fsl_asoc_constrain_rates()` are reused by SAI/SPDIF/XCVR.
+  - The `fsl_asoc_get_*` / `put_*` wrappers resume runtime PM before touching volatile mixer-backed registers.
+- Dependencies:
+  - Clock framework, OF helpers, runtime PM, ASoC core helper functions.
+- Integration role:
+  - Centralizes small but repeated platform tasks so individual drivers do not duplicate PLL/rate and PM-safe mixer logic.
+- Risks:
+  - `fsl_asoc_reparent_pll_clocks()` uses `do_div(ratio, 8000)` to choose 8k-vs-11.025k family, which mutates the local `ratio` variable and assumes divisibility tests are sufficient.
+  - `fsl_asoc_get_dma_channel()` writes into `dai->platforms->name`; callers must already have allocated/populated that structure.
+- Study notes:
+  - The PM-safe mixer wrappers intentionally squash positive “changed” returns to `0` for volatile controls to suppress control-event noise.
+
+## `sources/bpf-next/sound/soc/fsl/fsl_utils.h`
+- Purpose: declarations and small control-construction macros shared across Freescale ASoC drivers.
+- Important symbols/config:
+  - `DAI_NAME_SIZE` for legacy platform-name synthesis.
+  - Declarations for DMA, PLL, and rate-constraint helpers.
+  - Custom control macros:
+    - `FSL_ASOC_SINGLE_XR_SX_EXT_RO`
+    - `FSL_ASOC_SINGLE_EXT`
+    - `FSL_ASOC_ENUM_EXT`
+  - PM-safe volatile control accessors declared for reuse.
+- Dependencies:
+  - ASoC control/mixer infrastructure types and macros.
+- Integration role:
+  - The timestamp control blocks in SAI/XCVR rely on these helper macros and PM-safe getters/setters.
+- Risks:
+  - Macros construct compound literals stored via `private_value`; standard ASoC pattern, but callers must use matching `.info/.get/.put` handlers.
+- Study notes:
+  - This header is small but explains why Freescale drivers use custom `*_EXT` control macros instead of plain `SOC_*` helpers.
+
+## `sources/bpf-next/sound/soc/fsl/fsl_xcvr.c`
+- Purpose: NXP Audio Transceiver driver for SPDIF/ARC/eARC modes, including firmware-backed datapath management, PHY/PLL indirect access, DMA transport, channel-status controls, and runtime PM.
+- Important symbols/config:
+  - `struct fsl_xcvr_soc_data` distinguishes firmware name, SPDIF-only mode, EDMA usage, PHY presence, PLL programming version.
+  - `struct fsl_xcvr` stores regmaps for core/PHY/PLL, clocks, reset, DMA params, mode state, channel-status buffers, capability data structure, and a reset work item.
+  - Mixer/control plane:
+    - mode selection: `XCVR Mode`
+    - ARC electrical mode: `ARC Mode`
+    - eARC capability bytes: `Capabilities Data Structure`
+    - timestamp controls and IEC958 TX/RX status controls
+  - PHY/PLL indirect I/O: `fsl_xcvr_ai_read/write()` plus synthetic regmaps `regmap_phy` and `regmap_pll`.
+  - Transport lifecycle: `fsl_xcvr_prepare()`, `startup()`, `shutdown()`, `trigger()`.
+  - Firmware path: `fsl_xcvr_load_firmware()` loads an M0+ image into paged RAM and seeds eARC capability data.
+- Dependencies:
+  - ALSA SoC/dmaengine PCM, `regmap`, runtime PM, firmware loader, reset framework, clocks, `bitrev`, local PLL/rate helpers from `fsl_utils`.
+- Integration role:
+  - Registers one DAI and one component, optionally firmware-assisted for eARC/ARC.
+  - On SPDIF-only SoCs, playback support and rate constraints are narrower; on firmware-capable SoCs, mode switching dynamically changes available controls and playback stream availability.
+- Risks:
+  - Concurrency is nontrivial: `spinlock_t lock` protects trigger/reset sequences, and `reset_rx_work` asynchronously resets RX on preamble-related errors.
+  - Runtime PM must synchronize three regmaps plus firmware reload; failures can leave the device partially initialized.
+  - Mode changes mutate control writability and PCM substream counts at runtime.
+  - Firmware paging/RAM offsets are hard-coded and tightly coupled to `FSL_XCVR_*` constants and the shipped firmware image format.
+- Study notes:
+  - The driver mixes two architectures: direct-register SPDIF status handling and firmware-backed eARC/ARC datapath management.
+  - To understand clocking, read `fsl_xcvr_en_aud_pll()` and `fsl_xcvr_en_phy_pll()` together with the SoC data tables and `use_phy/spdif_only` branches.

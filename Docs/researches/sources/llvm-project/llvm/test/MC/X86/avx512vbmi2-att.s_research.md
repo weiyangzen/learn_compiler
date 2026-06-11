@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/llvm/test/MC/X86/avx512vbmi2-att.s
+
+Source group: `group-006980-f5007c6d9c99`
+Grouped report: `Docs/researches/groups/group-006980-f5007c6d9c99_research.md`
+
+## `sources/llvm-project/llvm/test/MC/X86/avx512vbmi2-att.s`
+This is an extensive AT&T-syntax test for AVX512 VBMI2, covering `vpexpand{b,w}`, `vpcompress{b,w}`, immediate and variable double-width shifts (`vpshld*`, `vpshrd*`, `vpshldv*`, `vpshrdv*`) across ZMM width with masking, memory sources/destinations, and large-address boundary cases. Important details include separation of register-destination vs memory-destination forms for compress, mask-controlled forms on both source and destination uses, immediate `$7` forms versus vector-count forms, and repeated indexed displacement limits that stress EVEX compressed displacement handling. Its integration role is to validate a particularly dense part of the X86 MC encoding surface where opcode selection depends on element width (`w/d/q`), immediate presence, and whether the instruction is fixed-count or variable-count. Risks: the file is purely encoder-facing and very repetitive, so it can miss semantic mismatches or decoder issues despite strong byte-level coverage. Study note: this is the best single visible reference here for how LLVM models EVEX tuple scaling, mask fields, and immediate placement across a large family of closely related VBMI2 instructions.

@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/fs/xfs/libxfs/xfs_ialloc.c
+
+Source group: `group-003689-63f531ee350c`
+Grouped report: `Docs/researches/groups/group-003689-63f531ee350c_research.md`
+
+## `sources/bpf-next/fs/xfs/libxfs/xfs_ialloc.c`
+- Purpose: inode allocation/freeing, inode-record manipulation, AGI IO/verifiers, inode mapping (`xfs_imap`), and inode geometry setup. This is the core allocator for on-disk inode chunks and free-inode tracking.
+- Important symbols/configuration: inobt helpers (`xfs_inobt_lookup`, `xfs_inobt_get_rec`, `xfs_inobt_insert_rec`, `xfs_inobt_btrec_to_irec`, `xfs_inobt_check_irec`), inode initialization (`xfs_ialloc_inode_init`), sparse inode merging (`xfs_align_sparse_ino`, `xfs_inobt_insert_sprec`, `xfs_finobt_insert_sprec`), AG allocation paths (`xfs_ialloc_ag_alloc`, `xfs_dialloc_ag[_inobt]`, finobt-specific helpers), free paths (`xfs_difree_*`), buffer logging (`xfs_ialloc_log_agi`), AGI verifier/read path (`xfs_agi_verify`, `xfs_read_agi`, `xfs_ialloc_read_agi`), and geometry setup (`xfs_ialloc_setup_geometry`, `xfs_ialloc_calc_rootino`, `xfs_ialloc_check_shrink`).
+- Dependencies: heavy integration with btree, allocation, transaction, buffer, rmap, mount/perag, health, trace, quota, and inode helpers. It consumes on-disk definitions from `xfs_format.h` and btree behavior from `xfs_ialloc_btree.h`.
+- Integration role: allocates inode chunks, initializes raw dinodes, keeps AGI/inobt/finobt/sb counters synchronized, verifies AGI blocks, maps inode numbers to disk buffers, and computes mount-time inode geometry used elsewhere.
+- Risks: many invariants must stay synchronized across AGI, inobt, finobt, perag counters, and superblock counters. Sparse inode merge logic is particularly delicate: alignment, holemask semantics, and record equivalence checks are corruption-sensitive. Recovery/non-transactional inode init has a separate delayed-write path. `xfs_imap` must validate untrusted inode numbers via btree lookup to avoid stale disk state. Near-ENOSPC heuristics and transaction rolling complicate control flow.
+- Study notes: follow the data flow in this order: `xfs_ialloc_setup_geometry` -> AG selection in `xfs_dialloc` -> chunk allocation in `xfs_ialloc_ag_alloc` -> per-inode allocation in `xfs_dialloc_ag*` -> free path in `xfs_difree*` -> address translation in `xfs_imap`. The code distinguishes “inode physically present on disk” from “inode free/allocated in the fs” via sparse holemask vs free mask.

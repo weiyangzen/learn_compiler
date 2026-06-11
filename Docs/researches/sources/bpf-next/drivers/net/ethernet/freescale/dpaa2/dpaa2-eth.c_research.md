@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/net/ethernet/freescale/dpaa2/dpaa2-eth.c
+
+Source group: `group-002450-87eda60c6db1`
+Grouped report: `Docs/researches/groups/group-002450-87eda60c6db1_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/freescale/dpaa2/dpaa2-eth.c`
+- Purpose: main DPAA2 Ethernet netdev driver. It owns probe/remove, DPNI/DPIO/DPCON/DPBP binding, NAPI polling, Rx/Tx data paths, XDP/AF_XDP, timestamping, flow queue setup, pause/taildrop, IRQ and link-state handling.
+- Important symbols: `struct dpaa2_eth_priv` is the driver hub; `dpaa2_eth_rx`, `dpaa2_eth_tx`, `dpaa2_eth_tx_conf`, `dpaa2_eth_poll` are the core runtime paths; `dpaa2_eth_setup_dpni/dpio/default_dpbp/bind_dpni` build hardware state; `dpaa2_eth_set_dist_key`, `dpaa2_eth_set_hash`, `dpaa2_eth_set_default_cls` program distribution/classification; `dpaa2_eth_hwtstamp_*` and `dpaa2_eth_enable_tx_tstamp` implement PTP/one-step behavior.
+- Dependencies/configuration: heavy use of MC firmware APIs (`dpni_*`, `dpbp_*`, `dpcon_*`), QBMan/DPIO helpers (`dpaa2_io_*`), Linux netdev/NAPI/XDP/AF_XDP/phylink/devlink APIs, and PTP via exported global `dpaa2_ptp`. Version gates are pervasive (`dpaa2_eth_cmp_dpni_ver`) for enqueue mode, pause, hash/classifier APIs, and direct one-step register programming.
+- Integration role: this file ties the DPAA2 hardware objects to Linux networking semantics. Headers define layout/constants, `dpaa2-ethtool.c` exposes control/statistics, `dpaa2-mac.c` provides PHY/phylink/MAC coupling, `dpaa2-ptp.c` provides the shared clock object, and devlink/debugfs helpers are called but not defined here.
+- Risks: many ownership transitions across DMA map/unmap, page freeing, S/G recycling, and XDP redirect fallback paths; partial enqueue handling in `__dpaa2_eth_tx` looks sensitive because multi-FD GSO enqueue accounting/error cleanup is subtle; one-step timestamping serializes via `onestep_tstamp_lock` and workqueue, so missed unlocks would stall traffic; channel/FQ affinity and probe error unwinds are long and easy to regress.
+- Study notes: trace the lifecycle in order `probe -> setup_* -> register_netdev`, then runtime `IRQ/CDAN -> NAPI poll -> consume_frames -> rx/tx_conf`; for transmit, compare `build_single_fd`, `build_sg_fd`, `build_gso_fd`; for receive, compare single-buffer, S/G, copybreak, and XDP paths; note that `priv->enqueue` is selected dynamically between QDID and FQID-based modes.

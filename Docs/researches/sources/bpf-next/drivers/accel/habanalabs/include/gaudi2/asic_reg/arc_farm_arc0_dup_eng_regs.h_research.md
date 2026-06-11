@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/accel/habanalabs/include/gaudi2/asic_reg/arc_farm_arc0_dup_eng_regs.h
+
+Source group: `group-001001-34fcbb936350`
+Grouped report: `Docs/researches/groups/group-001001-34fcbb936350_research.md`
+
+## `sources/bpf-next/drivers/accel/habanalabs/include/gaudi2/asic_reg/arc_farm_arc0_dup_eng_regs.h`
+Auto-generated MMIO address map for the `ARC_FARM_ARC0_DUP_ENG` block (`ARC_DUP_ENG` prototype). It defines register offsets only, mainly grouped as per-engine address tables (`DUP_TPC_ENG_ADDR_*`, `DUP_MME_ENG_ADDR_*`, `DUP_NIC_ENG_ADDR_*`, `DUP_EDMA_ENG_ADDR_*`, `DUP_PDMA_ENG_ADDR_*`, `DUP_ROT_ENG_ADDR_*`, `DUP_RSVD_ENG_ADDR_*`), per-engine masks, transaction queue registers (`DUP_TRANS_DATA_Q_*_*`), general config/debug registers, and large `ARC_CONTEXT_ID_*` / `ARC_CID_OFFSET_*` arrays. Dependency-wise this header stands alone numerically but is clearly meant to be consumed by low-level Gaudi2 driver code that programs duplicate-engine routing and context mapping. Integration role is ABI-like: these constants are the contract between software and the hardware register file. Main risks are misindexing the long repeated sequences, confusing engine-class masks versus address tables, and treating reserved slots as usable. Study note: the dense repetition implies generated register windows; understanding software behavior requires pairing these addresses with actual read/write sites elsewhere.

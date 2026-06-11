@@ -1,0 +1,78 @@
+## `sources/binutils-gdb/gdb/s390-tdep.c`
+- Purpose: the main S/390 and zSeries GDB target-dependent implementation. It wires the architecture into `gdbarch`, handles register layout and pseudo-registers, instruction decoding, prologue analysis, frame unwinding, dummy calls, displaced stepping, record/replay effects, target descriptions, and a small selftest.
+- Important symbols:
+  - Instruction decoding helpers: `s390_readinstruction`, `is_ri`, `is_ril`, `is_rr`, `is_rre`, `is_rs`, `is_rsy`, `is_rx`, `is_rxy`.
+  - Stepping/recording: `s390_is_partial_instruction`, `s390_software_single_step`, `s390_displaced_step_copy_insn`, `s390_displaced_step_fixup`, `s390_process_record`.
+  - Prologue/unwind state: `s390_prologue_data`, `s390_analyze_prologue`, `s390_skip_prologue`, `s390_unwind_cache`, `s390_frame_unwind_cache`, `s390_backchain_frame_unwind_cache`.
+  - ABI/call support: `s390_handle_arg`, `s390_push_dummy_call`, `s390_return_value`, `s390_get_return_buf_addr`.
+  - Register model: `s390_dwarf_reg_to_regnum`, `s390_pseudo_register_read/write`, `s390_pseudo_register_name/type`, `s390_register_call_saved`.
+  - Arch init: `s390_tdesc_valid`, `s390_gdbarch_tdep_alloc`, `s390_gdbarch_init`, `INIT_GDB_FILE (s390_tdep)`.
+- Dependencies and configuration:
+  - Heavy use of GDB core subsystems: `gdbarch`, `regcache`, DWARF frame/loc, `trad-frame`, `frame-base`, `target-descriptions`, `record-full`, `linux-tdep`, and inferior/target memory access.
+  - Pulls in generated target descriptions from `features/s390-linux32.c` and `features/s390x-linux64.c`.
+  - Behavior depends on ABI (`ABI_LINUX_S390` vs `ABI_LINUX_ZSERIES`), machine width (`bfd_mach_s390_31` / `bfd_mach_s390_64`), vector ABI ELF attribute, and optional tdesc features like upper GPR halves, vector registers, TDB, GS, Linux extension registers.
+- Integration role:
+  - This is the architecture plug-in for GDB’s S/390 backend. `s390_gdbarch_init` registers almost every architecture hook: breakpoints, prologue skipping, unwinding, pseudo-registers, dummy calls, return-value ABI, SystemTap parsing, disassembler options, and process record support.
+  - It bridges external register descriptions into stable GDB register numbers and then layers pseudo registers such as `pc`, `cc`, full 64-bit GPRs, and combined vector registers on top.
+  - Frame recovery combines three strategies: DWARF CFI, prologue simulation, and a backchain fallback.
+- Risks and edge cases:
+  - `s390_process_record` is a very large manual instruction-effects table. Coverage gaps fall to `UNKNOWN_OP`, which degrades record/replay. Any ISA extension requires careful updates here.
+  - Prologue analysis is intentionally optimistic: unknown instructions are ignored rather than poisoning tracked state. This helps common compiler output but can mis-unwind unusual hand-written or newer prologues.
+  - Displaced stepping rewrites PC-relative RIL instructions only when offsets fit 32-bit signed range; shared-library distance can force fallback.
+  - Multiple places bifurcate 31-bit vs 64-bit semantics, plus “32-on-64” upper/lower GPR handling. Bugs here would surface as wrong register views or ABI mismatches.
+  - Pseudo-register composition for vectors and split GPRs depends on exact target-description feature presence and numbering.
+- Study notes:
+  - Read this in layers: `s390_gdbarch_init` first, then register/pseudo-register code, then prologue/unwind code, then dummy-call/return ABI, then `s390_process_record`.
+  - The header opcode constants are used only by the lightweight decoders and prologue/displaced-step logic; the record/replay engine mostly decodes raw bytes directly.
+  - The selftest at the end is minimal and only validates one disassembly path, so most behavior is effectively verified elsewhere.
+
+## `sources/binutils-gdb/gdb/s390-tdep.h`
+- Purpose: shared declarations/constants for the S/390 GDB backend. It defines ABI enums, target-dependent state, opcode constants used by lightweight decoders, hardware capability fallbacks, register numbering, and a few exported symbols.
+- Important symbols:
+  - `enum s390_abi_kind` and `enum s390_vector_abi_kind` control 31-bit vs zSeries and vector calling/return behavior.
+  - `struct s390_gdbarch_tdep` stores the selected target description, ABI/vector ABI, pseudo-register numbering, optional feature flags, and the OS-specific syscall-record hook.
+  - Opcode constants like `op1_lhi`, `op_lgr`, `op1_larl`, `op_basr`, `op1_brc` are the compact instruction vocabulary used in `s390-tdep.c`.
+  - Register-number macros define the canonical raw register file layout from PSW through GS/GSBC, with `S390_NUM_REGS == 128`.
+- Dependencies and configuration:
+  - Depends on `gdbsupport/tdesc.h`, `prologue-value.h`, and `gdbarch.h`.
+  - Exposes fallback `HWCAP_*` definitions if system headers do not provide them.
+  - Declares generated default target descriptions `tdesc_s390_linux32` and `tdesc_s390x_linux64`.
+- Integration role:
+  - This header is the contract between the generic GDB architecture layer and the S/390 backend implementation.
+  - The register numbering scheme here underpins DWARF mapping, pseudo-register composition, record/replay logging, target-description validation, and ABI-specific register usage throughout `s390-tdep.c`.
+- Risks and study notes:
+  - Register numbers are effectively ABI for the backend internals; reordering would break multiple tables and feature validation code.
+  - `s390_gdbarch_tdep` defaults in the struct are neutral, but `s390_gdbarch_tdep_alloc` in the `.c` file still reinitializes many fields explicitly, so both definitions matter when auditing invariants.
+  - The opcode enum is intentionally partial, not a full ISA description; only instructions needed by helper decoders are listed.
+
+## `sources/binutils-gdb/gdb/sanitize.m4`
+- Purpose: autoconf macro that enables UBSan for GDB builds when requested.
+- Important symbols/configuration:
+  - Defines `AM_GDB_UBSAN`.
+  - Adds `--enable-ubsan` configure option with `auto/yes/no`.
+  - In `auto` mode, UBSan only becomes enabled when `$development` is true.
+  - Performs a C++ link test with `-fsanitize=undefined -fno-sanitize-recover=undefined`; on success it appends sanitizer flags to `WARN_CFLAGS` and `CONFIG_LDFLAGS`.
+- Dependencies and integration role:
+  - Uses standard autoconf primitives: `AC_ARG_ENABLE`, `AC_LANG_PUSH/POP`, `AC_LINK_IFELSE`, `AC_MSG_CHECKING/RESULT`.
+  - Integrates at configure-time only; no runtime code dependency.
+  - The link test explicitly guards against a compiler installation that accepts the flag but lacks `libubsan`.
+- Risks and study notes:
+  - This macro only probes the C++ toolchain, which is appropriate for GDB but means sanitizer readiness is defined through that path.
+  - It mutates shared warning/link flag variables, so ordering with other configure macros matters.
+  - Recovery is disabled, making UBSan failures fatal; useful for development, but not a soft diagnostic mode.
+
+## `sources/binutils-gdb/gdb/scoped-mock-context.h`
+- Purpose: selftest-only RAII helper that creates a temporary inferior/thread/program-space context with a mock process-stratum target.
+- Important symbols:
+  - `selftests::scoped_mock_context<Target>` template.
+  - Members are ordered deliberately: `mock_target`, `mock_ptid`, `mock_pspace`, `mock_inferior`, `mock_thread`, then `restore_pspace_thread`.
+  - Constructor inserts the mock inferior into `inferior_list`, associates thread/PTID mappings, sets architecture and address/program spaces, switches current inferior, pushes the target, then switches current thread.
+  - Destructor erases the inferior from `inferior_list` and pops all targets at or above `process_stratum`.
+- Dependencies and integration role:
+  - Uses `inferior.h`, `gdbthread.h`, `progspace.h`, and `progspace-and-thread.h`.
+  - Compiled only under `GDB_SELF_TEST`.
+  - Supports tests that need realistic register/thread/inferior context without a live process.
+- Risks and study notes:
+  - The template assumes `Target::stratum()` returns `process_stratum`; this is enforced with `gdb_assert`.
+  - Lifetime ordering is critical; the comment is not decorative. The mock thread/inferior/program space relationships rely on member destruction order and on `scoped_restore_current_pspace_and_thread` restoring prior globals.
+  - This helper mutates global inferior/thread state, so tests using it must remain disciplined about nested/mock context interactions.

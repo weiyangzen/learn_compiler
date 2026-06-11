@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/pinctrl/cirrus/pinctrl-madera-core.c
+
+Source group: `group-002996-ec5ddac2f7be`
+Grouped report: `Docs/researches/groups/group-002996-ec5ddac2f7be_research.md`
+
+## `sources/bpf-next/drivers/pinctrl/cirrus/pinctrl-madera-core.c`
+Purpose: Shared pinctrl core for Cirrus Madera codecs, combining chip-specific alternate-function groups with a generic per-GPIO mux/pinconf model. Important symbols: `madera_pins[]` defines 40 generic GPIO pins; dummy single-pin groups (`madera_pin_single_group_names/pins`) let pinctrl expose “functions that apply to any pin”; `madera_mux_funcs[]` maps function names to mux codes, with `func==0` reserved for chip-specific alternate groups; `madera_pin_conf_{get,set}()` translate generic pinconf to two GPIO control registers per pin. Dependencies/integration: Cirrus MFD `struct madera`, chip tables from `pinctrl-madera.h`, regmap register definitions, optional pdata mappings registered via `devm_pinctrl_register_mappings()`. Risks: `madera_pin_make_drv_str()` silently maps invalid drive strengths to 0 after warning, so callers may get unintended 4mA; alt-function selection depends on string matching between function names and chip-group names; only group-set, not group-get, is implemented for pinconf. Study notes: non-alt functions such as `io`, `irq1`, clocks, PWM, SPDIF, speaker faults, timers, log FIFO status, and aux PDM are all modeled as universally available per-pin mux codes.

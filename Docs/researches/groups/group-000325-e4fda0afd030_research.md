@@ -1,0 +1,154 @@
+## `sources/binutils-gdb/gdb/linux-tdep.c`
+- Purpose: architecture-independent GNU/Linux support layer for GDB. It wires Linux-specific `gdbarch` hooks, parses `/proc`, decides which mappings go into `gcore`, reads Linux core-file notes, reconstructs execution context from cores, manages displaced stepping buffers, and translates Linux signal numbers.
+- Important symbols/config:
+  - Core dump policy: `filter_flag`, `use_coredump_filter`, `dump_excluded_mappings`, `dump_mapping_p`, `dump_note_entry_p`.
+  - `/proc` parsing: `mapping`, `smaps_vmflags`, `smaps_data`, `read_mapping`, `decode_vmflags`, `parse_smaps_data`, `mapping_is_anonymous_p`.
+  - Per-arch/per-inferior caches: `linux_gdbarch_data`, `linux_info`, registry keys `linux_gdbarch_data_handle` and `linux_inferior_data`.
+  - Core-note/corefile logic: `linux_read_core_file_mappings`, `linux_core_info_proc`, `linux_core_xfer_siginfo`, `linux_make_mappings_corefile_notes`, `linux_make_corefile_notes`, `linux_corefile_parse_exec_context`.
+  - ABI/runtime hooks: `linux_get_siginfo_type`, `linux_vsyscall_range`, `linux_infcall_mmap`, `linux_infcall_munmap`, displaced-step helpers, `linux_get_hwcap`, `linux_get_hwcap2`, `linux_address_in_memtag_page`, `linux_address_in_shadow_stack_mem_range`, `linux_init_abi`.
+- Dependencies/integration:
+  - Heavy integration with GDB target/core subsystems: `target_*`, `bfd`, ELF note helpers, `gcore`, `solib-svr4`, observers, `inferior`/`thread` registries, memtag support.
+  - Linux ABI knowledge comes from auxv keys, `/proc/<pid>/{maps,smaps,status,stat,...}`, ELF `NT_FILE`, `NT_SIGINFO`, and build-id extraction from BFD sections.
+  - `linux_init_abi` is the entry point that installs all Linux-default hooks onto a `gdbarch`.
+- Risks:
+  - Many behaviors are heuristic by necessity: anonymous mapping detection (`"(deleted)"`, `/dev/zero`, SYSV names), private/shared inference without `VmFlags`, and stack reconstruction from core auxv/stack layout.
+  - `/proc` parsing mutates buffers with `strtok_r`; callers must own mutable buffers.
+  - Some assumptions are explicitly architecture/ABI-sensitive: downward-growing stack, pointer size, breakpoint spacing near `AT_ENTRY`, `mmap64` availability, Linux signal numbering.
+  - Core parsing tolerates malformed notes with warnings, but partial recovery may hide missing mapping fidelity.
+- Study notes:
+  - The file splits cleanly into themes: type synthesis (`siginfo`), `/proc` inspection, corefile mapping/note handling, execution-context recovery, memory-region selection for `gcore`, and ABI hook registration.
+  - The most consequential logic for correctness is `dump_mapping_p` plus `parse_smaps_data`; for core loading, `linux_read_core_file_mappings` and `linux_corefile_parse_exec_context` are the key flows.
+
+## `sources/binutils-gdb/gdb/linux-tdep.h`
+- Purpose: public declaration surface for the Linux target-dependent support implemented in `linux-tdep.c`.
+- Important symbols:
+  - Memory tagging/shadow stack queries: `linux_address_in_memtag_page`, `linux_address_in_shadow_stack_mem_range`.
+  - Signal translation: `linux_gdb_signal_from_target`, `linux_gdb_signal_to_target`.
+  - Displaced stepping API: `linux_displaced_step_location`, `linux_displaced_step_prepare`, `linux_displaced_step_finish`, `linux_displaced_step_copy_insn_closure_by_addr`, `linux_displaced_step_restore_all_in_ptid`.
+  - ABI/bootstrap helpers: `linux_init_abi`, `linux_is_uclinux`, `linux_get_hwcap`, `linux_get_hwcap2`.
+- Dependencies/integration:
+  - Exposes hooks used by architecture-specific Linux back ends.
+  - Pulls in `bfd.h`, displaced stepping, and `solib.h`; callers need GDB core types like `gdbarch`, `thread_info`, `inferior`, `target_waitstatus`.
+- Risks:
+  - Thin header; the main risk is that these APIs encode Linux-specific assumptions and are reused by per-arch code without local validation.
+  - Overloaded `linux_get_hwcap`/`linux_get_hwcap2` variants rely on either explicit auxv inputs or current inferior globals.
+- Study notes:
+  - This header is the contract layer: if tracing Linux support adoption in an architecture port, start at `linux_init_abi` and the displaced-step helpers here.
+
+## `sources/binutils-gdb/gdb/linux-thread-db.c`
+- Purpose: generic GNU/Linux `libthread_db` integration for pthread-aware debugging. It loads a host `libthread_db`, binds it to an inferior’s thread library, maps LWPs to user threads, resolves TLS, and adds a thread-aware target layer on top of the native Linux process target.
+- Important symbols/config:
+  - Target layer: `thread_db_target` overrides `wait`, `resume`, `detach`, `mourn_inferior`, `follow_exec`, `update_thread_list`, TLS lookup, thread-handle conversion, and display helpers.
+  - Global config/state: `libthread_db_search_path`, `auto_load_thread_db`, `check_thread_db_on_load`, `libthread_db_debug`, `thread_db_list`, `thread_signals`.
+  - Per-process state: `thread_db_info` stores dlopen handle, proc_service handle, `td_*` function pointers, thread agent, PID/workaround flags.
+  - Per-thread cache: `thread_db_thread_info` caches `td_thrhandle_t`, logical thread id (`tid`), death state, serialized thread handle.
+  - Loading/selection flow: `thread_db_load_search`, `try_thread_db_load`, `try_thread_db_load_1`, `$pdir`/`$sdir` resolution, `libpthread_objfile_p`.
+  - Discovery/update flow: `thread_from_lwp`, `record_thread`, `thread_db_find_new_threads_*`, `find_new_threads_callback`.
+  - Validation: `check_thread_db`, `check_thread_db_callback`, `maintenance_check_libthread_db`.
+- Dependencies/integration:
+  - Depends on `dlopen`/`dlsym`, glibc `libthread_db` ABI, Linux `/proc`, `linux-nat`/`linux-procfs`, namespace checks, objfile loading observers, and GDB proc-service glue.
+  - Integrates through observers (`new_objfile`, `inferior_created`) and by pushing `the_thread_db_target` when activation succeeds.
+  - TLS resolution bridges into GDB expression/value handling and falls back to beneath target when no thread_db data exists.
+- Risks:
+  - Highly sensitive to host `libthread_db` versus inferior `libpthread` compatibility; much of the loader logic exists to avoid silent ABI mismatch.
+  - Thread iteration via `td_ta_thr_iter` is treated as risky because it walks inferior memory that may be corrupt or concurrently changing.
+  - Namespace mismatch can make PID-based thread discovery unreliable; this is warned explicitly.
+  - Several compatibility workarounds exist for old glibc/NPTL bugs and statically linked executables; failures can degrade to LWP-only debugging.
+- Study notes:
+  - The file’s architecture is layered: detect compatible `libthread_db`, bind it to a process, cache thread handles, then expose a target wrapper.
+  - Key invariant: GDB ptids remain LWP-based; pthread `tid` is cached in private thread info so user-thread identity can appear/disappear without destabilizing ptids.
+
+## `sources/binutils-gdb/gdb/lm32-tdep.c`
+- Purpose: target-dependent GDB support for the Lattice Mico32 architecture, including register definitions, prologue analysis, frame unwinding, calling convention support, and breakpoint encoding.
+- Important symbols/config:
+  - Instruction decode helpers: `LM32_OPCODE`, `LM32_REG0/1/2`, `LM32_IMM16`.
+  - Register metadata: `lm32_register_name`, `lm32_register_type`, `lm32_cannot_store_register`, `lm32_register_reggroup_p`.
+  - Prologue/frame logic: `lm32_analyze_prologue`, `lm32_skip_prologue`, `lm32_frame_cache`, `lm32_frame_unwind`, `lm32_frame_base`.
+  - Inferior call ABI: `lm32_push_dummy_call`, `lm32_return_value`, `lm32_extract_return_value`, `lm32_store_return_value`.
+  - Breakpoints: `lm32_break_insn`, `lm32_breakpoint`.
+  - Arch registration: `lm32_gdbarch_init`, `INIT_GDB_FILE (lm32_tdep)`.
+- Dependencies/integration:
+  - Uses simulator register numbers from `sim/sim-lm32.h` and opcode definitions from CGEN-generated `opcodes/lm32-desc.h`.
+  - Hooks into GDB’s frame, unwinder, inferior-call, and breakpoint subsystems through `set_gdbarch_*`.
+- Risks:
+  - Prologue analysis is heuristic and instruction-pattern based; atypical compiler output can break unwinding or prologue skipping.
+  - Return-value handling is deliberately limited: aggregates are largely treated as memory returns; comments note missing structure handling detail.
+  - `lm32_frame_cache` derives saved register addresses from SP-relative stores and assumes conventional frame setup.
+- Study notes:
+  - The essential architecture model is simple 32-bit integer registers plus a small set of system registers.
+  - For debugging correctness, the most important code paths are prologue analysis/unwinding and dummy-call argument marshalling.
+
+## `sources/binutils-gdb/gdb/location.c`
+- Purpose: implementation of GDB location-spec parsing and rendering for linespecs, explicit locations, addresses, and probes.
+- Important symbols/config:
+  - Concrete spec types: `probe_location_spec`, `linespec_location_spec`, `address_location_spec`, `explicit_location_spec`.
+  - Stringification: `compute_string` methods, `explicit_to_string_internal`, `explicit_location_spec::to_linespec`.
+  - Parsing entry points: `string_to_location_spec`, `string_to_location_spec_basic`, `string_to_explicit_location_spec`.
+  - Lexing helpers: `explicit_location_spec_lex_one`, `explicit_location_spec_lex_one_function`, `find_end_quote`, `skip_op_false_positives`, `is_cp_operator`, `first_of`.
+- Dependencies/integration:
+  - Built on top of linespec/probe/language helpers: `linespec_lex_to_end`, `linespec_expression_to_pc`, `probe_linespec_to_static_ops`, `linespec_parse_line_offset`, `CP_OPERATOR_*`, Ada operator recognition.
+  - Used by CLI-facing commands that accept breakpoint/location expressions.
+- Risks:
+  - Parsing intentionally blends CLI syntax and language syntax; special handling exists for C++ `operator,`/`operator-` and quoted Ada operators, which are easy sources of edge cases.
+  - `location_spec::to_string` caches results by checking `m_as_string.empty()`, so an intentionally empty computed string remains indistinguishable from “not yet computed”; code compensates by returning `nullptr`.
+  - Explicit parsing treats flags like `-qualified` specially even when no explicit location fields follow.
+- Study notes:
+  - There are two parsing modes: “basic” legacy specs and richer CLI explicit specs. `string_to_location_spec` first tries explicit parsing, then falls back.
+  - The lexer is lightweight and mostly delimiter-based; correctness depends on quote and operator false-positive suppression more than full grammar parsing.
+
+## `sources/binutils-gdb/gdb/location.h`
+- Purpose: type definitions and public API for GDB location specifications.
+- Important symbols:
+  - Core enums/data: `offset_relative_sign`, `line_offset`, `location_spec_type`.
+  - Base class: `location_spec` with cached string representation via `to_string`/`set_string`.
+  - Derived spec classes: `linespec_location_spec`, `address_location_spec`, `explicit_location_spec`, `probe_location_spec`.
+  - Public factories/casts: `new_*_location_spec`, `as_*_location_spec`, `new_explicit_location_spec_function`.
+  - Parsing APIs: `string_to_location_spec`, `string_to_location_spec_basic`, `string_to_explicit_location_spec`.
+  - Completion support: `explicit_completion_info`.
+- Dependencies/integration:
+  - Depends on `symtab.h` for `CORE_ADDR`, match types, and GDB smart-pointer utilities.
+  - Serves as the interface consumed by CLI/breakpoint code and the implementation in `location.c`.
+- Risks:
+  - The API exposes several downcast helpers guarded only by runtime assertions on `type()`.
+  - The cached-string API returns `nullptr` for “unspecified” strings, so callers must not assume a non-null textual form exists.
+- Study notes:
+  - The header establishes a small polymorphic hierarchy with cloneability, cached serialization, and explicit/basic parsing entry points.
+  - `explicit_completion_info` is specifically for completer behavior, not general parsing.
+
+## `sources/binutils-gdb/gdb/logging-file.h`
+- Purpose: declaration of a `ui_file` adapter that mirrors output to an optional logging stream depending on user logging/debug-redirection settings.
+- Important symbols/config:
+  - Template class `logging_file<T>` parameterized by ownership/storage of the wrapped output stream.
+  - Constructor arguments: wrapped stream `m_out` and `m_for_stdlog`, the latter controlling special behavior for `gdb_stdlog`/“debug redirect”.
+  - Overridden methods: `write`, `write_async_safe`, `puts`, `flush`, `can_page`, `emit_style_escape`, `puts_unfiltered`, plus delegation for `isatty`, `term_out`, `can_emit_style_escape`.
+  - Internal gate: `ordinary_output()` decides whether data goes to the wrapped stream.
+- Dependencies/integration:
+  - Extends `ui_file`; intended to sit in GDB’s UI/logging stack.
+  - The implementation is not present here, so behavior beyond the interface contract is not visible.
+- Risks:
+  - As a header-only declaration without visible method bodies, the exact logging/redirection rules and thread/async-safety behavior cannot be verified from this subset.
+  - Template design means ownership/lifetime semantics depend on `T`; misuse would be outside this file’s enforcement.
+- Study notes:
+  - This is a thin abstraction boundary. The key architectural detail is that logging is orthogonal to the wrapped stream type and can be enabled/disabled without changing callers.
+
+## `sources/binutils-gdb/gdb/loongarch-linux-nat.c`
+- Purpose: LoongArch-specific native GNU/Linux backend additions: register transfer via `ptrace` regsets, hardware breakpoint/watchpoint management, and per-process debug-register state tracking.
+- Important symbols/config:
+  - Per-process state: `loongarch_debug_process_state`, `loongarch_get_debug_reg_state`, `loongarch_remove_debug_reg_state`.
+  - Target class: `loongarch_linux_nat_target`, extending `linux_nat_trad_target`.
+  - Register fetch/store helpers by regset: `fetch/store_gregs_from_thread`, `fetch/store_fpregs_from_thread`, `fetch/store_lsxregs_from_thread`, `fetch/store_lasxregs_from_thread`, `fetch/store_lbt_to/from_thread`.
+  - Debug-point methods: `can_use_hw_breakpoint`, `region_ok_for_hw_watchpoint`, `insert/remove_watchpoint`, `insert/remove_hw_breakpoint`, `stopped_by_watchpoint`, `stopped_data_addresses`.
+  - Lifecycle hooks: `post_startup_inferior`, `post_attach`, `low_new_fork`, `low_forget_process`.
+  - libthread_db wrappers: `supply_gregset`, `fill_gregset`, `supply_fpregset`, `fill_fpregset`.
+- Dependencies/integration:
+  - Uses Linux `ptrace(PTRACE_{GET,SET}REGSET)` with NT note types `NT_PRSTATUS`, `NT_FPREGSET`, `NT_LARCH_LSX`, `NT_LARCH_LASX`, `NT_LARCH_LBT`.
+  - Integrates with LoongArch common/native helpers from `nat/loongarch-*.h` for regset layouts and hardware debug register manipulation.
+  - Registered as the active Linux native child target in `INIT_GDB_FILE`.
+- Risks:
+  - Optional ISA extensions (LSX/LASX/LBT) are treated as kernel-dependent; `EINVAL` means “unsupported”, silently skipping those regsets.
+  - Hardware watchpoint capacity is approximated in `can_use_hw_breakpoint`; overlap-sharing is delegated to lower helpers rather than modeled precisely here.
+  - Debug-register state is stored per PID globally, not per inferior; lifecycle cleanup must be correct across attach/fork/forget paths.
+  - `register_u_offset` only covers GPRs and PC, so legacy u-area style access is intentionally narrow.
+- Study notes:
+  - The file is mostly a glue layer: ptrace-regset plumbing plus delegation to LoongArch nat helpers for debug hardware semantics.
+  - The key design choice is mirroring hardware debug state in GDB per process so fork inheritance and removal bookkeeping stay consistent.

@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/tools/lib/bpf/btf_dump.c
+
+Source group: `group-004426-c2070cc53dfd`
+Grouped report: `Docs/researches/groups/group-004426-c2070cc53dfd_research.md`
+
+## `sources/bpf-next/tools/lib/bpf/btf_dump.c`
+- Purpose: implements libbpf’s BTF-to-C conversion and typed data pretty-printer. It emits compilable C declarations/definitions from BTF graphs and can also dump raw typed values as C-like initializers.
+- Important symbols: `struct btf_dump` is the main state carrier; `struct btf_dump_type_aux_state` tracks per-type ordering/emission/name-resolution; `btf_dump__new()`, `btf_dump__free()`, `btf_dump__dump_type()`, `btf_dump__emit_type_decl()`, and `btf_dump__dump_type_data()` are the public entry points. Internal core logic is split between `btf_dump_order_type()` (topological ordering with strong/weak dependency rules) and `btf_dump_emit_type()` / `btf_dump_emit_type_chain()` (actual C syntax emission).
+- Dependencies/configuration: relies heavily on `btf.h` queries (`btf__type_by_id`, `btf_kind`, `btf__resolve_size`, `btf__align_of`, etc.), `hashmap` for duplicate-name tracking, and libbpf helpers such as `libbpf_ensure_mem`, `libbpf_reallocarray`, `OPTS_VALID`, and `OPTS_GET`. Output behavior is shaped by `btf_dump_opts`, `btf_dump_emit_type_decl_opts`, and `btf_dump_type_data_opts`.
+- Integration role: this is the formatting/export layer for BTF metadata. It bridges kernel/libbpf BTF representations to user-facing C headers, inline declarations, relocatable type names, and human-readable data dumps. The name de-duplication and compiler-quirk workarounds (`__builtin_va_list`, `__gnuc_va_list`, `__Poly*_t`) make it suitable for cross-toolchain generated headers.
+- Risks: very stateful and recursive; correctness depends on subtle C declaration rules, anonymous composite behavior, pointer-vs-embedded dependency classification, and packed/bitfield layout reconstruction. The code intentionally tries to “emit something useful” on malformed input, so partial but compilable-looking output is possible. Typed dumping also has many edge cases around alignment, truncation, endianness, char arrays, and zero-suppression.
+- Study notes: the strongest concepts to internalize are `ORDERING/ORDERED` vs `EMITTING/EMITTED`, the “weak link through pointer unless anonymity forces strong dependency” rule, shared declaration-stack rendering for C syntax, and the separate typed-data path (`typed_dump`) that treats values, not declarations.

@@ -1,0 +1,7 @@
+# Research: sources/binutils-gdb/gdb/darwin-nat.c
+
+Source group: `group-000295-61e662afa730`
+Grouped report: `Docs/researches/groups/group-000295-61e662afa730_research.md`
+
+## `sources/binutils-gdb/gdb/darwin-nat.c`
+Purpose: core native Darwin target implementation, mixing `ptrace` with Mach tasks/threads/ports for process control, exception delivery, memory access, and inferior lifecycle. Important areas: exception/message decoding (`decode_exception_message`, `decode_message`, `wait_1`), thread discovery/synchronization (`check_new_threads`, resume/suspend helpers), process attach/create/detach/kill, memory I/O (`darwin_read_write_inferior`), SIP shell-copy workaround (`maybe_cache_shell`), and command toggles for debug tracing and Mach-exception mode. Dependencies are extensive: GDB target/inferior/thread/regcache APIs, Mach message/task/thread/vm APIs, BSD process/sysctl/proc APIs, `fork_inferior`, `posix_spawn`, filesystem helpers, and `darwin-nat.h` data structures. Integration role: this is the operational backend for Darwin debugging; `darwin-nat-info.c` inspects its state, and architecture-specific code is expected to provide `darwin_set_sstep` and `darwin_check_osabi`. Risks/study notes: behavior is highly stateful and concurrency-sensitive around pending Mach replies, thread suspension, and exec-task replacement; many error paths only warn; write-memory temporarily changes page protections; SIP shell caching depends on filesystem state and codesign constraints.

@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/clk/qcom/gcc-ipq5018.c
+
+Source group: `group-001131-2362e774c3dd`
+Grouped report: `Docs/researches/groups/group-001131-2362e774c3dd_research.md`
+
+## `sources/bpf-next/drivers/clk/qcom/gcc-ipq5018.c`
+- **Purpose:** GCC driver for IPQ5018 with a broader clock tree than IPQ4019: alpha PLLs, post-dividers, fixed-factor helpers, muxes for PHY pipe clocks, many RCG sources, and a large reset map.
+- **Important symbols/configuration:** `gpll0_main`, `gpll2_main`, `gpll4_main`, and `ubi32_pll_main` are the primary PLL blocks; `gpll0`, `gpll2`, `gpll4`, and `ubi32_pll` expose read-only postdiv outputs; `gpll0_out_main_div2` is a fixed-factor helper used widely in parent lists. The many `gcc_xo_*` parent-data/parent-map tables are the core declarative wiring. `ubi32_pll_config` is the only explicit PLL programming visible here and is applied in probe via `clk_alpha_pll_configure()`. `gcc_ipq5018_hws[]` exports non-`clk_regmap` helper clocks needed as parents for other registrations.
+- **Dependencies:** Relies on Qualcomm alpha PLL support (`clk-alpha-pll.h`), RCG/branch/divider/mux helpers, DT binding IDs from both clock and reset headers, and the split registration flow `qcom_cc_map()` + `qcom_cc_really_probe()`. Pipe clocks depend on external DT clock inputs such as PCIe PHY and USB PHY pipe clocks.
+- **Integration role:** This is the SoC clock/reset description for `"qcom,gcc-ipq5018"`. It provides clocks for BLSP, GMAC/GEPHY/UNIPHY, PCIe, USB, LPASS, QDSS, UBI32, WCSS, SDCC, and system interconnect domains, then publishes them through `gcc_ipq5018_clks[]` and `gcc_ipq5018_resets[]`.
+- **Risks:** The file is very map-heavy; correctness depends on tight alignment between enum values, parent maps, DT indices, and the clock arrays. Several visible names look inconsistent, such as `"gcc_mdioi0_ahb_clk"` and `"gcc_wi_s_clk"`; these are likely just debug names, but they reduce clarity. `GCC_UNIPHY_AHB_ARES` and `GCC_UNIPHY_SOFT_RESET` both target `{ 0x56104, 0 }`, so reset consumers must understand that aliasing. Only `ubi32_pll_main` is configured here; other PLLs appear assumed to be preconfigured or hardware-defaulted.
+- **Study notes:** Read this as a catalogue of reusable clock-building patterns: alpha PLL -> postdiv/fixed-factor -> RCG -> branch gate, with PHY muxes inserted for PCIe/USB pipe paths. The `gcc_ipq5018_hws[]` array matters because some parents are helper `clk_hw` objects, not plain `clk_regmap` entries.

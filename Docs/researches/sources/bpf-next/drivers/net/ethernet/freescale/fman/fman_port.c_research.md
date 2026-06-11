@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/net/ethernet/freescale/fman/fman_port.c
+
+Source group: `group-002456-cce96acdc367`
+Grouped report: `Docs/researches/groups/group-002456-cce96acdc367_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/freescale/fman/fman_port.c`
+Purpose: core FMan port driver for Rx/Tx port objects, including DT probe, software config staging, hardware register programming (BMI/QMI/HWP), runtime enable/disable, and exported helpers like `fman_port_init()`, `fman_port_enable()`, `fman_port_disable()`, `fman_port_use_kg_hash()`. Important symbols: large register maps (`fman_port_*_bmi_regs`, `fman_port_qmi_regs`, `fman_port_hwp_regs`), staged config struct `fman_port_cfg`, DT-derived `fman_port_dts_params`, revision/speed defaults via `get_dflt_*()` and `set_*_dflt_cfg()`, and init paths `init_bmi_rx()`, `init_bmi_tx()`, `init_qmi()`, `init_hwp()`. Dependencies/integration: relies on `fman_get_revision()`, `fman_set_port_params()`, `fman_get_qman_channel_id()`, `fman_sp_build_buffer_struct()`, `fman_sp_set_buf_pools_in_asc_order_of_buf_sizes()`, and keygen hashing init; `mac.c` later binds these port devices. Risks/study notes: `is_init_done()` is intentionally inverted (`cfg == NULL` means already initialized), several errata-specific branches alter register fields, resource sizing is advisory except for buffer/pool checks, and Tx special-case handling around `dont_release_buf`/`dflt_fqid==0` is easy to misread because it deliberately programs fake queue IDs.

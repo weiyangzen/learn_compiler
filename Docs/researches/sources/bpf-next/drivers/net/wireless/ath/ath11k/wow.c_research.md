@@ -1,0 +1,11 @@
+# Research: sources/bpf-next/drivers/net/wireless/ath/ath11k/wow.c
+
+Source group: `group-002737-286b2596407b`
+Grouped report: `Docs/researches/groups/group-002737-286b2596407b_research.md`
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath11k/wow.c`
+- Purpose: implements ath11k Wake-on-WLAN suspend/resume orchestration around mac80211/cfg80211 WoWLAN requests. It translates user-visible wake triggers into firmware WMI wake events, pattern rules, offloads, and HIF suspend/resume sequencing.
+- Important symbols/config: `ath11k_wow_enable()` retries firmware WoW enable until HTC suspend completion; `ath11k_wow_wakeup()` issues the host wake indication unless `smp2p_wow_exit` short-circuits it; `ath11k_wow_convert_8023_to_80211()` rewrites packet patterns for native-WiFi RX decap; `ath11k_wmi_pno_check_and_convert()` converts cfg80211 scheduled-scan config into `wmi_pno_scan_req`; `ath11k_wow_op_suspend()` / `ath11k_wow_op_resume()` are the PM entrypoints.
+- Dependencies/integration: depends on mac80211/cfg80211 WoWLAN structs, `wmi.h` command helpers and constants, `dp_rx` pktlog control, HIF IRQ/suspend hooks, and per-vif state from `struct ath11k_vif`. It stitches together wake-event setup, PNO/NLO, ARP+NS offload, GTK rekey offload, HW data filtering, and keepalive before handing control to firmware/HIF suspend.
+- Risks: suspend error handling is multi-stage and only partially unwinds, so failures can leave mixed WoW configuration until resume/restart. Pattern conversion is subtle: it rewrites offsets, masks, and LLC/SNAP headers differently depending on `rx_decap_mode`, which is easy to break. `ar->nlo_enabled` is device-wide state used while iterating per-vif STA state, so multi-vif behavior deserves scrutiny. `ath11k_wow_enable()` / `ath11k_wow_wakeup()` always target `ath11k_ab_to_ar(ab, 0)`, which assumes radio 0 is the correct control path.
+- Study notes: the main control flow is `ath11k_wow_op_suspend()` -> cleanup old rules -> configure wakeups/offloads/filters/keepalive -> firmware WoW enable -> HIF suspend; resume does the inverse in the opposite order. The native-WiFi path in `ath11k_vif_wow_set_wakeups()` is the most protocol-specific part of the file.

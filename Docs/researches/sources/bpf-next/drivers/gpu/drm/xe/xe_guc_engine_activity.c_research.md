@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/gpu/drm/xe/xe_guc_engine_activity.c
+
+Source group: `group-001837-ad4142c82cdf`
+Grouped report: `Docs/researches/groups/group-001837-ad4142c82cdf_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/xe/xe_guc_engine_activity.c`
+Purpose: enables GuC engine-activity statistics, manages BO-backed metadata/activity buffers, and computes per-engine active/total ticks for device-wide or per-function accounting. Important symbols: support gating in `is_engine_activity_supported()`, buffer mapping helpers `engine_activity_map()` / `engine_metadata_map()`, sampling paths `get_engine_active_ticks()` and `get_engine_total_ticks()`, GuC CT actions `XE_GUC_ACTION_SET_DEVICE_ENGINE_ACTIVITY_BUFFER` / `...FUNCTION...`, and PF-only per-function toggling via `xe_guc_engine_activity_function_stats()`. Dependencies/integration: GuC FW interface structs from `xe_guc_fwif.h`, MMIO reads (`MISC_STATUS_0`, `RPM_CONFIG0`), GGTT-pinned BOs, SR-IOV helpers, and tracepoints; it plugs GuC telemetry into scheduler/accounting consumers. Risks/study notes: this code caches GuC counters and uses `change_num`/`global_change_num` for coherence, but there is no explicit locking in the sampling path; correctness depends on monotonic counter semantics and on consumers tolerating approximate live values. Another subtle point is that total quanta are inferred from CPU elapsed time scaled by `quanta_ratio`, not directly read as a GuC total counter.

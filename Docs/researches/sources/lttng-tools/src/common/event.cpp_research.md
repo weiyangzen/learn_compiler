@@ -1,0 +1,7 @@
+# Research: sources/lttng-tools/src/common/event.cpp
+
+Source group: `group-007332-8a0c503d1731`
+Grouped report: `Docs/researches/groups/group-007332-8a0c503d1731_research.md`
+
+## `sources/lttng-tools/src/common/event.cpp`
+This is the central serializer/deserializer for `lttng_event`, `lttng_event_context`, and `lttng_event_field`, plus the “flattening” logic used to return arrays with all internal pointers self-contained in one allocation. Important symbols include `lttng_event_create_from_payload()`, `lttng_event_serialize()`, the event-type-specific helpers for probe/function/userspace-probe payloads, context encode/decode helpers, field encode/decode, and `lttng_events_create_and_flatten_from_payload()`. Dependencies span buffer/payload abstractions, sessiond wire structs, userspace probe location internals, dynamic buffers/arrays, alignment helpers, and error codes. Integration role: this file is effectively the ABI boundary between internal C/C++ objects and the sessiond/client protocol payloads, and the flatteners preserve historical API expectations that a single `free()` can release returned arrays. Risks/study notes: `lttng_event_probe_attr_serialize()` assigns `comm.offset = probe->addr` instead of `probe->offset`, which looks like a concrete serialization bug; many decode paths trust advertised lengths heavily and treat mismatches as protocol failure, so this code is critical for compatibility and robustness.

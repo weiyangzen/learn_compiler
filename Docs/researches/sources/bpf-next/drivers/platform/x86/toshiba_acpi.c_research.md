@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/platform/x86/toshiba_acpi.c
+
+Source group: `group-003092-ca4cf6561089`
+Grouped report: `Docs/researches/groups/group-003092-ca4cf6561089_research.md`
+
+## `sources/bpf-next/drivers/platform/x86/toshiba_acpi.c`
+- Purpose: large Toshiba laptop extras driver implementing HCI/SCI ACPI control, procfs compatibility, sysfs controls, hotkeys, backlight, LEDs, touchpad, WWAN rfkill, accelerometer IIO, hwmon fan RPM, battery thresholds, and multiple power/USB/keyboard features.
+- Important symbols/configuration: `struct toshiba_acpi_dev` is the central state object with many feature flags; module params `turn_on_panel_on_resume`, `hci_hotkey_quickstart`, and `disable_hotkeys`; HCI/SCI opcodes/registers are defined extensively and used through `tci_raw()`, `hci_read/write()`, and `sci_read/write()`.
+- Integration role: probe finds firmware HCI method (`GHCI` or `SPFC`), registers misc device `toshiba_acpi`, detects capabilities by probing HCI/SCI registers, then conditionally registers input, backlight, LEDs, sysfs group, procfs entries under `/proc/acpi/toshiba`, ACPI notify handler, hwmon fan sensor, IIO accelerometer, WWAN rfkill, and battery hook extensions.
+- Hotkeys: `toshiba_acpi_setup_keyboard()` enables firmware events via `ENAB` and `HCI_HOTKEY_EVENT`, chooses between standard and alternate sparse-keymaps based on hotkey event type / special-function-key support, optionally installs an `i8042` filter to trigger EC `NTFY`, and consumes either `INFO` or `HCI_SYSTEM_EVENT` queues in `toshiba_acpi_process_hotkeys()`.
+- Feature areas: backlight can include transflective mode (`HCI_TR_BACKLIGHT`); SCI-backed keyboard backlight exports mode/timeout and has special handling for “type 2” firmware that may miss event `0x92`; sysfs exposes touchpad, USB sleep-charge/rapid-charge/sleep-music, panel power-on, USB3, cooling method, function-key mode, and more; WWAN control uses rfkill callbacks backed by `HCI_WIRELESS`.
+- ABI/configuration dependencies: this file preserves multiple user interfaces at once: procfs, sysfs, misc ioctl bridge (`TOSH_SMM`, `TOSHIBA_ACPI_SCI`), input events, LED class devices, backlight, hwmon, IIO, rfkill, and battery hook sysfs attributes.
+- Risks/study notes: very stateful and feature-probe heavy, with many magic return-code branches and firmware quirks; global singleton `toshiba_acpi` is assumed by workqueues, battery hook, rfkill polling, and IIO paths; several store methods print “reboot required” after writes, implying firmware persistence semantics outside driver control; this file is also the reason `toshiba-wmi.c` coexists, since WMI presence suppresses ACPI hotkey monitoring here.

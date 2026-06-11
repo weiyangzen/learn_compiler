@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/llvm/test/MC/X86/avx512fp16vl-intel.s
+
+Source group: `group-006980-f5007c6d9c99`
+Grouped report: `Docs/researches/groups/group-006980-f5007c6d9c99_research.md`
+
+## `sources/llvm-project/llvm/test/MC/X86/avx512fp16vl-intel.s`
+This is a large Intel-syntax `llvm-mc` encoding test for AVX512-FP16 VL forms, driven by `-x86-asm-syntax=intel -output-asm-variant=1 --show-encoding` and checked with `FileCheck`. It exercises XMM/YMM encodings for scalarized-by-broadcast and vector memory operands, `{k}` masking, `{z}` zeroing, displacement boundaries, and immediate-controlled forms; the instruction surface includes arithmetic (`vaddph`, `vdivph`, `vmaxph`, `vminph`, `vmulph`, `vsubph`), comparisons via `vcmpph` alias spellings, many FP16 conversion families, classification/exponent/mantissa helpers, reciprocal/sqrt/rounding/reduction, fused multiply-add/subtract variants, and complex FP16 ops. Its main integration role is guarding the X86 MC assembler/printer/encoder tables for EVEX FP16 VL support, especially operand-size-dependent EVEX bits and broadcast element counts. Risks: it validates textual assembly-to-bytes mapping only, not execution semantics or decoder round-trips, and its size makes omissions or copy/paste drift hard to spot. Study note: use it as a catalog of how LLVM spells FP16 VL Intel syntax, especially where identical mnemonics vary only by vector width, memory tuple type, or immediate alias.

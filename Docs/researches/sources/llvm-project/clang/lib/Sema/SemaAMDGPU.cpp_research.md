@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/clang/lib/Sema/SemaAMDGPU.cpp
+
+Source group: `group-004963-f5fbb19eaae6`
+Grouped report: `Docs/researches/groups/group-004963-f5fbb19eaae6_research.md`
+
+## `sources/llvm-project/clang/lib/Sema/SemaAMDGPU.cpp`
+- Purpose: AMDGPU-specific semantic checking for builtins, attributes, and guarded target-feature usage. This is the target hook that enforces AMDGPU calling/attribute contracts beyond generic Sema rules.
+- Important symbols/configuration: `CheckAMDGCNBuiltinFunctionCall()` is the main dispatcher, with a large builtin-ID switch that validates immediate arguments, memory-order/scope operands, dmask values, feature availability, and special cases like `s_wait_event`, DPP builtins, cooperative atomics, image ops, WMMA/SWMMA, and LDS load sizes. `checkAtomicOrderingCABIArg`, `checkCoopAtomicFunctionCall`, `checkAtomicMonitorLoad`, and `checkMovDPPFunctionCall` factor common validation logic.
+- Dependencies: relies on `Sema`, `ASTContext`, `TargetInfo`, builtin metadata (`BuiltinInfo`, required feature strings), LLVM AMDGPU address-space constants, atomic-ordering enums, and target parser helpers. Feature decisions are made from the current function’s feature map, so diagnostics depend on per-function target attributes as well as the TU target.
+- Integration role: attribute handlers/create functions (`Create/handle/addAMDGPUFlatWorkGroupSizeAttr`, `...WavesPerEUAttr`, `...MaxNumWorkGroupsAttr`, deprecated `NumSGPR/VGPR`) turn parsed attribute arguments into AST attrs after validating numeric constraints. `ExpandAMDGPUPredicateBuiltIn()` folds or preserves `__builtin_amdgcn_processor_is` / `__builtin_amdgcn_is_invocable`, and `DiagnoseUnguardedBuiltinUsage()` runs a custom AST traversal to implement `-Wamdgpu-unguarded-builtin-usage`.
+- Risks: builtin validation is table-by-switch and hardcodes argument positions and feature semantics, so new builtins or signature changes are easy to mis-handle. Some checks intentionally defer on dependent/value-dependent expressions, meaning failures may surface only at instantiation time. Guarded-usage analysis is flow-sensitive but intentionally narrow: it mostly recognizes predicate-guarded `if` / conditional patterns and may miss more complex control-flow.
+- Study notes: start with `CheckAMDGCNBuiltinFunctionCall()` to see the semantic surface area. Then read attribute creation/handlers to understand target attributes, and finish with `DiagnoseUnguardedBuiltins` to see how Clang models feature-guarded builtin legality inside function bodies.

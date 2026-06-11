@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/net/ethernet/mellanox/mlx4/main.c
+
+Source group: `group-002551-339d17455b76`
+Grouped report: `Docs/researches/groups/group-002551-339d17455b76_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx4/main.c`
+- Purpose: core PCI/firmware lifecycle for `mlx4_core`, covering probe/remove, PF/VF mode selection, firmware bring-up, HCA capability discovery, resource-table initialization, port mode changes, devlink integration, MSI-X setup, SR-IOV enablement, reset/reload/error recovery, and exported helper APIs used by upper mlx4 modules.
+- Important symbols/configuration: module params such as `msi_x`, `num_vfs[]`, `probe_vf[]`, `log_num_mgm_entry_size`, `enable_64b_cqe_eqe`, `enable_4k_uar`, `log_num_mac`, `log_num_vlan`, `log_mtts_per_seg`, `port_type_array[]`; devlink params in `mlx4_devlink_params[]`; capability selection paths in `mlx4_dev_cap()`, `choose_steering_mode()`, `choose_tunnel_offload_mode()`, `mlx4_slave_cap()`, `mlx4_init_hca()`, `mlx4_setup_hca()`, `mlx4_load_one()`.
+- Dependencies: Linux PCI, DMA, devlink, workqueue, sysfs, PM/AER APIs; firmware command wrappers like `mlx4_QUERY_DEV_CAP`, `mlx4_INIT_HCA`, `mlx4_SET_PORT`, `mlx4_QUERY_HCA`; internal tables and structs from `mlx4.h`, `fw.h`, `icm.h`; exported helpers consumed by Ethernet/IB subdrivers (`mlx4_queue_bond_work`, counter APIs, GUID/QKey helpers, internal clock helpers).
+- Integration role: this is the orchestration layer binding hardware capabilities to in-kernel objects. It populates `struct mlx4_dev`/`mlx4_priv`, initializes ICM-backed tables, registers devlink ports/sysfs controls, and transitions between PF/master, VF/slave, bonded, SR-IOV, suspend/resume, and reload states.
+- Risks: error unwinding is deep and mode-dependent; PF/VF/SR-IOV transitions rely on consistent `dev->flags`; many paths mutate shared capability state after firmware queries; port-type changes temporarily unregister the device; workqueue-based bonding and reset/reload paths can race with removal unless `persist->interface_state` and device refs are correct; MSI-X fallback and slave command channel setup are critical boot fragility points.
+- Study notes: follow `mlx4_init_one()` -> `__mlx4_init_one()` -> `mlx4_load_one()` -> `mlx4_init_fw()`/`mlx4_init_hca()`/`mlx4_setup_hca()` for bring-up; contrast PF path (`mlx4_dev_cap`) with VF path (`mlx4_init_slave` + `mlx4_slave_cap`); steering mode, multicast table sizing, and tunnel offload decisions originate here and materially affect `mcg.c`.

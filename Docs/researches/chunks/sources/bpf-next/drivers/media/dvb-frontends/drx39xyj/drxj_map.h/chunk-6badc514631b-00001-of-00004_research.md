@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/media/dvb-frontends/drx39xyj/drxj_map.h`
+
+Generated C header for the DRX39xyJ DVB frontend register map. It contains only preprocessor constants: register addresses (`__A`), bit widths (`__W`), masks (`__M`), reset/preset values (`__PRE`), bit offsets (`__B`), and named field values. The banner says it was generated from `reg_map` by `IDF:x 1.3.0` on 2010-01-18 and should not be edited manually.
+
+Important visible configuration is organized by hardware blocks: `ATV_*` analog video/top controls, `AUD_*` audio demod/DSP/XFP/XDFP memory and I2S controls, `FEC_*` forward error correction blocks, `IQM_*` IQ mixer/filter/AGC blocks, and `ORX_*` receiver/front-end processing blocks. Common patterns include `*_COMM_EXEC` run-state values such as `STOP`, `ACTIVE`, `HOLD`; `*_COMM_MB` control/observe mux fields; interrupt request/status/mask/sticky-mask groups; and per-block tuning registers for thresholds, gains, rates, filters, sync, FIFO, RAM, and firmware revision reads.
+
+The only conditional dependency visible is `_REGISTERTABLE_`: if defined, the header includes `<registertable.h>` and declares external `register_table_t drxj_map[]` and `register_table_info_t drxj_map_info[]`. Otherwise it is a standalone macro map guarded by `__DRXJ_MAP__H__`.
+
+Integration role: driver code can use these constants to perform low-level register reads/writes without hard-coded numeric addresses. The naming scheme encodes register hierarchy and field layout, enabling call sites to compose masked writes and decode status registers consistently across analog TV, audio, FEC, IQM, and ORX hardware subsystems.
+
+Risks: because this is generated hardware ABI/source-of-truth data, manual edits can silently break device programming. Many values are already shifted masks or shifted enum values, so consumers must not shift them twice. Some field names use inverted or hardware-specific semantics, for example “not detected” status bits and A1/A2 active/standby values with opposite encodings. The chunk is incomplete and ends mid-definition at `ORX_FWP_IQM_FRQ_W__W`, so no conclusions should be drawn about the remainder of the file.
+
+Study notes: read constants by suffix first: `__A` address, `__B` bit position, `__W` width, `__M` mask, `__PRE` reset/default. Treat named enum values as register-ready values unless surrounding driver helpers prove otherwise. Pay special attention to repeated interrupt triplets (`INT_STA`, `INT_MSK`, `INT_STM`) and duplicated address aliases such as visible NICAM-related reads at `0x1020038`, which may represent alternative interpretations of the same hardware register.

@@ -1,0 +1,91 @@
+## `sources/bpf-next/arch/x86/kvm/mmu/mmu.c`
+- Purpose: core x86 KVM MMU implementation for both legacy shadow paging and TDP/NPT/EPT-style direct translation. It owns SPTE lifecycle, guest fault handling, root allocation/reuse, reverse mappings, hugepage policy, MMIO SPTEs, unsync shadow-page tracking, and VM/vCPU MMU init/teardown.
+- Important global/config state:
+  - `tdp_enabled`, `tdp_mmu_enabled`, `tdp_mmu_allowed`, `tdp_root_level`, `max_tdp_level`, `max_huge_page_level`.
+  - NX hugepage mitigation knobs: `nx_huge_pages`, `nx_huge_pages_recovery_ratio`, `nx_huge_pages_recovery_period_ms`, `nx_hugepage_mitigation_hard_disabled`.
+  - `force_flush_and_sync_on_reuse` controls extra flush/sync when reusing cached roots.
+  - Behavior is heavily split by `CONFIG_X86_64`, `CONFIG_PREEMPT_RT`, `CONFIG_HYPERV`, `CONFIG_KVM_GUEST_MEMFD`, `CONFIG_KVM_GENERIC_MEMORY_ATTRIBUTES`.
+- Key data structures and symbols:
+  - `struct pte_list_desc`: compact custom list node for rmaps and parent-SPTE lists; optimized for small fanout.
+  - `struct kvm_shadow_walk_iterator`, `struct rmap_iterator`, `struct slot_rmap_walk_iterator`: internal walkers for shadow trees and rmaps.
+  - SPTE primitives: `mmu_spte_set()`, `mmu_spte_update()`, `mmu_spte_clear_track_bits()`, `mmu_spte_get_lockless()`.
+  - Rmap machinery: `pte_list_add/remove`, `rmap_add/remove`, `rmap_write_protect`, `kvm_zap_all_rmap_sptes`, `__walk_slot_rmaps`.
+  - Shadow-page lifecycle: `kvm_mmu_find_shadow_page`, `kvm_mmu_alloc_shadow_page`, `kvm_mmu_prepare_zap_page`, `kvm_mmu_commit_zap_page`, `kvm_mmu_zap_oldest_mmu_pages`.
+  - Fault path: `fast_page_fault()`, `direct_page_fault()`, `kvm_tdp_mmu_page_fault()`, `kvm_mmu_faultin_pfn()`, `kvm_mmu_page_fault()`.
+- Dependencies visible here:
+  - Internal MMU headers: `mmu.h`, `mmu_internal.h`, `tdp_mmu.h`, `spte.h`, `kvm_emulate.h`, `page_track.h`.
+  - Architecture hooks and vendor paths through `kvm_x86_ops`, `kvm_x86_call(...)`, TDP helpers, and three `paging_tmpl.h` instantiations (`PTTYPE_EPT`, `64`, `32`).
+  - Linux MM, locking, cache, RCU/SRCU, kthread/vhost-task, tracepoints, page-table helpers, and VMX/SVM-related constants.
+- Integration role:
+  - Bridges guest-visible paging modes to KVM’s internal `struct kvm_mmu` contexts (`root_mmu`, `guest_mmu`, `nested_mmu`).
+  - Coordinates with memslots, dirty logging, page tracking, async page faults, guest_memfd/private memory, and remote TLB invalidation.
+  - Exposes exported entry points used by the rest of x86 KVM: init/reset/load/unload, invalidate/zap helpers, pre-faulting, guest-mode root management, and hugepage recovery.
+- Concurrency/memory-ordering themes:
+  - Locking is split between `mmu_lock` read/write modes, per-rmap lock bits, `slots_lock`, `srcu`, RCU, IRQ disabling for lockless walks, and special TDP page locks.
+  - There are many explicit barriers (`smp_mb`, `smp_store_release`, `try_cmpxchg_acquire`, etc.) to make lockless SPTE reads, unsync tracking, and notifier interactions safe.
+  - Shadow and TDP MMUs diverge in locking: shadow usually mutates under write lock, TDP often under read lock plus atomic/SPTE-specific rules.
+- Main risks:
+  - Extremely stateful code with many mode combinations: direct vs shadow, nested vs non-nested, 32/PAE/64-bit guest paging, private/shared memory, dirty logging, NX hugepage mitigation.
+  - Correctness depends on subtle ordering around SPTE updates, lockless walks, mmu notifier invalidation, and root obsolescence detection.
+  - Rmap integrity and unsync shadow-page state are fragile; misordered updates can create stale mappings or missed flushes.
+  - Hugepage split/recovery logic interacts with dirty logging and NX mitigation; wrong accounting could cause churn or incorrect permissions.
+- Study notes:
+  - Read this file by subsystem, not top-to-bottom: SPTE ops -> rmaps -> shadow-page lifecycle -> fault flow -> root management -> MMU mode init -> hugepage/NX recovery.
+  - Follow `struct kvm_page_fault` from `kvm_mmu_do_page_fault()` into `direct_page_fault()` / `kvm_tdp_mmu_page_fault()` to understand the hot path.
+  - The `paging_tmpl.h` inclusions are essential: much of guest-walk/sync behavior is generated there, not handwritten in this file.
+  - `kvm_calc_cpu_role()`, `kvm_init_*_mmu()`, and reserved-bit reset helpers define how guest control registers become cached MMU behavior.
+
+## `sources/bpf-next/arch/x86/kvm/mmu/mmu_internal.h`
+- Purpose: private MMU header defining internal helpers, key data structures, page-fault state, and cross-file contracts used by `mmu.c` and related MMU code.
+- Important symbols:
+  - Generic page-table math macros: `__PT_BASE_ADDR_MASK`, `__PT_INDEX`, `__PT_LVL_ADDR_MASK`, `__PT_ENT_PER_PAGE`.
+  - `INVALID_PAE_ROOT` / `IS_VALID_PAE_ROOT` capture the special semantics of PAE roots versus normal root HPAs.
+  - `struct kvm_mmu_page`: central shadow/TDP page descriptor with role, gfn, SPTE page pointer, translation shadowing, root refcounting, unsync state, parent tracking, NX-hugepage tracking, and TDP-specific fields.
+  - `struct kvm_page_fault`: normalized fault descriptor passed through page-fault handlers, with decoded error bits, page-size goals, memslot/PFN outputs, and private-memory state.
+  - Return-value enum `RET_PF_*` standardizes page-fault outcomes across fast path, MMIO, emulation, retry, and fixup flows.
+- Dependencies:
+  - Pulls in `linux/kvm_host.h`, `asm/kvm_host.h`, and public `mmu.h`; this header sits above implementation files but below broader KVM/x86 interfaces.
+  - Uses many types defined elsewhere: `union kvm_mmu_page_role`, `union kvm_cpu_role`, `struct kvm_rmap_head`, `kvm_pfn_t`, `gfn_t`, page-size constants, PF error bits.
+- Integration role:
+  - Serves as the shared contract between the MMU core and adjacent code such as TDP MMU, SPTE helpers, and generated paging templates.
+  - Encodes assumptions needed by fault handling, hugepage logic, TDX/external page tables, and private/shared-memory flows.
+- Notable implementation details:
+  - `kvm_mmu_page` is deliberately layout-sensitive; comments call out cacheline packing and config-specific union overlays.
+  - `kvm_mmu_alloc_external_spt()` and `is_mirror_sp()` expose TDX/mirrored-private-EPT support without forcing generic code to understand external page contents.
+  - `kvm_mmu_do_page_fault()` constructs `struct kvm_page_fault`, strips direct-map alias bits from GFNs, dispatches to TDP or current MMU handler, and converts unexpected private-memory emulation into userspace memory-fault exits.
+- Risks:
+  - This header carries tight semantic coupling: small field or flag changes can silently break lockless assumptions, role comparisons, or trace/ABI expectations.
+  - The unions inside `kvm_mmu_page` depend on mode-specific usage being correct; misuse across TDP/shadow paths would be hard to diagnose.
+  - `RET_PF_*` values are exported to tracepoints, so renumbering or semantic drift has tooling impact.
+- Study notes:
+  - Start here before reading `mmu.c`; `struct kvm_mmu_page` and `struct kvm_page_fault` explain most of the state transitions in the implementation.
+  - Treat `kvm_mmu_do_page_fault()` as the canonical fault-entry normalizer.
+  - Pay attention to comments around mirrored SPs, guest_memfd/private memory, and direct-bit masking; those explain newer aliasing/private-memory behavior.
+
+## `sources/bpf-next/arch/x86/kvm/mmu/mmutrace.h`
+- Purpose: tracepoint definitions for KVM MMU activity, covering page-table walks, SPTE changes, MMIO SPTE handling, page lifecycle, fast page faults, and hugepage splitting.
+- Important symbols/configuration:
+  - `TRACE_SYSTEM kvmmmu` namespaces all events under the MMU tracer.
+  - `KVM_MMU_PAGE_FIELDS`, `KVM_MMU_PAGE_ASSIGN`, `KVM_MMU_PAGE_PRINTK()` provide reusable page-state formatting for lifecycle events.
+  - `TRACE_DEFINE_ENUM(RET_PF_*)` exports page-fault result enums for user-visible trace decoding.
+  - `kvm_mmu_trace_pferr_flags` maps x86 page-fault error bits into printable flags.
+- Key events:
+  - Walk/debug: `kvm_mmu_pagetable_walk`, `kvm_mmu_paging_element`, `kvm_mmu_walker_error`.
+  - Page lifecycle: `kvm_mmu_get_page`, `kvm_mmu_sync_page`, `kvm_mmu_unsync_page`, `kvm_mmu_prepare_zap_page`.
+  - MMIO/SPTE: `mark_mmio_spte`, `handle_mmio_page_fault`, `check_mmio_spte`, `kvm_mmu_set_spte`, `kvm_tdp_mmu_spte_changed`.
+  - Fault/hot-path: `fast_page_fault`, `kvm_mmu_spte_requested`.
+  - Global maintenance: `kvm_mmu_zap_all_fast`, `kvm_mmu_split_huge_page`.
+- Dependencies:
+  - Standard Linux tracing headers plus MMU/SPTE helpers referenced in print logic, e.g. `is_executable_pte()`, `shadow_present_mask`, `shadow_user_mask`, `get_mmio_spte_generation()`.
+  - Includes `<trace/define_trace.h>` with `TRACE_INCLUDE_PATH mmu` and `TRACE_INCLUDE_FILE mmutrace`, so build integration depends on the file staying in that relative path.
+- Integration role:
+  - Acts as the observability layer for `mmu.c` and related TDP/shadow code; many code paths in `mmu.c` emit these events directly.
+  - The event payloads mirror important internal concepts: `kvm_mmu_page` role/gfn/root state, fault error code, SPTE values before/after updates, and split/zap outcomes.
+- Risks:
+  - Trace print code dereferences live state like `*sptep`; if event sites ever violate expected locking/lifetime rules, tracing could become misleading.
+  - Because enums and field meanings are consumed by tooling, semantic changes need coordination.
+  - `KVM_MMU_PAGE_PRINTK()` decodes packed role bits directly; role layout changes must stay synchronized.
+- Study notes:
+  - Use this file as a map of what the MMU authors considered important to debug; it highlights the main state transitions in `mmu.c`.
+  - `fast_page_fault` and `kvm_tdp_mmu_spte_changed` are especially useful anchors when correlating hot-path behavior with SPTE mutation logic.
+

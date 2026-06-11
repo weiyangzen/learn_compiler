@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/clang/test/CodeGen/AArch64/neon-intrinsics-constrained.c
+
+Source group: `group-005107-9f492692867f`
+Grouped report: `Docs/researches/groups/group-005107-9f492692867f_research.md`
+
+## `sources/llvm-project/clang/test/CodeGen/AArch64/neon-intrinsics-constrained.c`
+Purpose: large dual-mode regression suite comparing normal NEON FP intrinsic lowering with strict floating-point exception mode lowering. Important configuration is the paired RUN lines: one default path checked with `UNCONSTRAINED`, and one with `-ffp-exception-behavior=strict` checked with `CONSTRAINED`; the file covers arithmetic, multiply-accumulate, fused ops, comparisons, conversions, rounding, sqrt, vector and scalar forms, including `<1 x double>` NEON types. Dependencies are `arm_neon.h`, AArch64 registration, `-flax-vector-conversions=none`, and LLVM’s constrained intrinsic families such as `llvm.experimental.constrained.fadd`, `fma`, `fcmp/fcmps`, `sitofp/uitofp`, `round`, `sqrt`, plus some AArch64-specific conversion intrinsics that remain target-specific. Integration role: this is a semantic contract test ensuring Clang switches from ordinary LLVM FP ops to exception-aware constrained IR when strict FP is requested, without changing the ACLE surface API. Risks/study notes: it is intentionally huge and brittle to constrained-intrinsic naming/canonicalization details, but it is one of the best study files here because it shows exactly which NEON operations become generic constrained IR and which still lower through AArch64-specific intrinsics.

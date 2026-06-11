@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/media/platform/samsung/s5p-mfc/s5p_mfc_opr_v6.c
+
+Source group: `group-002214-ba4448a030d1`
+Grouped report: `Docs/researches/groups/group-002214-ba4448a030d1_research.md`
+
+## `sources/bpf-next/drivers/media/platform/samsung/s5p-mfc/s5p_mfc_opr_v6.c`
+Version-6-and-later hardware backend with broader codec support, richer register abstraction, and different memory layout rules. Key areas are buffer sizing (`s5p_mfc_alloc_codec_buffers_v6()`), source/DPB sizing (`s5p_mfc_dec_calc_dpb_size_v6()`, `s5p_mfc_enc_calc_src_size_v6()`), codec-specific encoder parameter writers including HEVC/VP8, the v6 scheduler `s5p_mfc_try_run_v6()`, and `s5p_mfc_init_regs_v6_plus()`, which populates the register-pointer table based on hardware generation. Integration role is the primary backend for modern MFC variants; it is what the generic encoder file actually drives on v6/v7/v8/v10/v12 hardware. Risks: version branching is dense and mutates user settings in places (for example UHD H.264/HEVC overrides), and `s5p_mfc_init_regs_v6_plus()` fills a single static `mfc_regs` object, so multiple devices would share and overwrite one register-pointer table. Study notes: compare v6’s direct-address register model with v5’s bank-offset/shared-memory model, and track the added three-plane and HEVC paths because many generic encoder branches exist only to feed this backend.

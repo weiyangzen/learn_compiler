@@ -1,0 +1,65 @@
+## `sources/bpf-next/kernel/rcu/tree.c`
+- Purpose: main Tree RCU runtime for normal grace periods, callback queuing/execution, synchronize/poll/barrier APIs, CPU hotplug hooks, and boot/runtime initialization.
+- Important symbols:
+  - `rcu_state`: global coordinator for GP sequencing, kthreads, barrier state, expedited state, hotplug/offload sync, and synchronize_rcu waiter lists.
+  - `DEFINE_PER_CPU_SHARED_ALIGNED(struct rcu_data, rcu_data)`: per-CPU state for GP participation, callback segments, dynticks/EQS tracking, nocb, per-CPU kthreads, and diagnostics.
+  - GP engine: `rcu_gp_kthread()`, `rcu_gp_init()`, `rcu_gp_fqs_loop()`, `rcu_gp_cleanup()`, `rcu_start_this_gp()`, `rcu_future_gp_cleanup()`.
+  - Callback path: `call_rcu()`, `call_rcu_hurry()`, `__call_rcu_common()`, `call_rcu_core()`, `rcu_accelerate_cbs*()`, `rcu_advance_cbs()`, `rcu_do_batch()`.
+  - Reader/waiter APIs: `synchronize_rcu()`, `start_poll_synchronize_rcu*()`, `poll_state_synchronize_rcu*()`, `cond_synchronize_rcu*()`, `rcu_barrier()`.
+  - CPU lifecycle: `rcutree_prepare_cpu()`, `rcutree_report_cpu_starting()`, `rcutree_report_cpu_dead()`, `rcutree_online_cpu()`, `rcutree_offline_cpu()`, `rcutree_migrate_callbacks()`.
+- Configuration and tunables: many `module_param*()` knobs control tree dump, `use_softirq` vs `rcuc` kthreads, fanout geometry, GP debug delays, callback batching (`blimit`, `qhimark`, `qlowmark`, `qovld`), FQS timing, scheduler-QS timing, lazy callbacks, and direct `rcu_barrier` triggering.
+- Dependencies: relies on `tree.h` data structures, `tree_exp.h` expedited GP code, `tree_stall.h` stall detection, `tree_nocb.h` offloaded-callback support, `tree_plugin.h` flavor-specific hooks, plus core kernel subsystems like context tracking, tick/nohz, workqueues, irq_work, scheduler, CPU hotplug, tracing, and lockdep.
+- Integration role: this file is the concrete backend for exported Tree RCU symbols (`call_rcu`, `synchronize_rcu`, `rcu_barrier`, GP sequence accessors, torture hooks). It bridges per-CPU callback producers and reader quiescent states into a hierarchical `rcu_node` combining tree.
+- Risks:
+  - Correctness depends on subtle lockless ordering with `READ_ONCE/WRITE_ONCE`, release/acquire pairs, and cross-lock barrier chains.
+  - CPU hotplug handling is race-sensitive; several comments call out strict ordering between `gp_seq` advancement and online/offline mask updates.
+  - The synchronize_rcu waiter-list path (`srs_next`, wait-head dummy nodes, cleanup work) is compact but intricate and easy to misread.
+  - Behavior diverges across configs: `CONFIG_PREEMPT_RCU`, `CONFIG_RCU_NOCB_CPU`, `CONFIG_NO_HZ_FULL`, `CONFIG_RCU_STRICT_GRACE_PERIOD`, `CONFIG_RCU_LAZY`.
+- Study notes:
+  - Trace the normal GP lifecycle first: request via `rcu_start_this_gp()` -> `rcu_gp_init()` -> `rcu_gp_fqs_loop()` -> `rcu_gp_cleanup()`.
+  - Then trace one callback from `call_rcu()` through segmented callback list acceleration, GP assignment, `RCU_DONE_TAIL`, and `rcu_do_batch()`.
+  - Keep the three layers straight: `rcu_state` global, `rcu_node` hierarchical aggregation, `rcu_data` per-CPU execution state.
+
+## `sources/bpf-next/kernel/rcu/tree.h`
+- Purpose: internal Tree RCU type and constant definitions shared across `tree.c` and the included helper headers.
+- Important symbols:
+  - `struct rcu_node`: hierarchical aggregation node tracking GP/exeditited masks, blocked preempted tasks, boosting, nocb waitqueues, expedited worker state, and tree topology (`parent`, `grplo/grphi`, `grpmask`, `level`).
+  - `struct rcu_data`: per-CPU state for normal/expedited QS tracking, segmented callback list (`cblist`), dynticks snapshots, nocb offload state, per-CPU RCU kthread state, barrier bookkeeping, and stall diagnostics.
+  - `struct rcu_state`: global state containing the dense `rcu_node` array, GP sequence/state, barrier serialization, expedited GP serialization, synchronize_rcu waiter-list state, and nocb-global state.
+  - `union rcu_noqs`, `struct rcu_snap_record`, `struct sr_wait_node`, `struct rcu_exp_work`.
+- Configuration and layout details:
+  - GP state flags: `RCU_GP_FLAG_INIT/FQS/OVLD`; GP lifecycle states: `RCU_GP_IDLE` through `RCU_GP_CLEANED`.
+  - Callback/QS timing constants: `RCU_JIFFIES_TILL_FORCE_QS`, `RCU_JIFFIES_FQS_DIV`, `RCU_STALL_RAT_DELAY`.
+  - Synchronize_rcu waiter-list limits: `SR_MAX_USERS_WAKE_FROM_GP`, `SR_NORMAL_GP_WAIT_HEAD_MAX`.
+  - Flavor naming comes from `CONFIG_PREEMPT_RCU` via `RCU_ABBR` and `RCU_NAME[_RAW]`.
+- Dependencies: imports kernel locking/threading primitives, `rcu_node_tree.h` geometry macros, and `rcu_segcblist.h`. Also declares many forward hooks implemented in `tree_plugin.h`, `tree_stall.h`, and nocb/boost code.
+- Integration role: this header defines the ABI between the core GP engine and its subcomponents. Many functions in `tree.c` assume exact field ownership and lock rules documented by member comments here.
+- Risks:
+  - Field semantics are highly lock-dependent; several members are only safe under the root `rcu_node` lock, leaf lock, nocb lock, or hotplug lock.
+  - Cacheline placement annotations show performance sensitivity; moving fields carelessly can change contention behavior.
+  - `rcu_data` mixes normal, expedited, nocb, boosting, and diagnostics state, so it is easy to miss config-conditional invariants.
+- Study notes:
+  - Read member comments closely; they effectively document the concurrency contract.
+  - Build a map of which fields belong to normal GP, expedited GP, nocb offload, and barrier paths before diving back into implementation.
+
+## `sources/bpf-next/kernel/rcu/tree_exp.h`
+- Purpose: expedited grace-period implementation layered on top of Tree RCU, including start/end sequencing, CPU selection/IPI forcing, wait/wake coordination, and polled expedited helpers.
+- Important symbols:
+  - Sequence helpers: `rcu_exp_gp_seq_start()`, `rcu_exp_gp_seq_end()`, `rcu_exp_gp_seq_snap()`, `rcu_exp_gp_seq_done()`.
+  - Tree setup: `sync_exp_reset_tree_hotplug()`, `sync_exp_reset_tree()`, `sync_rcu_exp_done*()`.
+  - Reporting path: `rcu_report_exp_rdp()`, `rcu_report_exp_cpu_mult()`, `__rcu_report_exp_rnp()`.
+  - Funnel/serialization: `exp_funnel_lock()`, `rcu_state.exp_mutex`, per-node `exp_seq_rq`, `exp_wq[]`, `exp_lock`.
+  - CPU selection/wait path: `__sync_rcu_exp_select_node_cpus()`, `sync_rcu_exp_select_cpus()`, `synchronize_rcu_expedited_wait*()`, `rcu_exp_wait_wake()`, `synchronize_rcu_expedited()`.
+  - Polled expedited support: `sync_rcu_do_polled_gp()`, `start_poll_synchronize_rcu_expedited*()`, `cond_synchronize_rcu_expedited*()`.
+- Configuration-sensitive behavior:
+  - `CONFIG_PREEMPT_RCU` changes `rcu_exp_handler()` substantially: preemptible builds track blocked reader tasks and defer reporting through `rcu_read_unlock`, while non-preempt builds only need CPU-side quiescent states.
+  - `CONFIG_NO_HZ_FULL` adds forced tick dependencies for reluctant CPUs during expedited waits.
+- Dependencies: directly consumes `tree.h` structures and normal polling helpers from `tree.c`; depends on scheduler/IPI primitives, context-tracking snapshots, task dumping, stall reporting, and per-node kthread workers started by the main runtime.
+- Integration role: provides the “brute-force” fast path used by `synchronize_rcu_expedited()` and the expedited half of the full polling API. It reuses the same hierarchy but with separate `expmask`/`exp_tasks` state and distinct serialization.
+- Risks:
+  - The funnel-lock/waitqueue scheme is compact but subtle; correctness depends on sequence snapshots and per-node wake ordering.
+  - CPU selection races against hotplug and EQS transitions; the code retries failed IPIs and falls back to reporting offline CPUs manually.
+  - Expedited waits can perturb system latency by IPIing CPUs and forcing ticks.
+- Study notes:
+  - Read this as a separate GP engine: select participants, force/report expedited QS, wait on root completion, then wake piggybackers.
+  - Compare `expmask` handling here with `qsmask` handling in normal GPs to understand the shared design and where expedited mode shortcuts it.

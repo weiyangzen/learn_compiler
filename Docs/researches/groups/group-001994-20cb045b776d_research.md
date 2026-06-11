@@ -1,0 +1,100 @@
+## `sources/bpf-next/drivers/infiniband/hw/irdma/utils.c`
+- Purpose: shared runtime utility layer for `irdma`: ARP/cache management, netdev/IP notifier handling, CQP request lifecycle, QP/CQ refcounting, terminate/flush handling, PUDA/IEQ packet helpers, HW stats polling, PBLE/page mapping helpers, and small register access wrappers.
+- Important symbols:
+  - ARP/IP: `irdma_arp_table()`, `irdma_add_arp()`, `irdma_add_ip()`, IPv4/IPv6 notifier callbacks, `irdma_gid_change_event()`.
+  - CQP lifecycle: `irdma_alloc_and_get_cqp_request()`, `irdma_put_cqp_request()`, `irdma_handle_cqp_op()`, `irdma_wait_event()`, pending cleanup helpers, `irdma_cqp_cmd_names`, `irdma_cqp_crit_err()`.
+  - Object lifetime: `irdma_qp_add_ref()/rem_ref()`, `irdma_cq_add_ref()/rem_ref()`, `irdma_get_qp()`.
+  - QP/CQ ops: `irdma_cqp_*_cmd()` wrappers, `irdma_hw_modify_qp()`, terminate timer helpers, CQ/SRQ destroy helpers.
+  - PUDA/IEQ: `irdma_ieq_get_qp()`, `irdma_puda_ieq_get_ah_info()`, `irdma_puda_get_tcpip_info()`, `irdma_ieq_update_tcpip_info()`.
+  - Stats/PBLE: `irdma_cqp_gather_stats_cmd()`, `irdma_prm_get_pbles()/return_pbles()`, paged PBLE memory alloc/free, DMA mapping helpers.
+  - Flush completions: `irdma_generate_flush_completions()`, `irdma_generated_cmpls()`.
+- Dependencies/integration:
+  - Tied directly to Linux RDMA core (`ib_device`, events, CQ/QP objects), network stack notifiers (`NETDEV_*`, neighbor events), DMA APIs, timers/workqueues, and lower-level `irdma_sc_*` / UK / CQP helpers from the rest of the driver.
+  - Serves as the common backend used by verbs, CM, PUDA, and teardown/reset paths.
+- Risks:
+  - Heavy lock/refcount interplay around QP/CQ tables, CQP request reuse, and async completion callbacks; teardown/reset races are a major study area.
+  - `irdma_get_qp()` dereferences `rf->qp_table[qpn]` without a visible NULL check.
+  - `irdma_ah_cqp_op()` returns `-ENOMEM` for any nonzero `status`, which discards the real failure code.
+  - `irdma_generate_flush_completions()` computes SQ opcode via `FIELD_GET(IRDMAQPSQ_OPCODE, IRDMAQPSQ_OPCODE)` rather than using `wqe_qword`; that looks suspicious and worth tracing.
+- Study notes:
+  - Read CQP request ownership carefully: `irdma_handle_cqp_op()` increments a ref, wait-mode callers must still `irdma_put_cqp_request()` afterward.
+  - Gen-specific branches matter in multiple places: deferred CQP cleanup, stats gathering, IEQ/TCP header layout parsing, and push-page support.
+  - ARP cache state is mirrored both in software (`rf->arp_table`) and hardware via `irdma_manage_arp_cache()`.
+
+## `sources/bpf-next/drivers/infiniband/hw/irdma/verbs.c`
+- Purpose: main IB verbs implementation for `irdma`, covering device registration, user context/mmap ABI, PD/CQ/QP/SRQ/AH/MR/MW lifecycle, CQ polling, posting WRs, QP state transitions, multicast, and hardware stats exposure.
+- Important symbols/configuration:
+  - Device ops tables: `irdma_dev_ops`, `irdma_roce_dev_ops`, `irdma_iw_dev_ops`, plus Gen1/Gen3 overlays.
+  - ABI/context: `irdma_alloc_ucontext()`, `irdma_mmap()`, `irdma_user_mmap_entry_insert()`, legacy-vs-modern uABI handling and push-page mmap setup.
+  - QP/CQ/SRQ paths: `irdma_create_qp()`, `irdma_destroy_qp()`, `irdma_modify_qp()`, `irdma_modify_qp_roce()`, `irdma_create_cq()`, `irdma_resize_cq()`, `irdma_create_srq()`.
+  - Memory registration: `irdma_reg_user_mr()`, `irdma_reg_user_mr_dmabuf()`, `irdma_rereg_user_mr()`, `irdma_dereg_mr()`, stag helpers, PBLE setup helpers.
+  - AH/mcast: `irdma_setup_ah()`, `irdma_create_hw_ah()`, AH cache via `irdma_ah_exists()`, `irdma_attach_mcast()/detach_mcast()`.
+  - Polling/posting: `irdma_post_send()`, `irdma_post_recv()`, `irdma_post_srq_recv()`, `irdma_poll_cq()`, `irdma_req_notify_cq()`.
+- Dependencies/integration:
+  - Sits on top of `utils.c` CQP helpers, PBLE/resource allocators, and hardware context builders (`irdma_sc_*`, `irdma_uk_*`).
+  - Integrates Linux RDMA core object model, user uverbs ABI copies, `ib_umem`/dmabuf, GID/VLAN helpers, multicast/GID translation, and netdev-derived addressing.
+  - Supports both iWARP and RoCE in one file, with frequent protocol- and generation-specific branches.
+- Risks:
+  - Error unwinding is intricate; many create paths allocate DMA, PBLEs, HW objects, and user mmap entries in stages.
+  - `irdma_create_qp()` writes `rf->qp_table[qp_num] = iwqp` without a visible ordering primitive, while CQ table creation uses `smp_store_release`.
+  - AH deduplication uses a cached parent copy plus refcount; correctness depends on `memcmp()` over full `ah_info` after normalizing `ah_idx`/`ah_valid`.
+  - MR re-registration/dmabuf revoke paths are concurrency-sensitive; revoke intentionally invalidates HW before full deregistration.
+- Study notes:
+  - There are three distinct memory-registration uses sharing PBLE machinery: real MRs, plus user-provided QP/CQ/SRQ backing memory.
+  - Push-page support is negotiated lazily during QP state transitions and only for supported hardware/ABI combinations.
+  - CQ resize keeps old CQ buffers on `resize_list` until completions prove they are drained, then notifies hardware with resized-count bookkeeping.
+
+## `sources/bpf-next/drivers/infiniband/hw/irdma/verbs.h`
+- Purpose: local verbs-side data model and small helpers shared by `verbs.c` and related code.
+- Important symbols/configuration:
+  - Constants: `IRDMA_FLUSH_DELAY_MS`, `IRDMA_PKEY_TBL_SZ`, `IRDMA_DEFAULT_PKEY`, `IRDMA_SHADOW_PGCNT`.
+  - Core structs: `irdma_ucontext`, `irdma_pd`, `irdma_ah`, `irdma_pbl`, `irdma_mr`, `irdma_srq`, `irdma_cq`, `irdma_qp`, `irdma_user_mmap_entry`.
+  - Memory helper structs: `irdma_qp_mr`, `irdma_cq_mr`, `irdma_srq_mr`, `irdma_hmc_pble`, `irdma_cq_buf`.
+  - Inline helpers: firmware version extractors and CQE-to-IB opcode translation (`set_ib_wc_op_sq()`, `set_ib_wc_op_rq()`, `set_ib_wc_op_rq_gen_3()`).
+- Dependencies/integration:
+  - Extends RDMA core objects (`ib_ucontext`, `ib_qp`, `ib_cq`, `ib_mr`, `ib_ah`, `ib_srq`) with driver-private state.
+  - Encodes the ownership links used heavily in `verbs.c`: user mmap entries, PBLE bookkeeping, generated completions, push mappings, protocol-specific QP context.
+- Risks:
+  - Several structs pack many state bits and cross-links; lifetime mistakes can cascade because `irdma_qp`, `irdma_mr`, and `irdma_pbl` point at each other.
+  - `irdma_av.macaddr[16]` is larger than Ethernet MAC width; that may be deliberate padding, but it is worth noting when comparing/copying.
+- Study notes:
+  - `irdma_pbl` is the central bridge between user memory registration and later QP/CQ/SRQ creation.
+  - `irdma_qp` carries both protocol families through unions; the active branch depends on device mode and QP type.
+
+## `sources/bpf-next/drivers/infiniband/hw/irdma/virtchnl.c`
+- Purpose: synchronous virtual-channel control plane for non-privileged functions, including version/capability negotiation, register-layout discovery, queue/vector mapping, and vport/HMC management.
+- Important symbols/configuration:
+  - Static translation tables: `vchnl_reg_map[]` and `vchnl_regfld_map[]` convert wire IDs into local register/mask indices.
+  - Init/negotiation: `irdma_sc_vchnl_init()`, `irdma_vchnl_req_get_ver()`, `irdma_vchnl_req_get_caps()`, `irdma_vchnl_req_get_hmc_fcn()/put_hmc_fcn()`.
+  - Register layout import: `irdma_vchnl_req_get_reg_layout()` populates `dev->hw_regs`, `hw_masks`, `hw_shifts`, and doorbell pointers.
+  - Transport helpers: `irdma_alloc_vchnl_req_msg()`, `irdma_vchnl_req_send_sync()`, `irdma_vchnl_req_get_resp()`, response-size verification.
+  - Vport/vector ops: `irdma_vchnl_req_add_vport()/del_vport()`, `irdma_vchnl_req_aeq_vec_map()`, `irdma_vchnl_req_ceq_vec_map()`.
+- Dependencies/integration:
+  - Depends on lower transport hooks like `ig3rdma_vchnl_send_sync()` and `ig3rdma_get_reg_addr()`.
+  - Feeds discovered capabilities and register mappings back into `struct irdma_sc_dev`, which higher layers use for all MMIO/CQP operation.
+  - Particularly important for VF/unprivileged operation paths and Gen3 vport/QoS setup.
+- Risks:
+  - All message exchange is serialized by `dev->vchnl_mutex`; failures here can block bring-up of the entire device function.
+  - Register-layout parsing trusts remote IDs/offsets enough to write local pointer tables; malformed peer responses are guarded but still a high-value path.
+  - The protocol only handles a small opcode set in `irdma_vchnl_req_verify_resp()`; unsupported/new responses fail hard.
+- Study notes:
+  - `dev->hw_attrs.uk_attrs.hw_rev` may be overridden by negotiated caps for non-privileged devices.
+  - `IRDMA_DB_ADDR_OFFSET` and page-relative registers are handled specially when reconstructing MMIO addresses.
+
+## `sources/bpf-next/drivers/infiniband/hw/irdma/virtchnl.h`
+- Purpose: wire-format and API definition header for the virtchannel protocol used by `virtchnl.c`.
+- Important symbols/configuration:
+  - Protocol versioning: only `IRDMA_VCHNL_CHNL_VER_V2` is accepted (`MIN == MAX == V2`).
+  - Opcode/version constants for `GET_VER`, `GET_HMC_FCN`, `GET_REG_LAYOUT`, `GET_RDMA_CAPS`, queue-vector map/unmap, add/del vport.
+  - Register/register-field ID enums used to translate remote layout into local register indices.
+  - Packed wire structs: `irdma_vchnl_op_buf`, `irdma_vchnl_resp_buf`, `irdma_vchnl_req_hmc_info`, `irdma_vchnl_resp_hmc_info`, `irdma_vchnl_rdma_caps`, `irdma_vchnl_reg_info`, `irdma_vchnl_reg_field_info`.
+  - Driver-facing request wrappers: `irdma_vchnl_req`, `irdma_vchnl_req_init_info`.
+- Dependencies/integration:
+  - Includes `hmc.h` and `irdma.h`, and exposes the request APIs consumed by device bring-up and Gen3 GSI/vport flows.
+  - Defines ABI/wire packing requirements that must stay synchronized with the peer implementation.
+- Risks:
+  - Packed structs and fixed opcode/version constants make compatibility strict; mismatches will surface as bring-up failures rather than graceful fallback.
+  - `IRDMA_VCHNL_OP_GET_RDMA_CAPS_MIN_SIZE` is only `1`, so callers must still treat returned capability structs defensively.
+- Study notes:
+  - This header is effectively the contract between PF/privileged side and VF/unprivileged side; version gating is intentionally narrow.
+  - The register-ID space includes entries not currently consumed by `virtchnl.c` (`IPCONFIG0`, `AEQITRMASK`, `CEQITRMASK`), which suggests forward/extensible layout support.

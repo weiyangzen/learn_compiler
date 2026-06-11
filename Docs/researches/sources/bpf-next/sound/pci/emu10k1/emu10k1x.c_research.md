@@ -1,0 +1,11 @@
+# Research: sources/bpf-next/sound/pci/emu10k1/emu10k1x.c
+
+Source group: `group-004245-e9a4215bdb25`
+Grouped report: `Docs/researches/groups/group-004245-e9a4215bdb25_research.md`
+
+## `sources/bpf-next/sound/pci/emu10k1/emu10k1x.c`
+- Purpose: ALSA PCI driver for the EMU10K1X Dell/OEM Sound Blaster Live variant. It owns device bring-up, PCM playback/capture, AC97 mixer hookup, SPDIF controls, a debug proc node, and a single MPU-401 UART MIDI port.
+- Important symbols/configuration: register definitions (`PTR/DATA`, `IPR/INTE`, `HCFG`, `AC97*`, playback/capture/SPDIF/MIDI offsets) are the hardware contract; `struct emu10k1x` is the per-card state; module params `index[]`, `id[]`, `enable[]` control card instantiation; playback/capture hardware descriptors hard-lock the device to `S16_LE`, stereo, `48 kHz`, with small fixed buffer limits.
+- Dependencies and integration: built on ALSA core (`snd_card`, `snd_pcm`, `snd_ac97`, `snd_rawmidi`, proc/info helpers) and managed PCI/DMA APIs. `snd_emu10k1x_create()` enables the PCI function, sets a 28-bit DMA mask, allocates a 4 KiB helper DMA page for playback period tables, programs SPDIF/GPIO/routing defaults, and installs `snd_emu10k1x_interrupt()`. `__snd_emu10k1x_probe()` wires PCM device 0 as front playback + capture, 1 as rear, 2 as center/LFE.
+- Behavioral details: playback uses a per-voice DMA list table written in `snd_emu10k1x_pcm_prepare()`, then drives interrupts off loop/half-loop bits; capture is single-channel-only in hardware terms and uses direct DMA base/buffer registers. SPDIF exposure is split between an analog/digital jack switch and three IEC958 status controls backed by `spdif_bits[]`. The proc node `emu10k1x_regs` is a raw register dump/write interface.
+- Risks and study notes: the file relies on many magic register values (`0x700`, `0x1003F`, `0x1080`, `0x1000`) with minimal abstraction; `voice_lock` is initialized but not used in PCM allocation paths; pointer reporting is defensive but ad hoc, rereading registers to dodge races; the proc write path can mutate indexed registers directly; the in-file MIDI implementation is effectively a fork of `emumpu401.c`, so fixes may need to be mirrored manually.

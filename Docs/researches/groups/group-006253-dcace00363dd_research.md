@@ -1,0 +1,168 @@
+## `sources/llvm-project/llvm/lib/Analysis/FunctionPropertiesAnalysis.cpp`
+- Purpose: computes `FunctionPropertiesInfo` for a function, including CFG/instruction counts, optional detailed per-BB/call/operand statistics, loop aggregates, and optional IR2Vec embeddings; also provides printer/statistics passes and an incremental updater used around inlining-like CFG edits.
+- Important symbols/config:
+  - CLI knobs: `EnableDetailedFunctionProperties`, `BigBasicBlockInstructionThreshold`, `MediumBasicBlockInstructionThreshold`, `CallWithManyArgumentsThreshold`.
+  - Core routines: `updateForBB`, `updateAggregateStats`, `getFunctionPropertiesInfo(...)`, `operator==`, `print`.
+  - Incremental maintenance: `FunctionPropertiesUpdater::{FunctionPropertiesUpdater,getUpdatedDominatorTree,finish,isUpdateValid}`.
+- Dependencies:
+  - Analysis inputs: `DominatorTreeAnalysis`, `LoopAnalysis`, `ModuleAnalysisManagerFunctionProxy`, cached `IR2VecVocabAnalysis`.
+  - IR/CFG helpers: `successors`, `succ_size`, `CondBrInst`, `SwitchInst`, `CallBase`, `IntrinsicInst`.
+  - IR2Vec integration via `ir2vec::Embedder::create(...)`.
+- Integration role:
+  - `FunctionPropertiesAnalysis::run` materializes the analysis result for the new pass manager.
+  - `FunctionPropertiesPrinterPass` and `FunctionPropertiesStatisticsPass` expose the data for diagnostics/statistics.
+  - `FunctionPropertiesUpdater` tries to avoid full recomputation after inlining by subtracting/re-adding affected BB contributions and patching the dominator tree.
+- Risks/quirks visible here:
+  - BB size bucketing uses `TotalInstructionCount` instead of the current block’s size, so `Big/Medium/SmallBasicBlocks` classification appears cumulative rather than per-block.
+  - `IntrinsicCount` is incremented with `++IntrinsicCount` instead of `+= Direction`, which makes decremental updates inconsistent.
+  - The local operand-count macro is defined as `COUNT_OPERAND` but undefined as `CHECK_OPERAND`; harmless if unused later, but inconsistent.
+- Study notes:
+  - Reachability is explicit: only BBs reachable from function entry are counted.
+  - Equality ignores vocabulary identity and compares embeddings with `approximatelyEquals`.
+  - `getUses` intentionally treats externally visible functions as having at least one effective use.
+
+## `sources/llvm-project/llvm/lib/Analysis/GlobalsModRef.cpp`
+- Purpose: module-level alias/mod-ref analysis specialized for non-address-taken globals and “indirect globals” that own noalias heap memory; also derives per-function memory effects by propagating facts over the call graph.
+- Important symbols/config:
+  - CLI knob: `EnableUnsafeGlobalsModRefAliasResults` allows extra `NoAlias` answers that are explicitly documented as potentially non-conservative.
+  - `GlobalsAAResult::FunctionInfo` packs general `ModRefInfo`, a `MayReadAnyGlobal` bit, and optional per-global overrides into a `PointerIntPair`.
+  - Main analysis stages: `AnalyzeGlobals`, `AnalyzeUsesOfPointer`, `AnalyzeIndirectGlobalMemory`, `CollectSCCMembership`, `AnalyzeCallGraph`.
+  - Query entry points: `alias`, `getMemoryEffects`, `getModRefInfo`, `getModRefInfoForArgument`.
+- Dependencies:
+  - `CallGraph`, SCC traversal, `TargetLibraryInfo`, `MemoryBuiltins::getFreedOperand`, `ValueTracking` (`getUnderlyingObject[s]`, `NullPointerIsDefined`, `isNoAliasCall`), `DataLayout`.
+  - Callback-based invalidation/cleanup through `DeletionCallbackHandle`.
+- Integration role:
+  - `GlobalsAA::run` builds the analysis result for the new PM.
+  - `RecomputeGlobalsAAPass` refreshes cached state in-place after IR changes.
+  - Legacy PM compatibility is preserved through `GlobalsAAWrapperPass`.
+- Risks/quirks visible here:
+  - Precision depends heavily on escape analysis shape; many unfamiliar uses immediately fall back to “unknown”.
+  - `isNonEscapingGlobalNoAlias` and its helper recurse only to depth 4 through loads/selects/PHIs, so some provable cases are intentionally dropped.
+  - The unsafe alias flag can return `NoAlias` for asymmetric cases the comments call out as historically useful but not fully conservative.
+- Study notes:
+  - Distinguishes direct non-address-taken globals from “indirect globals” whose loaded/stored pointer memory can also be disambiguated.
+  - Call graph propagation is SCC-based and bottom-up; if an SCC “knows nothing”, all function summaries for that SCC are discarded.
+  - Per-function summaries are saturated toward generic `ModRef`, and then removed entirely when no useful precision remains.
+
+## `sources/llvm-project/llvm/lib/Analysis/GuardUtils.cpp`
+- Purpose: lightweight pattern-matching helpers for guard/widenable-condition idioms in LLVM IR.
+- Important symbols:
+  - Recognition helpers: `isGuard`, `isWidenableCondition`, `isWidenableBranch`, `isGuardAsWidenableBranch`.
+  - Parsers: `parseWidenableBranch` overloads, `parseWidenableGuard`, `extractWidenableCondition`.
+  - Internal walker: `parseCondition` recursively flattens `and` trees.
+- Dependencies:
+  - `PatternMatch` and the `experimental_guard`, `experimental_widenable_condition`, and `experimental_deoptimize` intrinsics.
+  - `CondBrInst`, `ConstantInt::getTrue`, basic CFG traversal through `getUniqueSuccessor`.
+- Integration role:
+  - Centralizes the canonical forms expected by analyses/transforms that reason about speculative guards and widenable branches.
+  - The `Use*` overload of `parseWidenableBranch` exposes operand uses for callers that want to rewrite the matched condition pieces in place.
+- Risks/quirks visible here:
+  - Matching is intentionally narrow: only a single-use branch condition, either a bare widenable intrinsic or a single `and` with one widenable operand.
+  - Constant-expression `and` nodes are explicitly rejected because the code requires an `Instruction`.
+  - `isGuardAsWidenableBranch` rejects any deopt path containing side effects before reaching `experimental_deoptimize`.
+- Study notes:
+  - `parseWidenableGuard` returns only the non-widenable checks; the widenable intrinsic is filtered out.
+  - `extractWidenableCondition` stops at the first single-use widenable condition found while traversing the `and` tree.
+
+## `sources/llvm-project/llvm/lib/Analysis/HashRecognize.cpp`
+- Purpose: loop analysis that recognizes unoptimized CRC-style polynomial hash kernels over GF(2^n), then extracts the generating polynomial and can synthesize the classic 256-entry Sarwate lookup table.
+- Important symbols:
+  - Structural helpers: `containsUnreachable`, `isConditionalOnXorOfPHIs`, `isBigEndianBitShift`.
+  - `RecurrenceInfo` models simple and conditional recurrences and captures the XOR-with-constant “generator polynomial” case via `ExtraConst`.
+  - Main API: `HashRecognize::recognizeCRC`, `genSarwateTable`, `getResult`, `print`.
+  - Result object: `PolynomialInfo` stores trip count, initial value, polynomial, computed value, endianness, and optional auxiliary input.
+- Dependencies:
+  - Loop analyses: `Loop`, `ScalarEvolution`, `SCEVPatternMatch`, `LoopStandardAnalysisResults`.
+  - IR matching/value reasoning: `PatternMatch`, `ValueTracking`, `KnownBits`, `ConstantRange`, `APInt`.
+- Integration role:
+  - Consumes canonical loop analyses and exposes a printer pass for diagnostics.
+  - Intended as a recognizer feeding later optimization opportunities rather than transforming code directly here.
+- Risks/quirks visible here:
+  - Very strict structural matcher: loop must be innermost, single-block, have a latch/exit/canonical IV, and a small constant trip count divisible by 8.
+  - Bit-shift direction is inferred from SCEV as multiply/divide by 2, not just literal IR shift opcodes.
+  - `containsUnreachable` effectively requires the latch’s instruction set to be fully explained by the recognized use-def roots; stray instructions reject the match.
+- Study notes:
+  - Big-endian vs little-endian is encoded as the direction of the bit recurrence and by how the significant-bit test is formed.
+  - If both simple and conditional recurrences exist, the matcher also insists they are intertwined through an XOR of the two PHIs.
+
+## `sources/llvm-project/llvm/lib/Analysis/HeatUtils.cpp`
+- Purpose: small utility layer for mapping block/call frequencies to a fixed heat-color palette.
+- Important symbols:
+  - Static palette: `HeatPalette[100]`.
+  - Query helpers: `getNumOfCalls`, `getMaxFreq`, `getHeatColor(uint64_t,uint64_t)`, `getHeatColor(double)`.
+- Dependencies:
+  - `BlockFrequencyInfo` for per-BB frequencies.
+  - `CallInst` inspection and `<cmath>` for logarithmic scaling.
+- Integration role:
+  - Intended for visualization/printing code that wants a stable hex color for “hotness” based on profiling or heuristics.
+- Risks/quirks visible here:
+  - `getNumOfCalls` only counts `CallInst` users of the callee, so it ignores `InvokeInst`, `CallBrInst`, indirect references, and casts/aliases.
+  - `getHeatColor(Freq, MaxFreq)` uses `log2(MaxFreq)` as a denominator; `MaxFreq == 1` makes that zero, which is numerically fragile.
+- Study notes:
+  - Frequency is clamped to `MaxFreq` before scaling.
+  - The palette is discrete, so the floating-point overload just chooses the nearest palette entry after clamping to `[0,1]`.
+
+## `sources/llvm-project/llvm/lib/Analysis/IR2Vec.cpp`
+- Purpose: implements IR2Vec vocabulary loading plus symbolic and flow-aware embedding generation for functions, basic blocks, and instructions.
+- Important symbols/config:
+  - CLI knobs: `VocabFile`, `OpcWeight`, `TypeWeight`, `ArgWeight`, `IR2VecEmbeddingKind`.
+  - Core data types: `Embedding`, `Embedder`, `SymbolicEmbedder`, `FlowAwareEmbedder`, `VocabStorage`, `Vocabulary`.
+  - Analysis/pass entry points: `IR2VecVocabAnalysis::run`, `IR2VecPrinterPass`, `IR2VecVocabPrinterPass`.
+  - Test helper: `Vocabulary::createDummyVocabForTest`.
+- Dependencies:
+  - JSON parsing via `llvm::json`, vocabulary file IO via `MemoryBuffer`.
+  - CFG traversal via `depth_first(&F)`.
+  - Pass manager integration through `AnalysisKey` and module passes.
+- Integration role:
+  - `IR2VecVocabAnalysis` provides a cached vocabulary object to other analyses.
+  - `FunctionPropertiesAnalysis` in this work item consumes the cached vocabulary and uses `Embedder::create(...)` to accumulate BB/function embeddings.
+- Risks/quirks visible here:
+  - No default vocabulary exists yet; missing `--ir2vec-vocab-path` is fatal.
+  - Missing vocab entries are silently replaced by zero vectors, only tracked through `VocabMissCounter` and debug output.
+  - `FlowAwareEmbedder` can fall back to vocab embeddings when def instruction vectors are unavailable due to PHI cycles or block order; comments note this is a known approximation.
+  - `Vocabulary::getVocabKeyForPredicate` uses a static mutable buffer, so repeated calls overwrite prior `StringRef` contents.
+- Study notes:
+  - Vocabulary storage is sectioned by opcode, canonical type, operand kind, and predicate, with offsets encoded by `Vocabulary`.
+  - Symbolic embeddings sum opcode/type/operand embeddings directly; flow-aware embeddings try to substitute already-computed defining-instruction vectors for operands.
+
+## `sources/llvm-project/llvm/lib/Analysis/IRSimilarityIdentifier.cpp`
+- Purpose: finds repeated, structurally similar IR regions by mapping instructions to integers, building a suffix tree over the mapped stream, then refining repeated substrings with operand/control-flow structure checks.
+- Important symbols/config:
+  - CLI knobs: `DisableBranches`, `DisableIndirectCalls`, `MatchCallsByName`, `DisableIntrinsics`.
+  - Per-instruction model: `IRInstructionData` with operand capture, normalized compare predicates, relative branch/PHI block locations, optional callee name.
+  - Mapping layer: `IRInstructionMapper::{convertToUnsignedVec,mapToLegalUnsigned,mapToIllegalUnsigned}`.
+  - Candidate logic: `IRSimilarityCandidate` constructor, `compareStructure`, canonical-number builders, `overlap`.
+  - Top-level driver: `IRSimilarityIdentifier::{populateMapper,findCandidates,findSimilarity}` plus wrapper/analysis/printer passes.
+- Dependencies:
+  - `SuffixTree`, `DenseMap`, `SetOperations`, `Intrinsics`, pass initialization APIs.
+  - Relies on instruction classification from `InstClassifier` owned by the mapper.
+- Integration role:
+  - Converts whole modules into a token stream with illegal sentinels separating unmatched regions/basic blocks/functions.
+  - Groups repeated substrings into structural similarity groups suitable for downstream outlining or diagnostics.
+- Risks/quirks visible here:
+  - Structural matching is stricter than opcode equality: operand numbering, commutativity constraints, PHI/branch relative block positions, and optional callee-name checks must all line up.
+  - Call handling is biased toward `CallInst`; several code paths do not generalize to all `CallBase` forms.
+  - Matching behavior is heavily controlled by hidden flags, so results can vary significantly by configuration.
+- Study notes:
+  - Compare predicates are normalized by swapping “greater-than” style predicates to their consistent counterpart and reversing operands.
+  - Canonical numbering lets later candidates inherit an established value mapping from earlier or larger structurally matched regions.
+
+## `sources/llvm-project/llvm/lib/Analysis/IVDescriptors.cpp`
+- Purpose: recognizes induction variables and many recurrence/reduction forms used by loop analyses/vectorization, including integer/FP arithmetic, min/max, any-of, find-last, and ordered FP reductions.
+- Important symbols:
+  - `RecurrenceDescriptor` helpers: `AddReductionVar`, `isReductionPHI`, `isRecurrenceInstr`, `getMinMaxRecurrence`, `isAnyOfPattern`, `isFindPattern`, `isConditionalRdxPattern`, `isFixedOrderRecurrence`, `getReductionOpChain`.
+  - Type/cast helpers: `lookThroughAnd`, `computeRecurrenceType`, `collectCastInstrs`, `getCastsForInductionPHI`.
+  - `InductionDescriptor` helpers: `isFPInductionPHI`, `isInductionPHI` overloads, `getCanonicalIntInduction`, `getConstIntStepValue`.
+- Dependencies:
+  - `DemandedBits`, `LoopInfo`, `ScalarEvolution` and `PredicatedScalarEvolution`, `ValueTracking`, `DominatorTree`, `KnownBits`, `PatternMatch`.
+- Integration role:
+  - Supplies canonicalized loop-carried induction/reduction descriptions to vectorization and other loop transforms.
+  - Bridges scalar IR patterns to semantic categories (`RecurKind`, induction kind, exact/ordered FP constraints, redundant casts).
+- Risks/quirks visible here:
+  - Matching is intentionally shape-sensitive: many recognizers require header PHIs, a loop preheader/latch, and specific def-use/topology constraints.
+  - Type-promoted integer reductions depend on speculative look-through of masking casts and later cleanup by InstCombine.
+  - Ordered FP support is narrow: only specific `FAdd`/`FMulAdd` shapes qualify without reassociation.
+- Study notes:
+  - Reduction scanning allows invariant-address stores inside the loop, but all such stores must target the same loop-invariant location and reflect the final reduction value.
+  - Min/max recognition separately tracks fast-math requirements and can classify integer and floating-point flavors.
+  - `FindLast`/`AnyOf` are modeled as select/cmp idioms rather than simple arithmetic recurrences, which explains the special-case logic around PHIs and select users.

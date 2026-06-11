@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/media/platform/microchip/microchip-csi2dc.c
+
+Source group: `group-002191-cf99e61c89bf`
+Grouped report: `Docs/researches/groups/group-002191-cf99e61c89bf_research.md`
+
+## `sources/bpf-next/drivers/media/platform/microchip/microchip-csi2dc.c`
+Driver for the Microchip CSI2 Demux Controller, implemented as a V4L2 subdevice bridge between an upstream sensor subdevice and an optional parallel output pipeline. Key symbols are the register map macros (`CSI2DC_*`), format table `csi2dc_formats[]`, device state `struct csi2dc_device`, pad/video ops, OF parsing, async notifier binding, runtime PM, and stream control in `csi2dc_s_stream()`. Dependencies are Linux clock/runtime-PM/platform APIs plus V4L2 async-subdev/media-entity infrastructure; it also relies on remote subdevice `get_mbus_config`, `get_fmt`, and `s_stream` ops. Integration role: it programs input datatype/virtual-channel handling, creates media pad links to the upstream subdevice, and optionally exposes a source pad when an output endpoint exists in DT. Risks/study notes: `csi2dc_set_fmt()` increments `fmt` inside a loop even though it already indexes `csi2dc_formats[i]`, which looks redundant and worth checking; `csi2dc_probe()` powers hardware on for version read but never visibly balances that initial power with a PM put on the success path, so runtime-PM state handling deserves scrutiny.

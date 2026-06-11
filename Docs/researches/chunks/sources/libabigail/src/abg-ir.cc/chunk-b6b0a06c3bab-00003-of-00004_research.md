@@ -1,0 +1,21 @@
+## `sources/libabigail/src/abg-ir.cc`
+
+This chunk implements a large central slice of libabigail’s in-memory ABI IR: namespace traversal, qualified/pointer/reference/member-pointer/array/enum/typedef/variable/function/class/method type and declaration behavior. The common pattern is private `priv` storage, lazy interned-name caches, `hash_value()` forwarding to cached hashing, `traverse(ir_node_visitor&)`, and equality helpers that classify ABI changes through `change_kind`.
+
+Important symbols include `qualified_type_def`, `pointer_type_def`, `reference_type_def`, `ptr_to_mbr_type`, `array_type_def::subrange_type`, `array_type_def`, `enum_type_decl`, `typedef_decl`, `var_decl`, `function_type`, `method_type`, `function_decl`, `function_decl::parameter`, `class_or_union`, `class_decl`, `class_decl::base_spec`, and `method_decl`. Most equality operators delegate to `try_canonical_compare`, while free `equals(...)` functions do structural comparison and optionally set `LOCAL_TYPE_CHANGE_KIND`, `SUBTYPE_CHANGE_KIND`, or `LOCAL_NON_TYPE_CHANGE_KIND`.
+
+Dependencies are mostly libabigail IR helpers and infrastructure: `environment` for string interning, canonical type comparison caches, void/variadic special types; `type_base`/`decl_base` and scope machinery; visitor state via `ir_node_visitor`; type predicates like `is_pointer_type`, `is_class_type`, `is_typedef`, `peel_qualified_type`; name builders like `array_declaration_name`, `pointer_declaration_name`, `get_name_of_reference_to_type`, `get_function_type_name`; ELF integration through `elf_symbol_sptr`, `elf_symbols_alias`, and `textually_equals`; and translation-unit language checks such as Ada-specific subrange rendering.
+
+Integration role is core ABI modeling. Type nodes keep size/alignment synchronized with underlying/element types, build stable pretty/internal names for canonicalization, and expose traversal to walkers. Declarations for vars/functions/methods carry ELF symbols and linkage names so ABI comparison can prefer symbol identity over source spelling when appropriate. Class support tracks scoped members, anonymous data-member fixups, member-template lists, base specs, virtual member functions, vtable offsets, and maps used for lookup and comparison.
+
+Notable risks and sharp edges:
+- Several functions temporarily mutate objects during comparison, e.g. enum and function/variable comparisons clear names or linkage fields, then restore them. Exceptions or future early returns could corrupt cached state if not handled carefully.
+- Some catch-all `catch (...) {}` blocks in pointer/reference constructors and setters suppress failures while leaving partial names/visibility.
+- Lazy caches distinguish canonicalized and temporary states, but a few comments say cache invalidation happens “each invocation” while code only fills `temp_internal_qualified_name_` if empty.
+- `array_type_def::update_size()` multiplies subrange lengths into `size_t`; large dimensions can overflow silently.
+- `bound_value::operator==` compares the union through `unsigned_` even for signed values, relying on representation rather than signed accessor semantics.
+- `function_type::append_parameter()` sets index to current vector size, unlike constructors/setters that use one-based parameter indexing except artificial `this`.
+- `class_or_union::add_data_member()` asserts the member has no scope and then classifies default inserted `var_decl` as static in `insert_member_decl`, which is intentional API behavior but easy to misuse.
+- Virtual method comparison intentionally ignores symbol/linkage differences in some paths, especially destructor clone handling, so ABI identity depends on vtable offset plus symbol-stripped method equivalence.
+
+Study notes: focus on canonicalization and naming first, because most equality operators are thin wrappers around canonical comparison. Then study the free `equals` overloads for ABI-change classification. For C++ ABI behavior, pay special attention to `method_type::get_is_for_static_method`, `fixup_virtual_member_function`, `class_decl::get_virtual_mem_fns_map`, and `equals(const class_decl&, ...)`; those encode class layout, virtual table, and destructor-clone comparison policy.

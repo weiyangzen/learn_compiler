@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/ata/libata-sff.c
+
+Source group: `group-001045-d636ee36b559`
+Grouped report: `Docs/researches/groups/group-001045-d636ee36b559_research.md`
+
+## `sources/bpf-next/drivers/ata/libata-sff.c`
+- Purpose: common SFF/BMDMA transport implementation for legacy ATA-style register interfaces. It provides taskfile I/O, PIO/DMA command issue paths, interrupt handling, host state machine transitions, reset logic, PCI host setup, and stock error handlers.
+- Important symbols/configuration: `ata_sff_port_ops`, `ata_bmdma_port_ops`, and `ata_bmdma32_port_ops` define reusable `ata_port_operations`. Core low-level operations are `ata_sff_tf_load()`, `ata_sff_tf_read()`, `ata_sff_exec_command()`, `ata_sff_check_status()`, `ata_sff_dev_select()`, and `ata_sff_data_xfer()`/`ata_sff_data_xfer32()`. PIO/ATAPI flow is driven by `ata_sff_hsm_move()` and `ap->hsm_task_state`, with `ata_sff_pio_task` workqueue fallback. BMDMA support centers on `ata_bmdma_fill_sg*()`, `ata_bmdma_setup()`, `ata_bmdma_start()`, `ata_bmdma_stop()`, `ata_bmdma_port_intr()`, and PCI helpers such as `ata_pci_sff_init_host()` / `ata_pci_bmdma_init()`.
+- Dependencies: relies on MMIO/PIO accessors, PCI resource APIs, DMA-coherent allocation, SG iteration, libata EH/reset helpers, and tracepoints from `trace/events/libata.h`. Many callbacks assume controller-specific overrides may exist in `ata_port_operations`.
+- Integration role: this is the reusable transport backend used by SFF and PCI IDE-class drivers. Higher layers build `ata_queued_cmd`s and taskfiles; this file actually pushes them to hardware, advances protocol state, reacts to interrupts/timeouts, and provisions host resources.
+- Risks: the code is timing- and ordering-sensitive. `ata_sff_pause()`, `ata_sff_dma_pause()`, idle waits, HOB access, and HSM state transitions all encode hardware protocol assumptions. The PIO path carefully avoids page-crossing and odd-byte corruption; ATAPI handling has special logic for broken devices and CDB interrupt quirks. DMA PRD building splits at 64K boundaries and includes a “dumb” variant for buggy chipsets. Interrupt retry logic in `__ata_sff_interrupt()` is subtle and races with polled commands/EH.
+- Study notes: start with `ata_sff_qc_issue()` and `ata_bmdma_qc_issue()` to see how protocols map to HSM states, then read `ata_sff_hsm_move()` as the central state machine. Reset/device-detection behavior lives in `ata_devchk()`, `ata_sff_dev_classify()`, `ata_sff_softreset()`, and `sata_sff_hardreset()`. PCI setup is isolated near the bottom.

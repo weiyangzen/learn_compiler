@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_7_4_sh_mask.h`
+
+This chunk is a generated-style AMDGPU ASIC register bitfield header for NBIO 7.4 PCIe/NBIF configuration space. It contains only preprocessor constants: `__SHIFT` values and corresponding `__MASK` values for extracting or composing register fields. There are no functions, types, includes, or executable logic visible in this chunk.
+
+Important symbol families include `BIF_CFG_DEV0_EPF0_0_*` and the beginning of `BIF_CFG_DEV0_EPF1_0_*`. The EPF0 portion covers PCIe capability/control/status fields, MSI/MSI-X, vendor-specific enhanced capabilities, virtual channel resources, AER error reporting, resizable BARs, DPA, ACS, ATS, PRI/page request, PASID, multicast, LTR, ARI, SR-IOV, TPH, data link feature, 16GT link/equalization, lane margining, and GPU IOV vendor-specific registers. The EPF1 portion begins a parallel PCI configuration map with vendor/device IDs, command/status, BARs, PM capability, PCIe capability, link controls, and device capabilities.
+
+Dependencies are implicit: this header is meant to be included by AMD DRM/NBIO code that performs register reads/writes and uses these constants with bit manipulation helpers. The naming convention encodes the register, field, and whether the value is a bit shift or mask. Consumers must pair the correct `*_SHIFT` with the matching `*_MASK`; the header itself provides no validation.
+
+Its integration role is ABI/binary-tooling-relevant because these constants define the exact hardware register layout used by the kernel driver to configure PCIe features, virtualization, interrupts, power management, link training, error handling, and GPU IOV state. Incorrect values would cause writes to the wrong bits or misinterpret hardware status.
+
+Risks are mostly maintenance and hardware-safety risks. The file is highly repetitive and likely generated, so manual edits are error-prone. Some fields represent control bits for FLR, SR-IOV enablement, mailbox signaling, ATS/PASID/PRI, ACS isolation, and error masks; misuse can affect virtualization isolation, DMA behavior, interrupt delivery, or PCIe link stability. The chunk starts mid-definition and ends mid-`DEVICE_CAP2` line, so this is only a partial view and should not be treated as a complete header.
+
+Study notes: read this as a register map, not as normal program logic. Group by prefix first: EPF0 is the large primary function map visible here; EPF1 starts later with a similar PCI config-space layout. For each register, masks show field width and position, while shifts show the low bit. Repeated lane groups `LANE_0` through `LANE_15` and VF groups `VF0` through `VF30` indicate per-lane/per-virtual-function replicated hardware state.

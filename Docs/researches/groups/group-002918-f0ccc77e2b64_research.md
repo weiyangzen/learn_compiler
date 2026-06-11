@@ -1,0 +1,183 @@
+## `sources/bpf-next/drivers/net/wireless/ti/wlcore/tx.c`
+- Purpose: core TX-path implementation for TI `wlcore` WLAN devices. It selects queued SKBs, assigns firmware TX descriptors/IDs, aggregates packets into `wl->aggr_buf`, pushes them over the device bus, handles TX completion, and manages queue stop/wake and reset/flush behavior.
+- Important symbols:
+  - Descriptor/ID lifecycle: `wl1271_alloc_tx_id()`, `wl1271_free_tx_id()`, `wl1271_tx_allocate()`, `wl1271_tx_fill_hdr()`, `wl1271_prepare_tx_frame()`.
+  - Queue selection/dequeue: `wlcore_select_ac()`, `wlcore_lnk_dequeue*()`, `wlcore_vif_dequeue_high_prio()`, `wl1271_skb_dequeue()`, `wl1271_skb_queue_head()`.
+  - TX execution/completion: `wlcore_tx_work_locked()`, `wl1271_tx_work()`, `wlcore_tx_complete()`, `wl1271_tx_complete_packet()`.
+  - Recovery/reset/flow control: `wl1271_tx_reset_link_queues()`, `wl12xx_tx_reset_wlvif()`, `wl12xx_tx_reset()`, `wl1271_tx_flush()`, `wl1271_handle_tx_low_watermark()`, `wlcore_stop_queue*()`, `wlcore_wake_queue*()`.
+  - AP-specific behavior: `wl1271_tx_ap_update_inconnection_sta()`, `wl1271_tx_regulate_link()`, HLID selection in `wl12xx_tx_get_hlid*()`.
+- Dependencies:
+  - Heavy use of `struct wl1271` / `struct wl12xx_vif` state from `wlcore.h` and `wlcore_i.h`.
+  - Bus/hardware abstractions come through `wlcore_hw_*`/`wlcore_*` ops, e.g. `wlcore_hw_calc_tx_blocks()`, `wlcore_write_data()`, `wlcore_write32()`.
+  - mac80211 integration via `ieee80211_*` helpers, `IEEE80211_SKB_CB`, queue stop/wake, TX status reporting, delayed work, and frame parsing helpers.
+  - Power management via `pm_runtime_resume_and_get()` / `pm_runtime_put_autosuspend()`.
+- Integration role:
+  - Bridges mac80211 software queues and firmware-owned TX memory/descriptor rings.
+  - Encodes firmware TX header fields such as lifetime, session counter, rate policy, dummy/EAPOL/host-encrypt flags.
+  - Uses hardware quirks to decide packet alignment, padding, session handling, and end-of-transaction notification.
+  - AP mode uses per-link HLIDs and per-link queues; STA/P2P paths mostly use single device/AP HLIDs.
+- Risks:
+  - Queue accounting is split across `wl->tx_queue_count`, `wlvif->tx_queue_count`, `wl->tx_allocated_pkts[]`, `wl->links[hlid].allocated_pkts`; mismatches would stall or overrun queues.
+  - Locking is subtle: comments require `wl->mutex` for some call paths, while queue counters use `wl_lock`; reset/flush paths also manipulate the same structures.
+  - TX completion rewrites SKB layout (`skb_pull`, TKIP header restoration); any mismatch with prepare path would corrupt frames returned to mac80211.
+  - `wl1271_prepare_tx_frame()` deliberately suppresses many error propagations from higher layers; operational failures may degrade silently except for warnings/recovery scheduling.
+  - Dummy-packet special casing is pervasive and easy to mishandle.
+- Study notes:
+  - Read this as a pipeline: dequeue -> allocate descriptor/blocks -> fill header -> aggregate -> bus write -> firmware interrupt -> completion -> restore SKB/status.
+  - The fairness logic is two-level round robin: first access category, then vif, then link, with hardware-specific high/low priority screening.
+  - `active_hlids` is only populated for “data present” frames and then fed into RX-streaming rearm, so TX activity influences RX behavior.
+
+## `sources/bpf-next/drivers/net/wireless/ti/wlcore/tx.h`
+- Purpose: TX-path ABI/control header. It defines firmware descriptor/result layouts, TX attribute bitfields, queue-stop reasons, alignment constants, and public TX helper prototypes.
+- Important symbols/configuration:
+  - Lifetime constants: `TX_HW_MGMT_PKT_LIFETIME_TU`, `TX_HW_AP_MODE_PKT_LIFETIME_TU`.
+  - TX attribute mask/offset definitions: `TX_HW_ATTR_*`, `TX_HW_ATTR_OFST_*`.
+  - Descriptor/result ring sizes: `TX_HW_RESULT_QUEUE_LEN`, `TX_HW_RESULT_QUEUE_LEN_MASK`.
+  - Per-chip TX memory metadata structs: `wl127x_tx_mem`, `wl128x_tx_mem`, `wl18xx_tx_mem`.
+  - Firmware-facing packed structs: `wl1271_tx_hw_descr`, `wl1271_tx_hw_res_descr`, `wl1271_tx_hw_res_if`.
+  - Queue mapping helpers: `wl1271_tx_get_queue()`, `wlcore_tx_get_mac80211_queue()`, `wl1271_tx_total_queue_count()`.
+  - Flow-control enum: `enum wlcore_queue_stop_reason`.
+- Dependencies:
+  - Depends on queue/AC constants such as `CONF_TX_AC_*`, `CONF_TX_MAX_AC_COUNT`, `NUM_TX_QUEUES`, and core types like `struct wl1271`, `struct wl12xx_vif`.
+  - Used directly by `tx.c` and any lower-layer hardware-specific code that fills descriptor fields.
+- Integration role:
+  - Serves as the contract between generic wlcore TX logic and firmware/bus-specific implementations.
+  - `WL12XX_BUS_BLOCK_SIZE` ties descriptor encoding to bus-block padding constraints, especially on wl128x SDIO aggregation.
+- Risks:
+  - `__packed` firmware structs are binary-interface critical; field order/size changes would break device communication.
+  - Queue mapping helpers default unknown values to BE, which is safe-ish but can hide caller bugs.
+  - `WL12XX_BUS_BLOCK_SIZE` depends on `extra_bytes` being `u8`; a type change would silently change padding behavior.
+- Study notes:
+  - Treat `wl1271_tx_hw_descr` and `wl1271_tx_hw_res_descr` as the key wire-format structures for TX submit/completion.
+  - The header reveals cross-family divergence: common logic exists, but descriptor memory accounting differs per chip family.
+
+## `sources/bpf-next/drivers/net/wireless/ti/wlcore/vendor_cmd.c`
+- Purpose: registers TI-specific `nl80211` vendor commands/events and implements three SmartConfig command handlers.
+- Important symbols/configuration:
+  - Netlink attribute policy: `wlcore_vendor_attr_policy`.
+  - Command handlers: `wlcore_vendor_cmd_smart_config_start()`, `_stop()`, `_set_group_key()`.
+  - Registration tables: `wlcore_vendor_commands[]`, `wlcore_vendor_events[]`.
+  - Entry point: `wlcore_set_vendor_commands()`.
+- Dependencies:
+  - Uses `wiphy_to_ieee80211_hw()` to reach `struct wl1271`.
+  - Calls driver operations `wlcore_smart_config_start/stop/set_group_key()`; those are not defined here but are visible as integration points.
+  - Uses `nla_parse_deprecated()`, `nla_get_u32()`, `nla_len()`, `nla_data()` for vendor payload handling.
+  - Shares runtime-PM and `wl->mutex` pattern with the rest of the driver.
+- Integration role:
+  - Connects userspace vendor netlink requests to firmware SmartConfig functionality while ensuring device state is `WLCORE_STATE_ON` and runtime PM is active.
+  - Exposes vendor events with TI OUI so user space can subscribe to SmartConfig sync/decode notifications.
+- Risks:
+  - Attribute validation is minimal: only presence/type/length via policy, no semantic checks on group IDs or key material beyond `WLAN_MAX_KEY_LEN`.
+  - `wdev` is unused in all handlers; policy flags enforce netdev/running state externally, but no per-interface selection logic is visible here.
+  - Uses deprecated netlink parsing API, which is common in kernel code but worth noting.
+- Study notes:
+  - This file is thin glue. Most behavior is in firmware op implementations and userspace contract defined by the enums in `vendor_cmd.h`.
+
+## `sources/bpf-next/drivers/net/wireless/ti/wlcore/vendor_cmd.h`
+- Purpose: shared definitions for TI vendor command IDs, attribute IDs, event IDs, and the registration hook.
+- Important symbols/configuration:
+  - `TI_OUI` set to `0x080028`.
+  - `enum wlcore_vendor_commands` defines SmartConfig start/stop/set-group-key subcommands.
+  - `enum wlcore_vendor_attributes` defines payload keys including `FREQ`, `PSK`, `SSID`, `GROUP_ID`, `GROUP_KEY`.
+  - `enum wlcore_vendor_events` defines SmartConfig sync/decode notifications.
+  - `wlcore_set_vendor_commands()` declaration under `__KERNEL__`.
+- Dependencies:
+  - Consumed by `vendor_cmd.c`; relies on cfg80211/nl80211 vendor-command framework types in kernel builds.
+- Integration role:
+  - Establishes the numeric userspace ABI for TI vendor extensions in this driver.
+- Risks:
+  - ABI stability matters: renumbering enums or changing `TI_OUI` would break userspace tooling.
+  - Some declared attributes (`PSK`, `SSID`, `FREQ`) are not used by the visible handlers, so the enum is broader than the current implementation.
+- Study notes:
+  - Compare this header with the policy and handler logic in `vendor_cmd.c` to see which parts of the declared ABI subset are actually wired up here.
+
+## `sources/bpf-next/drivers/net/wireless/ti/wlcore/wl12xx_80211.h`
+- Purpose: local 802.11 framing/rate/template definitions used by the TI driver, especially for firmware templates and legacy rate-mask handling.
+- Important symbols/configuration:
+  - Rate octets/masks: `IEEE80211_*_RATE_*`, `*_MASK`, `IEEE80211_DEFAULT_RATES_MASK`.
+  - Size limits: `MAX_SUPPORTED_RATES`, `MAX_COUNTRY_TRIPLETS`.
+  - Packed frame/IE/template structs: `ieee80211_header`, `wl12xx_ie_*`, `country_triplet`, `wl12xx_null_data_template`, `wl12xx_ps_poll_template`, `wl12xx_arp_rsp_template`, `wl12xx_disconn_template`.
+- Dependencies:
+  - Pulls `ETH_ALEN`, `struct arphdr`, and `rfc1042_header` sizing from kernel networking headers.
+  - Intended for firmware template construction elsewhere in the driver.
+- Integration role:
+  - Supplies packed layouts matching 802.11 and ARP payloads when the driver needs to build fixed-format firmware templates.
+  - Rate-mask constants likely feed rate-set translation code such as the TX helpers in this subset.
+- Risks:
+  - These structs are binary-layout sensitive; packing and field order must match what firmware or over-the-air templates expect.
+  - `MAX_SUPPORTED_RATES` is explicitly not the nominal 802.11 value; code using it must honor firmware constraints rather than protocol maximums.
+- Study notes:
+  - This header is mostly data layout, not logic. It is useful as a reference for firmware template payload shapes and legacy rate-bit conventions.
+
+## `sources/bpf-next/drivers/net/wireless/ti/wlcore/wlcore.h`
+- Purpose: top-level public core header for `wlcore`. It defines hardware-operation callbacks, central device state (`struct wl1271`), partition/register abstractions, statistics, quirks, and exported core helpers.
+- Important symbols/configuration:
+  - `struct wlcore_ops`: chip-family abstraction layer for setup, boot, TX/RX descriptor handling, scan, keying, SmartConfig, DFS, etc.
+  - `struct wl1271`: master driver state holding device handles, locks, firmware resources, queue/accounting state, links/vifs, work items, power/radio config, and hardware capability tables.
+  - Resource/ABI constants: `WLCORE_MAX_TX_DESCRIPTORS`, `WLCORE_NUM_MAC_ADDRESSES`, `WLCORE_MAX_TXPWR`.
+  - Partition/register enums: `enum wlcore_partitions`, `enum wlcore_registers`.
+  - Quirk bits: `WLCORE_QUIRK_*`, including TX alignment, end-of-transaction, TKIP header space, AP zero session ID.
+  - Interrupt/ELP constants: `INTR_TRIG_*`, `ELPCTRL_*`, `HW_ACCESS_ELP_CTRL_REG`.
+- Dependencies:
+  - Includes `wlcore_i.h` for many internal types/macros and references numerous mac80211/cfg80211/kernel types.
+  - TX code in this subset relies heavily on `struct wl1271` fields such as queue counters, links, `aggr_buf`, `tx_frames`, `quirks`, and `ops`.
+- Integration role:
+  - This is the structural hub tying bus IO, firmware ABI, mac80211 integration, multi-role vif/link state, and family-specific hooks together.
+  - TX, RX, scan, recovery, debugfs, and vendor-command code all route through this shared state.
+- Risks:
+  - `struct wl1271` is extremely stateful; correctness depends on many counters/bitmaps/work items remaining synchronized across interrupt, workqueue, PM, and recovery contexts.
+  - Quirk flags materially change core behavior; missing or incorrect quirk assignment can break bus framing or protocol semantics.
+  - Function-pointer coverage in `struct wlcore_ops` is broad; incomplete per-chip implementations can fail at runtime rather than compile time.
+- Study notes:
+  - For this subset, focus on fields directly consumed by TX: queue counters, `tx_frames*`, `links`, `session_ids`, `flags`, `quirks`, `target_mem_map`, `tx_res_if`, `freezable_wq`, and PM/work structures.
+  - `wlcore.h` shows the separation between generic core logic and chip-family overrides.
+
+## `sources/bpf-next/drivers/net/wireless/ti/wlcore/wlcore_i.h`
+- Purpose: internal core header for shared driver-private types, flags, limits, vif/link/station data, firmware status representation, and helper macros.
+- Important symbols/configuration:
+  - Driver-wide limits and IDs: `WLCORE_MAX_LINKS`, `WL12XX_MAX_ROLES`, `WL12XX_INVALID_LINK_ID`, `WL12XX_SYSTEM_HLID`, `NUM_TX_QUEUES`.
+  - State/flag enums: `enum wlcore_state`, `enum wl12xx_fw_type`, `enum wl12xx_flags`, `enum wl12xx_vif_flags`.
+  - Core private types: `struct wl_fw_status`, `struct wl1271_if_operations`, `struct wl1271_ap_key`, `struct wl1271_link`, `struct wl1271_station`, `struct wl12xx_vif`.
+  - Queue/rate/timeout constants: `WL1271_PS_STA_MAX_PACKETS`, `SESSION_COUNTER_*`, TX queue watermarks, `HW_HT_RATES_OFFSET`.
+  - Iteration and conversion helpers: `wl1271_station()`, `wl12xx_vif_to_data()`, `wl12xx_wlvif_to_vif()`, `wl12xx_for_each_wlvif*`.
+- Dependencies:
+  - Includes `conf.h` and `ini.h`; relies on mac80211 types in vif/station structs and work items.
+  - TX code uses many fields from `wl1271_link` and `wl12xx_vif`, especially queue heads/counts, rate indices, HLIDs, flags, and `links_map`.
+- Integration role:
+  - Defines the per-vif/per-link/per-station model that the TX scheduler operates on.
+  - Encodes firmware-visible session/rate/queue concepts into driver state before they are translated by `tx.c`.
+- Risks:
+  - Many structures end with state that must survive recovery (`persistent[0]` comment); careless layout changes can break save/restore assumptions.
+  - Link/vif queue counts are duplicated summary state over actual SKB queues; divergence is a recurring correctness hazard.
+  - Flags and role/HLID IDs are bitmask-driven; invalid IDs can easily cause silent corruption if checks are bypassed.
+- Study notes:
+  - `wl12xx_vif` and `wl1271_link` are the most relevant types for understanding TX scheduling.
+  - The iteration macros explain how `tx.c` walks active interfaces and STA/AP subsets without exposing list mechanics everywhere.
+
+## `sources/bpf-next/drivers/net/wireless/virtual/Kconfig`
+- Purpose: Kconfig entries for two virtual wireless drivers in `drivers/net/wireless/virtual`.
+- Important symbols/configuration:
+  - `MAC80211_HWSIM`: tristate simulated mac80211 radio for developer testing; depends on `MAC80211`.
+  - `VIRT_WIFI`: tristate wrapper that presents ethernet connectivity as Wi-Fi; depends on `CFG80211`.
+- Dependencies:
+  - These options are independent of the TI `wlcore` files above; this file belongs to a separate virtual-driver subtree.
+- Integration role:
+  - Controls whether corresponding objects are built and exposed in kernel configuration menus.
+- Risks:
+  - No code logic here, but build/test setups can unintentionally omit these modules if dependencies are not enabled.
+- Study notes:
+  - This file is purely configuration metadata; the help text is the most informative part.
+
+## `sources/bpf-next/drivers/net/wireless/virtual/Makefile`
+- Purpose: build glue for the virtual wireless subtree.
+- Important symbols/configuration:
+  - `obj-$(CONFIG_MAC80211_HWSIM) += mac80211_hwsim.o`
+  - `obj-$(CONFIG_VIRT_WIFI) += virt_wifi.o`
+- Dependencies:
+  - Directly tied to the Kconfig symbols from `virtual/Kconfig`.
+- Integration role:
+  - Maps enabled config options to object files in the kernel build system.
+- Risks:
+  - Very low; correctness depends on Kconfig symbol names matching the object assignments.
+- Study notes:
+  - This confirms the subtree layout: one object per config option, no composite library or conditional subdirectories visible here.

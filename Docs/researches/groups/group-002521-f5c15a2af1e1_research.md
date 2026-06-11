@@ -1,0 +1,155 @@
+## `sources/bpf-next/drivers/net/ethernet/intel/ixgbe/ixgbe_fcoe.h`
+- Purpose: FCoE-specific data definitions for ixgbe, centered on direct data placement (DDP) buffers and per-adapter/per-CPU state.
+- Important symbols/configuration:
+  - `IXGBE_RXDADV_FCSTAT_SHIFT` documents how FC status bits are packed in receive descriptors.
+  - Buffer sizing/limits: `IXGBE_BUFFCNT_MAX`, `IXGBE_FCPTR_ALIGN`, `IXGBE_FCPTR_MAX`, `IXGBE_FCBUFF_{4KB,8KB,16KB,64KB}`, `IXGBE_FCBUFF_{MIN,MAX}`.
+  - DDP table sizing: `IXGBE_FCOE_DDP_MAX` and larger `IXGBE_FCOE_DDP_MAX_X550`.
+  - `IXGBE_FCOE_DEFTC` fixes default traffic class 3 for FCoE.
+  - `IXGBE_FCERR_BADCRC` exposes one FC error bit.
+- Key types:
+  - `struct ixgbe_fcoe_ddp` tracks a single DDP mapping: transfer length, error bits, scatter-gather metadata, DMA pointer list, and backing `dma_pool`.
+  - `struct ixgbe_fcoe_ddp_pool` is per-CPU pool/accounting, with `noddp` and `noddp_ext_buff` counters for fallback paths.
+  - `struct ixgbe_fcoe` is adapter-global state: per-CPU pools, refcount, lock, fixed DDP array sized to X550 max, extra DMA buffer, mode flags, and user priority `up`.
+- Dependencies: relies on Fibre Channel headers (`fc_fs.h`, `fc_fcoe.h`) plus kernel DMA/scatterlist types brought indirectly from the main driver headers.
+- Integration role: pure interface/state header; other ixgbe FCoE code will allocate DDP entries, track buffer exhaustion, and program hardware using these limits.
+- Risks/study notes:
+  - `ddp[IXGBE_FCOE_DDP_MAX_X550]` bakes in the largest supported table size, so non-X550 devices still carry that allocation cost unless pruned elsewhere.
+  - Several constants are hardware-encoding-sensitive; any mismatch with descriptor/NVM programming code would corrupt DDP behavior.
+  - `__IXGBE_FCOE_TARGET` suggests target-mode support gating, but no usage is visible here.
+
+## `sources/bpf-next/drivers/net/ethernet/intel/ixgbe/ixgbe_fw_update.c`
+- Purpose: devlink/PLDM firmware flashing path for ixgbe E610 devices, including PLDM record matching, component validation, NVM erase/write, activation, and pending-update cancellation.
+- Important symbols/configuration:
+  - `struct ixgbe_fwu_priv` wraps `struct pldmfw` with adapter/extack state plus activation bookkeeping.
+  - `ixgbe_fwu_ops_e610` wires PLDM callbacks: record match, package data transfer, component table transfer, flash, finalize.
+  - `IXGBE_FW_ERASE_TIMEOUT` is fixed at 300 seconds for module erase progress reporting.
+- Main flow:
+  - `ixgbe_flash_pldm_image()` is the entrypoint. It rejects non-`ixgbe_mac_e610`, maps devlink overwrite masks to firmware preservation flags, checks unified-update capability, cancels pending updates, acquires NVM, and calls `pldmfw_flash_image()`.
+  - `ixgbe_send_package_data()` duplicates PLDM package data and passes it to firmware with `ixgbe_nvm_set_pkg_data()`.
+  - `ixgbe_send_component_table()` only accepts `NVM_COMP_ID_OROM`, `NVM_COMP_ID_NVM`, and `NVM_COMP_ID_NETLIST`; it builds `ixgbe_aci_cmd_nvm_comp_tbl`, sends it, and validates firmware response via `ixgbe_check_component_response()`.
+  - `ixgbe_flash_component()` maps PLDM component IDs to ixgbe flash module IDs and activation flags, erases inactive bank, then writes module data in chunks.
+  - `ixgbe_finalize_update()` activates written banks and updates `adapter->fw_emp_reset_disabled` based on firmware response.
+- Dependencies:
+  - Kernel subsystems: `pldmfw`, `devlink` flash status APIs, `netlink_ext_ack`, kernel allocators, endian helpers.
+  - ixgbe internals: NVM/ACI helpers such as `ixgbe_nvm_pass_component_tbl`, `ixgbe_aci_update_nvm`, `ixgbe_aci_erase_nvm`, `ixgbe_nvm_write_activate`, `ixgbe_acquire_nvm`, `ixgbe_release_nvm`, `ixgbe_discover_dev_caps`.
+- Integration role:
+  - This is the driver’s firmware-update implementation layer between devlink PLDM images and device-specific ACI/NVM commands.
+  - `ixgbe_get_pending_updates()` and `ixgbe_cancel_pending_update()` support overwrite/retry workflows before new flashing starts.
+- Risks:
+  - `ixgbe_write_one_nvm_block()` ignores `extack`; failures only surface as generic transport errors.
+  - `ixgbe_send_component_table()` converts any transport failure to `-EIO`, losing lower-level error detail.
+  - Recovery-mode logic is asymmetric: some operations explicitly tolerate recovery mode, but many still assume normal capability access and NVM locking.
+  - Cancellation is string-driven (`"fw.mgmt"`, `"fw.undi"`, `"fw.netlist"`), so callers must match exact names.
+- Study notes:
+  - Preserve-vs-overwrite behavior is controlled entirely by `params->overwrite_mask`.
+  - Activation is deferred until all flashed components finish; `activate_flags` accumulates both preservation policy and component bank-select bits.
+  - Progress/UI integration is done through `devlink_flash_update_status_notify()` and timeout notifications, not custom logging.
+
+## `sources/bpf-next/drivers/net/ethernet/intel/ixgbe/ixgbe_fw_update.h`
+- Purpose: minimal public interface for ixgbe firmware update support.
+- Important symbols/configuration:
+  - Declares `ixgbe_flash_pldm_image()` as the devlink flash entrypoint.
+  - Declares `ixgbe_get_pending_updates()` for querying firmware-bank activation state.
+- Dependencies: depends on visible types `struct devlink`, `struct devlink_flash_update_params`, `struct netlink_ext_ack`, and `struct ixgbe_adapter`, which must come from surrounding ixgbe/kernel headers.
+- Integration role: isolates firmware-update call sites from implementation details in `ixgbe_fw_update.c`.
+- Risks/study notes:
+  - Header is intentionally thin; any future API expansion will likely happen here.
+  - There are no feature guards in this header, so build-time exclusion must happen elsewhere.
+
+## `sources/bpf-next/drivers/net/ethernet/intel/ixgbe/ixgbe_ipsec.c`
+- Purpose: hardware IPsec offload support for ixgbe, covering SA programming, RX/TX packet integration, engine lifecycle, reset restore, and VF mailbox-assisted SA management.
+- Important symbols/configuration:
+  - `IXGBE_IPSEC_KEY_BITS` is 160, meaning 128-bit AES key plus 32-bit salt.
+  - Only `rfc4106(gcm(aes))` is accepted (`aes_gcm_name`).
+  - Offload is limited to transport mode and `XFRM_DEV_OFFLOAD_CRYPTO`.
+- Hardware programming helpers:
+  - `ixgbe_ipsec_set_tx_sa()`, `ixgbe_ipsec_set_rx_sa()`, `ixgbe_ipsec_set_rx_ip()`, and `ixgbe_ipsec_set_rx_item()` write hardware security tables/registers.
+  - `ixgbe_ipsec_clear_hw_tables()` scrubs Rx/Tx SA and Rx IP tables after reset or init.
+  - `ixgbe_ipsec_stop_data()`, `ixgbe_ipsec_stop_engine()`, and `ixgbe_ipsec_start_engine()` manage secure datapath quiesce/restart, including loopback tricks when link is down.
+- Software SA management:
+  - `ixgbe_ipsec_add_sa()` validates XFRM state, parses keys, allocates Rx/Tx SA slots, shares/deduplicates Rx destination IP table entries, programs hardware, stores `offload_handle`, and enables the engine on first use.
+  - `ixgbe_ipsec_del_sa()` clears hardware/software state, manages Rx IP table reference counts, removes Rx hash entries, and shuts down the engine when the last SA disappears.
+  - `ixgbe_ipsec_find_rx_state()` uses `rx_sa_list` hash lookup keyed by SPI, then matches address/protocol.
+- Packet path integration:
+  - `ixgbe_ipsec_tx()` converts Tx XFRM state into descriptor flags and trailer length hints for ESP.
+  - `ixgbe_ipsec_rx()` inspects descriptor packet type bits, locates ESP/AH headers, resolves matching Rx state, and marks the skb as crypto-complete via secpath/xfrm offload metadata.
+- VF support:
+  - `ixgbe_ipsec_vf_add_sa()` fabricates a minimal `xfrm_state` from mailbox data, restricts usage to trusted VFs with IPsec enabled, currently blocks VF Tx requests, and annotates SA entries with `VF` ownership.
+  - `ixgbe_ipsec_vf_del_sa()` validates VF ownership before deleting and freeing fabricated state.
+  - `ixgbe_ipsec_vf_clear()` bulk-removes VF-owned SAs.
+- Dependencies:
+  - Kernel networking/XFRM/IPsec types: `xfrm_state`, `xfrmdev_ops`, `sec_path`, ESP/AH headers, skb helpers.
+  - ixgbe register macros and device state from `ixgbe.h`.
+  - Bridge mode constants from `<linux/if_bridge.h>`.
+- Integration role:
+  - Hooks into netdev XFRM offload through `adapter->netdev->xfrmdev_ops = &ixgbe_xfrmdev_ops`.
+  - Works with reset handling via `ixgbe_ipsec_restore()`.
+  - Cooperates with SR-IOV/VF control plane using mailbox messages and `IXGBE_RXTXMOD_VF` tagging.
+- Risks:
+  - `ixgbe_ipsec_add_sa()` is called with `extack == NULL` from VF flow, but it unconditionally uses `NL_SET_ERR_MSG_MOD`; whether that is safe depends on macro semantics outside this file.
+  - Concurrency expectations are not documented here; SA table mutation, hash insertion/removal, and hardware programming appear to assume external serialization.
+  - `ixgbe_ipsec_parse_proto_keys()` reads `((u32 *)key_data)[4]`; alignment is assumed.
+  - VF add allocates synthetic `xfrm_state`/AEAD objects and later frees only the outer `xs` in `ixgbe_ipsec_vf_del_sa`; the embedded `xs->aead` is freed on add failure, but not explicitly on delete in this file.
+- Study notes:
+  - Rx IP addresses are not one-to-one with SAs; the dedicated `ip_tbl` plus `ref_cnt` is important to understand hardware table pressure.
+  - Hardware supports both AH and ESP matching, but encryption/decryption behavior is really tailored around ESP + AES-GCM.
+  - `ixgbe_init_ipsec_offload()` only advertises support if both Rx and Tx offload-disable bits are clear, then pre-cleans the engine but does not start it until first SA is installed.
+
+## `sources/bpf-next/drivers/net/ethernet/intel/ixgbe/ixgbe_ipsec.h`
+- Purpose: constants and in-memory table layouts backing ixgbe IPsec offload.
+- Important symbols/configuration:
+  - Capacity constants: `IXGBE_IPSEC_MAX_SA_COUNT` = 1024, `IXGBE_IPSEC_MAX_RX_IP_COUNT` = 128.
+  - Offload-handle partitioning: Rx base index `0`, Tx base index `1024`.
+  - Authentication size constant `IXGBE_IPSEC_AUTH_BITS` = 128.
+  - Register bit encodings for SA/Rx table access and Rx mode flags: `IXGBE_RXTXIDX_*`, `IXGBE_RXMOD_*`, `IXGBE_RXTXMOD_VF`.
+  - `enum ixgbe_ipsec_tbl_sel` selects Rx IP/SPI/key tables.
+- Key types:
+  - `struct rx_sa` stores XFRM pointer, address, key/salt, hardware mode bits, IP-table index, usage/decrypt flags, and VF owner.
+  - `struct rx_ip_sa` is a deduplicated destination-address slot with reference count.
+  - `struct tx_sa` stores XFRM pointer, key/salt, mode/encrypt flags, and VF owner.
+  - `struct ixgbe_ipsec_tx_data` carries descriptor-build outputs for Tx path.
+  - `struct ixgbe_ipsec` is the adapter-global container with counters, dynamically allocated tables, and a 10-bit hash table for Rx SA lookup.
+  - `struct sa_mbx_msg` defines VF mailbox payload layout.
+- Dependencies: relies on kernel/XFRM types like `struct xfrm_state`, `DECLARE_HASHTABLE`, `struct hlist_node`, and networking endian types.
+- Integration role: shared contract between `ixgbe_ipsec.c`, mailbox/VF control code, and Tx/Rx datapath code.
+- Risks/study notes:
+  - Table sizes are large enough that allocation failure is realistic on constrained systems; `ixgbe_init_ipsec_offload()` handles this dynamically.
+  - `struct sa_mbx_msg` ABI matters for PF/VF communication; field order and widths are fixed by mailbox consumers/producers.
+
+## `sources/bpf-next/drivers/net/ethernet/intel/ixgbe/ixgbe_lib.c`
+- Purpose: core queue/ring/vector allocation logic for ixgbe, including feature-combination queue sizing, ring-to-register mapping, interrupt capability setup, and q_vector/ring object lifecycle.
+- Important symbols/configuration:
+  - RSS masks: `IXGBE_RSS_{64Q,16Q,8Q,4Q,2Q}_MASK`, `IXGBE_RSS_DISABLED_MASK`.
+  - Queue planning follows a strict precedence: DCB+SR-IOV, DCB, SR-IOV, then plain RSS.
+  - `ixgbe_xdp_queues()` caps XDP queues at `min(IXGBE_MAX_XDP_QS, nr_cpu_ids)` and requires `adapter->xdp_prog`.
+- Queue-count selection:
+  - `ixgbe_set_num_queues()` initializes a one-queue baseline, then escalates based on enabled features.
+  - `ixgbe_set_{dcb_sriov,dcb,sriov,rss}_queues()` compute queue counts, ring feature indices/masks, pool counts, and netdev TC mappings.
+  - FCoE is integrated conditionally under `#ifdef IXGBE_FCOE`, sometimes as dedicated queues and sometimes merged/shared with RSS/DCB queues.
+- Ring/register mapping:
+  - `ixgbe_cache_ring_register()` mirrors the same precedence order to assign `reg_idx` and ring metadata after queues are allocated.
+  - `ixgbe_cache_ring_{dcb_sriov,dcb,sriov,rss}()` assign Rx/Tx rings to hardware queue register indices.
+  - `ixgbe_get_first_reg_idx()` encodes MAC-generation-specific queue numbering for DCB traffic classes.
+- Interrupt capability:
+  - `ixgbe_set_interrupt_capability()` prefers MSI-X via `ixgbe_acquire_msix_vectors()`, then degrades to MSI/legacy by disabling features that depend on many vectors: DCB, SR-IOV, RSS scaling.
+  - `ixgbe_reset_interrupt_capability()` tears down MSI-X or MSI state.
+  - `ixgbe_init_interrupt_scheme()` ties everything together: compute queues, choose interrupt mode, allocate q_vectors, map rings, log configuration, and mark adapter down during setup.
+- q_vector/ring allocation:
+  - `ixgbe_alloc_q_vector()` allocates one vector plus embedded ring structs, attaches NAPI, sets NUMA/CPU affinity, initializes per-ring defaults, and installs rings into adapter arrays.
+  - `ixgbe_alloc_q_vectors()` distributes Tx/XDP/Rx rings across available vectors, with a special Rx-only allocation path when vectors are abundant.
+  - `ixgbe_free_q_vector()` and `ixgbe_free_q_vectors()` remove adapter pointers, delete NAPI, and free via RCU because stats paths may still observe rings.
+  - `ixgbe_add_ring()` builds q_vector Tx/Rx ring linked lists and seeds `next_update`.
+- Other visible integration point:
+  - `ixgbe_tx_ctxtdesc()` emits an advanced Tx context descriptor, setting `DExt` and context descriptor type bits before storing descriptor fields.
+- Dependencies:
+  - PCI/MSI/MSI-X kernel APIs, NAPI, NUMA/CPU topology helpers, netdev TC helpers, XDP ring markers, and ixgbe feature/ring structures/macros from `ixgbe.h`.
+  - Optional compile-time features: `CONFIG_IXGBE_DCB`, `IXGBE_FCOE`, `CONFIG_IXGBE_DCA`.
+- Risks:
+  - Feature fallback is destructive: failing MSI-X reconfigures the adapter by disabling DCB, SR-IOV, and scaling features, so call ordering matters.
+  - Queue-count and register-mapping code must stay aligned; any divergence would misprogram rings even if counts look correct.
+  - FCoE paths are heavily conditional and branch on offsets/indices; shared-vs-dedicated queue behavior needs careful tracing when debugging.
+  - q_vector allocation interleaves rings across vectors using `v_count`; mistakes in index arithmetic would be subtle and topology-dependent.
+- Study notes:
+  - This file is the central place for “how many queues/vectors exist” and “which hardware queue each software ring uses”.
+  - `adapter->ring_feature[...]` is the main state carrier between allocation and mapping phases.
+  - MSI-X count is capped both by CPU count and hardware vector limits, then reduced by `NON_Q_VECTORS` before q_vector assignment.

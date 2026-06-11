@@ -1,0 +1,100 @@
+## `sources/bpf-next/fs/smb/client/cifssmb.c`
+- Purpose: main SMB1/CIFS PDU construction and request/response handling layer for the Linux SMB client. It assembles headers, negotiates/authenticates, reconnects sessions/tree connects, and implements a large set of SMB1 operations: open/read/write/lock, transact2 queries/sets, directory search, DFS referrals, reparse/FSCTL-style operations, POSIX extensions, ACLs, xattrs, and filesystem info.
+- Important symbols/configuration:
+  - `protocols[]`, `CIFS_NUM_PROT`: dialect list for negotiate, gated by `CONFIG_CIFS_POSIX`.
+  - `cifs_reconnect_tcon()`: central reconnect gate; checks `tcon/ses/server` state, serializes session recovery, redoes negotiate/session/tree connect, and returns `-EAGAIN` for handle-based ops so callers reopen/reacquire FIDs.
+  - `small_smb_init()`, `smb_init()`, `smb_init_no_reconnect()`, `smb_init_nttransact()`: shared request-buffer/header setup helpers.
+  - `validate_t2()` and `validate_ntransact()`: defensive size/offset validation for `TRANSACTION2` and NT transact replies.
+  - Core entrypoints include `CIFSSMBNegotiate`, `CIFSTCon`, `CIFS_open`/`SMBLegacyOpen`, `CIFSSMBRead`/`Write`/`Write2`, async `cifs_async_readv`/`writev`, `CIFSFindFirst`/`Next`/`Close`, path/file info queries and setters, POSIX ACL/xattr helpers, and reparse-point helpers.
+  - Feature-gated blocks: `CONFIG_CIFS_POSIX`, `CONFIG_FS_POSIX_ACL`, `CONFIG_CIFS_XATTR`; includes DFS-related headers when `CONFIG_CIFS_DFS_UPCALL` is enabled.
+- Dependencies:
+  - Internal CIFS/SMB1 headers (`cifsglob.h`, `cifsproto.h`, `smb1proto.h`, `cifs_unicode.h`, `cifsacl.h`, `smbdirect.h`, etc.) provide wire structs, capability bits, helpers, and send/receive primitives.
+  - Uses kernel VFS/netfs infrastructure (`struct inode`, `dentry`, `file_lock`, `netfs_inode`, tracepoints, task I/O accounting).
+  - Heavily relies on `SendReceive*`, buffer allocators (`cifs_buf_get`, `cifs_small_buf_get`), endian helpers, and string conversion helpers.
+- Integration role:
+  - This is the SMB1 wire-format boundary between higher-level CIFS inode/file/superblock code and the server.
+  - Async read/write callbacks integrate with the newer `netfs` subrequest model and CIFS credit accounting even though the file is otherwise SMB1-heavy.
+  - Reconnect and retry semantics here shape how upper layers handle stale sessions/FIDs.
+- Risks:
+  - Large, repetitive manual offset/`ByteCount`/length arithmetic makes transact2 and NT transact paths easy to break.
+  - Retry behavior is subtle: path-based calls often loop on `-EAGAIN`, but handle-based calls intentionally return it to force reopen/reset by callers.
+  - Validation is present but uneven; many operations still depend on careful server reply sizes and exact layout assumptions.
+  - Mixed legacy/server-quirk paths (`SMBLegacyOpen`, old QFS/QPath info, many `BB FIXME` comments) suggest compatibility-driven complexity and maintenance risk.
+- Study notes:
+  - Read this file by pattern, not linearly: init helper -> request field fill -> `SendReceive*` -> response validation -> stats/retry.
+  - Distinguish path-based operations from handle-based ones; that split explains most reconnect behavior.
+  - The transact2 family (`*_QPI_*`, `*_SPI_*`, `*_SFI_*`, `*_QFSI_*`) is the dominant encoding pattern for metadata/control operations.
+
+## `sources/bpf-next/fs/smb/client/compress.c`
+- Purpose: SMB 3.1.1 I/O compression policy and send path. It decides whether a read/write should use compression and, for writes, compresses payloads with LZ77 before handing the request to the transport send callback.
+- Important symbols/configuration:
+  - `should_compress()`: policy gate. Requires negotiated server compression, `SMB2_SHAREFLAG_COMPRESS_DATA`, and only permits SMB2 read responses or sufficiently large writes (`>= SMB_COMPRESS_MIN_LEN`).
+  - `is_compressible()`: heuristic classifier over sampled uncompressed data.
+  - Heuristics: `collect_sample()`, `has_repeated_data()`, `is_mostly_ascii()`, `calc_byte_distribution()`, `has_low_entropy()`.
+  - `smb_compress()`: materializes iterator data into a linear buffer, compresses with `lz77_compress()`, wraps it with `smb2_compression_hdr`, and falls back to uncompressed send if compression is ineffective.
+- Dependencies:
+  - SMB2 wire types from `../common/smb2pdu.h`, server/session state from `cifsglob.h`, request plumbing via `struct smb_rqst` and `iov_iter`.
+  - Compression backend from `compress/lz77.h`.
+  - Kernel helpers: `sort()`, `copy_from_iter*()`, `kvzalloc()`.
+- Integration role:
+  - Sits in the SMB2/SMB3 send path as an optional transform layer after request assembly and before actual transmission.
+  - Uses share/server negotiation state rather than per-call overrides, so it reflects connection capabilities negotiated elsewhere.
+- Risks:
+  - Only supports compression for writes with a very specific request layout (`rq_iov[0].iov_len == sizeof(struct smb2_write_req)`), so callers must preserve that invariant.
+  - Heuristics are intentionally conservative; false negatives are preferable to wasted CPU, but that can reduce compression coverage.
+  - Write compression copies the full payload into a temporary linear buffer, which adds memory and CPU overhead on large I/O.
+- Study notes:
+  - The main architectural split is “policy” (`should_compress`) vs “mechanism” (`smb_compress`).
+  - The heuristic path is optimized to reject incompressible data quickly before paying LZ77 cost.
+
+## `sources/bpf-next/fs/smb/client/compress.h`
+- Purpose: public interface and build-time gating for SMB compression support.
+- Important symbols/configuration:
+  - `SMB_COMPRESS_HDR_LEN`, `SMB_COMPRESS_PAYLOAD_HDR_LEN`, `SMB_COMPRESS_MIN_LEN`: protocol/layout constants used by the compression send path.
+  - `compress_send_fn`: callback type used by `smb_compress()` to hand off either compressed or original requests.
+  - `smb_compress_alg_valid()`: validates negotiated/received algorithm IDs; supports `LZ77` and `PATTERN`, treats `NONE` as conditionally valid only when explicitly allowed.
+  - Entire feature is gated by `CONFIG_CIFS_COMPRESSION`; disabled builds stub out APIs with `-EOPNOTSUPP`/`false`.
+- Dependencies:
+  - Depends on SMB2 PDU definitions and CIFS core types.
+- Integration role:
+  - Small façade separating generic client code from optional compression implementation.
+  - Encodes negotiation-time algorithm validation policy in one inline helper.
+- Risks:
+  - The stubs change semantics by type-erasing parameters to `void *`; callers must rely on compile-time linkage rather than type safety in disabled builds.
+  - Header says `PATTERN` is valid, but this subset only shows LZ77 send implementation, so support is broader in negotiation than in visible compression code.
+- Study notes:
+  - This file is mostly ABI/config glue; the meaningful behavior is the `CONFIG_CIFS_COMPRESSION` split and the algorithm whitelist.
+
+## `sources/bpf-next/fs/smb/client/compress/lz77.c`
+- Purpose: implementation of the “plain” LZ77 compressor used for SMB compressed writes, following the MS-XCA encoding.
+- Important symbols/configuration:
+  - Tunables: `LZ77_MATCH_MAX_DIST` (8 KiB window), `LZ77_HASH_LOG/SIZE`, `LZ77_RSTEP_SIZE` (4-byte minimum match probe), `LZ77_MSTEP_SIZE` (8-byte match extension), `LZ77_SKIP_TRIGGER` (adaptive skipping aggressiveness).
+  - Low-level helpers: unaligned read/write wrappers, `lz77_match_len()`, `lz77_encode_match()`, `lz77_encode_literals()`, `lz77_hash()`.
+  - `lz77_compress()`: main compressor; uses a hash table of prior offsets, adaptive skipping for faster no-match scanning, 32-bit flag groups for literal/match markers, and returns `-EMSGSIZE` when compressed output is not smaller than input.
+- Dependencies:
+  - Kernel memory helpers, unaligned access helpers, and `count_trailing_zeros()` for fast byte-match extension.
+  - API surface defined in `lz77.h`.
+- Integration role:
+  - Backend algorithm called from `smb_compress()`.
+  - Its return contract directly controls fallback behavior: success means “smaller output”, `-EMSGSIZE` means “send original”.
+- Risks:
+  - Performance-sensitive code is intentionally non-obvious; comments explicitly warn that “cleanup” can hurt throughput.
+  - Pointer arithmetic and unaligned accesses are carefully staged around read limits; regressions here would be easy to introduce and hard to detect.
+  - Compression ratio/speed tradeoffs are hardcoded; changing hash size or skip trigger affects wire size and CPU cost globally.
+- Study notes:
+  - The compressor’s structure is: find match -> flush preceding literals -> encode match -> repeat, with flags emitted every 32 tokens.
+  - `lz77_match_len()` and adaptive skipping are the key hot-path optimizations worth understanding first.
+
+## `sources/bpf-next/fs/smb/client/compress/lz77.h`
+- Purpose: minimal public API for the SMB LZ77 backend.
+- Important symbols/configuration:
+  - `lz77_compressed_alloc_size()`: worst-case destination sizing formula `size + (size >> 3) + 8`, accounting for per-32-token flag words and end-of-stream overhead.
+  - `lz77_compress()`: exported compressor entrypoint.
+- Dependencies:
+  - Only generic kernel types/macros.
+- Integration role:
+  - Lets callers preallocate a destination buffer large enough for bound-check-free compression in `lz77_compress()`.
+- Risks:
+  - The allocation formula is part of the compressor’s safety contract; mismatches between caller sizing and compressor assumptions would become memory corruption risks.
+- Study notes:
+  - Read this header together with the first checks in `lz77_compress()`; the sizing helper exists specifically to make the inner loop faster by avoiding repeated destination bounds checks.

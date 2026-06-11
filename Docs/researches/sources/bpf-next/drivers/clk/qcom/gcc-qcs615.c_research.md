@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/clk/qcom/gcc-qcs615.c
+
+Source group: `group-001142-4cf99f4d2858`
+Grouped report: `Docs/researches/groups/group-001142-4cf99f4d2858_research.md`
+
+## `sources/bpf-next/drivers/clk/qcom/gcc-qcs615.c`
+- Purpose: newer Qualcomm GCC driver for QCS615. It describes clocks, resets, and power domains, with extra probe-time register programming for always-on and MM/GPU clock path handling.
+- Important symbols/configuration: PLL roots are `gpll0/3/4/6/7/8`; unlike QCM2290, `gpll0_out_aux2_div` and `gpll3_out_aux2_div` are implemented as `clk_fixed_factor` dividers rather than PLL postdiv objects. Parent maps/data define reusable source topologies for EMAC, QUPv3, SDCC, UFS, PCIe, USB, QSPI, and GP clocks. There are two QUPv3 wrappers with DFS-enabled serial clocks. `gcc_qcs615_hws[]` exposes fixed-divider HWS separately from `gcc_qcs615_clocks[]`.
+- Dependencies: same Qualcomm GCC framework, plus `clk-regmap-mux.h` included though no mux object is visible in this excerpt. DT ABI comes from `dt-bindings/clock/qcom,qcs615-gcc.h`. Probe depends directly on `regmap_update_bits`, `qcom_branch_set_clk_en`, and DFS registration helpers.
+- Integration role: `gcc_qcs615_probe()` does more than registration: it masks GPLL0 active input paths for MM/GPU via misc registers, force-enables several clocks by raw register address (camera, display, GPU, video, CPUSS GNOC), registers DFS for both QUPv3 wrappers, then probes the descriptor. This makes the file both a declarative clock topology table and a small hardware bring-up sequence.
+- Risks: the probe path has hard-coded side effects outside ordinary clock registration, so changes can alter early SoC behavior. Several “always enabled” branches are set by naked addresses and comments rather than named objects, which is fragile during refactors. Fixed-factor aux2 dividers substitute for normal PLL postdivs; any assumption that these are programmable postdivs would be wrong. As elsewhere, voted/skip/delay halt semantics and rate-parent propagation are hardware-sensitive.
+- Study notes: this file is structurally cleaner than QCM2290 for repeated peripherals: common parent maps are reused heavily, wrapper 0 and wrapper 1 are near mirrors, and UFS/USB/PCIe sections each show full source, gate, reset, and GDSC coverage. The most distinctive details to remember are the fixed-factor aux2 dividers, the dual QUPv3 DFS registration, and the explicit probe-time always-on clock enables.

@@ -1,0 +1,7 @@
+# Research: sources/binutils-gdb/gnulib/import/stdint.in.h
+
+Source group: `group-000426-054907683834`
+Grouped report: `Docs/researches/groups/group-000426-054907683834_research.md`
+
+## `sources/binutils-gdb/gnulib/import/stdint.in.h`
+Purpose: gnulib template for a portable `<stdint.h>` replacement when the host libc is missing C99 integer types/macros or has partial/buggy ones. Important configuration is entirely autoconf-driven via `@...@` substitutions such as `@HAVE_C99_STDINT_H@`, `@BITSIZEOF_*@`, `@GNULIBHEADERS_OVERRIDE_WINT_T@`, and `@APPLE_UNIVERSAL_BUILD@`; it conditionally includes system headers, then defines exact/least/fast integer typedefs, min/max macros, width macros, and constant macros. Dependencies are `limits.h`, optionally `sys/types.h`, `inttypes.h`, `sys/inttypes.h`, `sys/bitypes.h`, and later `wchar.h`; integration role is foundational ABI normalization for every consumer that depends on exact integer widths, pointer-sized integers, and macro constants. Risks: it assumes “standard” 8/16/32/(64) bit architectures in several fallback branches, uses macro redefinitions of standard typedef names, and carefully avoids some platforms because wrong choices would break C++ name mangling or platform headers. Study notes: pay attention to the `GL_INT64_T`/`GL_UINT64_T` detection logic, `_STDINT_MAX` helpers, and the late wchar/wint sizing paths, since those are where platform-specific correctness is concentrated.

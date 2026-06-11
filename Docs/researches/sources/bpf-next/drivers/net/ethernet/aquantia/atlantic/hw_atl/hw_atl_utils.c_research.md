@@ -1,0 +1,11 @@
+# Research: sources/bpf-next/drivers/net/ethernet/aquantia/atlantic/hw_atl/hw_atl_utils.c
+
+Source group: `group-002393-d1a6661e5084`
+Grouped report: `Docs/researches/groups/group-002393-d1a6661e5084_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/aquantia/atlantic/hw_atl/hw_atl_utils.c`
+- **Purpose:** common hardware/firmware utility layer above LLH: firmware-version detection, chip-feature discovery, FLB/RBL soft reset flows, firmware RAM mailbox upload/download, RPC handshakes, permanent MAC lookup, link-state decoding, stats accumulation, and register dump support.
+- **Important symbols/config:** version gates `HW_ATL_FW_VER_1X`..`4X`; raw control registers such as `HW_ATL_MPI_*`, `HW_ATL_MIF_*`, and `HW_ATL_RPC_*`; reset helpers `hw_atl_utils_soft_reset_flb()` and `_rbl()`; firmware transfer paths `hw_atl_utils_fw_downld_dwords()` and `hw_atl_utils_fw_upload_dwords()`; RPC helpers `hw_atl_utils_fw_rpc_call()` / `_wait()`; exported `aq_fw_1x_ops`. `FORCE_FLASHLESS` is compiled as `0`, so flashless fallback code is intentionally disabled here.
+- **Dependencies/integration:** uses `aq_hw_*` MMIO helpers, polling/time macros (`readx_poll_timeout_atomic`, `AQ_HW_SLEEP`), LLH wrappers for reset-disable bits and firmware semaphores/scratchpads, and driver state in `struct aq_hw_s` / NIC config/caps. `hw_atl_utils_initfw()` selects `aq_fw_1x_ops` or `aq_fw_2x_ops`; 2.x, 3.x, and 4.x all route to `aq_fw_2x_ops` in this file.
+- **Risks:** reset and mailbox logic is timing-sensitive and revision-specific, with many hard-coded register numbers outside `hw_atl_llh_internal.h`. Semaphore handling is subtle: download has a forced-lock fallback, upload does not. `hw_atl_utils_update_stats()` treats negative deltas as corruption for that polling cycle, so firmware counter resets/wraps directly affect host-visible stat accumulation.
+- **Study notes:** B1 mailbox writes go through scratchpad/up-force-interrupt signaling, older revisions use MIF command/data registers. `hw_atl_utils_soft_reset()` distinguishes FLB vs RBL by `HW_ATL_MPI_DAISY_CHAIN_STATUS` and `HW_ATL_MPI_BOOT_EXIT_CODE`, and FW 4.x acquires `RESET1/RESET2` semaphores before reset. `hw_atl_utils_get_mac_permanent()` reads efuse via firmware RAM, byte-swaps it, and synthesizes a fallback MAC if the efuse value is multicast or zero.

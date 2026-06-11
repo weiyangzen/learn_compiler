@@ -1,0 +1,81 @@
+## `sources/llvm-project/llvm/lib/Transforms/IPO/GlobalOpt.cpp`
+- Purpose: implements the main IPO global-optimization pass over an LLVM `Module`, combining global-variable simplification, dead global/function cleanup, alias/ifunc cleanup, ctor evaluation, and some calling-convention/attribute rewrites. The central fixed-point driver is `optimizeGlobalsInModule`, and the new-PM entrypoint is `GlobalOptPass::run`.
+- Important symbols/configuration:
+  - Statistics track each transform class: `NumMarked`, `NumSRA`, `NumDeleted`, `NumGlobUses`, `NumFastCallFns`, `NumColdCC`, `NumIFuncsResolved`, etc.
+  - Hidden flags gate behavior: `optimize-non-fmv-callers`, `max-ifunc-versions`, `enable-coldcc-stress-test`, `coldcc-rel-freq`.
+  - Core global rewrites live in helpers such as `CleanupConstantGlobalUsers`, `CleanupPointerRootUsers`, `SRAGlobal`, `TryToShrinkGlobalToBoolean`, `OptimizeGlobalAddressOfAllocation`, and `processInternalGlobal`.
+- Dependencies and analyses:
+  - Heavy use of IR utilities and analyses: `TargetLibraryInfo`, `TargetTransformInfo`, `DominatorTree`, `BlockFrequencyInfo`, `ConstantFold*`, `MemoryBuiltins`, `Evaluator`, `GlobalStatus`, ctor utilities, debug metadata APIs.
+  - Pass-manager integration is explicit: `GlobalOptPass::run` fetches function analyses via `FunctionAnalysisManagerModuleProxy`, invalidates CFG analyses only when unreachable blocks are removed, and clears deleted-function analyses via `DeleteFnCallback`.
+- Integration role:
+  - This is the broad “cleanup and canonicalization” IPO pass for globals and local-linkage functions.
+  - It rewrites IR so later passes see simpler forms: constants instead of loads, scalars instead of aggregate globals, direct callees instead of aliases/ifuncs, and localized allocas instead of single-function globals.
+  - It also opportunistically adjusts ABI-relevant properties: `fastcc`, `coldcc`, removal of `nest`, `inalloca`, and `preallocated` when proven safe.
+- Risks / correctness constraints visible in code:
+  - Many transforms are guarded by precise structural checks: local linkage, no address-taken, atomic-ordering restrictions, dominance checks, single-store patterns, address-space capability checks, and comdat survivability.
+  - Several routines intentionally bail on unknown users or non-constant offsets/types; the pass is conservative rather than exhaustive.
+  - Debug info is partially preserved (`transferSRADebugInfo`, `SalvageDebugInfo`), but comments and fallback paths show this is delicate, especially for SRA and bool shrinking.
+  - The fixed-point loop means transforms can unlock each other; analysis invalidation has to stay correct or stale data would be dangerous.
+- Study notes:
+  - Good reading order: `processGlobal` -> `processInternalGlobal` -> `optimizeGlobalsInModule`.
+  - The file naturally splits into themes: dead/store-only globals, constant/global SRA, once-stored pointer globals, function attribute/CC cleanup, alias handling, ctor/dtor handling, then ifunc resolution.
+  - The pass is a good map of LLVM’s “prove enough, then rewrite aggressively” IPO style: lots of local reasoning, strong bailout conditions, iterative convergence.
+
+## `sources/llvm-project/llvm/lib/Transforms/IPO/GlobalSplit.cpp`
+- Purpose: splits certain local constant struct globals into per-member globals when all uses are `inrange` constant GEPs. The motivating comment is vtable splitting for whole-program devirtualization / CFI workflows.
+- Important symbols/configuration:
+  - `splitGlobal(GlobalVariable &GV)` is the real transform.
+  - `GEPInfo` records per-use mapping: original `GEPOperator`, chosen struct member, and offset relative to that member.
+  - `splitGlobals(Module &M)` only activates if the module actually uses `llvm.type.test`, `llvm.type.checked.load`, or `llvm.type.checked.load_relative`.
+- Dependencies and analyses:
+  - Relies on `DataLayout` and `StructLayout` for exact byte offsets.
+  - Uses `GEPOperator::getInRange()` plus `accumulateConstantOffset()` to prove every use refers cleanly to one struct member.
+  - Preserves some metadata by rebuilding `!type` attachments and copying `MD_vcall_visibility`.
+- Integration role:
+  - This is a narrowly targeted IPO canonicalization pass that makes large aggregate globals more granular when type metadata consumers benefit from per-slice globals.
+  - The transform rewrites each original GEP use to a `ConstantExpr::getPtrAdd` on the corresponding split global, then erases the original global.
+- Risks / correctness constraints visible in code:
+  - Only local-linkage globals are eligible, so no external address identity can leak.
+  - Only `ConstantStruct` initializers are supported; any non-GEP user, missing `inrange`, non-constant offset, mismatched slice range, or invalid member mapping aborts the split.
+  - Remaining uses after rewrite are treated as invalid references and replaced with poison before deletion, which is aggressive but intentional.
+  - The metadata rewrite contains ABI-specific assumptions about vtable layout, called out explicitly in comments.
+- Study notes:
+  - This file is much more specialized than `GlobalOpt.cpp`; the interesting part is not profitability but exact structural proof.
+  - The key invariant is “every use’s inrange corresponds exactly to one struct member extent”; once that holds, splitting is straightforward.
+  - The intrinsic precheck in `splitGlobals` is an optimization to avoid scanning globals when no downstream type-test consumer exists.
+
+## `sources/llvm-project/llvm/lib/Transforms/IPO/HotColdSplitting.cpp`
+- Purpose: outlines cold basic-block regions into separate functions to improve code locality. It can also mark inherently cold functions/outlined fragments as `cold` and `minsize`.
+- Important symbols/configuration:
+  - Hidden knobs: `hot-cold-static-analysis`, `hotcoldsplit-threshold`, `enable-cold-section`, `hotcoldsplit-cold-section-name`, `hotcoldsplit-max-params`, `hotcoldsplit-cold-probability-denom`.
+  - Main methods are `HotColdSplitting::run`, `outlineColdRegions`, `extractColdRegion`, `isBasicBlockCold`, and `isSplittingBeneficial`.
+  - `OutliningRegion` encapsulates region discovery around a cold “sink” block and can split it into single-entry subregions acceptable to `CodeExtractor`.
+- Dependencies and analyses:
+  - Uses `ProfileSummaryInfo`, optional `BlockFrequencyInfo`, `TargetTransformInfo`, `DominatorTree`, `PostDominatorTree`, `AssumptionCache`, `OptimizationRemarkEmitter`, and `CodeExtractor`.
+  - Coldness comes from profile data when available, otherwise metadata/static heuristics (`unlikelyExecuted`, branch weights, EH/unreachable patterns).
+- Integration role:
+  - This is a module pass that iterates functions, skips declarations/optnone/unsafe cases, and either marks whole functions cold or extracts cold regions into new helper functions.
+  - Extracted functions may inherit the original section or move into a dedicated cold section, and call sites may switch to `coldcc` if target policy allows it.
+- Risks / correctness constraints visible in code:
+  - Extraction safety is strict: no EH pads, no `invoke`, no `resume`, no block-address users, no token-typed instructions.
+  - Profitability is approximate and code-size oriented: benefit sums non-terminator instruction costs; penalty models call overhead, parameter count, outputs, split exit phis, multi-exit dispatch, and a noreturn bonus.
+  - Region selection avoids overlaps greedily; comments note this is not globally optimal but reduces bookkeeping/compile-time.
+  - BFI/BPI are not preserved for extracted regions here; TODOs acknowledge analysis and layout limitations.
+- Study notes:
+  - Read the file as three layers: coldness classification, region construction (`OutliningRegion`), then extraction/profitability.
+  - The postdom/dominance definition of a maximal cold region is the core algorithmic idea.
+  - `CodeExtractor` is the actual lowering mechanism; this pass mostly decides “what region” and “is it worth it.”
+
+## `sources/llvm-project/llvm/lib/Transforms/IPO/IPO.cpp`
+- Purpose: legacy IPO pass-registration glue for `libLLVMIPO.a`.
+- Important symbols/configuration:
+  - Single exported function: `llvm::initializeIPO(PassRegistry &Registry)`.
+  - Registers legacy passes such as `AlwaysInliner`, `BarrierNoop`, `DAE`, `DAH`, `ExpandVariadics`, `GlobalDCE`, and loop extractor passes.
+- Dependencies and analyses:
+  - Only includes `llvm/InitializePasses.h`; this file is infrastructure, not a transform implementation.
+- Integration role:
+  - Bridges the IPO library into LLVM’s legacy pass registry/C bindings world by ensuring these passes are known to the registry.
+  - No new-PM logic appears here; it is strictly registration scaffolding.
+- Risks / study notes:
+  - Minimal algorithmic risk in this file itself; correctness is mostly “register the right passes.”
+  - Useful as a map of which IPO-related legacy passes are exposed by this library subset, but not for transformation semantics.

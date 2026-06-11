@@ -1,0 +1,54 @@
+## `sources/bpf-next/drivers/media/usb/gspca/ov519.c`
+Purpose: large multi-bridge OmniVision USB camera driver for the `gspca` framework. It handles OV511/511+/518/518+/519/FX2 bridges plus shared sensor support, and even textually includes `w996Xcf.c` to reuse OmniVision sensor logic.
+
+Important symbols/configuration: `struct sd` is the per-device state hub: bridge type, sensor enum, cached sensor registers, control pointers, mode state, JPEG header buffer, and snapshot/LED state. `valid_controls[]` gates V4L2 controls per detected sensor. The many `v4l2_pix_format` tables define bridge/sensor-specific advertised formats and sizes, including JPEG bridge formats and raw Bayer modes for OVFX2 high-res sensors. Sensor/bridge bring-up is encoded as large static register tables (`norm_*`, `init_*`) and helper layers: `reg_*` for bridge USB vendor transfers, `i2c_*` for sensor SCCB/I2C, `ov51x_stop/restart`, per-bridge mode init functions, and per-sensor window/framerate programming.
+
+Dependencies/integration role: tightly coupled to `gspca.h` lifecycle hooks via `sd_desc`, V4L2 controls, USB control transfers, and Linux input for snapshot buttons. It also depends on `jpeg.h` and on code imported from `w996Xcf.c`. Probe path is `sd_config` -> `sd_init`, which configures the bridge, probes sensor slave IDs heuristically, installs sensor init tables, then exposes controls and mode tables. Streaming uses bridge-specific packet scanners that translate device framing into `gspca_frame_add()` events.
+
+Risks: heavy reliance on undocumented “magic” register sequences and Windows trace-derived values; sensor detection is heuristic and retry-based; bridge I2C behavior is inconsistent (`ov518_i2c_*` comments note writes may “succeed” without real sensor presence); the sensor register cache can hide hardware state drift outside driver knowledge; packet parsing assumes specific header/footer layouts and may discard aggressively on unexpected sizes or sequence numbers.
+
+Study notes: the file is effectively a miniature hardware support stack. Read it in layers: `reg_*`/`i2c_*`, bridge config (`ov511_configure`/`ov518_configure`/`ov519_configure`/`ovfx2_configure`), sensor detection (`ov7xx0_configure`, etc.), streaming mode setup (`*_mode_init_regs`, `set_ov_sensor_window`), then controls and packet scanners. The comments around frame size, bulk prime sizing, and per-sensor quirks are unusually important because they explain why otherwise opaque constants exist.
+
+## `sources/bpf-next/drivers/media/usb/gspca/ov534.c`
+Purpose: `gspca` driver for OV534 bridge devices paired with OV767x or OV772x sensors, including PS3 Eye-class hardware. It supports both JPEG (OV767x) and uncompressed/raw Bayer (OV772x) streaming.
+
+Important symbols/configuration: `struct sd` carries sensor type, frame timing state (`last_pts`, `last_fid`, `frame_rate`), and a full V4L2 control set. Bridge/SCCB access is split between `ov534_reg_*` and `sccb_reg_*`; SCCB transactions depend on `OV534_REG_*`, `OV534_OP_*`, and `sccb_check_status()`. Mode selection is table-driven through `ov772x_mode`, `ov767x_mode`, framerate tables, and many bridge/sensor init/start arrays. `set_frame_rate()` is OV772x-specific and programs both sensor and bridge timing.
+
+Dependencies/integration role: integrates through `sd_desc` with `gspca` start/stop/control/packet callbacks. Uses `linux/fixp-arith.h` for hue rotation math on OV772x, V4L2 control clustering for gain/exposure auto/manual pairs, and USB vendor transfers for both bridge register access and SCCB tunneling. `sd_init()` probes sensor ID via SCCB and then switches advertised modes and transport style: OV767x stays isoch/JPEG-style, OV772x uses bulk mode with per-mode framerate metadata.
+
+Risks: initialization is almost entirely opaque register scripts; SCCB status polling has short retry windows and mostly logs rather than recovering; `sd_pkt_scan()` assumes a fixed 12-byte UVC-like payload header and exact frame-size matches for non-JPEG modes; OV767x and OV772x control semantics diverge substantially, so generic callers depend on careful sensor dispatch; some comments mark behavior as TBD or trace-derived.
+
+Study notes: the cleanest way to understand this file is by comparing the two sensor families. OV767x path is JPEG-oriented, with fewer dynamic timing options and mostly image controls; OV772x path is richer, exposing raw Bayer/YUYV modes and much more explicit framerate programming. The start path is especially table-driven: `sd_start()` selects per-sensor/per-mode bridge and sensor sequences, then reapplies current V4L2 control values.
+
+## `sources/bpf-next/drivers/media/usb/gspca/ov534_9.c`
+Purpose: sibling OV534 driver for higher-end OV9xxx/OV5xxx/OV3xxx sensors: OV965x JPEG cameras plus OV971x, OV562x, and OV361x raw Bayer devices.
+
+Important symbols/configuration: `struct sd` is minimal: frame markers plus sensor family enum. Mode exposure is family-specific: `ov965x_mode` offers JPEG from QVGA to SXGA; `ov971x_mode`, `ov562x_mode`, and `ov361x_mode` expose Bayer raw formats, with OV361x supporting six sizes via `enum ov361x`. Register access is the same bridge/SCCB split as `ov534.c` (`reg_*`, `sccb_*`), and bring-up is mostly static register arrays (`bridge_init`, `ov965x_init`, `ov971x_init`, `ov562x_init_*`, `ov361x_*`). Controls exist only for OV965x/OV562x-like image tuning paths through `sd_init_controls()` and `sd_s_ctrl()`.
+
+Dependencies/integration role: plugs into `gspca` with standard config/init/start/stop/packet hooks. Sensor detection in `sd_init()` chooses transport/mode behavior: OV965x stays JPEG/isoc-style; OV971x switches to bulk raw Bayer and additionally tweaks bridge register `0x56` based on the video node name; OV562x and OV361x use custom raw startup sequences. `sd_pkt_scan()` reuses the same UVC-like header parsing model as `ov534.c`.
+
+Risks: support quality is uneven across sensor families. OV971x and OV562x have start paths that effectively do nothing after init, implying strong dependence on one-time initialization; OV361x mode setup is repetitive and opaque; control support is absent for OV971x/OV361x and partial for OV562x; packet scanning does not validate raw frame sizes; many init values are unannotated, so regressions are hard to reason about.
+
+Study notes: this file is best read as four subdrivers sharing one transport layer. OV965x is the most feature-complete path and the only one with meaningful V4L2 image controls. OV361x is notable for raw-only streaming with dedicated per-resolution bridge and sensor tables. The `video_device_node_name()` logic in the OV971x path is an unusual integration detail worth remembering because it couples device behavior to enumeration order.
+
+## `sources/bpf-next/drivers/media/usb/gspca/pac207.c`
+Purpose: `gspca` driver for the Pixart PAC207BCA image processor, exposing two SIF modes and simple brightness/exposure/gain autogain behavior.
+
+Important symbols/configuration: `struct sd` tracks mode, SOF/header parsing state, autogain suppression frames, and average luminance. Register access is through `pac207_write_reg[s]()` / `pac207_read_reg()`. Sensor bring-up is encoded in `pac207_sensor_init[][8]`. Controls are limited and centered on `V4L2_CID_BRIGHTNESS`, `AUTOGAIN`, `EXPOSURE`, and `GAIN`, with fixed ranges/macros like `PAC207_EXPOSURE_*` and `PAC207_GAIN_*`. `setcontrol()` applies a register write plus the required commit strobes on undocumented registers `0x13` and `0x1c`.
+
+Dependencies/integration role: depends on `gspca.h` and `pac_common.h`; packet parsing uses `pac_find_sof()` from the shared PAC helper and streams into `gspca_frame_add()`. Probe verifies the sensor/chip identity from registers `0x0000/0x0001`. The dequeue callback runs `pac207_do_auto_gain()`, which feeds `gspca_coarse_grained_expo_autogain()` using luminance extracted from the frame header. Optional input support reports a camera button from interrupt packets.
+
+Risks: hardware protocol knowledge is sparse and partly undocumented; autogain depends on header byte layout remaining stable; only a single sensor ID check guards compatibility; control updates while autogain toggles rely on ignore-frame timing rather than explicit convergence; LED inversion is a global module parameter, not per-device metadata.
+
+Study notes: this is a compact example of a `gspca` sensor driver with minimal abstraction. The important path is `sd_start()` -> packet header parsing -> luminance accumulation -> `dq_callback` autogain loop. Compared with the OmniVision drivers, PAC207 is much simpler: fewer modes, almost no sensor-family branching, and explicit use of shared PAC SOF detection helpers.
+
+## `sources/bpf-next/drivers/media/usb/gspca/pac7302.c`
+Purpose: `gspca` driver for Pixart PAC7302 JPEG webcams, with a single 640x480 MJPEG-like mode and a relatively rich control surface.
+
+Important symbols/configuration: the file starts with valuable reverse-engineered register documentation by page. `struct sd` stores clustered control pointers, default flip flags from `driver_info`, SOF/autogain state, and average luminance. Initialization is expressed via sequence encodings: `init_7302`, `start_7302`, and `page3_7302`, consumed by `reg_w_seq()`, `reg_w_var()`, and `reg_w_page()`. Control handlers map V4L2 controls to specific register pages: brightness/contrast via `setbrightcont()`, saturation matrix programming via `setcolors()`, white/red/blue balance, exposure/gain on page 3, flips, and sharpness.
+
+Dependencies/integration role: integrates with `gspca` control clustering and auto-exposure/gain helpers, plus `pac_common.h` for SOF detection. Start-up writes the variable register program, initializes luminance state, and enables streaming by setting page 1 register `0x78`. Packet scanning is device-specific: it detects PAC SOF markers, strips a footer containing luminance bytes, synthesizes a JPEG header (`jpeg_header`) because the device payload lacks one, and accounts for the camera’s 90-degree rotation.
+
+Risks: decoding depends on hardcoded footer lengths, luminance offsets, and injected JPEG metadata; comments explicitly note unsupported alternate quantization behavior above 15 fps; page-switching means register writes are order-sensitive; control math includes several empirically tuned transforms; autogain is driven by footer luminance samples rather than true image statistics and uses ignore-frame delays to stabilize.
+
+Study notes: the most distinctive parts are the page-based register model and the packet path. To understand behavior, read the top register documentation, then `reg_w_var()`/`page3_7302`, then the control setters, then `sd_pkt_scan()`. The debug-register hook is also notable: it only safely supports page 0 writes, reflecting how fragile page management is.

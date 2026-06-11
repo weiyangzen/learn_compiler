@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/net/ipv4/ip_output.c
+
+Source group: `group-004066-f532e8c28a43`
+Grouped report: `Docs/researches/groups/group-004066-f532e8c28a43_research.md`
+
+## `sources/bpf-next/net/ipv4/ip_output.c`
+- Purpose: core IPv4 transmit path. It builds IPv4 headers, runs local/netfilter/BPF egress hooks, chooses output/fragmentation/GSO handling, manages corked datagram assembly, and emits replies such as TCP reset/ack style unicast responses.
+- Important symbols: `ip_send_check()` computes the IPv4 header checksum; `__ip_local_out()/ip_local_out()` are the main local egress entry points; `ip_build_and_send_pkt()` and `__ip_queue_xmit()` build headers for socket-originated traffic; `ip_finish_output*()` handles GSO, fragmentation, lwtunnel redirect, neighbour output; `ip_do_fragment()` plus `ip_frag*()` helpers implement both frag-list reuse and copy-based fragmentation; `ip_append_data()/__ip_make_skb()/ip_push_pending_frames()` implement corking and multi-fragment datagram construction.
+- Dependencies/configuration: tightly coupled to routing (`rtable`, `dst_output`, `ip_route_output_flow`), netfilter (`NF_HOOK`, `NF_HOOK_COND`), cgroup BPF egress (`BPF_CGROUP_RUN_PROG_INET_EGRESS`), XFRM reroute checks, neighbour/ARP resolution, IGMP multicast loopback, and skb checksum/GSO/zerocopy infrastructure. Feature branches depend on configs like `CONFIG_NETFILTER`, `CONFIG_XFRM`, `CONFIG_IP_MROUTE`, `CONFIG_IP_VS`, `CONFIG_NET_SCHED`.
+- Integration role: this is the shared IPv4 send backend used by transports and raw/datagram paths. Tunnel and reply code elsewhere eventually funnels into `ip_local_out()`/`dst_output()`. Its corking path is the bridge between socket sendmsg-style accumulation and actual skb emission.
+- Risks: fragmentation logic is stateful and easy to regress around DF/PMTU rules, frag-list validation, checksum cleanup, and skb ownership/truesize accounting; the zerocopy/page-frag paths in `__ip_append_data()` have many feature-dependent branches; `NF_HOOK` return conventions and BPF egress return mapping are subtle; multicast loopback clones can affect pktinfo semantics (`rt_iif` reset path).
+- Study notes: trace a packet through `__ip_queue_xmit() -> ip_local_out() -> ip_output()/ip_mc_output() -> ip_finish_output() -> ip_finish_output2()`; compare the corked send path (`ip_append_data`) with the one-shot path (`ip_build_and_send_pkt`); pay attention to where `skb->mark`, `priority`, `ignore_df`, and `IPCB(skb)` fields are populated because later routing/fragmentation depends on them.

@@ -1,0 +1,7 @@
+# Research: sources/perfetto/ui/src/plugins/dev.perfetto.LinuxPerf/index.ts
+
+Source group: `group-007599-3c58fd4011f4`
+Grouped report: `Docs/researches/groups/group-007599-3c58fd4011f4_research.md`
+
+## `sources/perfetto/ui/src/plugins/dev.perfetto.LinuxPerf/index.ts`
+Purpose: registers Linux perf sample profile tracks, perf counter tracks, and an area-selection flamegraph tab for traces containing `perf_sample`/`perf_counter_track` data. Key symbols are `LinuxPerfPlugin`, `PERF_SAMPLES_PROFILE_TRACK_KIND`, persisted zod-backed plugin state, `createPerfCallsitesTrack()`, and selection helpers that distinguish process vs thread scoped profile tracks. Dependencies include `ProcessThreadGroupsPlugin` for grouping, `TraceProcessorTrackPlugin`/`TraceProcessorCounterTrack` for counter rendering, `CpuProfilePlugin`/`createProfilingTrack` for callsite profile UI, and Perfetto SQL modules `linux.perf.samples` / `linux.perf.counters`. Integration role: on trace load it caches counter names per perf session, creates grouped profile tracks and a “Select all perf samples” command, then builds flamegraph metrics by emitting SQL constrained to selected track tags. Risks/study notes: SQL is string-interpolated from selection-derived IDs and counter names; correctness depends on those tags/cache being trusted, and any counter name quoting edge cases would matter. The summary profile tracks are intentionally headless when only one counter exists, and area flamegraph state is recomputed only when `areaSelectionsEqual()` changes.

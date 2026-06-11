@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/net/mac80211/iface.c
+
+Source group: `group-004091-9f515c90574b`
+Grouped report: `Docs/researches/groups/group-004091-9f515c90574b_research.md`
+
+## `sources/bpf-next/net/mac80211/iface.c`
+- Purpose: central interface lifecycle and netdev glue for mac80211. It owns `ieee80211_sub_if_data` setup/teardown, `ndo_open`/`ndo_stop`, MAC changes, interface-type transitions, monitor handling, multicast/filter interaction, per-interface worker dispatch, and add/remove of virtual interfaces.
+- Important symbols: `ieee80211_do_open()` and `ieee80211_do_stop()` are the main state machines; `ieee80211_check_concurrent_iface()` enforces coexistence rules; `ieee80211_setup_sdata()` and `ieee80211_sdata_init()` initialize type-dependent and type-independent state; `ieee80211_add_virtual_monitor()` / `ieee80211_del_virtual_monitor()` manage synthetic monitor VIFs; `ieee80211_recalc_offload()` toggles TX/RX encap/decap offload and netdev op selection; `ieee80211_iface_work()` drains `skb_queue`/`status_queue` and dispatches per-iftype work.
+- Dependencies/integration: heavily coupled to driver hooks in `driver-ops.h` (`drv_start`, `drv_add_interface`, `drv_remove_interface`, `drv_change_interface`, `drv_update_vif_offload`), to `key.c` via `ieee80211_free_keys()`, to `link.c` via link/channel helpers and active-link work, to `led.c` via idle/TPT trigger updates, and to station/mesh/IBSS/AP code via large `vif.type` switch blocks.
+- Locking/configuration: the file-level doc is important. Interface list mutation requires RTNL + wiphy mutex + `iflist_mtx`, while readers may use any of those or RCU. Many paths assert `lockdep_assert_wiphy()`. Runtime MAC change and type change are only allowed under strict “powered but quiescent” checks.
+- Risks: open/stop paths have many special cases (`AP_VLAN`, `MONITOR`, `NAN`, `NAN_DATA`, MLD links, CSA/CAC, suspended devices), so ordering matters. `ieee80211_do_stop()` intentionally removes stations before `drv_remove_interface()` to preserve driver assumptions. Offload enablement depends on monitor presence, fragmentation support, and 4addr capability, so behavior can change when unrelated interfaces come/go.
+- Study notes: follow one interface through `ieee80211_if_add()` -> `ieee80211_setup_sdata()` -> `ieee80211_do_open()` -> `ieee80211_do_stop()` -> `ieee80211_if_remove()`. The monitor/virtual-monitor split and AP/AP_VLAN link propagation are recurring patterns.

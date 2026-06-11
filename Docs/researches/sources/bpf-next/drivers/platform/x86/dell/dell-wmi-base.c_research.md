@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/platform/x86/dell/dell-wmi-base.c
+
+Source group: `group-003083-45c2ee515341`
+Grouped report: `Docs/researches/groups/group-003083-45c2ee515341_research.md`
+
+## `sources/bpf-next/drivers/platform/x86/dell/dell-wmi-base.c`
+Purpose: main Dell laptop WMI hotkey driver, translating multiple generations of Dell WMI event formats and optional BIOS hotkey tables into Linux input and switch events. Important symbols are the four per-type keymaps (`0x0000`, `0x0010`, `0x0011`, `0x0012`), DMI hotkey-table parsing (`handle_dmi_entry()`), `dell_wmi_process_key()`, and `dell_wmi_notify()`, plus SMBIOS registration via `dell_wmi_events_set_enabled()`. Dependencies include WMI, DMI, ACPI video brightness handling, Dell SMBIOS helpers, the descriptor driver, and the privacy subdriver. Integration role: it refuses to probe until `dell_wmi_descriptor` has validated the platform, optionally enables WMI events through SMBIOS on certain models, registers privacy support, then registers a `wmi_driver` for `DELL_EVENT_GUID`. Risks/study notes: firmware event buffers vary by interface version, so version 0 intentionally truncates to the first event to avoid stale garbage; several event types carry extra payload and are only partially consumed; DMI table entries override default type-`0x0010` mappings; brightness events are suppressed when generic ACPI video already handles them.

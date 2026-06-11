@@ -1,0 +1,84 @@
+## `sources/llvm-project/llvm/lib/Transforms/InstCombine/InstCombineInternal.h`
+- Purpose: internal interface for `InstCombinerImpl`, the concrete InstCombine visitor/workhorse. It declares the pass entrypoints (`prepareWorklist`, `run`), almost all per-instruction `visit*` combines, and many reusable fold helpers shared across `.cpp` files.
+- Important symbols:
+  - `ShiftSemantics` encodes lossy/signed/unsigned reasoning for shift analysis.
+  - `InstCombinerImpl` inherits both `InstCombiner` and `InstVisitor<..., Instruction*>`; return convention is central: `nullptr` means no change, same instruction means mutated in place, different instruction means replace.
+  - `Negator` exposes `Negator::Negate(...)` for sinking integer negation through expression trees without increasing instruction count.
+  - `CommonPointerBase` packages common-base/GEP-chain discovery for pointer-difference style transforms.
+- Configuration and behavior knobs:
+  - `NegatorDefaultMaxDepth`, `NegatorMaxNodesSSO` bound negation sinking search/storage.
+  - `createSelectInstWithUnknownProfile` explicitly repairs/select-profile metadata when profile info exists but cannot be preserved.
+  - `eraseInstFromFunction` is combiner-aware: salvages debug info, updates worklist/use counts, marks IR changed.
+- Dependencies: heavily tied to LLVM IR analysis/utilities: `InstructionSimplify`, `ValueTracking`, `KnownBits`, `KnownFPClass`, `TargetFolder`, `InstructionWorklist`, `DominatorTree`, profile metadata utilities, and the base `InstCombiner`.
+- Integration role: this header is the contract layer for the InstCombine implementation split across many source files; helper declarations here explain why the `.cpp` files can call into shared overflow reasoning, demanded-bits folding, select/phi sinking, pointer reasoning, and intrinsic/cast canonicalization.
+- Risks:
+  - The API surface is very broad; correctness depends on preserving poison/overflow/profile/debug semantics.
+  - Many helpers assume contextual guarantees (`hasOneUse`, dominance, nowrap flags, exactness). Misuse would silently miscompile.
+  - Several helpers mutate instructions in place and/or return replacement values, so callers must respect the return protocol.
+- Study notes: read this file as an index of InstCombine capabilities. Group methods by theme: arithmetic, casts, compares, select/phi folds, memory ops, demanded-bits/FP-class, and CFG/unreachable cleanup.
+
+## `sources/llvm-project/llvm/lib/Transforms/InstCombine/InstCombineLoadStoreAlloca.cpp`
+- Purpose: implements InstCombine transforms for `alloca`, `load`, and `store`, plus local helpers for pointer/user rewriting, aggregate load/store unpacking, trivial DSE/CSE, and null/undef memory simplifications.
+- Important symbols:
+  - `isOnlyCopiedFromConstantMemory(...)` proves an `alloca` is populated exactly once from immutable memory and otherwise only read, enabling replacement with the source object.
+  - `PointerReplacer` handles the hard case where source and alloca pointers differ in address space; it traces load/phi/select/GEP/memtransfer/addrspacecast users and rebuilds a compatible use graph.
+  - `simplifyAllocaArraySize` canonicalizes alloca array size/type shape, including scalar canonicalization and `[C x Ty], 1` rewriting.
+  - `combineLoadToNewType` / `combineStoreToNewValue` retarget load/store types while preserving atomic/volatile constraints and metadata.
+  - `unpackLoadToAggregate` / `unpackStoreToAggregate` scalarize padding-free aggregate memory accesses.
+- Configuration and stats:
+  - `MaxCopiedFromConstantUsers` caps use-graph exploration for the “copy from constant” alloca optimization.
+  - `NumDeadStore`, `NumGlobalCopies` track dead-store elimination and alloca-to-global replacement.
+  - Uses external `ProfcheckDisableMetadataFixes` when building selects during rewrites.
+- Dependencies: relies on AA (`AAResults`, `BatchAAResults`), `Loads.h` (`FindAvailableLoadedValue`), `DataLayout`, `ValueTracking` helpers like dereferenceability/alignment checks, lifetime intrinsics, and InstCombine insertion/replacement utilities.
+- Integration role:
+  - `visitAllocaInst` canonicalizes size, coalesces zero-sized allocas, replaces read-only copied allocas with constant memory, then falls back to generic allocation-site cleanup.
+  - `visitLoadInst` chains simplification, type canonicalization, GEP-index-to-zero folding, aggregate unpacking, CSE/forwarding, null/undef-to-unreachable, address-select-to-value-select rewriting, non-null propagation, and protected-field/ptrauth handling.
+  - `visitStoreInst` mirrors this for type canonicalization, aggregate unpacking, trivial dead-store cleanup, null/undef handling, non-null propagation, and ptrauth store rewriting.
+  - `mergeStoreIntoSuccessor` is CFG-sensitive store sinking/merging for triangle/if-else patterns.
+- Risks:
+  - Many transforms are explicitly limited to `isSimple()` / `isUnordered()` to avoid volatile/ordered atomic semantic changes.
+  - Aggregate unpacking refuses padded structs and large arrays to avoid semantic loss and compile-time blowups.
+  - `PointerReplacer` mutates PHI types/incoming values in place and only accepts a narrow set of user shapes; unsupported users abort the optimization.
+  - Null/undef store/load folds intentionally create unreachable markers, so they are semantically aggressive and depend on LLVM’s UB model.
+- Study notes: the most interesting paths are the alloca-from-constant replacement and the load/store type canonicalization machinery; both show InstCombine’s pattern of “preserve semantics exactly, but expose IR shapes that later passes optimize better.”
+
+## `sources/llvm-project/llvm/lib/Transforms/InstCombine/InstCombineMulDivRem.cpp`
+- Purpose: implements InstCombine for integer/floating multiply, divide, and remainder, with many algebraic, bit-manipulation, intrinsic, and fast-math-driven rewrites.
+- Important symbols and themes:
+  - `visitMul`/`visitFMul` are large canonicalization hubs: power-of-two strength reduction, negation sinking via `Negator`, select/phi sinking, boolean-extension folds, `abs`, `pow/powi`, `sqrt`, `exp/exp2`, and vector/recurrence-specific patterns.
+  - `commonIDivRemTransforms`, `commonIDivTransforms`, `commonIRemTransforms` centralize shared integer div/rem logic: non-zero divisor propagation, select-with-zero simplification, phi/select folding, demanded-bits, and multiply/shift factor cancellation.
+  - `takeLog2` and `tryGetLog2` are recursive recognizers for exact power-of-two/log2 structure, enabling `mul -> shl` and `udiv -> lshr` style canonicalizations even through casts/selects/minmax.
+  - `narrowUDivURem` sinks `zext` through unsigned div/rem to narrower types when lossless.
+  - Floating-point helpers (`foldPowiReassoc`, `foldFMulReassoc`, `foldFDivConstantDivisor`, `foldFDivPowDivisor`, `foldFDivSqrtDivisor`) are guarded by FMF such as `reassoc`, `arcp`, `nnan`, `nsz`, `ninf`.
+- Configuration and metadata:
+  - Uses external `ProfcheckDisableMetadataFixes` when synthesizing selects from arithmetic.
+  - Many transforms explicitly preserve/derive `nsw`, `nuw`, `exact`, fast-math flags, and sometimes intersect/union FMF across fused patterns.
+- Dependencies: `PatternMatch` drives nearly all recognition; `InstructionSimplify`, `ValueTracking`, `KnownBits`, intrinsics (`pow`, `powi`, `sqrt`, `exp`, `abs`, `ldexp`, etc.), `BuildLibCalls` for libc `tan`, and shared InstCombine helpers from the internal header.
+- Integration role: this file is the arithmetic optimizer for InstCombine. It translates expensive ops into cheaper ones (`mul`/`div` to shifts/selects/ands), exposes canonical IR for later passes, propagates no-wrap/exactness, and rewrites math idioms into intrinsics/library-friendly forms.
+- Risks:
+  - Integer rewrites are heavily conditioned on nowrap/exactness and non-zero assumptions; mistakes here would be miscompiles, especially around signed overflow and `INT_MIN / -1`.
+  - Floating-point rewrites depend on precise FMF legality. Several comments note why `nnan`, `nsz`, `arcp`, `reassoc`, or `ninf` are required.
+  - Some transforms intentionally increase uses and add `freeze` to control undef/poison, which is subtle but necessary.
+  - Recursive `takeLog2` is depth-limited elsewhere; it recognizes only a curated safe subset of shapes.
+- Study notes: the file is best read by category rather than function length: integer multiply, floating multiply, shared integer div/rem, `udiv`, `sdiv`, `urem`, `srem`, `fdiv`. Watch how pattern matching, poison handling, and flag propagation interact.
+
+## `sources/llvm-project/llvm/lib/Transforms/InstCombine/InstCombineNegator.cpp`
+- Purpose: implements `Negator`, a specialized utility for sinking integer negation (`0 - X`) into expression trees when that does not increase instruction count and remains semantically safe.
+- Important symbols:
+  - `Negator::Negate(...)` is the public entrypoint used by InstCombine transforms such as multiply canonicalization.
+  - `visitImpl` contains the rewrite rules: direct negation of constants, `sub`, `add`, disjoint `or`, `mul`, `freeze`, `phi`, `select`, vector element ops, shifts, casts, some compares/intrinsics, and special cases like sign-bit smears.
+  - `negate(...)` adds memoization with `NegationsCache` and cycle detection in debug builds.
+  - `run(...)` either returns `(new instructions, negated root)` or erases speculative instructions on failure.
+- Configuration and stats:
+  - Command-line options `instcombine-negator-enabled` and `instcombine-negator-max-depth`.
+  - Extensive `STATISTIC` counters measure attempts, successes, depth, cache hits, values visited, and instructions created.
+  - `DEBUG_COUNTER(NegatorCounter, ...)` allows controlled enabling for debugging/reduction.
+- Dependencies: uses `IRBuilder` with `TargetFolder`, `DominatorTree`, `ValueTracking` (`isKnownNegation`, etc.), `PatternMatch`, and InstCombiner complexity ordering. The builder callback captures newly created instructions in def-use order for later insertion into the main combiner worklist.
+- Integration role:
+  - This is not a standalone pass; it is an internal sub-algorithm invoked when another fold benefits from turning `-(expr)` into an equivalent cheaper/more canonical form inside `expr`.
+  - It preserves InstCombine workflow by building instructions off to the side, then handing them back so `InstCombinerImpl` can insert and reprocess them.
+- Risks:
+  - Depth-first recursive search is bounded but still potentially expensive; hence explicit max-depth control and stats.
+  - Profitability is tightly constrained by `hasOneUse` and `IsTrulyNegation` to avoid instruction count growth.
+  - Correctness depends on poison/overflow details; e.g. special handling for `nsw`, dropping poison-generating flags when swapping select arms, avoiding induction-variable PHI cycles, and refusing expensive/division-heavy rewrites in some cases.
+- Study notes: this file is a good example of LLVM’s “speculate, validate, then commit” style. Focus on the distinction between “true negation root” (`sub 0, X`) versus internal recursive negations, because that controls how aggressively the sinker may rewrite partially.

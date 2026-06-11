@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/gpu/drm/amd/display/dc/dce/dce_stream_encoder.h
+
+Source group: `group-001392-ec595458a84a`
+Grouped report: `Docs/researches/groups/group-001392-ec595458a84a_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/amd/display/dc/dce/dce_stream_encoder.h`
+Purpose: declares the DCE110 stream encoder object model and the register/mask/shift metadata needed by the `.c` implementation. The macro blocks such as `SE_COMMON_REG_LIST*` and `SE_COMMON_MASK_SH_LIST*` define per-generation register inventories and field mappings, while `struct dce_stream_encoder_shift`, `struct dce_stream_encoder_mask`, and `struct dce110_stream_enc_registers` form the ABI between generic code and ASIC-specific register tables. Important symbols are `DCE110STRENC_FROM_STRENC`, the two constructors, and exported audio helpers (`dce110_se_dp_audio_*`, `dce110_se_hdmi_audio_*`, mute control). Dependencies are `stream_encoder.h`, `container_of`, and external `SRI/SR/SE_SF` macro ecosystems from the DC register-description layer. Integration role: this header is the glue that lets other DCE/DCN files instantiate compatible stream encoders without hardcoding register addresses in logic code. Risks/study notes: the shift/mask structs are very large and partly generation-specific, so partial initialization or mismatched macro sets would cause subtle register corruption; the header also carries legacy compatibility defines for `TMDS_CNTL` fields, implying cross-tree include-order sensitivity.

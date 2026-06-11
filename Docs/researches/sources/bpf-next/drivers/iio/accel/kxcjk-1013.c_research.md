@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/iio/accel/kxcjk-1013.c
+
+Source group: `group-001922-57509eda8274`
+Grouped report: `Docs/researches/groups/group-001922-57509eda8274_research.md`
+
+## `sources/bpf-next/drivers/iio/accel/kxcjk-1013.c`
+Large Kionix/Kionix-derived I2C driver covering KXCJK1013, KXCJ91008, KXTJ21009, KXTF9, and KX023-1025, with support for raw reads, scale/ODR changes, wake/motion threshold events, two trigger types, orientation matrices, regulators, and runtime/system PM. Important structures are `kx_chipset_regs` and `kx_chipset_info`, which abstract per-family register layouts and ODR startup tables; major helpers include `kxcjk1013_chip_init`, mode/range/ODR setters, interrupt setup, event reporting, and dual-trigger plumbing (`dready_trig` and `motion_trig`). Dependencies are SMBus APIs, IIO triggered-buffer and event layers, runtime PM, regulators, ACPI/OF matching, mount-matrix helpers, and optional ACPI DSM handling for `KIOX010A`. Integration role: one source unifies several related parts by selecting register maps and behavior tables from ID/ACPI data, then registers an IIO accelerometer with optional event and trigger support. Risks/study notes: many code paths depend on chipset-specific register aliasing; event/trigger enable ordering is tightly coupled to runtime PM and standby transitions; ACPI handling has laptop/tablet-mode side effects for specific Yoga-like devices; and the single IRQ path multiplexes data-ready, motion trigger, and threshold events.

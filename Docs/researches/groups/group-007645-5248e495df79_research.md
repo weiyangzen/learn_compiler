@@ -1,0 +1,130 @@
+## `sources/systemtap/bpf-translate.cxx`
+- Purpose: implements the SystemTap BPF translation pass. It lowers elaborated AST/probe bodies into an internal BPF IR (`program`, `block`, `insn`), then serializes that IR plus map metadata into a relocatable ELF eBPF object.
+- Important symbols:
+  - `side_effects_visitor`: classifies expressions with side effects; used to optimize ternary lowering.
+  - `init_block`: synthesizes assignments for global `pe_long` initializers so BEGIN-style execution can initialize globals.
+  - `bpf_unparser`: the core lowering visitor. It handles statements/expressions, stack/temp allocation, map accesses, string transport, helper calls, try/catch wiring, and embedded BPF assembly.
+  - `translate_globals`: assigns SystemTap globals/arrays/stats to BPF map definitions and indexes.
+  - `BPF_Output`, `BPF_Section`, `BPF_Symbol`: ELF writer layer over `libelf`, including map sections, relocation sections, symbols, version/license metadata, interned strings/aggregates, and foreach metadata.
+  - `translate_bpf_pass`: top-level entry point; sorts probe groups, translates each probe program, emits ELF sections, and writes the final module file.
+- Configuration and compatibility:
+  - Uses `libdwelf` string-table APIs when elfutils >= 0.167, otherwise falls back to unsupported `libebl` APIs.
+  - Defines `EM_BPF` and `R_BPF_MAP_FD` if missing from headers.
+  - Reads resource constraints from `session->c_macros`; visible logic only uses `MAXERRORS`.
+  - Distinguishes `target_kernel_bpf` vs `target_user_bpfinterp`; several features are userspace-only (`for`, `foreach`, `sprintf`, stat extraction, concatenation in kernel probes).
+- Data/model conventions:
+  - Scalars use array maps indexed by a synthetic integer slot; arrays use hash maps with stacked composite keys.
+  - Stats aggregates are expanded into multiple per-field maps (`count`, `sum`, etc.), with helper sections `stapbpf_aggregates` and `stapbpf_foreach_loop_info` for runtime/userspace interpretation.
+  - Strings are fixed-width `BPF_MAXSTRINGLEN` values; map keys are zero-padded explicitly.
+  - Print/error transport is implemented with `perf_event_output` messages rather than direct printing.
+- Embedded assembly subsystem:
+  - `parse_asm_stmt` and `parse_asm_opcode` parse a permissive mini-assembler supporting labels, `alloc`, `call`, `jump_to_catch`, `register_error`, `terminate`, and raw opcodes.
+  - `emit_asm_opcode` maps parsed statements to IR, with explicit register/immediate validation and jump target resolution.
+  - Integration point is `visit_embeddedcode`, which first builds label/basic-block structure, then emits instructions.
+- Dependencies and integration role:
+  - Depends on SystemTap AST/semantic/session infrastructure (`parse.h`, `staptree.h`, `elaborate.h`, `session.h`, `tapsets.h`) and BPF internals (`bpf-internal.h`, `bpf-shared-globals.h`).
+  - Emits files consumed by `stapbpf` runtime: maps, interned strings, aggregate metadata, transport sections, and probe code sections named like `stap_begin`, `stap_end`, or probe-specific section names.
+- Risks and visible sharp edges:
+  - Many code paths intentionally throw `SEMANTIC_ERROR` for unsupported features: histograms, many stat ops, recursion, some loops in kernel BPF, sorted stat foreach, raw stats printing, several expression kinds.
+  - The embedded asm parser is intentionally “lenient”; whitespace/comment/string handling is permissive, which raises maintenance and diagnostics risk.
+  - `parse_asm_opcode` has a suspicious `BPF_CALL_ARI2 && args.size() == 2` branch that reads `args[2]`; this looks like an out-of-bounds bug in the visible code.
+  - `emit_asm_arg` creates synthetic `vardecl` objects for unknown `$name` temporaries and never frees them here.
+  - `visit_next_statement` jumps to `exit_block` directly rather than `get_exit_block()`, so correctness depends on prior initialization of that member.
+  - String-copy logic documents overlap as unsupported; stack/temp-space interactions around transport messages are also called out as a hack.
+- Study notes:
+  - Read this file as three layers: AST lowering (`bpf_unparser`), map/global layout (`translate_globals`), ELF emission (`output_*` + `BPF_Output`).
+  - Control-flow lowering is block-based; `emit_cond`, `emit_jmp`, `get_ret0_block`, and `get_exit_block` are the key primitives.
+  - For semantics of stats/foreach/transport, the section names and helper message enums are the ABI surface worth tracking.
+
+## `sources/systemtap/bpf.h`
+- Purpose: tiny public interface for the BPF translation pass.
+- Important symbol:
+  - `int translate_bpf_pass(systemtap_session& s);` is the only exported declaration in this header.
+- Dependencies:
+  - Forward-declares `systemtap_session`; avoids pulling in the full session definition here.
+- Integration role:
+  - Lets other compilation units invoke the BPF backend without exposing backend internals.
+- Risks:
+  - Minimal surface area, but all backend configuration/error behavior is implicit in `systemtap_session`; the API itself does not document side effects or output artifacts.
+- Study notes:
+  - This header is a pure entry-point declaration; all substantive backend behavior lives in `bpf-translate.cxx`.
+
+## `sources/systemtap/buildrun.cxx`
+- Purpose: orchestrates build and run steps for multiple runtime modes: kernel modules, Dyninst usermode runtime, and BPF runtime. It also builds auxiliary probe/query modules and optional SystemTap-provided `uprobes`.
+- Important symbols:
+  - Build path: `compile_pass`, `compile_dyninst`, `uprobes_pass`, `run_make_cmd`, `make_any_make_cmd`, `make_make_cmd`, `make_make_objs_cmd`.
+  - Run path: `make_run_command` plus mode-specific helpers `make_kernel_run_command`, `make_dyninst_run_command`, `make_bpf_run_command`.
+  - Query helpers: `make_tracequeries`, `make_typequery`, `make_typequery_kmod`, `make_typequery_umod`.
+  - Uprobe cache/build helpers: `kernel_built_uprobes`, `make_uprobes`, `get_cached_uprobes`, `set_cached_uprobes`.
+  - Makefile/config emitters: `output_autoconf`, `output_exportconf`, `output_dual_exportconf`, `output_either_exportconf`.
+- Configuration and build behavior:
+  - Sanitizes kbuild environment via `env -u...` and resets `PATH`.
+  - Dynamically chooses `EXTRA_CFLAGS` vs `ccflags-y` based on kernel version (`>= 6.15`).
+  - Tunes verbosity, `-j` parallelism, disables `ccache`, suppresses BTF/module-signing/objtool issues, injects many kernel compatibility probes into a generated Makefile, and includes a synthesized `stapconf` header.
+  - Kernel build path emits a large auto-generated Makefile in `tmpdir`, then invokes kernel kbuild against `s.kernel_build_tree`.
+  - BPF run command is delegated to `stapbpf`; kernel runtime uses `staprun`; Dyninst uses `stapdyn`.
+- Dependencies and integration role:
+  - Tightly coupled to `systemtap_session` configuration: runtime mode, kernel trees/config/exports, tempdir, module naming, verbosity, cache, signing, namespaces, output redirection, and script arguments.
+  - Uses `stap_system`/filesystem helpers from `staputil.h` and interacts with translation output from earlier passes (`translated_source`, `symbols_source`, `auxiliary_outputs`).
+- Risks and visible sharp edges:
+  - The generated Makefile logic is highly version-sensitive and accumulates many one-off workarounds; regression risk is concentrated in kernel-version conditionals and feature-detection snippets.
+  - Command construction relies on string concatenation into make variables/flags; quoting is handled unevenly and called out in comments (`need make-quoting?`, `XXX right quoting?`).
+  - `thread::hardware_concurrency()` is used heuristically for `-j`; RLIMIT_NPROC mitigation is only a rough bound.
+  - `make_typequery` header validation looks odd: when `regexp_match` succeeds on an apparently safe header pattern, it warns “skipping malformed”; that inversion is suspicious from the visible code.
+  - BPF runtime command explicitly omits module arguments (`globalopts`) with a FIXME, so runtime parity differs from kernel/dyninst modes.
+- Study notes:
+  - The file mixes three concerns: build command synthesis, generated compatibility headers/Makefiles, and runtime launcher command synthesis.
+  - The autoconf/exportconf section is effectively a compatibility database for kernel API drift; it is long but structurally repetitive.
+  - For ABI/build tooling research, the key artifacts are the generated kbuild Makefile, `stapconf` header aggregation, and the runtime launcher command lines.
+
+## `sources/systemtap/buildrun.h`
+- Purpose: public declarations for build/run orchestration helpers.
+- Important symbols:
+  - `compile_pass`, `uprobes_pass`
+  - `make_run_command`
+  - `make_tracequeries`
+  - `make_typequery`
+- Dependencies:
+  - Includes `elaborate.h`, likely for shared type declarations used by callers.
+- Integration role:
+  - Defines the small API surface used by other passes to compile translated output, build helper modules, and construct runtime launcher commands.
+- Risks:
+  - The API exposes behavior through `systemtap_session&` side effects rather than explicit result objects; callers need session state to be prepared correctly.
+- Study notes:
+  - This header is straightforward; the implementation complexity is entirely in `buildrun.cxx`.
+
+## `sources/systemtap/cache.cxx`
+- Purpose: manages SystemTap’s on-disk script/build cache: storing compiled modules and generated sources, reusing cached artifacts, and cleaning old entries under size/interval policies.
+- Important symbols:
+  - Cache population/reuse: `add_script_to_cache`, `get_script_from_cache`, `add_stapconf_to_cache`, `get_stapconf_from_cache`.
+  - Maintenance: `clean_cache`.
+  - Internal grouping/eviction model: `cache_ent_info` with `paths`, aggregate `size`, newest `mtime`, ordering operator, and `unlink()`.
+- Cache behavior:
+  - A cached script consists of the built module (`.ko`/`.so`), optionally its signature, and a sibling generated C source file.
+  - `stapconf` headers are cached separately.
+  - Cache cleaning is governed by two control files in `cache_path`: `cache_mb_limit` and `cache_clean_interval_s`, with defaults created on demand.
+  - Cleaning groups files by a regex key matching `([[:xdigit:]]{32}_[[:digit:]]+)`, computes aggregate size/mtime per group, sorts oldest-first, and unlinks groups until under the size limit.
+- Dependencies and integration role:
+  - Uses `systemtap_session` paths/verbosity/cache flags and generic file helpers like `copy_file`, `get_file_size`, `file_exists`.
+  - Emits probe instrumentation macros (`PROBE*`) around cache events, so cache activity is observability-relevant.
+- Risks and visible sharp edges:
+  - If a cached module exists but the cached C file is missing, `get_script_from_cache` deletes the module cache entry immediately.
+  - Grouping is filename-pattern-based, so naming conventions are part of cache correctness.
+  - `clean_cache` uses control-file `mtime` as the last-clean timestamp via `utime`; manual edits to the file can alter cleanup scheduling.
+  - Error handling is partial: some copy failures only disable cache reuse for that artifact and intentionally proceed.
+- Study notes:
+  - The eviction policy is LRU-like but based on newest mtime across grouped paths, then size/path tie-breakers.
+  - The cache format is simple file co-location rather than an index database; understanding path naming is enough to follow reuse and cleanup.
+
+## `sources/systemtap/cache.h`
+- Purpose: declarations for cache insertion, retrieval, and cleanup functions.
+- Important symbols:
+  - `add_script_to_cache`, `get_script_from_cache`
+  - `add_stapconf_to_cache`, `get_stapconf_from_cache`
+  - `clean_cache`
+- Integration role:
+  - Provides the cache management API used around translation/build passes.
+- Risks:
+  - No include guards are visible in this snippet; safety depends on external inclusion discipline or omitted surrounding code.
+- Study notes:
+  - This header is intentionally minimal; cache policy and file grouping details are entirely implementation-side in `cache.cxx`.

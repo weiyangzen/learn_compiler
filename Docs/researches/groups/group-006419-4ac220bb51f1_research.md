@@ -1,0 +1,165 @@
+## `sources/llvm-project/llvm/lib/Target/AArch64/AArch64SchedTSV110.td`
+- Purpose: defines the Huawei `TSV110Model` scheduling model for AArch64, giving LLVM’s machine scheduler and cost heuristics per-instruction latency, issue width, resource usage, and forwarding behavior.
+- Important symbols/config:
+  - `TSV110Model`: `IssueWidth=4`, `MicroOpBufferSize=128`, `LoopMicroOpBufferSize=16`, `LoadLatency=4`, `MispredictPenalty=14`, `CompleteModel=1`.
+  - Unsupported feature gate excludes SVE/PA/SME and also `HasMTE`, `HasCSSC`, `HasMOPS`, `HasMOPS_GO`.
+  - Core resources: `TSV110UnitALU`, `TSV110UnitAB`, `TSV110UnitMDU`, `TSV110UnitFSU1/2`, `TSV110UnitLd0St`, `TSV110UnitLd1`, plus groups like `TSV110UnitLd`, `TSV110UnitF`, `TSV110UnitALUAB`.
+  - Base `WriteRes`/`ReadAdvance` map generic AArch64 scheduler classes (`WriteI`, `WriteLD`, `WriteFDiv`, etc.) to TSV110 resources.
+  - Large library of reusable `SchedWriteRes` aliases (`TSV110Wr_*`) plus `SchedWriteVariant` predicates (`TSV110WrISReg`, `TSV110WrIEReg`) capture shifted/extended-register special cases.
+- Dependencies/integration:
+  - Depends on generic scheduler classes and predicates from `AArch64Schedule.td` and target predicates like `RegShiftedPred`, `RegExtendedPred`, `ScaledIdxPred`.
+  - `InstRW` mappings bind actual opcodes/regex-selected instruction families to TSV110 resource models; this is the concrete subtarget specialization consumed by TableGen-generated scheduling tables.
+- Risks:
+  - Heavy `instregex` coverage means correctness depends on mnemonic naming conventions; missed/overlapping patterns can silently skew scheduling.
+  - `WriteAtomic` is marked unsupported, so atomic scheduling is intentionally absent here.
+  - Comments note incomplete refinement for NZCV-setting ALU ops; some flag-setting instructions may be modeled approximately.
+- Study notes:
+  - The file is split into a generic resource vocabulary first, then massive opcode-to-resource specialization.
+  - Forwarding is explicitly minimal: only multiply/accumulate gets nonzero `ReadAdvance` refinements (`ReadIMA`).
+
+## `sources/llvm-project/llvm/lib/Target/AArch64/AArch64SchedThunderX.td`
+- Purpose: models Cavium ThunderX T8X (`T88/T81/T83`) as an in-order AArch64 core for post-RA scheduling and instruction cost estimation.
+- Important symbols/config:
+  - `ThunderXT8XModel`: `IssueWidth=2`, `MicroOpBufferSize=0` (in-order), `LoadLatency=3`, `MispredictPenalty=8`, `PostRAScheduler=1`, `CompleteModel=1`.
+  - `FullInstRWOverlapCheck = 0` is explicitly disabled.
+  - Pipeline resources all have `BufferSize=0`: `THXT8XUnitALU`, `MAC`, `Div`, `LdSt`, `Br`, `FPALU`, `FPMDS`.
+  - Generic `WriteRes` map AArch64 scheduler classes onto these units; vector loads/stores get dedicated custom `SchedWriteRes` (`THXT8XWriteVLD*`, `THXT8XWriteVST*`).
+  - Read timing is more detailed than many models: shifted/extended ALU operands use `SchedReadVariant` (`THXT8XReadISReg`, `THXT8XReadIEReg`) to distinguish shifted vs non-shifted operand-read timing.
+- Dependencies/integration:
+  - Builds on `AArch64Schedule.td` symbols like `WriteI`, `ReadISReg`, `WriteVLD`, `WriteFDiv`.
+  - `InstRW` coverage here is selective: branches, vector loads/stores, and FP MAC/div/sqrt are explicitly overridden, while many other ops rely on the generic `WriteRes` class bindings.
+- Risks:
+  - With `FullInstRWOverlapCheck` off, conflicting or redundant `InstRW` matches are easier to miss.
+  - The file states some timing is “loosely based” or needs benchmarking (`FIXME` on read advances), so precision is intentionally approximate.
+  - `WriteAtomic` is marked unsupported.
+- Study notes:
+  - This model leans on in-order semantics: resource buffer sizes are zero, and read timing matters more because there is no OoO hiding.
+  - The vector load/store specialization is the densest part and worth comparing to later ThunderX2/3 models.
+
+## `sources/llvm-project/llvm/lib/Target/AArch64/AArch64SchedThunderX2T99.td`
+- Purpose: defines the ThunderX2 T99 scheduling model, described as based on Broadcom Vulcan, for a wider out-of-order AArch64 core.
+- Important symbols/config:
+  - `ThunderX2T99Model`: `IssueWidth=4`, `MicroOpBufferSize=180`, `LoopMicroOpBufferSize=128`, `LoadLatency=4`, `MispredictPenalty=12`, `PostRAScheduler=1`, `CompleteModel=1`, `FullInstRWOverlapCheck=0`.
+  - Issue-port model: `THX2T99P0..P5` with grouped functional units like `THX2T99I012`, `THX2T99F01`, `THX2T99LS01`, `THX2T99SD`, `THX2T99I2`.
+  - A large set of reusable `THX2T99Write_*` write bundles encode combined latency, micro-op count, and sometimes `ReleaseAtCycles`.
+  - `SchedWriteVariant` for `WriteLDIdx` uses `ScaledIdxPred` to distinguish scaled and non-scaled register-offset loads.
+  - Atomic/LSE ops are explicitly modeled at the bottom with differentiated latencies (`CAS*`, `LDADD*`, `SWP*`, etc.).
+- Dependencies/integration:
+  - Depends on generic schedule classes from `AArch64Schedule.td` and scheduler predicates such as `ScaledIdxPred`.
+  - This file is broad: it covers branches, integer ALU, FP, SIMD, loads/stores, prefetch, and atomics, so it is close to a complete subtarget scheduling description.
+- Risks:
+  - `FullInstRWOverlapCheck=0` plus the huge number of `InstRW` entries increases the chance of overlap mistakes.
+  - There are visible duplicate-looking mappings (for example repeated `LDPDpre` groups and duplicate `LDRBroW` entry); they may be intentional for variant coverage, but they are easy maintenance hazards.
+  - Some comments and commented-out `InstRW` lines show the model evolved via approximation or simplification.
+- Study notes:
+  - This file is structurally useful as the “full” ThunderX-style model: port groups first, generic write aliases second, then instruction families.
+  - Compare its LS/I/F combined resource patterns with ThunderX3 to see how Marvell revised the same family.
+
+## `sources/llvm-project/llvm/lib/Target/AArch64/AArch64SchedThunderX3T110.td`
+- Purpose: defines the Marvell ThunderX3 T110 scheduling model, a newer and richer ThunderX-family out-of-order machine with more ports and explicit PAC/exclusive-memory coverage.
+- Important symbols/config:
+  - `ThunderX3T110Model`: `IssueWidth=4`, `MicroOpBufferSize=70`, `LoopMicroOpBufferSize=128`, `LoadLatency=4`, `MispredictPenalty=12`, `PostRAScheduler=1`, `CompleteModel=1`, `FullInstRWOverlapCheck=0`.
+  - Port layout is larger than TX2: integer ports `P0..P3`, LS `P4/P5`, FP/SIMD/Crypto `P6..P9`, separate store-data `SD0`.
+  - Functional groups include `THX3T110I0123`, `THX3T110FP0123`, `THX3T110FP23`, `THX3T110LS`, `THX3T110SD`.
+  - Extensive reusable `THX3T110Write_*` aliases model composite resources for scalar, FP, SIMD, LS, store-data, atomics, and PAC.
+  - `WriteLDIdx` again uses a `SchedWriteVariant` keyed by `ScaledIdxPred`.
+  - Later sections explicitly model exclusives (`LDAR*`, `STXR*`) and PAC instructions (`LDRAA`, `BRAA`, `RETAA`, etc.).
+- Dependencies/integration:
+  - Same integration path as other schedule files: specialization of generic AArch64 scheduler classes via TableGen.
+  - Depends on AArch64 instruction names being stable; many `InstRW` mappings are regex-based across scalar, SIMD, crypto, and PAC subsets.
+- Risks:
+  - Like TX2, overlap checking is disabled, and the file is very large.
+  - Some mappings appear redundant or broad (for example multiple regex blocks covering similar SIMD transfer ops), making later edits error-prone.
+  - Barrier/exclusive/PAC scheduling is modeled, but only as visible opcode groups; any missing opcode form would silently fall back to generic behavior.
+- Study notes:
+  - The main architectural difference from TX2 is the wider explicit FP/SIMD port structure and separate store-data modeling.
+  - PAC and exclusive-memory handling make this file useful when studying post-v8.1/v8.3 AArch64 scheduling extensions.
+
+## `sources/llvm-project/llvm/lib/Target/AArch64/AArch64Schedule.td`
+- Purpose: declares the generic AArch64 scheduling vocabulary used by all subtarget schedule models.
+- Important symbols/config:
+  - `PredicateProlog` injects `AArch64InstrInfo *TII` into scheduling predicate evaluation contexts.
+  - Defines the core `SchedWrite`/`SchedRead` classes: integer (`WriteI`, `WriteISReg`, `ReadIM`, etc.), control-flow (`WriteBr`, `WriteBrReg`), memory (`WriteLD`, `WriteST`, `WriteLDIdx`, `ReadAdrBase`), FP (`WriteF`, `WriteFDiv`, `WriteFMul`), SIMD (`WriteVd`, `WriteVq`, `WriteVLD`, `WriteVST`), atomics (`WriteAtomic`), and SIMD MAC forwarding reads (`ReadVMAC`, `ReadVMACAccum`).
+  - Encodes a few composed sequences: `WriteLDAdr`, `WriteAdrAdr`, `WriteSTX`, `WriteVLDShuffle`, `WriteVLDPairShuffle`, `WriteVSTShuffle`, `WriteVSTPairShuffle`.
+- Dependencies/integration:
+  - This is the shared contract consumed by subtarget-specific `.td` files such as TSV110/ThunderX/ThunderX2/ThunderX3.
+  - TableGen-generated scheduler tables rely on these symbolic names to connect generic instruction classes with machine-specific `WriteRes`/`InstRW`.
+- Risks:
+  - The file is intentionally abstract; any new opcode family or microarchitectural distinction that lacks a corresponding generic class must be approximated or overloaded in subtarget models.
+  - Composed `WriteSequence` classes can hide multi-step semantics if a reader only checks concrete subtarget files.
+- Study notes:
+  - Read this first when studying any AArch64 scheduling model; it defines the canonical namespace every subtarget specializes.
+  - The comments are short but important because many downstream files only reference these names.
+
+## `sources/llvm-project/llvm/lib/Target/AArch64/AArch64SelectionDAGInfo.cpp`
+- Purpose: implements AArch64-specific SelectionDAG lowering helpers, mainly for target-node verification and custom lowering of memory/library/tagging operations.
+- Important symbols/config:
+  - Hidden command-line toggles:
+    - `LowerToSMERoutines` (`aarch64-lower-to-sme-routines`, default `true`)
+    - `UseMOPS` (`aarch64-use-mops`, default `true`)
+  - `verifyTargetNode` allows `AArch64ISD::WrapperLarge` exception and adds `assert`-only structural checks for several vector/predicate target nodes (`CTTZ_ELTS`, `SADDWT/UADDWB`, `SUNPK*`, `TRN/ZIP/UZP`, `RSHRNB_I`).
+  - `EmitMOPS`: builds machine nodes for MOPS-based memcpy/memmove/memset pseudos, attaches `MachineMemOperand`s, and handles set-vs-copy return-value shape.
+  - `EmitStreamingCompatibleMemLibCall`: rewrites standard libcalls to streaming-compatible variants (`SC_MEMCPY`, `SC_MEMMOVE`, `SC_MEMSET`, `SC_MEMCHR`) when available.
+  - `EmitTargetCodeForMemcpy/Memset/Memmove/Memchr`: choose between MOPS, SME-compatible runtime calls, or falling back to default lowering by returning empty `SDValue`.
+  - `EmitTargetCodeForSetTag`: lowers MTE tag initialization either as an unrolled sequence (`EmitUnrolledSetTag`) or loop pseudos (`STGloop`/`STZGloop*`) using fixed threshold `kSetTagLoopThreshold = 176`.
+- Dependencies/integration:
+  - Uses `AArch64MachineFunctionInfo`, `AArch64Subtarget`, `AArch64TargetLowering`, generated `AArch64GenSDNodeInfo.inc`, `MachineMemOperand`, and AArch64 target opcodes/ISD nodes.
+  - Integrates with SelectionDAG lowering hooks by overriding memory intrinsic lowering in the target info class.
+- Risks:
+  - Behavior changes significantly with hidden flags and subtarget features (`hasMOPS`, SME attrs), so debugging codegen may require checking runtime options as well as IR.
+  - `EmitTargetCodeForSetTag` assumes size is a compile-time multiple of 16 and asserts that invariant.
+  - When custom lowering returns empty `SDValue`, responsibility silently shifts to generic lowering; understanding fallback behavior requires reading callers outside this snippet.
+- Study notes:
+  - The file is mostly policy routing: MOPS when available, SME-compatible libcalls when needed, else default.
+  - The node-verification asserts are valuable for understanding expected operand/result shape of custom AArch64 DAG nodes.
+
+## `sources/llvm-project/llvm/lib/Target/AArch64/AArch64SelectionDAGInfo.h`
+- Purpose: declares the `AArch64SelectionDAGInfo` target hook class used by SelectionDAG lowering.
+- Important symbols/config:
+  - Includes generated SDNode enum definitions via `AArch64GenSDNodeInfo.inc`.
+  - Class `AArch64SelectionDAGInfo : public SelectionDAGGenTargetInfo` overrides:
+    - `verifyTargetNode`
+    - `EmitTargetCodeForMemcpy`
+    - `EmitTargetCodeForMemset`
+    - `EmitTargetCodeForMemmove`
+    - `EmitTargetCodeForMemchr`
+    - `EmitTargetCodeForSetTag`
+  - Also exposes helper methods `EmitMOPS` and `EmitStreamingCompatibleMemLibCall`.
+- Dependencies/integration:
+  - Bridges generic SelectionDAG infrastructure with AArch64-specific lowering in the `.cpp`.
+  - Pulls in `SelectionDAGTargetInfo` and runtime libcall enums.
+- Risks:
+  - The public helper surface is broader than the virtual overrides, so changes in `.cpp` semantics can affect both direct and override-based call paths.
+  - Header comments are minimal; most semantics live in implementation.
+- Study notes:
+  - This file is a compact map of which lowering hooks AArch64 customizes.
+  - The method signatures show which operations care about `MachinePointerInfo`, alignment, volatility, and explicit size operands.
+
+## `sources/llvm-project/llvm/lib/Target/AArch64/AArch64SpeculationHardening.cpp`
+- Purpose: implements a post-register-allocation `MachineFunctionPass` that hardens AArch64 code against control-flow misspeculation and optionally hardens loads against transient-execution leakage.
+- Important symbols/config:
+  - Hidden flag `HardenLoads` (`aarch64-slh-loads`, default `true`) controls automatic load hardening.
+  - Pass class `AArch64SpeculationHardening` reserves `X16/W16` as the taint register when possible.
+  - Core state:
+    - `UseControlFlowSpeculationBarrier`: fallback mode when X16/W16 is already used; inserts `DSB SYS` + `ISB` instead of taint tracking.
+    - `RegsNeedingCSDBBeforeUse` and `RegsAlreadyMasked`: bitvectors tracking masking/barrier state.
+  - Control-flow instrumentation:
+    - `endsWithCondControlFlow` analyzes flag-based conditional branches.
+    - `instrumentControlFlow` splits critical edges and inserts `CSEL` taint propagation on true/false paths, or full barriers.
+    - Call/return boundaries propagate taint through `SP` using `insertRegToSPTaintPropagation` and `insertSPToRegTaintPropagation`.
+  - Load hardening:
+    - `slhLoads` scans `mayLoad()` instructions.
+    - GPR loads harden loaded values via `SpeculationSafeValueX/W`; non-GPR loads harden address registers instead.
+    - `lowerSpeculationSafeValuePseudos` expands pseudos into `AND` with the taint register and inserts `CSDB` as late as possible before use.
+- Dependencies/integration:
+  - Depends on `AArch64Subtarget`, `AArch64BaseInfo`, `TargetInstrInfo`, `TargetRegisterInfo`, `RegScavenger`, branch analysis, and AArch64 pseudo/real opcodes.
+  - Runs only when the IR function has `Attribute::SpeculativeLoadHardening`.
+  - Assumes instruction selection avoided CBZ/CBNZ/TBZ/TBNZ-style branches for hardened code; comments say selectors must enforce that.
+- Risks:
+  - The scheme is register- and control-flow-sensitive; if `X16/W16` is used, the pass falls back to heavier barriers.
+  - Load hardening is conservative and may over-harden, especially around non-GPR loads and address computation.
+  - Correctness relies on late MIR properties: branch analysis, available scavenged temp registers, and alias tracking.
+  - Several `FIXME`s highlight missing optimizations and potential future gather/SVE complications.
+- Study notes:
+  - The pass has three phases in `runOnMachineFunction`: load hardening pseudo insertion, entry taint initialization, then per-block control-flow instrumentation plus pseudo expansion.
+  - The design intentionally uses `CSEL` + `CSDB` rather than only full barriers, trading complexity for lower steady-state cost.

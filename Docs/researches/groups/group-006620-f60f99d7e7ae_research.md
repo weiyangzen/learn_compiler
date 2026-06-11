@@ -1,0 +1,77 @@
+## `sources/llvm-project/llvm/lib/Target/X86/X86InstCombineIntrinsic.cpp`
+- Purpose: X86-specific InstCombine entrypoints and helpers for rewriting target intrinsics into simpler IR, target-independent LLVM intrinsics, constants, or reduced-demand forms.
+- Important symbols:
+  - `getNegativeIsTrueBoolVec`, `getBoolVecFromMask`: normalize X86 sign-bit masks into `<N x i1>` style conditions.
+  - `simplifyX86MaskedLoad` / `simplifyX86MaskedStore`: convert X86 masked memory intrinsics to generic `masked.load` / `masked.store` when masks are recognizable; zero-mask cases fold away entirely.
+  - `simplifyX86immShift`, `simplifyX86varShift`: lower many packed shift intrinsics to generic `shl/lshr/ashr` when range facts or constants make semantics match.
+  - `simplifyX86pack`, `simplifyX86pmulh`, `simplifyX86pmadd`, `simplifyX86movmsk`, `simplifyX86insertps`, `simplifyX86extrq`, `simplifyX86insertq`, `simplifyX86pshufb`, `simplifyX86vpermilvar`, `simplifyX86vpermv`, `simplifyX86vpermv3`, `simplifyTernarylogic`, `simplifyX86FPMaxMin`: large collection of intrinsic-specific canonicalizations.
+  - `X86TTIImpl::instCombineIntrinsic`: main dispatcher over many X86 intrinsic IDs.
+  - `X86TTIImpl::simplifyDemandedUseBitsIntrinsic` and `simplifyDemandedVectorEltsIntrinsic`: demanded-bits / demanded-elements hooks for X86 intrinsics.
+- Dependencies: `X86TargetTransformInfo.h`, `IntrinsicInst`, `IntrinsicsX86`, `KnownBits`, `InstCombiner`, `PatternMatch`, `DataLayout`, `KnownFPClass`, generic IR builders and constant folders.
+- Integration role: sits between X86 frontend/lowering-produced intrinsics and later generic optimization/codegen; it preserves X86 semantics where needed but tries to expose plain IR so other passes can optimize further.
+- Risks:
+  - Semantics are delicate around out-of-range shifts, lane-local behavior, scalar-in-vector intrinsics, NaN/Inf/subnormal/negative-zero handling, and `undef` vs zero behavior.
+  - Many transforms depend on backend limitations called out in TODOs; enabling broader lowering too early could regress codegen.
+  - `simplifyTernarylogic` is intentionally conservative and contains a very large truth-table mapping that is easy to break.
+- Study notes:
+  - Read the file as helper clusters, then the `instCombineIntrinsic` switch.
+  - Track when helpers return replacement values vs mutate/erase instructions.
+  - The demanded-bits/elts hooks are as important as full rewrites; they prune unused lanes/bits without changing opcode.
+
+## `sources/llvm-project/llvm/lib/Target/X86/X86Instr3DNow.td`
+- Purpose: TableGen description of legacy 3DNow!/3DNowA instructions, including binary ops, conversions, `FEMMS`, and prefetch-family instructions.
+- Important symbols:
+  - `I3DNow`, `I3DNow_binop`, `I3DNow_conv`: thin wrappers over generic `I` definitions with 3DNow-specific asm forms and register conventions.
+  - `I3DNow_binop_rm`, `I3DNow_conv_rm`: generate register-register and register-memory forms with scheduling and load-folding metadata.
+  - Instruction families such as `PAVGUSB`, `PFADD`, `PFMUL`, `PFRCP`, `PFRSQRT`, `PMULHRW`, plus 3DNowA-only `PF2IW`, `PI2FW`, `PFNACC`, `PFPNACC`, `PSWAPD`.
+  - `FEMMS`, `PREFETCH`, `PREFETCHW`, `PREFETCHWT1` are defined explicitly rather than through the multiclasses.
+- Dependencies: generic X86 TableGen bases like `I`, `Format`, `Pseudo`-style scheduling metadata, register class `VR64`, memory operand types, scheduling writes such as `WriteFAdd`, `WriteCvtPS2I`, `SchedWriteVecALU.MMX`, and predicates/features like `ThreeDNow`, `TB`, `HasPrefetchW`.
+- Integration role: drives assembler syntax, encoder metadata, scheduler info, and pattern emission for these ISA extensions. Most defs have empty pattern lists, so instruction selection likely relies on other lowering paths or explicit intrinsics.
+- Risks:
+  - Mostly legacy ISA surface; maintenance risk is mismatched scheduling/feature gating rather than algorithmic logic.
+  - `PREFETCHW` is explicitly noted as not actually 3DNow-specific, so this file mixes one cross-feature instruction into a legacy block.
+  - Empty `pat` lists on most instructions mean semantics are not locally obvious from this file alone.
+- Study notes:
+  - `"$src1 = $dst"` constraints define destructive two-address forms.
+  - The `rm` variants encode folded loads via `sched.Folded` and `sched.ReadAfterFold`.
+  - This file is best read as declarative encoding/scheduling scaffolding, not semantic implementation.
+
+## `sources/llvm-project/llvm/lib/Target/X86/X86InstrAMX.td`
+- Purpose: TableGen definitions for Intel AMX tile instructions and related AMX INT8/BF16/FP16/COMPLEX/FP8/TF32/AVX512 interop operations, including many pseudo instructions used before final lowering.
+- Important symbols/configuration:
+  - `AMX_TILE_COMMON`: core tile config/load/store ops (`LDTILECFG`, `STTILECFG`, `TILELOADD`, `TILELOADDT1`, `TILESTORED`) parameterized by EVEX/EGPR support.
+  - Real tile ops like `TILERELEASE`, `TILEZERO`, `TDPBSSD/TDPBSUD/TDPBUSD/TDPBUUD`, `TDPBF16PS`, `TDPFP16PS`, `TCMMIMFP16PS`, `TCMMRLFP16PS`, `TMMULTF32PS`.
+  - FP8 cluster via `AMX_FP8_BASE` and `TDPBF8PS` / `TDPBHF8PS` / `TDPHBF8PS` / `TDPHF8PS`.
+  - Load-row/state movement helpers: `TILELOADDRS`, `TCVTROWD2PS`, `TCVTROWPS2*`, `TILEMOVROW`.
+  - Heavy pseudo layer: `P*V` RA pseudos with extra `GR16` operands, plus `usesCustomInserter = 1` pseudos taking `u8imm` tile IDs and lowered later in `X86ISelLowering.cpp`.
+- Dependencies: AMX feature predicates (`HasAMXTILE`, `HasAMXINT8`, `HasAMXBF16`, `HasAMXFP16`, `HasAMXCOMPLEX`, `HasAMXFP8`, `HasAMXMOVRS`, `HasAMXAVX512`, `HasAVX10_2`, `HasEGPR`, `In64BitMode`), tile register class `TILE`/`TMM0..7`, generic X86 encodings (`VEX`, `EVEX`, `T8`, map/prefix flags), and many `int_x86_*` intrinsics.
+- Integration role: this is the declarative center of AMX instruction exposure in LLVM X86 backend. It binds ISA features to encodings, ties tile-destination constraints, defines scheduling class `WriteSystem`, and provides the pseudo/selection boundary for register allocation and custom lowering.
+- Risks:
+  - Many ops are only partially represented here; correctness depends on custom inserters and lowering elsewhere.
+  - Tile ops often mark all tile registers as defs or use tied operands, so RA/liveness mistakes would be costly.
+  - Feature gating is dense; incorrect predicate combinations could expose unsupported encodings or miss EGPR/EVEX variants.
+  - Several comments say “Pseudo instruction for RA” or “translated in X86ISelLowering.cpp”; this file alone is insufficient to understand final expansion.
+- Study notes:
+  - Separate real encodings from pseudos first.
+  - The `...V` pseudos usually carry hidden shape/state operands through RA.
+  - AMX AVX512 bridge ops (`TCVTROWD2PS`, `TCVTROWPS2*`, `TILEMOVROW`) are a distinct sub-area worth tracing independently.
+
+## `sources/llvm-project/llvm/lib/Target/X86/X86InstrAVX10.td`
+- Purpose: TableGen definitions for AVX10.2-era X86 instructions, especially new VNNI/VNNI-FP16, min/max, saturating conversions, BF16 arithmetic, FP8 conversions, compare/classify ops, COMI/UCOMI-style ops, MOVRS, SM4 EVEX forms, and assorted scalar/vector conversion instructions.
+- Important symbols/configuration:
+  - Reusable multiclasses organize instruction families: `avx10_minmax_*`, `avx10_sat_cvt_*`, `avx10_cvttp*`, `avx10_cvt_s_ds`, `avx10_cvt2ps2ph`, `avx10_convert_3op`, `avx10_convert_2op_nomb`, `avx10_fp_binop_bf16`, `avx10_vcmp_bf16`, `avx10_fma3p_*_bf16`, `avx10_com_ef`.
+  - Feature gating is consistently `HasAVX10_2`, often combined with `HasMOVRS`, `HasSM4`, or `In64BitMode`.
+  - Many families define full VL coverage (`EVEX_V128/256/512`), masking, zero-masking, broadcast loads, SAE/RC variants, and instruction aliases for size-specific spellings.
+  - BF16 coverage is extensive: `VADDBF16`, `VSUBBF16`, `VMULBF16`, `VDIVBF16`, `VMINBF16`, `VMAXBF16`, `VCMPBF16`, `VSQRTBF16`, `VRSQRTBF16`, `VRCPBF16`, `VGETEXPBF16`, `VSCALEFBF16`, `VREDUCEBF16`, `VRNDSCALEBF16`, `VGETMANTBF16`, `VFPCLASSBF16`, BF16 FMA variants.
+  - Conversion surface is broad: saturating float/bfloat16-to-int families, FP8/BF8/HF8 converters, and scalar sat-trunc ops like `VCVTTSS2SIS`, `VCVTTSD2USI64S`.
+- Dependencies: many generic X86 TableGen helpers from other files (`AVX512_maskable`, `avx512_vcvt_fp`, `avx512_fp_packed`, `avx512_fma3p_*`, `SM4_Base`, vector VT info records, scheduler width tables, EVEX CD8 helpers, SelectionDAG nodes like `X86vminmax`, `fp_to_sint_sat`, `X86cvttss2IntSAE`, etc.).
+- Integration role: declarative expansion point for AVX10 backend support. It connects new ISA opcodes to SelectionDAG nodes, masking semantics, scheduling, operand forms, broadcast behavior, and assembler aliases. It also patches gaps with explicit `Pat` rules when generic multiclasses are insufficient, especially for 128-bit or masking cases.
+- Risks:
+  - This file relies heavily on multiclass composition; small template mistakes can silently replicate across many opcodes.
+  - Several comments note disabled generic patterns and compensating explicit `Pat` rules, which is a maintenance hotspot.
+  - Mixed use of exception-raising vs SAE/non-exception forms requires careful `Uses = [MXCSR]` / `mayRaiseFPException` settings.
+  - There are obvious typo/comment quality issues (`Quardword`, `saturationn`, “diffrence”), which do not affect semantics but suggest careful review is warranted.
+- Study notes:
+  - Read by family, not top-to-bottom.
+  - For any opcode, identify: predicate set, vector-width coverage, masking form, RC/SAE form, and whether explicit `Pat` overrides exist.
+  - The most backend-relevant parts are the custom 128-bit masking patterns and the scalar sat-conversion multiclasses, because they bridge IR nodes to concrete EVEX encodings.

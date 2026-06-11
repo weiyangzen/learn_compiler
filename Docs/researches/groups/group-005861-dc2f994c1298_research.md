@@ -1,0 +1,35 @@
+## `sources/llvm-project/clang/test/OpenMP/distribute_parallel_for_simd_lastprivate_messages.cpp`
+Purpose: negative/edge semantic test for `#pragma omp distribute parallel for simd lastprivate(...)` in C++, covering both parser errors and object-type restrictions. The `RUN:` matrix checks full OpenMP and `-fopenmp-simd`, with version-split expectations for 4.5 vs 5.0 (`omp45`/`omp50`).
+
+Important symbols/configuration: helper types `S1`..`S6` are deliberately shaped to trigger specific diagnostics: incomplete type (`S1`), static/shared member and const member (`S2`), private assignment (`S3`), private default constructors (`S4`/`S5`/`S6`), and `threadprivate` globals `h` and `A::x`. `foomain<I,C>` and `main` duplicate checks in templated and non-templated contexts, including instantiation notes. The file also exercises parser recovery around malformed `lastprivate(...)`, malformed `allocate(...)`, and the OpenMP 4.5 rule that the loop iteration variable is predetermined `linear`, not `lastprivate`.
+
+Dependencies/integration role: depends on Clang’s `-verify` harness and OpenMP clause semantic analysis, especially data-sharing classification, const/mutable handling, reference variables (`j`), namespace aliases (`B::x`), and interaction between `lastprivate`, `private`, and `firstprivate`. It is a front-end regression test; there is no runtime behavior.
+
+Risks/study notes: many cases differ only by one property, so edits in OpenMP data-sharing rules can silently invalidate expected diagnostics across several fixtures. The most valuable study anchors are: incomplete vs const-qualified objects, constructor/assignment accessibility requirements for privatization, and version-gated handling of loop counters on `distribute parallel for simd`.
+
+## `sources/llvm-project/clang/test/OpenMP/distribute_parallel_for_simd_linear_messages.cpp`
+Purpose: parser and semantic coverage for the `linear` clause on `distribute parallel for simd`, with emphasis on the rule that distribute directives only allow loop iteration variables in `linear`. The `RUN:` lines add an OpenMP 5.2 mode (`OMP52`) to validate newer `linear` modifier/`step(...)` syntax diagnostics.
+
+Important symbols/configuration: `test_linear_colons()` stresses colon parsing and nested-name-specifier ambiguities using local `B`, struct `B`, `B::ib`, `B::bfoo()`, `::z`, and `X::x`. Template functions `test_template` and `test_warn` check type legality and zero-step warnings. The second half mirrors the lastprivate test style with `S1`..`S5`, `threadprivate` globals, and `foomain<int,char>`/`main` to verify malformed syntax, illegal types, threadprivate rejection, and loop-variable-only enforcement. Under `OMP52`, `linear(i: step(...))` and modifier multiplicity are explicitly tested.
+
+Dependencies/integration role: this file targets Clang’s clause parser, semantic checks for linear-step expressions, OpenMP version gating, and diagnostic recovery. It also verifies that templated code still produces correct instantiation notes and that C++ name lookup errors are preserved while parsing OpenMP clause syntax.
+
+Risks/study notes: the overloaded use of `B` as both type and variable is intentional and easy to misread; it is there to pin parser behavior around `:` vs `::`. A key invariant is that even otherwise-valid integral/pointer linear candidates are rejected on `distribute` unless they are actual loop iteration variables.
+
+## `sources/llvm-project/clang/test/OpenMP/distribute_parallel_for_simd_loop_messages.cpp`
+Purpose: comprehensive C++ canonical-loop test for `distribute parallel for simd`, covering accepted and rejected iteration spaces, iterator support, clause conflicts on loop variables, and control-flow restrictions inside the SIMD/distribute-parallel-for region. The `RUN:` matrix compares OpenMP 4.5 and later behavior (`omp4` vs `omp5`), notably for `!=` loop conditions.
+
+Important symbols/configuration: `test_iteration_spaces()` is the main canonical-form corpus: integral loops, invalid floating-point induction variables, malformed initializers, bad conditions, bad increments, zero/negative step mismatches, and predetermined data-sharing for loop counters (`firstprivate`, `private`, `lastprivate`, `linear`, `threadprivate`). `GoodIter`, `Iter0`, `Iter1`, and homemade `std::iterator_traits` provide random-access-iterator and nonconforming iterator fixtures to test loop bound calculation via `operator-` and canonical iterator requirements. Template cases `TC<IT,ST>` and `dotest_gt` pin diagnostics that depend on template step sign. Later functions cover illegal `break`, `try`/`throw`/`return`, `ordered`, `nowait`, and firstprivate/lastprivate conflicts with class `S`.
+
+Dependencies/integration role: this is a front-end semantic regression file for OpenMP canonical loop analysis in C++. It exercises interaction with C++ operator overloading, iterator category traits, exception semantics, template instantiation notes, and directive-specific clause validation.
+
+Risks/study notes: this file is dense and highly diagnostic-driven; minor changes in canonical-loop analysis, constant-folding of steps, or iterator arithmetic resolution can shift many expected messages. The iterator section is especially important for understanding how Clang computes loop trip counts from overloaded operators rather than simple integers.
+
+## `sources/llvm-project/clang/test/OpenMP/distribute_parallel_for_simd_misc_messages.c`
+Purpose: C-language parser/diagnostic coverage for miscellaneous clauses and directive-shape errors on `distribute parallel for simd`, including version-gated clauses added after OpenMP 4.5. The `RUN:` matrix spans 4.5, 5.0, and default/5.1 modes, plus `-fopenmp-simd`.
+
+Important symbols/configuration: the file is organized by clause family: bare directive misuse, protected-scope branch errors (`goto`/`return`), ignored trailing tokens, and detailed parser recovery for `safelen`, `simdlen`, `collapse`, `linear`, `aligned`, `private`, `lastprivate`, `firstprivate`, `nontemporal`, and `order`. It checks integer-constant-expression requirements, positivity constraints, duplicate-clause rejection, array/pointer-only rules for `aligned`, and `simdlen <= safelen`. `omp45`/`omp50`/`omp51` expected tags capture spec evolution, especially `nontemporal` and `order(concurrent)`.
+
+Dependencies/integration role: this is a pure Clang front-end `-verify` test for C parsing and OpenMP semantic validation, complementary to the C++-focused files. It ensures diagnostics remain stable when the parser encounters malformed clause syntax, extra punctuation, undeclared identifiers, or incompatible clause combinations.
+
+Risks/study notes: because it is mostly parser-recovery coverage, many lines intentionally stack multiple errors and warnings; small parser changes can alter cascaded diagnostics. The most useful study pattern is clause-by-clause comparison of “missing parens / empty args / wrong type / duplicate use / version-gated acceptance,” which shows how OpenMP clause validation is layered in Clang.

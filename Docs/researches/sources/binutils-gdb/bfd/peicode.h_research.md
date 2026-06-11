@@ -1,0 +1,13 @@
+# Research: sources/binutils-gdb/bfd/peicode.h
+
+Source group: `group-000146-9b659a0250ae`
+Grouped report: `Docs/researches/groups/group-000146-9b659a0250ae_research.md`
+
+## `sources/binutils-gdb/bfd/peicode.h`
+
+- Purpose: shared implementation layer for BFD PE/PEI backends. It handles COFF/PE header swapping, PE object initialization, PE-specific private-data hooks, Microsoft Import Library Format (ILF/LINK6) decoding, and PE build-id extraction.
+- Important symbols/configuration: `pe_saved_coff_bfd_*` wrappers preserve existing COFF hooks while interposing PE behavior; `pe_mkobject` and `pe_mkobject_hook` allocate/populate `pe_data_type`; `coff_swap_*` functions convert external PE/COFF records into BFD internal structs; `pe_bfd_object_p` is the main format probe; `pe_ILF_vars`, `pe_ILF_build_a_bfd`, `pe_ILF_object_p`, and `pe_ILF_cleanup` synthesize an in-memory BFD from an import-library member; `jtab[]` encodes per-architecture import trampolines; macro selection around `COFF_IMAGE_WITH_PE`, `COFF_WITH_pex64`, `COFF_WITH_peAArch64`, `COFF_WITH_pep`, etc. changes structure layout and swap/output routines.
+- Dependencies: `libpei.h`, generic COFF/BFD infrastructure, backend macros like `H_GET_*`, `H_PUT_*`, `GET_SCNHDR_*`, relocation/type macros, `bfd_in_memory`, and PE optional-header/debug-directory helpers such as `_bfd_XXi_swap_debugdir_in` and `_bfd_XXi_slurp_codeview_record`.
+- Integration role: this header is meant to be compiled into multiple PE-family backends via macro specialization. It is not just declarations; it contributes substantial backend logic, including object probing, symbol-table setup for GDB, section normalization, import-library materialization, and PE debug/build-id plumbing.
+- Risks: very macro-driven and architecture-conditional; incorrect compile-time defines can silently change ABI behavior. The ILF path relies on manual size formulas and pointer bumping inside one big allocation, so off-by-one/alignment errors are high-impact. `source_dll` is temporarily modified in place to strip `.dll`. Section-header normalization silently rewrites suspicious values (`SectionAlignment`, `FileAlignment`, `s_size` vs `s_paddr`), which improves robustness but can hide malformed input. Several architectures intentionally emit trap stubs instead of real import trampolines.
+- Study notes: follow the control flow `pe_bfd_object_p -> coff_real_object_p` for normal PE/PEI inputs, and `pe_bfd_object_p -> pe_ILF_object_p -> pe_ILF_build_a_bfd` for import libraries. The ILF builder is effectively a miniature object-file synthesizer and is the densest logic in this file.

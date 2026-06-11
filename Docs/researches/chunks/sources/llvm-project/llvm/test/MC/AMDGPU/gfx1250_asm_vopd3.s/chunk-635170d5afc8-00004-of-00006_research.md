@@ -1,0 +1,13 @@
+## `sources/llvm-project/llvm/test/MC/AMDGPU/gfx1250_asm_vopd3.s`
+
+This chunk is part of an LLVM MC assembler/disassembler regression test for AMDGPU `gfx1250` VOPD3 dual-issue vector instructions. It verifies that many paired `v_dual_*` assembly forms assemble to exact 12-byte encodings under `GFX1250`, and that the same instructions are rejected under a wave64 configuration with `instruction requires wavesize=32`.
+
+Important visible instruction families include `v_dual_add_nc_u32`, `v_dual_sub_nc_u32`, `v_dual_lshlrev_b32`, `v_dual_lshrrev_b32`, `v_dual_ashrrev_i32`, `v_dual_add_f32`, `v_dual_sub_f32`, `v_dual_subrev_f32`, `v_dual_mul_f32`, `v_dual_mul_dx9_zero_f32`, `v_dual_fmac_f32`, `v_dual_fma_f32`, `v_dual_max_num_f32`, `v_dual_min_num_f32`, `v_dual_mov_b32`, `v_dual_cndmask_b32`, and `v_dual_bitop2_b32`. Operand coverage is broad: VGPRs at edges like `v254`/`v255`, SGPRs like `s1`/`s105`, special registers `vcc_lo`, `vcc_hi`, `exec_lo`, `exec_hi`, `m0`, `ttmp15`, pseudo/immediate operands like `src_scc`, `-1`, and `0.5`, plus `bitop3:0x84` through `0x87`.
+
+The test depends on LLVM’s MC test infrastructure and FileCheck-style prefixes visible as `// GFX1250:` and `// W64-ERR:`. The `GFX1250` checks assert the canonical printed instruction and exact byte encoding. The `W64-ERR` checks use relative `:[[@LINE-2]]:1:` diagnostics to ensure each instruction is rejected at the source line when wavesize is not 32.
+
+Its integration role is ABI/binary-tooling relevant: it locks down assembler encoding for VOPD3 instruction pairs and operand encoding fields. The repeated matrix of first/second instruction combinations is intended to catch regressions in opcode selection, operand class acceptance, immediate encoding, special-register numbering, and wave-size feature gating.
+
+Risks in this chunk are mostly maintenance-related. The file is generated-looking and highly repetitive, so manual edits can easily desynchronize an instruction from its expected encoding or from the `LINE-2` diagnostic. The chunk begins and ends mid-file, so run lines, target triples, and full coverage strategy are not visible here. Exact encoding checks are intentionally brittle; any legitimate encoding model change requires coordinated updates across many adjacent cases.
+
+Study notes: read each test block as “source instruction, expected successful gfx1250 encoding, expected wave64 error.” The high bytes such as `0xcf` and varying middle bytes appear to encode VOPD3 opcode/pairing choices, while operand changes exercise register/immediate code points. The most useful way to study this file is by comparing adjacent blocks where only one operand or paired opcode changes.

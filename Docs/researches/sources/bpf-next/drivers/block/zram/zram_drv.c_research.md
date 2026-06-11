@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/block/zram/zram_drv.c
+
+Source group: `group-001071-e77b85f73b7f`
+Grouped report: `Docs/researches/groups/group-001071-e77b85f73b7f_research.md`
+
+## `sources/bpf-next/drivers/block/zram/zram_drv.c`
+- Purpose: core zram block driver implementing a RAM-backed compressed block device with optional writeback to a backing block device, optional multi-compressor recompression, sysfs/debugfs control paths, and dynamic device hot-add/hot-remove.
+- Important symbols/configuration: `slot_lock/slot_trylock/slot_unlock` provide per-page-table entry locking via a bit in `zram_table_entry`; `slot_free`, `zram_read_page`, `zram_write_page`, `zram_bio_read/write/discard`, and `zram_submit_bio` are the main data-path operations; `disksize_store`, `reset_store`, `comp_algorithm_store`, `algorithm_params_store`, `writeback_store`, and `recompress_store` are the main control-plane sysfs entry points; behavior is heavily gated by `CONFIG_ZRAM_WRITEBACK`, `CONFIG_ZRAM_MULTI_COMP`, `CONFIG_ZRAM_MEMORY_TRACKING`, and `CONFIG_ZRAM_TRACK_ENTRY_ACTIME`.
+- Dependencies: block layer (`gendisk`, `bio`, queue limits, `block_device_operations`), zsmalloc (`zs_*` pool/object APIs), compression backend abstraction (`zcomp_*`), sysfs/debugfs, CPU hotplug callbacks for compressor streams, optional kernel file loading for compressor dictionaries, and optional backing block device I/O.
+- Integration role: this file wires zram into Linux as a block driver, exposes runtime configuration via `/sys/block/zram*` and class-level control via `zram-control`, manages compressor lifecycle, and bridges compressed-memory storage with normal block I/O semantics.
+- Risks: correctness depends on subtle slot-state transitions between in-memory, same-filled, huge/incompressible, writeback, and post-processing states; writeback paths intentionally drop slot locks and must revalidate flags; partial I/O allocates temporary pages and has different sync/async backing-device behavior; sysfs parsing is permissive/legacy in places (`writeback_store`), so interface semantics matter; stats updates are distributed and easy to desynchronize if modified.
+- Study notes: track one slot lifecycle end-to-end through `zram_write_page` -> table flags/handle updates -> `zram_read_page`/`slot_free`; separately trace writeback (`scan_slots_for_writeback`, `zram_writeback_slots`, `zram_writeback_complete`) and recompression (`scan_slots_for_recompress`, `recompress_slot`) since those are the most stateful subsystems.

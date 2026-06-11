@@ -1,0 +1,199 @@
+## `sources/bpf-next/drivers/nvme/host/tcp.c`
+- Purpose: NVMe-oF TCP host transport implementation. It owns controller/queue lifecycle, TCP/TLS connection setup, blk-mq integration, PDU send/receive state machines, digest handling, timeout/error recovery, reconnect, and transport registration.
+- Important symbols/configuration:
+  - Module params: `so_priority`, `wq_unbound`, `tls_handshake_timeout` control socket priority, workqueue affinity strategy, and TLS timeout.
+  - Core structs: `nvme_tcp_request` tracks one blk-mq request plus PDU/data-send state; `nvme_tcp_queue` wraps one TCP queue/socket and RX/TX state; `nvme_tcp_ctrl` owns queues, tag sets, controller state, reconnect/error work.
+  - Queue/request flags and enums (`nvme_tcp_send_state`, `nvme_tcp_recv_state`, `NVME_TCP_Q_*`) drive the transport state machine.
+  - Digest helpers (`nvme_tcp_hdgst`, `nvme_tcp_ddgst_update/final`, `nvme_tcp_verify_hdgst`) implement CRC32C-based header/data protection.
+  - TLS path is gated by `CONFIG_NVME_TCP_TLS`; `nvme_tcp_start_tls` uses the kernel handshake/TLS APIs and stores negotiated `tls_pskid`.
+- Dependencies:
+  - Heavy use of NVMe core/fabrics helpers: `nvme_init_ctrl`, `nvmf_connect_*_queue`, `nvme_alloc_*_tag_set`, `nvme_complete_rq`, `nvme_change_ctrl_state`, `nvme_auth_*`.
+  - Networking stack: kernel sockets, TCP callbacks, `read_sock`, `sock_sendmsg`, KTLS/TLS handshake APIs, busy-poll helpers.
+  - Block layer: blk-mq tags, requests, bios, iterators, polling, timeout handling.
+- Integration role:
+  - `nvme_tcp_transport` exposes transport ops to the fabrics core; module init allocates `nvme_tcp_wq` and registers transport.
+  - Admin queue setup (`nvme_tcp_configure_admin_queue`) establishes the initial controller connection, then I/O queues are allocated/configured separately.
+  - Send path flows `nvme_tcp_queue_rq` -> `nvme_tcp_setup_cmd_pdu` -> request queueing -> `nvme_tcp_io_work` / `nvme_tcp_try_send*`.
+  - Receive path is callback-driven (`nvme_tcp_data_ready`) and parses `rsp`, `c2h_data`, `r2t`, and termination PDUs, completing blk requests or triggering recovery.
+- Risks / tricky areas:
+  - Concurrency is subtle: request ownership moves between lockless llist, send list, socket callbacks, workqueue context, and blk completion; races are mitigated with `send_mutex`, `queue_lock`, and callback locking, but the control flow is dense.
+  - RX parser assumes exact NVMe TCP header sizes for supported PDUs and treats mismatches as protocol errors; malformed peer behavior rapidly escalates to controller reset.
+  - Queue teardown uses synchronous `__fput_sync` and memory-reclaim guards specifically to avoid reset/reconnect races and reclaim deadlocks; this is a fragile area to modify.
+  - TLS/secure concatenation has a two-phase admin-queue flow and PSK revocation rules; reconnect/reset logic depends on `ctrl->tls_pskid` state remaining coherent.
+- Study notes:
+  - Read in layers: allocation/setup (`*_alloc_*`, `*_start_*`), TX state machine (`nvme_tcp_try_send*`), RX state machine (`nvme_tcp_recv_*`), then reset/reconnect paths.
+  - The inline-data vs host-data SGL setup (`nvme_tcp_map_data`, `nvme_tcp_has_inline_data`) is key to understanding command capsule layout.
+  - CPU affinity logic (`nvme_tcp_set_queue_io_cpu`) is transport-specific optimization rather than correctness-critical behavior.
+
+## `sources/bpf-next/drivers/nvme/host/trace.c`
+- Purpose: String-formatting helpers for NVMe host tracepoints. It decodes command dwords into readable trace text for admin, NVM, and fabrics commands.
+- Important symbols/configuration:
+  - One helper per command family/opcode, e.g. `nvme_trace_create_sq`, `nvme_trace_read_write`, `nvme_trace_zone_mgmt_send`, `nvme_trace_fabrics_connect`.
+  - Dispatch entry points: `nvme_trace_parse_admin_cmd`, `nvme_trace_parse_nvm_cmd`, `nvme_trace_parse_fabrics_cmd`.
+  - `nvme_trace_common` / `nvme_trace_fabrics_common` are fallbacks that dump raw bytes.
+  - `nvme_trace_disk_name` prepends `disk=<name>, ` when a disk is present.
+- Dependencies:
+  - `trace_seq` formatting API.
+  - NVMe opcode/type constants via `trace.h`/`nvme.h`.
+  - `get_unaligned_le*` helpers because command payloads are byte arrays.
+- Integration role:
+  - Used by tracepoint print formats in `trace.h` to render `nvme_setup_cmd` and related events.
+  - Exported tracepoint symbol `nvme_sq` lets other code attach to the submission-queue tracepoint.
+- Risks / tricky areas:
+  - Parsers assume the caller passes at least 24 bytes of command payload; bounds are not checked here.
+  - Output correctness depends on keeping opcode-specific field decoding aligned with the NVMe spec.
+  - Several textual tables treat unknown values as `"reserved"`/`"Unknown"` rather than failing, so traces can hide spec drift.
+- Study notes:
+  - This file is decode-only; there is no tracing registration logic here.
+  - Zoned namespace and reservation command decoders are useful for understanding which optional NVMe features the host side traces explicitly recognize.
+
+## `sources/bpf-next/drivers/nvme/host/trace.h`
+- Purpose: Declares NVMe host tracepoints and ties the decode helpers into `TRACE_EVENT` definitions.
+- Important symbols/configuration:
+  - Function declarations for the parsers in `trace.c`.
+  - `parse_nvme_cmd` macro dispatches to admin/NVM/fabrics decoding based on `opcode` and `qid`.
+  - Tracepoints:
+    - `nvme_setup_cmd`: captures disk, controller id, queue id, opcode/fctype, CID, NSID, metadata flag, and CDW10-15 bytes.
+    - `nvme_complete_rq`: logs result/retries/flags/status at completion.
+    - `nvme_async_event`: logs async event class.
+    - `nvme_sq`: logs SQ head/tail state.
+  - `TRACE_INCLUDE_PATH` / `TRACE_INCLUDE_FILE` configure generated trace code inclusion.
+- Dependencies:
+  - Linux tracepoint infrastructure, `trace_seq`, and NVMe core structs/macros (`nvme_req`, `nvme_req_qid`, opcode-name helpers).
+- Integration role:
+  - Produces generated trace definitions via `<trace/define_trace.h>`.
+  - Used by host code paths that emit NVMe command/completion tracing.
+- Risks / tricky areas:
+  - `TP_fast_assign` copies raw command dwords from `cmd->common.cdws`; changes to command layout assumptions must stay consistent with trace decoders.
+  - `parse_nvme_cmd` depends on a `trace_seq *p` symbol existing in the `TP_printk` context; this is idiomatic tracepoint code but macro-coupled.
+- Study notes:
+  - This header is the authoritative schema for trace payload fields; `trace.c` only formats subsets of those fields.
+  - `__assign_disk_name` intentionally tolerates missing disks by zero-filling the field.
+
+## `sources/bpf-next/drivers/nvme/host/zns.c`
+- Purpose: Host-side Zoned Namespace support: identify/query zoned capabilities, report zones, propagate limits to blk queue limits, and build zone-management commands.
+- Important symbols/configuration:
+  - `nvme_set_max_append` reads ZNS controller identify data and derives `ctrl->max_zone_append`.
+  - `nvme_query_zone_info` checks zone append support, enforces read-only fallback when unsupported, reads namespace ZNS identify data, and fills `nvme_zone_info`.
+  - `nvme_update_zone_info` maps ZNS info into `queue_limits`.
+  - `nvme_ns_report_zones` allocates a report buffer, issues repeated `zone_mgmt_recv` commands, and converts descriptors to block-layer `blk_zone` reports.
+  - `nvme_setup_zone_mgmt_send` fills a zone management send command, including `RESET ALL`.
+- Dependencies:
+  - NVMe admin/I/O sync command submission.
+  - Block zoned-device APIs (`queue_limits`, `blk_report_zones_args`, `disk_report_zone`).
+  - ZNS identify/report structures from NVMe headers.
+- Integration role:
+  - Bridges NVMe ZNS protocol data to Linux block zoned-device abstractions.
+  - Used when a namespace advertises `NVME_CSI_ZNS`; updates namespace flags and queue capabilities visible to upper layers.
+- Risks / tricky areas:
+  - The driver rejects non-power-of-two zone sizes and nonzero `zoc`; unsupported device capabilities hard-fail namespace setup.
+  - `nvme_ns_report_zones` bounds the report buffer by queue limits and retries by advancing `sector`; correctness depends on descriptor count and capacity math.
+  - Read-only forcing on missing zone append support is policy embedded here, not merely reporting.
+- Study notes:
+  - The file is narrow: it handles capability discovery/reporting, not actual zone write/append fast paths.
+  - `nvme_zns_alloc_report_buffer` is worth reading for how the host chooses a transfer size that satisfies hardware and segment limits.
+
+## `sources/bpf-next/drivers/nvme/target/Kconfig`
+- Purpose: Kconfig menu for NVMe target-side support and transport/features selection.
+- Important symbols/configuration:
+  - Root option `NVME_TARGET` enables the target core and selects `CONFIGFS_FS`; TLS support additionally selects `NVME_KEYRING` and `KEYS`.
+  - Transport toggles: `NVME_TARGET_LOOP`, `NVME_TARGET_RDMA`, `NVME_TARGET_FC`, `NVME_TARGET_FCLOOP`, `NVME_TARGET_TCP`, `NVME_TARGET_PCI_EPF`.
+  - Feature toggles: `NVME_TARGET_DEBUGFS`, `NVME_TARGET_PASSTHRU`, `NVME_TARGET_TCP_TLS`, `NVME_TARGET_AUTH`.
+  - Dependency gates are explicit, e.g. `NVME_TARGET_TCP_TLS` depends on `NVME_TARGET_TCP` and selects `NET_HANDSHAKE` and `TLS`.
+- Dependencies:
+  - BLOCK, INET, INFINIBAND, PCI_ENDPOINT, NVME_CORE, and optional TLS/auth infrastructure depending on feature.
+- Integration role:
+  - Controls which target objects the Makefile builds and which code paths are compiled via `#ifdef`/`IS_ENABLED`.
+  - Exposes policy choices that affect runtime configfs behavior, TLS support, passthrough, and auth support.
+- Risks / tricky areas:
+  - Some features are tightly coupled: target TLS requires kernel handshake/TLS support; passthrough requires `NVME_CORE` in compatible linkage mode.
+  - Help text references external tooling (`nvmetcli`, `ktls-utils`), but this file itself only defines compile-time gates.
+- Study notes:
+  - When analyzing target code, map `#ifdef CONFIG_NVME_TARGET_*` branches back to these symbols first.
+
+## `sources/bpf-next/drivers/nvme/target/Makefile`
+- Purpose: Build composition for the NVMe target subsystem and transport modules.
+- Important symbols/configuration:
+  - `obj-*` lines define top-level modules: `nvmet.o`, `nvme-loop.o`, `nvmet-rdma.o`, `nvmet-fc.o`, `nvmet-tcp.o`, `nvmet-pci-epf.o`, etc.
+  - `nvmet-y` lists the core target objects: `core.o`, `configfs.o`, `admin-cmd.o`, `fabrics-cmd.o`, `discovery.o`, backends, reservations.
+  - Feature-conditioned object inclusion ties directly to Kconfig: `debugfs.o`, `passthru.o`, `zns.o`, auth files, `trace.o`.
+  - `ccflags-y += -I$(src)` makes local headers visible.
+- Dependencies:
+  - Entirely driven by Kconfig symbols such as `CONFIG_NVME_TARGET_AUTH`, `CONFIG_BLK_DEV_ZONED`, `CONFIG_TRACING`.
+- Integration role:
+  - Defines the final object graph, which is critical for understanding which source files participate in a given build.
+- Risks / tricky areas:
+  - Optional files like `zns.o` and `trace.o` disappear entirely when the matching config is off; source-level references must be guarded accordingly.
+- Study notes:
+  - Useful as a map of the target subsystem’s internal decomposition before reading implementation files.
+
+## `sources/bpf-next/drivers/nvme/target/admin-cmd.c`
+- Purpose: NVMe target admin-command parser and executor. It implements queue management, identify, logs, features, async events, keep-alive, and related admin semantics for target controllers.
+- Important symbols/configuration:
+  - Queue commands: `nvmet_execute_{create,delete}_{sq,cq}` enforce PCI-only behavior and delegate to `ctrl->ops`.
+  - Log-page support: `nvmet_execute_get_log_page*` handles supported logs, error log, SMART, changed namespaces, command effects, ANA, endurance groups, features, RMI, reservations.
+  - Identify handlers: controller, namespace, active list, descriptor list, command-set-specific variants, endurance-group list, command-set-independent namespace info.
+  - Feature handlers: set/get for arbitration, queue count, IRQ coalescing/config, KATO, async event mask, host ID, write protect, reservation notification mask.
+  - Dispatch/length helpers: `nvmet_admin_cmd_data_len`, `nvmet_parse_admin_cmd`, `nvmet_get_log_page_len`, `nvmet_feat_data_len`.
+- Dependencies:
+  - Extensive target-core helpers from `nvmet.h`: request completion/copy helpers, namespace lookup/revalidation, ANA/discovery/passthrough/fabrics routing, keep-alive, reservation helpers.
+  - Block stats via `part_stat_read` for SMART/endurance emulation.
+  - Optional ZNS handlers via `IS_ENABLED(CONFIG_BLK_DEV_ZONED)`.
+- Integration role:
+  - Central admin-path dispatcher after request parsing; sets `req->execute` function pointers based on opcode and subsystem/controller type.
+  - Populates identify/log data that defines how initiators perceive the target’s capabilities.
+  - Delegates transport/controller-specific operations through `ctrl->ops` for PCI-backed queue management and features.
+- Risks / tricky areas:
+  - Behavior differs sharply between PCI controllers, fabrics controllers, discovery subsystems, and passthrough requests; many paths reject otherwise-standard commands based on controller type.
+  - Several log/identify pages are partially emulated or zero-filled; advertised capability bits must stay consistent with what the target actually implements.
+  - Namespace and subsystem mutable attributes are protected by locks, but many commands also depend on side effects like `nvmet_ns_changed`/AEN clearing.
+  - Error reporting uses `req->error_loc` selectively; correctness matters for standards compliance.
+- Study notes:
+  - Read `nvmet_parse_admin_cmd` first, then follow the concrete executor functions.
+  - The command-effects and identify builders are the best summary of what this target claims to support.
+
+## `sources/bpf-next/drivers/nvme/target/auth.c`
+- Purpose: Target-side DH-HMAC-CHAP authentication support, including per-host key management, DH group setup, challenge/response HMAC calculation, session-key derivation, and optional TLS PSK insertion.
+- Important symbols/configuration:
+  - `nvmet_auth_set_key` stores host/controller DHCHAP secrets and parsed hash IDs on `nvmet_host`.
+  - `nvmet_setup_dhgroup` allocates/refreshes a kernel KPP transform for the selected DH group, generates private/public keys, and caches the public key in `ctrl->dh_key`.
+  - `nvmet_setup_auth` binds host config to a controller session, selecting DH group/hash and extracting transformed keys; it skips auth when discovery/allow-any-host or when TLS keyid already exists and `reset` is false.
+  - HMAC helpers `nvmet_auth_host_hash` and `nvmet_auth_ctrl_hash` compute the protocol responses over challenges, sequence numbers, TID, role strings, host NQN, and subsystem NQN.
+  - `nvmet_auth_ctrl_sesskey` derives a DH session key; `nvmet_auth_insert_psk` converts it into a TLS PSK/digest and refreshes the TLS keyring entry when TCP TLS is enabled.
+- Dependencies:
+  - NVMe auth/keyring APIs (`nvme_auth_*`, `nvme_tls_psk_refresh`, `nvme_keyring`), kernel crypto KPP, random/base64 helpers, and target core structs.
+  - `CONFIG_NVME_TARGET_TCP_TLS` gates TLS key attachment to the controller.
+- Integration role:
+  - Supplies the cryptographic backend for target-side fabrics authentication and for secure concatenation into TLS.
+  - Works with configfs-provisioned host secrets and controller/session state kept on `nvmet_ctrl` / `nvmet_sq`.
+- Risks / tricky areas:
+  - Secret lifetime is security-sensitive: code uses `kfree_sensitive`, `memzero_explicit`, and key free helpers, but many buffers and state fields must remain synchronized across reset/re-auth paths.
+  - `nvmet_setup_auth` conditionally reuses state (`ctrl->shash_id`, DH transforms, TLS keyid); partial failures must clear derived state correctly.
+  - Challenge augmentation depends on DH mode and exact hash length checks; mismatches return generic failures that higher layers must map correctly.
+- Study notes:
+  - Focus on the data model first: static host secrets live in configfs/`nvmet_host`, per-controller DH and derived keys live in `nvmet_ctrl`, per-SQ transient challenge state lives in `nvmet_sq`.
+  - The TLS PSK path is an extension layered on top of DHCHAP, not a separate authentication scheme here.
+
+## `sources/bpf-next/drivers/nvme/target/configfs.c`
+- Purpose: Configfs control plane for the NVMe target. It exposes ports, subsystems, namespaces, hosts, ANA groups, referrals, passthrough settings, and TLS/auth-related attributes.
+- Important symbols/configuration:
+  - Top-level groups: `subsystems`, `ports`, `hosts`; root attribute `discovery_nqn`.
+  - Port attributes cover discovery address fields (`adrfam`, `trtype`, `traddr`, `trsvcid`, `treq`, `tsas`) plus transport params (`inline_data_size`, `max_queue_size`, `mdts`, optional PI enable).
+  - Namespace attributes include device path/UUID/NGUID, ANA group id, enable, buffered I/O, size revalidation, reservation enable, and optional P2P memory.
+  - Subsystem attributes include host-access policy, version, serial/model/vendor IDs, firmware rev, controller-id range, max queue id, IEEE OUI, optional PI support.
+  - Host auth attributes under `CONFIG_NVME_TARGET_AUTH`: DHCHAP key, controller key, hash, DH group.
+  - Link handlers enforce relations: ports <-> subsystems, subsystems <-> allowed hosts.
+- Dependencies:
+  - Configfs core, target core management helpers, optional PCI P2P DMA, optional auth/TLS keyring support, ANA globals/semaphore, and transport enable/disable hooks.
+- Integration role:
+  - This is the primary runtime configuration surface for the target subsystem.
+  - Stores long-lived policy/config state that later affects admin command results, transport enablement, auth selection, TLS allowance, namespace visibility, and ANA behavior.
+  - `nvmet_init_configfs` registers the subsystem and creates default groups; release hooks free config objects after async teardown completes.
+- Risks / tricky areas:
+  - Many setters forbid mutation while a port/namespace is enabled; violating that sequencing returns errors and reflects real runtime coupling.
+  - Global synchronization is nontrivial: `nvmet_config_sem`, per-subsystem locks, and `nvmet_ana_sem` are used for different scopes; link/unlink and enable/disable paths can affect live controllers.
+  - TLS-related port settings (`tsas`, `treq`, `keyring`) have policy interlocks: enabling TCP TLS requires kernel support and a configured keyring, and `treq` semantics change under TLS.
+  - Some store methods parse raw strings/hex/UUID text manually; malformed input paths are numerous and security-relevant.
+- Study notes:
+  - Best read as a schema of the target’s runtime object model.
+  - Start with `nvmet_ports_make`, `nvmet_subsys_make`, and `nvmet_hosts_make_group` to see object construction, then inspect individual attribute handlers for constraints and side effects.

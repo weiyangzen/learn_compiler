@@ -1,0 +1,11 @@
+## Partial file: `sources/binutils-gdb/gas/testsuite/gas/mips/r5900-all-vu0.s`
+
+This chunk is an exhaustive assembler test matrix for the PS2 R5900 VU0 subtract-family instructions. It covers accumulator forms (`vsuba*`), scalar-lane broadcast forms (`vsubx*`, `vsuby*`, `vsubz*`, `vsubw*` and corresponding accumulator variants), immediate/scalar register forms (`vsubi`, `vsubq`), plain vector subtract (`vsub.*`), and a terminating `vwaitq`. The closing `.space 8` is deliberate test scaffolding to force enough trailing zero bytes for stable `objdump` output.
+
+Important symbols are architectural register names and lane masks, not local labels. Vector registers `$vf0`..`$vf31`, accumulator destinations like `$ACCxyzw`, and scalar inputs `$I` / `$Q` are exercised across many component masks (`x`, `y`, `z`, `w`, `xy`, `xyz`, `xyzw`, etc.). The naming pattern is the main configuration surface visible here: plain `vsub` uses vector operands, `vsuba` writes the accumulator, `vsubi`/`vsubq` consume special scalar sources, and the embedded lane letter in opcodes such as `vsubax`, `vsubay`, `vsubaz`, `vsubw` checks broadcast/selection encodings accepted by GAS.
+
+Its integration role is binary-tooling validation rather than runtime behavior: this file feeds the GNU `gas` MIPS testsuite to confirm that the assembler accepts and encodes every legal operand/lane combination for R5900 VU0 subtract instructions, and that downstream disassembly remains printable. Dependencies visible from the chunk are the MIPS R5900/VU0 opcode tables in `gas`/`objdump` and the testsuite harness that assembles this source.
+
+Main risks are test-maintenance risks: the matrix is clearly hand-expanded, so omissions, duplicated cases, or incorrect operand permutations are easy to introduce and hard to spot visually. The final `.space 8` comment also suggests output-format fragility: disassembler expectations depend on padding, so small layout changes can break golden-output tests without changing instruction semantics.
+
+Study notes: read this as a coverage grid, not algorithmic code. The chunk is useful for reverse-engineering operand grammar: destination mask width tracks the first operand, accumulator forms always target `$ACC...`, and scalar-source variants systematically sweep the same mask combinations used by vector-source variants.

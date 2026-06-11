@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/scsi/elx/libefc_sli/sli4.c
+
+Source group: `group-003198-b4c4328f3551`
+Grouped report: `Docs/researches/groups/group-003198-b4c4328f3551_research.md`
+
+## `sources/bpf-next/drivers/scsi/elx/libefc_sli/sli4.c`
+- Purpose: concrete SLI-4 implementation for Broadcom FC adapters. It owns bootstrap mailbox command submission, queue creation/destruction, WQE construction, CQE/ACQE parsing, controller discovery/setup/reset, and software tracking of firmware resource IDs.
+- Important symbols: `sli_config_cmd_init()` is the common mailbox payload builder; queue lifecycle centers on `__sli_queue_init()`, `__sli_create_queue()`, `sli_queue_alloc()`, `sli_queue_free()`, `sli_fc_rq_alloc()`, `sli_fc_rq_set_alloc()`, and `sli_cq_alloc_set()`. WQE builders cover abort/ELS/FCP/CT/BLS/send-sequence paths (`sli_abort_wqe()`, `sli_els_request64_wqe()`, `sli_fcp_*`, `sli_gen_request64_wqe()`, `sli_xmit_*`). Setup/reset flows are `sli_setup()`, `sli_init()`, `sli_reset()`, `sli_fw_reset()`, `sli_teardown()`.
+- Dependencies: strongly coupled to `sli4.h` layouts/macros, Linux DMA/MMIO/PCI helpers (`dma_alloc_coherent`, `readl`, `writel`, `pci_read_config_dword`), kernel timing/bitmaps/spinlocks, Fibre Channel constants from included FC headers, and logging/DMA wrapper types from `efc_common.h`.
+- Integration role: this is the hardware-facing transport core under the rest of the `libefc_sli` stack. Upper layers can request queues, resource IDs, mailbox commands, and FC I/O WQEs without touching register formats or firmware ABI details.
+- Risks visible in code: queue wrap uses `index = (index + 1) & (length - 1)` with no local enforcement that `length` is a power of two; `__sli_queue_init()` takes `align` but ignores it; `sli_get_ctrl_attributes()` unconditionally uses `sli4->vpd_data.virt` even though `sli_setup()` treats VPD DMA allocation failure as non-fatal; `sli_cmd_common_set_features()` copies `param_len` bytes into a fixed `params[8]` array with no local bound check; several setup/config allocation failures return early and rely on caller cleanup discipline.
+- Study notes: follow `sli_setup() -> sli_request_features(query) -> sli_get_config()` first, then queue bring-up (`sli_cmd_common_create_*` + `__sli_create_queue()`), then CQE dispatch (`sli_cq_parse()` / `sli_fc_cqe_parse()`). IF_TYPE 6 vs non-6 behavior matters for doorbells and EQ/CQ phase handling.

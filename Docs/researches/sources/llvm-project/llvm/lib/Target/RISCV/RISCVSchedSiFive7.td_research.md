@@ -1,0 +1,13 @@
+# Research: sources/llvm-project/llvm/lib/Target/RISCV/RISCVSchedSiFive7.td
+
+Source group: `group-006574-553f6b7ee259`
+Grouped report: `Docs/researches/groups/group-006574-553f6b7ee259_research.md`
+
+## `sources/llvm-project/llvm/lib/Target/RISCV/RISCVSchedSiFive7.td`
+- Purpose: parameterized scheduling framework for multiple SiFive7-derived vector-capable in-order cores. It is the most reusable/templated file here: one codebase, several `SchedMachineModel` instantiations.
+- Important symbols/configuration: helper classes compute LMUL/SEW-dependent occupancy (`SiFive7GetCyclesDefault`, `...Narrowing`, `...OnePerElement`, `...ReductionCycles`, `...VRGatherVV`, etc.) and identify worst-case schedule variants (`SiFive7IsWorstCaseMX`, `SiFive7IsWorstCaseMXSEW`). `SiFive7SchedMachineModel<vlen>` carries per-model knobs: `VLEN`, `HasDualVALU`, `FPLatencies`, `HasFastGather`.
+- Architecture/resource model: `SiFive7ProcResources` defines Pipe A/B, serialized integer/FP div resources, vector arithmetic sequencers (`VA1`, optional `VA2`), vector load/store sequencers (`VL`, `VS`), and a `VCQ` command queue that all vector ops consume before their real execution resource. This is a more realistic vector front-end model than most files.
+- Integration role: `SiFive7SchedResources` bundles resource creation, common `WriteRes` emission, `ReadAdvance` rules, and unsupported-extension declarations, then binds them to three concrete models: `SiFive7VLEN128X100Model`, `SiFive7VLEN512Model`, and `SiFive7VLEN1024X300Model`. Model aliases (`SiFive7Model`, `SiFiveX100Model`, `SiFiveX390Model`) expose common names.
+- Dependencies: heavy use of shared scheduling generators and predicates: `LMULWriteResMX*`, `LMULSEWWriteResMXSEW*`, `SchedMxList*`, `SchedSEWSet`, `RV32SchedPred`, `SingleElementVecFP64SchedPred`, `VLDSX0Pred`, and unsupported-extension multiclasses. Several vendor-specific instruction families (`VCIX`, `XSfv*`) assume external instruction/write definitions.
+- Risks: this file contains many approximations and conditional schedule variants. Comments explicitly note unknown/approximate latency for VCIX and missing follow-up support for some XSfv* instructions. There is also a likely typo in `SiFive7GetCyclesVRGatherVV`: the second fast-gather branch uses `!le` where a “fits” condition might have expected the opposite, so that helper deserves careful review before editing.
+- Study notes: read it in layers: helper math, resource multiclasses, write-resource multiclass, read-advance multiclass, then model instantiations. The `AcquireAtCycles`/`ReleaseAtCycles` usage is central: unlike simpler models, vector ops spend one cycle in `VCQ` and a separate occupancy window in `VA/VL/VS`.

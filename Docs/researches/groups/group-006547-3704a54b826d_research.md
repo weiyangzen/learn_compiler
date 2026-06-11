@@ -1,0 +1,208 @@
+## `sources/llvm-project/llvm/lib/Target/PowerPC/PPCEarlyReturn.cpp`
+- Purpose: post-RA `MachineFunctionPass` that rewrites trivial return blocks into earlier `blr`/conditional return forms, reducing branch-to-return sequences that if-conversion missed.
+- Important symbols:
+  - `PPCEarlyReturn::processBlock(MachineBasicBlock&)`: core transform; only touches blocks whose effective body is a single `BLR`/`BLR8`.
+  - Rewrites:
+    - `PPC::B` to cloned `BLR`/`BLR8`
+    - `PPC::BCC` to `PPC::BCCLR`
+    - `PPC::BC` / `PPC::BCn` to `PPC::BCLR` / `PPC::BCLRn`
+  - Stats: `NumBLR`, `NumBCLR`.
+  - Requires `MachineFunctionProperties().setNoVRegs()`: intended after virtual register elimination.
+- Dependencies/configuration:
+  - Uses `PPCInstrInfo` for opcode descriptors, `CloneMachineInstr`, CFG utilities like `removeSuccessor`, and block iterators skipping PHIs/debug.
+- Integration role:
+  - Canonical late CFG cleanup for PowerPC return paths; it can also fold a now-single-predecessor return block into its layout predecessor and erase empty return blocks.
+- Risks:
+  - Very conservative eligibility: any extra non-debug/non-terminator content in the return block blocks optimization.
+  - CFG/reference tracking is branch-operand based plus `hasAddressTaken`; correctness depends on all relevant branch forms being recognized.
+- Study notes:
+  - Read `processBlock` as two phases: predecessor rewriting, then return-block cleanup.
+  - The pass mutates both instructions and CFG edges, so `make_early_inc_range(MF)` is important to safely erase blocks while iterating.
+
+## `sources/llvm-project/llvm/lib/Target/PowerPC/PPCExpandAtomicPseudoInsts.cpp`
+- Purpose: expands post-RA 128-bit atomic pseudos into explicit LL/SC control-flow loops so register allocation treats the loop as a fixed blob and avoids spills inside it.
+- Important symbols:
+  - `PPCExpandAtomicPseudo::expandMI`: dispatches pseudos.
+  - `expandAtomicRMW128`: lowers `ATOMIC_*_I128` RMW ops using `LQARX` + arithmetic/logical ops + `STQCX` + retry-on-CR0-ne.
+  - `expandAtomicCmpSwap128`: lowers `ATOMIC_CMP_SWAP_I128` into compare loop plus store-conditional retry path.
+  - `PairedCopy(...)`: helper for safe 128-bit two-register moves, including swap cases via XOR-swap.
+  - `BUILD_QUADWORD`: pseudo expanded into paired subregister copies.
+- Dependencies/configuration:
+  - Uses `PPCInstrInfo`, `PPCRegisterInfo`, subregisters `sub_gp8_x0`/`sub_gp8_x1`, and `fullyRecomputeLiveIns` after CFG surgery.
+  - Registered as `PowerPC Expand Atomic`; runs on machine IR after physical regs exist.
+- Integration role:
+  - Bridges IR/legalized atomic pseudos to concrete PowerPC quadword atomic sequences, creating `LoopMBB`/`ExitMBB` or `LoopCmpMBB`/`CmpSuccMBB`/`ExitMBB` blocks and transferring original successors/PHIs.
+- Risks:
+  - Hard-coded for 128-bit forms only; unsupported opcode reaches `llvm_unreachable`.
+  - Correctness depends on CR0 semantics from `STQCX`/`OR8_rec` and on live-in recomputation after block splitting.
+- Study notes:
+  - The operand contract is positional and worth tracing carefully: destination old value, scratch quadword, address regs, then compare/new/increment halves.
+  - This file is a good example of late pseudo expansion that builds whole CFG fragments rather than replacing one instruction with a flat sequence.
+
+## `sources/llvm-project/llvm/lib/Target/PowerPC/PPCFastISel.cpp`
+- Purpose: PowerPC64 ELF fast instruction selector for a limited subset of IR, bypassing SelectionDAG for simple code paths.
+- Important symbols/configuration:
+  - `PPCFastISel` overrides `fastSelectInstruction`, constant/allocation materialization, load folding, and call lowering.
+  - Addressing model:
+    - `struct Address` with `RegBase` or `FrameIndexBase` plus signed offset.
+    - `PPCComputeAddress`, `PPCSimplifyAddress`, `PPCEmitLoad`, `PPCEmitStore`.
+  - Selection helpers cover loads/stores, conditional branches, indirect branches, integer extends/truncs, FP/int conversions, small integer binary ops, returns, and simple direct calls.
+  - Constant/global materialization:
+    - `PPCMaterializeInt`, `PPCMaterializeFP`, `PPCMaterializeGV`
+    - handles TOC-based addressing and code-model-specific sequences.
+  - Call handling:
+    - `processCallArgs`, `finishCall`, `fastLowerCall`
+    - only simple direct non-tail, non-vararg, non-PC-relative calls.
+  - Factory: `PPC::createFastISel(...)` returns non-null only for PPC64.
+- Dependencies:
+  - Heavy use of `PPCSubtarget`, `PPCFunctionInfo`, calling-convention lowering (`CCState`, `CC_PPC64_ELF_FIS`, `RetCC_PPC64_ELF_FIS`), register-class constraints, and TOC conventions.
+  - Includes generated matcher fragments via `PPCGenFastISel.inc`.
+- Integration role:
+  - Acts as an opportunistic front-end for simple instruction lowering; unsupported or complex cases deliberately fall back to SelectionDAG.
+  - Explicitly preserves PowerPC-specific constraints like “no R0/X0” for address/immediate contexts and TOC liveness on calls.
+- Risks:
+  - Coverage is intentionally partial; the top-of-file `TBD` list is still materially relevant.
+  - `isLoadTypeLegal` checks `VT` after `isTypeLegal` failure; this is safe only if `VT` was initialized by `getValueType` along that path.
+  - Many paths encode ABI/subtarget assumptions directly, especially around SPE, VSX, endianness, and code model.
+- Study notes:
+  - Read this as a collection of small target-specific lowerings, not a complete selector.
+  - The most important themes are register-class repair, TOC/global-address formation, and stack-slot mediated FP/int moves where direct ISA moves are unavailable or not used.
+
+## `sources/llvm-project/llvm/lib/Target/PowerPC/PPCFrameLowering.cpp`
+- Purpose: implements PowerPC stack-frame layout, prologue/epilogue emission, callee-save handling, shrink-wrapping support, stack probing, and ABI-specific save/restore policy.
+- Important symbols/configuration:
+  - ABI offset helpers: `computeReturnSaveOffset`, `computeTOCSaveOffset`, `computeFramePointerSaveOffset`, `computeLinkageSize`, `computeBasePointerSaveOffset`, `computeCRSaveOffset`.
+  - Frame-size logic:
+    - `determineFrameLayout`, `determineFrameLayoutAndUpdate`
+    - red-zone eligibility, max call frame, alignment, linkage area.
+  - Frame-pointer/base-pointer decisions:
+    - `needsFP`, `hasFPImpl`, `replaceFPWithRealFP`.
+  - Scratch register logic:
+    - `findScratchRegister`, `twoUniqueScratchRegsRequired`, `canUseAsPrologue`, `canUseAsEpilogue`.
+  - Prologue/epilogue generation:
+    - `emitPrologue`, `emitEpilogue`
+    - handles LR/CR/TOC/FP/BP/PIC-base saves, large frames, red-zone vs non-red-zone, CFI, ROP-protection hash ops, stack update motion.
+  - Stack probing:
+    - `inlineStackProbe` expands `PROBED_STACKALLOC_{32,64}` into loops or repeated probe stores.
+  - Callee-save pipeline:
+    - `determineCalleeSaves`
+    - `processFunctionBeforeFrameFinalized`
+    - `assignCalleeSavedSpillSlots`
+    - `spillCalleeSavedRegisters`
+    - `restoreCalleeSavedRegisters`
+  - Tail-call lowering support: `createTailCallBranchInstr`, `eliminateCallFramePseudoInstr`.
+  - Stats/flags: `NumPESpillVSR`, `NumPEReloadVSR`, `NumPrologProbed`, hidden option `ppc-enable-pe-vector-spills`.
+- Dependencies:
+  - Core dependencies are `PPCSubtarget`, `PPCInstrInfo`, `PPCRegisterInfo`, `PPCFunctionInfo`, `MachineFrameInfo`, `RegScavenger`, and CFI support.
+  - ABI-sensitive behavior branches on AIX vs ELF, ELFv2, PPC32 vs PPC64, SPE/VSX/P8/P9, ROP protection, inline stack probing.
+- Integration role:
+  - Central backend component for turning abstract frame objects and callee-save info into ABI-correct machine code.
+  - Also coordinates with shrink-wrapping, register scavenging, tail-call pseudo cleanup, and optional “spill GPRs to volatile VSRs” optimization.
+- Risks:
+  - Extremely stateful and ABI-branchy; many correctness conditions hinge on aligned offsets, red-zone assumptions, and scratch-register availability.
+  - `stackUpdateCanBeMoved` and the matching offset rewrites in CFI/save slots must stay synchronized.
+  - Vector-register spill optimization uses side state (`VSRContainingGPRs`) and assumes paired save/restore discipline.
+- Study notes:
+  - Best read in layers: frame-size computation, prologue/epilogue emission, then callee-save assignment/placement.
+  - The red-zone split and the large-frame/realigned-frame paths are the main control-flow forks.
+  - This file is the clearest source for PPC ABI save-slot layout actually enforced by codegen.
+
+## `sources/llvm-project/llvm/lib/Target/PowerPC/PPCFrameLowering.h`
+- Purpose: declares `PPCFrameLowering`, the PowerPC specialization of `TargetFrameLowering`.
+- Important symbols:
+  - Cached ABI layout constants: `ReturnSaveOffset`, `TOCSaveOffset`, `FramePointerSaveOffset`, `LinkageSize`, `BasePointerSaveOffset`, `CRSaveOffset`.
+  - Public API mirrors the implementation file: frame layout, prologue/epilogue emission, probing, callee-save handling, shrink-wrap queries, spill-slot accessors.
+  - Internal helpers: `findScratchRegister`, `twoUniqueScratchRegsRequired`, `createTailCallBranchInstr`, `stackUpdateCanBeMoved`.
+  - Mutable state: `VSRContainingGPRs`, used to map one/two spilled GPRs into a VSR.
+- Dependencies:
+  - Inherits from `TargetFrameLowering`; depends on `PPCSubtarget` and LLVM codegen frame/scavenger interfaces.
+- Integration role:
+  - Defines the contract the rest of the PowerPC backend uses for stack layout and callee-save emission.
+- Risks:
+  - The `mutable DenseMap` is explicitly called out by the in-file TODO; object state leaks across logically const methods and deserves care if reuse/threading assumptions change.
+- Study notes:
+  - The header usefully shows the class surface area: frame lowering here is responsible not just for stack adjustment but for tail-call branch materialization and nonstandard spill strategies.
+
+## `sources/llvm-project/llvm/lib/Target/PowerPC/PPCGenRegisterBankInfo.def`
+- Purpose: static register-bank mapping tables used by `PPCRegisterBankInfo` in GlobalISel-style bank assignment/copy mapping.
+- Important symbols/configuration:
+  - `PartMappings[]` defines primitive bank slices:
+    - GPR 32/64
+    - FPR 32/64
+    - VEC 128
+    - CR 4
+  - `ValMappings[]` provides prebuilt `ValueMapping` bundles, mostly 3-entry breakdowns for normal instructions.
+  - `getValueMapping(PartialMappingIdx)`: returns the corresponding mapping.
+  - `BankIDToCopyMapIdx[]`: maps runtime bank IDs to one of the partial mapping enums.
+  - `getCopyMapping(DstBankID, SrcBankID, Size)`: currently returns the destination-style mapping even for cross-bank copies.
+- Dependencies:
+  - Uses `RegisterBankInfo` types and PowerPC register-bank IDs (`PPC::GPRRegBank`, `FPRRegBank`, `VECRegBank`, `CRRegBank`).
+- Integration role:
+  - Provides the static data queried by bank selection/copy legalization, but only for a very small type/bank set.
+- Risks:
+  - The file itself marks the logic “too simple”; `getCopyMapping` largely ignores `Size` and real cross-bank conversion semantics.
+  - No explicit copy mapping for CR appears in `BankIDToCopyMapIdx`, so coverage is narrower than `PartMappings` suggests.
+- Study notes:
+  - Treat this as a placeholder/manual companion to what TableGen should eventually synthesize.
+  - The indexing scheme matters: `ValMappings` is packed in triples, and `getValueMapping`/`getCopyMapping` compute offsets manually.
+
+## `sources/llvm-project/llvm/lib/Target/PowerPC/PPCGenScalarMASSEntries.cpp`
+- Purpose: module pass that retargets eligible scalar math-library calls to PowerPC MASS entry points when fast-math makes that legal.
+- Important symbols:
+  - `PPCGenScalarMASSEntries` stores a `std::map<StringRef, StringRef> ScalarMASSFuncs` initialized from `ScalarFuncs.def`.
+  - Safety checks:
+    - `isCandidateSafeToLower`: requires `FPMathOperator` and approximate-function (`afn`) behavior.
+    - `isFiniteCallSafe`: requires `nnan`, `ninf`, and `nsz`; appends `"_finite"` suffix when true.
+  - `createScalarMASSCall`: swaps the callee via `Module::getOrInsertFunction`, preserving function type and attributes.
+  - `runOnModule`: iterates declared functions, snapshots users first, and rewrites direct `CallInst` users.
+- Dependencies/configuration:
+  - Requires `TargetTransformInfoWrapperPass`; also checks `TargetPassConfig`/`skipModule`.
+  - Relies on `llvm/Analysis/ScalarFuncs.def` for the source-name to MASS-name mapping list.
+- Integration role:
+  - Late IR-level library-call retargeting pass for PPC fast-math pipelines; does not change function bodies, only call targets/prototypes.
+- Risks:
+  - Only rewrites direct `CallInst` users of declarations; indirect references or other user kinds are ignored.
+  - Comments note missing `no-errno`/`trapping-math` IR checks, so legality is broader in code than the ideal policy.
+- Study notes:
+  - The implementation is intentionally simple: it is a callsite relinker, not a semantic matcher.
+  - The `_finite` suffix decision is orthogonal to the base MASS entry lookup.
+
+## `sources/llvm-project/llvm/lib/Target/PowerPC/PPCHazardRecognizers.cpp`
+- Purpose: implements two PowerPC scheduler hazard recognizers: a scoreboard-based dispatch-group recognizer for OoO cores and a dedicated PowerPC 970 finite-state recognizer.
+- Important symbols:
+  - `PPCDispatchGroupSBHazardRecognizer`:
+    - Tracks `CurGroup`, `CurSlots`, `CurBranches`.
+    - `isLoadAfterStore` detects load-after-store or branch-after-CTR-set hazards within the current dispatch group.
+    - `mustComeFirst` classifies schedule classes that must occupy the first slot and determines slot width.
+    - `PreEmitNoops`/`EmitNoop` insert or account for group-terminating noops, keyed partly by CPU directive (`DIR_PWR6/7/8/9`).
+  - `PPCHazardRecognizer970`:
+    - Uses `GetInstrType` from PPC970 TSFlags to classify issue-unit/dispatch properties (`isFirst`, `isSingle`, `isCracked`, load/store).
+    - Tracks `HasCTRSet`, up to four prior stores (`StoreValue/Offset/Size`), and `NumIssued`.
+    - `isLoadOfStoredAddress` detects exact/overlapping same-base address hazards inside a dispatch group.
+- Dependencies:
+  - Tied to scheduler data (`ScheduleDAG`, `SUnit`, itinerary/sched class info), PPC TSFlags, and subtarget CPU directives.
+  - Uses external `PPC::getNonRecordFormOpcode` to special-case record-form instructions in grouping.
+- Integration role:
+  - Guides pre-RA scheduling/noop insertion to avoid dispatch-group structural hazards that would cause replay/flush penalties on specific PPC microarchitectures.
+- Risks:
+  - The file itself notes P7-specific assumptions and missing cases like microcoded/serialized operations.
+  - Hazard logic is partly duplicated from itinerary knowledge instead of being derived entirely from machine models.
+- Study notes:
+  - The two recognizers are conceptually different:
+    - one extends scoreboard scheduling with dispatch-group rules,
+    - the other is a hand-built PPC970 issue automaton.
+  - For performance work, `mustComeFirst`, branch-count limits, and store/load same-group checks are the highest-signal areas.
+
+## `sources/llvm-project/llvm/lib/Target/PowerPC/PPCHazardRecognizers.h`
+- Purpose: declarations for the PowerPC scheduling hazard recognizers implemented in the `.cpp`.
+- Important symbols:
+  - `PPCDispatchGroupSBHazardRecognizer` derives from `ScoreboardHazardRecognizer`, stores current dispatch-group state, and overrides hazard/query/emit/reset methods.
+  - `PPCHazardRecognizer970` derives directly from `ScheduleHazardRecognizer`, stores PPC970 dispatch state and prior-store metadata, and exposes `getHazardType`, `EmitInstruction`, `AdvanceCycle`, `Reset`.
+- Dependencies:
+  - Includes `PPCInstrInfo.h`, `ScheduleHazardRecognizer.h`, `ScoreboardHazardRecognizer.h`, and `SelectionDAGNodes.h`.
+- Integration role:
+  - Provides the scheduler-facing class interfaces used by the PowerPC backend to instantiate architecture-specific hazard models.
+- Risks:
+  - State is mutable across scheduling steps and tightly coupled to scheduler call order; misuse would silently corrupt grouping decisions.
+- Study notes:
+  - The comments are accurate summaries of intent: one recognizer is generic-dispatch-group aware, the other explicitly models PPC970 dispatch/structural hazards.

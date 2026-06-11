@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/net/ethernet/qlogic/qed/qed_main.c
+
+Source group: `group-002619-d84bd2aecff3`
+Grouped report: `Docs/researches/groups/group-002619-d84bd2aecff3_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qed/qed_main.c`
+- Purpose: central qed core driver glue for module init/exit, PCI bring-up/teardown, interrupt mode selection, slowpath start/stop, link/NVM/MFW plumbing, and export of the top-level `qed_common_ops_pass`.
+- Important symbols/configuration: `QED_FW_FILE_NAME` binds firmware loading to the built driver FW version; `qed_mfw_ext_maps`/`qed_mfw_legacy_maps` translate MFW speed bitmasks into phylink/ethtool capabilities; `qed_probe()`/`qed_remove()` manage device object lifetime; `qed_slowpath_start()` is the major orchestration point, including resource setup, IRQ mode, firmware request, hardware init, and LL2 interface allocation for non-ETH personalities; `qed_common_ops_pass` publishes the driver’s control surface to upper layers.
+- Dependencies: wide fan-in to PCI, DMA, firmware loader, phylink/devlink, zlib, MCP/NVM management, interrupt code, LL2, SR-IOV, debug/selftest code, and protocol-specific stats helpers. This file is the hub that binds subsystem-specific modules into one exported device API.
+- Integration role: it decides when LL2 exists at all (`using_ll2` set for non-ETH personalities in `qed_nic_setup()`), allocates the LL2 interface in `qed_slowpath_start()`, and exposes common ops for protocol drivers. It also owns interrupt vector partitioning across slowpath, L2 fastpath, and RDMA queues, plus management-FW-facing services such as link updates, NVM flashing, and TLV reporting.
+- Risks: error unwinding is long and stateful, so ordering mistakes are easy to introduce around firmware/PTT/MSI-X/LL2 teardown. The NVM flashing parser uses raw `u8 *` pointer casting to `u16 *`/`u32 *` with minimal per-command bounds checking, which is brittle for malformed blobs and alignment-sensitive architectures. `qed_fill_generic_tlv_data()` sets `tx_bytes` but marks `rx_bytes_set`, which looks like a visible typo. The slowpath path also mixes many optional PF/VF and single-/multi-hwfn branches, making personality-specific regressions likely.
+- Study notes: for this slice, focus on `qed_slowpath_start()`, `qed_nic_setup()`, and `qed_common_ops_pass` first; they show how the LL2 subsystem becomes reachable. After that, read interrupt setup and link/NVM helpers separately, since they are logically independent service layers sharing the same `qed_dev`/`qed_hwfn` core state.

@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/media/i2c/msp3400-driver.c
+
+Source group: `group-002140-9bfaa87ae99b`
+Grouped report: `Docs/researches/groups/group-002140-9bfaa87ae99b_research.md`
+
+## `sources/bpf-next/drivers/media/i2c/msp3400-driver.c`
+- Purpose: Main control driver for MSP34xx TV audio processors. It handles low-level I2C read/write/reset, user-visible audio controls, routing/SCART switching, tuner/radio interactions, status reporting, PM hooks, and spawns the family-specific background thread that performs audio standard detection and stereo monitoring.
+- Important symbols/configuration: Module parameters (`opmode`, `msp_once`, `msp_amsound`, `msp_standard`, `msp_dolby`, `msp_stereo_thresh`) materially change runtime behavior. `msp_reset()`, `msp_read_*()`, and `msp_write_*()` are the hardware access layer with retry-and-reset logic. `scarts[][]` and `msp_set_scart()` encode DSP/SCART routing matrix programming. `msp_s_ctrl()` maps V4L2 audio controls to DSP registers. `msp_probe()` decodes chip revision/product fields into capability flags and selects the thread function: `msp3400c_thread`, `msp3410d_thread`, or `msp34xxg_thread`.
+- Dependencies: Header-defined `struct msp_state`, V4L2 subdevice/audio/tuner APIs, the companion `msp3400-kthreads.c` logic, media controller pads when enabled, and kernel kthread/freezer support.
+- Integration role: Presents the audio decoder/processor as a V4L2 subdevice within analog TV/radio pipelines. User operations such as standard changes, routing, tuning, and radio mode mainly update `msp_state` and wake the background thread to re-detect and reprogram the chip. `log_status` surfaces the chosen mode/standard, subchannels, audmode, routing, and control state.
+- Risks: Register/I2C failures are often represented as `-1` rather than standard errno values. `msp_set_scart()` logs `scart_names[in]` without bounds checking even though invalid inputs fall into the mute path. The driver relies heavily on asynchronous thread state transitions (`restart`, `watch_stereo`, `scan_in_progress`) with minimal locking, so correctness depends on the simple wake/sleep protocol. Probe capability heuristics are all derived from revision/product encoding and not cross-checked further.
+- Study notes: This file is the orchestration layer; the actual autodetect algorithms and automatic audmode selection live in `msp3400-kthreads.c`. Manual mode and autodetect/autoselect modes share the same control plane but differ significantly in background behavior.

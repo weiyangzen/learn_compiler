@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/fs/btrfs/zoned.c
+
+Source group: `group-003550-f6aaa663d37b`
+Grouped report: `Docs/researches/groups/group-003550-f6aaa663d37b_research.md`
+
+## `sources/bpf-next/fs/btrfs/zoned.c`
+- Purpose: main zoned-block-device implementation for Btrfs. It discovers device zone geometry, validates zoned mode, manages superblock log zones, tracks active zones, reconstructs block-group write pointers, enforces sequential-write rules, and reclaims/resets zones.
+- Important symbols: zone discovery and validation (`btrfs_get_dev_zone_info[_all_devices]`, `btrfs_check_zoned_mode`, `btrfs_check_mountopts_zoned`); superblock-log handling (`btrfs_sb_log_location[_bdev]`, `btrfs_advance_sb_log`, `btrfs_reset_sb_log_zones`); block-group loading/activation/finish (`btrfs_load_block_group_zone_info`, `btrfs_zone_activate`, `btrfs_zone_finish`, `btrfs_zone_finish_one_bg`); ordered-write fixups (`btrfs_finish_ordered_zoned`, `btrfs_record_physical_zoned`); reclaim/reset helpers (`btrfs_reset_unused_block_groups`, `btrfs_zoned_should_reclaim`).
+- RAID/profile handling: `btrfs_load_block_group_by_raid_type()` dispatches to separate recovery logic for single, DUP, RAID1/1C3/1C4, RAID0, and RAID10. RAID56 is explicitly unsupported here. Mixed conventional/sequential zones are handled by synthesizing allocation offsets from existing extents plus zone write pointers.
+- Dependencies: block zoned APIs (`blkdev_report_zones_cached`, `blkdev_zone_mgmt`, `bdev_*_zones`), Btrfs mapping/device/block-group/dev-replace/transaction/sysfs layers, and filesystem-wide locks/lists/flags.
+- Integration role: this file is the policy engine that makes zoned devices usable across mount, allocation, writeback, relocation, superblock IO, and background reclaim. It also exports test-visible logic for RAID-type block-group loading.
+- Risks: concurrency and lock ordering are central; comments call out deadlock-sensitive paths involving extent-buffer locks, `chunk_mutex`, zoned metadata IO lock, and dev-replace `rwsem`. Error handling distinguishes corruption (`-EUCLEAN`), impossible geometry/state (`-EINVAL`), and IO/write-pointer failures (`-EIO`). Active-zone reservation and finishing are stateful across multiple devices. Data profiles without `stripe_root` are rejected in several paths. Study this together with block-group runtime flags (`BLOCK_GROUP_FLAG_*`) and `physical_map` ownership.

@@ -1,0 +1,7 @@
+# Research: sources/perfetto/ui/src/plugins/dev.perfetto.Memscope/sessions/live_session.ts
+
+Source group: `group-007599-3c58fd4011f4`
+Grouped report: `Docs/researches/groups/group-007599-3c58fd4011f4_research.md`
+
+## `sources/perfetto/ui/src/plugins/dev.perfetto.Memscope/sessions/live_session.ts`
+Purpose: manage a live memory-monitoring trace session, periodic snapshotting, in-browser trace parsing, and extracted structured data for the dashboard. Important symbols are `LiveSession`, `SnapshotData`, `ProfileView`, `createMonitoringConfig()`, and `extractSnapshotData()`; the latter runs multiple SQL queries, converts psi/vmstat counters to rates, yields during extraction with `deferChunkedTask`, and builds maps keyed by counter name and `upid`. Dependencies include ADB/websocket tracing abstractions, `WasmEngineProxy`, protobuf trace config enums, `ProfileSession`, and many trace-processor query helpers. Integration role: Dashboard consumes `data`, timing/status fields, and optional embedded heap-profile session state; `startProfile`/`stopAndOpenProfile` bridge from live monitoring into standalone trace opening. Risks/study notes: polling reschedules based on last snapshot duration and flags overruns, but long parse/query times still accumulate UI latency; `dispose()` is careful to set `isDisposed` before awaiting cancellation to avoid resurrecting engines. SQL assumes known counter/slice naming (`MemTotal`, `kill_one_process`, `lmk,*`); changes in producers would impact extraction.

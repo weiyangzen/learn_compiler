@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/fs/xfs/xfs_trace.h
+
+Source group: `group-003708-031f408052fd`
+Grouped report: `Docs/researches/groups/group-003708-031f408052fd_research.md`
+
+## `sources/bpf-next/fs/xfs/xfs_trace.h`
+- **Purpose:** Central XFS ftrace/tracepoint definition header. It declares event classes and concrete events for transaction, buffer, inode, allocation, reflink, quota, rmap/refcount, log recovery, health monitoring, zoned realtime, and metadata-directory paths. The file explicitly warns that these tracepoints are **not** a stable kernel ABI.
+- **Important symbols/configuration:** `TRACE_SYSTEM xfs`; extensive use of `DECLARE_EVENT_CLASS`, `DEFINE_EVENT`, `TRACE_EVENT`, and `TRACE_DEFINE_ENUM`; final `TRACE_INCLUDE_PATH .` / `TRACE_INCLUDE_FILE xfs_trace` plus `<trace/define_trace.h>` generate the trace implementation. Config-gated blocks include `CONFIG_XFS_RT`, `CONFIG_XFS_POSIX_ACL`, `CONFIG_COMPAT`, `CONFIG_XFS_DRAIN_INTENTS`, `CONFIG_XFS_MEMORY_BUFS`, and `CONFIG_XFS_BTREE_IN_MEM`.
+- **Dependencies:** Relies on Linux tracepoint infrastructure (`<linux/tracepoint.h>`) and many XFS structs/macros defined elsewhere: mount/superblock, per-AG and rtgroup state, log items/tickets, btree cursors, iomap, quota, defer intents, health monitor events, symbolic string tables such as `XG_TYPE_STRINGS`, `XFS_BUF_FLAGS`, `XFS_LI_TYPE_DESC`, `XFS_WHICHFORK_STRINGS`, etc.
+- **Integration role:** This is observability glue for the rest of XFS. Runtime code such as `xfs_trans.c` calls generated helpers like `trace_xfs_trans_alloc`, `trace_xfs_trans_commit`, and `trace_xfs_trans_free`, while this header defines the payload layout and printk formatting that userspace tracing tools see.
+- **Structure/study notes:** The file is organized by reusable event classes: per-object classes (`xfs_inode_class`, `xfs_buf_class`, `xfs_log_item_class`, etc.) reduce duplication, then many `DEFINE_*_EVENT` instantiations map specific execution points to a common schema. It also encodes enum values for ftrace ring-buffer decoding via `TRACE_DEFINE_ENUM`, which is required for `__print_symbolic`.
+- **Risks:** This file is very coupling-heavy: field names, enum/string tables, and structure members must track live XFS internals exactly or trace builds/binary decoding break. Several trace payloads read lockless state (`atomic_read`, `READ_ONCE`, raw counters), so values are diagnostic snapshots rather than transactional truth.
+- **Visible bug/risk worth noting:** In at least `xfs_attr_list_class` and `xfs_attr_list_node_descend`, `__entry->dupcnt` is declared and printed but not assigned in `TP_fast_assign`, so emitted `dupcnt` looks uninitialized from this file’s visible code.

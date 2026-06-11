@@ -1,0 +1,25 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dpcs/dpcs_4_2_0_sh_mask.h` (partial chunk)
+
+- **Purpose:** This chunk is a pure macro table for DPCS 4.2.0 register field layouts. It defines `__SHIFT` and `__MASK` constants for AMD GPU display/PHY control registers, mainly `DPCSSYS_CR2_LANE1_*` and the start of `DPCSSYS_CR2_LANE2_*`.
+- **Visible structure:** The file is organized by commented register names such as `//DPCSSYS_CR2_LANE1_DIG_RX_CDR_CDR_CTL_0`, followed by per-field `#define`s. There is no executable code, no types, and no local logic in this chunk.
+- **Important symbol families:**
+  - `LANE1 DIG_RX_VCOCAL_*`: VCO calibration control/status fields like `RX_VCO_CAL_DONE`, `VCO_CNTR_FINAL`, `RX_VCO_UP`, `DPLL_FREQ_RST`.
+  - `LANE1 DIG_RX_CDR_*` and `DIG_RX_DPLL_*`: CDR enable/polarity/gain, SSC timing, DPLL frequency, and upper/lower bound fields.
+  - `LANE1 DIG_RX_ADPTCTL_*`: adaptation configuration and status for CTLE/VGA/ATT/DFE tuning, slicer control, DAC routing, and adaptation reset/status.
+  - `LANE1 DIG_RX_STAT_*`: sample counters, match controls, statistic counters, scope/match timing, and data-mask configuration.
+  - `LANE1 DIG_ANA_*` and `ANA_*`: analog TX/RX override, power, VCO, calibration, term-code, equalization, ATB measurement, and status fields.
+  - `LANE2 ...`: begins a largely mirrored register set for lane 2, including ASIC override interfaces, TX/RX power-state tables, timing controls, VCO-calibration, CDR, DPLL, and adaptation registers.
+- **Configuration patterns worth noting:**
+  - Almost every control path uses paired data and gate bits, e.g. value field plus `*_OVRD_EN`, or self-clearing trigger plus `*_SELF_CLEAR_DISABLE`.
+  - Many registers expose both low-level analog knobs and digital state-machine controls in adjacent groups.
+  - Several timing/programming values are split across multiple registers or bit ranges, e.g. `TX_VCM_HOLD_TIME_14_0` with high bits in another register, or RX reference-load values split across fields.
+- **Dependencies/integration role:** In visible code, dependencies are limited to the C preprocessor. These constants are meant to be consumed by driver code that packs/unpacks MMIO register fields for AMD display PHY bring-up, calibration, power sequencing, link training, loopback/BERT testing, and analog debug.
+- **Risks:**
+  - The chunk is highly copy-paste prone: lane 1 and lane 2 symbols are near-identical except for lane number.
+  - Reserved-bit macros are pervasive; callers must avoid writing arbitrary values into reserved regions.
+  - Override paths are easy to misuse because many settings require both a value field and an explicit override-enable bit.
+  - This chunk starts and ends mid-stream; the leading token is truncated and the tail cuts off inside `LANE2_DIG_RX_ADPTCTL_ADPT_CFG_7`, so it should not be treated as a complete register inventory.
+- **Study notes:**
+  - Read names left-to-right: block/lane, sub-block, register, then field, then `SHIFT` or `MASK`.
+  - Treat `DIG_*` groups as driver-facing logic/state-machine controls and `ANA_*` groups as lower-level analog/PHY tuning surfaces.
+  - Status groups (`*_STAT_*`, `*_STATUS_*`) are the safest entry point for understanding bring-up and calibration flow before reading write-side control registers.

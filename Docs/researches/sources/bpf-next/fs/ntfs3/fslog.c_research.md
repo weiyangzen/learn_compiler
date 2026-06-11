@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/fs/ntfs3/fslog.c
+
+Source group: `group-003635-21026b24e448`
+Grouped report: `Docs/researches/groups/group-003635-21026b24e448_research.md`
+
+## `sources/bpf-next/fs/ntfs3/fslog.c`
+
+- Purpose: NTFS `$LogFile` recovery engine. This file defines the on-disk log/restart structures, validates restart/log pages, reconstructs restart tables, replays redo/undo operations, and rewrites restart areas after recovery.
+- Important symbols/configuration: the top half defines NTFS log ABI structures such as `RESTART_HDR`, `RESTART_AREA`, `LOG_REC_HDR`, `RESTART_TABLE`, `OPEN_ATTR_ENRTY` plus its 32-bit variant, `DIR_PAGE_ENTRY` plus its 32-bit variant, `TRANSACTION_ENTRY`, `LFS_RECORD_HDR`, and `RECORD_PAGE_HDR`. Recovery only accepts log versions `1.0`, `1.1`, and `2.0`. Flags like `RESTART_SINGLE_PAGE_IO` and `NTFSLOG_*` drive wrap/reuse/tail behavior.
+- Validation and navigation: helpers such as `is_rst_page_hdr_valid()`, `is_rst_area_valid()`, `is_client_area_valid()`, `check_rstbl()`, `check_log_rec()`, `check_attr()`, `check_file_record()`, and the index validators aggressively bound-check raw offsets before replay. `lsn_to_vbo()`, `next_page_off()`, `final_log_off()`, and `next_log_lsn()` encode the log’s LSN/page arithmetic.
+- Replay flow: `log_replay()` reads restart pages (`log_read_rst()`), initializes or reconstructs `struct ntfs_log`, loads checkpoint state (`read_rst_area()`), rebuilds the open-attribute, dirty-page, and transaction tables, then performs an analysis pass, redo pass, and undo pass. `do_action()` is the core mutator: it applies log records to MFT records, mapping pairs, resident data, index root/allocation buffers, bitmaps, and attribute sizes, then flushes via `mi_write()` or `ntfs_sb_write_run()`.
+- Integration role: this file sits at mount-time recovery, bridging raw `$LogFile` contents to live ntfs3 metadata structures. It depends on MFT helpers (`mi_get`, `mi_write`), inode lookup (`ntfs_iget5`, `ilookup`), run helpers (`run_unpack`, `run_add_entry`, `run_lookup_entry`), fixup routines, and low-level read/write helpers.
+- Risks and study notes: this is the most corruption-sensitive code in the subset. It mixes raw on-disk structure edits, memmoves, and multi-version table decoding; the explicit guard in `check_file_record()` exists to prevent later memmove underflow in `do_action()`. Errors can mark the volume dirty or leave `NTFS_FLAGS_NEED_REPLAY` set. The hardest areas to study are restart-table reconstruction, tail-page detection in `last_log_lsn()`, and the exact redo/undo conditions inside `do_action()`.

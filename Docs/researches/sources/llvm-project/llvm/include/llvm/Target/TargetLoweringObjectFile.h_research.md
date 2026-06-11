@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/llvm/include/llvm/Target/TargetLoweringObjectFile.h
+
+Source group: `group-006240-c93aa2299af8`
+Grouped report: `Docs/researches/groups/group-006240-c93aa2299af8_research.md`
+
+## `sources/llvm-project/llvm/include/llvm/Target/TargetLoweringObjectFile.h`
+- Purpose: abstract C++ interface for object-file-format-specific lowering decisions during code generation.
+- Important symbols/configuration: `TargetLoweringObjectFile` derives from `MCObjectFileInfo` and owns per-target knobs for GOT/PLT/TLS/debug/EH behavior (`SupportIndirectSymViaGOTPCRel`, `SupportGOTPCRelWithOffset`, `SupportDebugThreadLocalLocation`, `PLTPCRelativeSpecifier`, personality/LSDA/TType/CallSite encodings). Key APIs include `Initialize`, section selection (`getSectionForConstant`, `SectionForGlobal`, `getSectionForJumpTable`, `getSectionForLSDA`, `getSectionForFunctionDescriptor`, `getSectionForTOCEntry`, `getSectionForExternalReference`), symbol naming/reference lowering (`getNameWithPrefix`, `getTTypeGlobalReference`, `getCFIPersonalitySymbol`, `lowerRelativeReference`, `lowerDSOLocalEquivalent`, GOT/RWPI helpers), and metadata emission hooks (`emitModuleMetadata`, `emitCGProfileMetadata`, `emitPseudoProbeDescMetadata`, `emitLinkerDirectives`).
+- Dependencies: depends on MC layer types (`MCContext`, `MCSection`, `MCExpr`, `MCStreamer`, `MCSymbol`, `MCValue`), IR/codegen types (`GlobalObject`, `GlobalValue`, `Function`, `MachineBasicBlock`, `MachineJumpTableEntry`, `MachineModuleInfo`, `SectionKind`, `TargetMachine`, `Mangler`, `DataLayout`), and ABI export macros.
+- Integration role: every object-format-specific backend lowering class derives from this and implements at least `getExplicitSectionGlobal` and `SelectSectionForGlobal`; the rest supplies shared section/symbol/EH/debug lowering policy used across asm emission and object generation.
+- Risks: many methods return `nullptr` by default, so unsupported features must be handled by callers correctly. Section selection and EH/symbol lowering are ABI-sensitive; wrong overrides can break linkage, debug info, or exception handling without obvious compile-time failures.
+- Study notes: this header is policy-heavy and intentionally abstract. For concrete behavior, the most relevant follow-up is the object-format subclasses (ELF/COFF/MachO), but this file already shows the extension surface and default capability flags.

@@ -1,0 +1,143 @@
+## `sources/bpf-next/drivers/net/ethernet/chelsio/cxgb4/cxgb4_dcb.c`
+- Purpose: implements Chelsio cxgb4 Data Center Bridging control/state handling, firmware update ingestion, and `dcbnl` callbacks for both CEE and IEEE DCBx.
+- Important symbols:
+  - `dcb_ver_array[]`: user-facing version strings for firmware/host DCB mode.
+  - `cxgb4_dcb_state_*()`: finite-state-machine helpers around `CXGB4_DCB_STATE_{START,HOST,FW_INCOMPLETE,FW_ALLSYNCED}`.
+  - `cxgb4_dcb_handle_fw_update()`: central decoder for `fw_port_cmd` DCB firmware messages; updates cached `port_dcb_info` fields and drives the FSM.
+  - `cxgb4_dcb_ops`: exported `dcbnl_rtnl_ops` table wiring this file into kernel DCB netlink.
+- Dependencies/configuration:
+  - Relies on `struct port_info`, `struct adapter`, firmware mailbox I/O via `t4_wr_mbox()`, and DCB netlink helpers like `dcb_setapp()`, `dcb_ieee_setapp()`, `dcb_ieee_delapp()`.
+  - Uses firmware message types such as `FW_PORT_DCB_TYPE_PGID/PGRATE/PFC/APP_ID` and endian helpers heavily.
+- Integration role:
+  - Sits between firmware DCB notifications and Linux DCB user APIs.
+  - Maintains per-port cached state (`pgid`, `pgrate`, `pfcen`, app table) so debugfs/netlink reads can answer without always renegotiating.
+  - Supports both host-managed DCB and firmware-managed DCB, with different `supported` capability bits.
+- Risks:
+  - State correctness depends on asynchronous firmware message ordering; `IEEE_FAUX_SYNC()` promotes IEEE state on partial message arrival.
+  - App selector/priority conversions differ between CEE and IEEE; off-by-one/bitmask mistakes here would silently misprogram app priorities.
+  - Many setters are “best effort” and return success even when semantics are constrained, e.g. `cxgb4_setpfcstate()` cannot actually toggle global PFC.
+- Study notes:
+  - Read `cxgb4_dcb_state_fsm()` first; it explains allowed transitions and when `linkwatch_fire_event()` is triggered.
+  - Then trace `cxgb4_dcb_handle_fw_update()` to see how each firmware subtype populates `port_dcb_info`.
+  - The app helpers split into firmware-table mutation (`__cxgb4_setapp/__cxgb4_getapp`) and kernel DCB app-table synchronization (`dcb_setapp`, `dcb_ieee_setapp`).
+
+## `sources/bpf-next/drivers/net/ethernet/chelsio/cxgb4/cxgb4_dcb.h`
+- Purpose: DCB feature declarations, state enums, firmware-command helper macros, and the per-port cached DCB data structure.
+- Important symbols:
+  - `CXGB4_DCBX_FW_SUPPORT` / `CXGB4_DCBX_HOST_SUPPORT`: capability bitmasks exposed through DCBNL.
+  - `INIT_PORT_DCB_*_CMD(...)`: mailbox command constructors for DCB read/write actions.
+  - `IEEE_FAUX_SYNC(...)`: helper that forces IEEE DCB into `FW_ALLSYNCED` after certain updates.
+  - `struct port_dcb_info`: authoritative cached per-port DCB state, message bitmap, protocol/app mappings, PFC/PG info.
+  - `bitswap_1()`: reverses bit order for PFC representations.
+- Dependencies/configuration:
+  - Entire feature is compiled under `CONFIG_CHELSIO_T4_DCB`; otherwise only a stub `cxgb4_dcb_state_init()` and `CXGB4_DCB_ENABLED false` remain.
+  - Depends on firmware constants and `struct adapter` definitions from wider driver headers.
+- Integration role:
+  - This header defines the ABI between DCB logic, debugfs reporting, and the main adapter/port structures.
+  - The command macros standardize mailbox formatting for all DCB reads/writes in `cxgb4_dcb.c`.
+- Risks:
+  - `struct seq_tab.width`-style compact fields are not here, but `port_dcb_info` is tightly coupled to firmware layouts and assumes exactly 8 priorities/apps.
+  - `IEEE_FAUX_SYNC()` can hide missing firmware stages by advancing state opportunistically.
+- Study notes:
+  - The enum values and `msgs` bitmap are the key vocabulary for understanding every DCB caller.
+  - Compare `supported`, `enabled`, `msgs`, and `dcb_version`: they represent different concerns and are easy to conflate.
+
+## `sources/bpf-next/drivers/net/ethernet/chelsio/cxgb4/cxgb4_debugfs.c`
+- Purpose: very large debugfs surface for cxgb4, exposing hardware traces, queues, registers, memory, firmware logs, DCB state, RSS state, sensors, stats, flash contents, and writable control knobs.
+- Important symbols/configuration:
+  - `seq_tab` helpers (`seq_open_tab`, `seq_tab_trim`, `seq_tab_ops`) provide the reusable table-backed `seq_file` pattern used throughout.
+  - `*_show` / `*_open` pairs implement debugfs files for CIM/TP/ULP logic analyzers, mailbox logs, MPS trace filters, TCAM, RSS tables/config, DCB info, queue info, memory windows, TID usage, stats, etc.
+  - `t4_setup_debugfs()`: registers the debugfs tree and conditionally adds chip-specific files and raw memory regions.
+  - `CONFIG_CHELSIO_T4_DCB` gates `dcb_info`; `CONFIG_IPV6` gates `clip_tbl`; crypto/TLS/IPsec config gates some stats output.
+- Dependencies:
+  - Broadest dependency fan-out in this subset: core driver types plus `t4_*` register/firmware helpers, CUDBG memory helpers, L2T, TC mqprio, DCB state, and Linux debugfs/seq_file APIs.
+  - Uses direct MMIO reads/writes, firmware mailbox commands, and adapter locks like `win0_lock`, `stats_lock`, `uld_mutex`, `vi_mirror_mutex`.
+- Integration role:
+  - Operational/forensics interface for developers and support, not data path logic.
+  - Bridges cached driver state and direct hardware snapshots into human-readable inspection files.
+  - Some writable nodes actively reconfigure hardware or inject mailbox/trace settings.
+- Risks:
+  - Several nodes provide powerful raw access (`mbox*` write, memory/flash readers, trace filter writes); safety relies on debugfs permissions and operator discipline.
+  - `devlog_show()` does `seq_printf(seq, e->fmt, ...)` based on firmware-provided format strings; the comment explicitly notes dependency on firmware using kernel-compatible formats.
+  - Many readers walk live structures without full serialization, especially mailbox logging; output may be inconsistent by design.
+  - This file mixes chip-generation branching extensively (`is_t4/is_t5/is_t6`), so decoding paths are hardware-version sensitive.
+- Study notes:
+  - Start with `t4_setup_debugfs()` to inventory the surface area.
+  - Then read `seq_open_tab()`/`seq_tab_show()` to understand the common pattern used by most dump files.
+  - `sge_qinfo_show()` and `mps_trc_write()` are the densest logic: one maps many queue families into a linear seq view, the other parses a mini command language into trace filter programming.
+
+## `sources/bpf-next/drivers/net/ethernet/chelsio/cxgb4/cxgb4_debugfs.h`
+- Purpose: shared debugfs declarations and small helpers used by `cxgb4_debugfs.c`.
+- Important symbols:
+  - `struct t4_debugfs_entry`: name/ops/mode/data tuple used by `add_debugfs_files()`.
+  - `struct seq_tab`: small in-memory table wrapper for generic `seq_file` dumping.
+  - `hex2val()`: utility for hex parsing in writable debugfs handlers.
+  - Prototypes for `seq_open_tab()`, `t4_setup_debugfs()`, `add_debugfs_files()`, `mem_open()`.
+- Dependencies:
+  - Pulls in Linux export support and assumes `struct adapter`, `struct seq_file`, `struct file`, `struct inode` from included driver/kernel headers elsewhere.
+- Integration role:
+  - Defines the compact infrastructure that lets the main debugfs file register dozens of nodes with minimal boilerplate.
+- Risks:
+  - `seq_tab.width` is `unsigned char`, so each table row must stay below 256 bytes; current callers fit but the type is a hard ceiling.
+  - `hex2val()` assumes caller already validated input with `isxdigit()`.
+- Study notes:
+  - This header is small but explains the data model behind most `seq_open_tab()` users in the `.c` file.
+
+## `sources/bpf-next/drivers/net/ethernet/chelsio/cxgb4/cxgb4_ethtool.c`
+- Purpose: implements the adapter’s `ethtool_ops`, including link settings, FEC/pause control, queue/ring/coalesce settings, EEPROM/VPD access, firmware flashing, RSS configuration, n-tuple filters, module EEPROM access, self-tests, and dump collection.
+- Important symbols:
+  - `cxgb_ethtool_ops`: final dispatch table exported via `cxgb4_set_ethtool_ops()`.
+  - Capability/string tables: `stats_strings`, `adapter_stats_strings`, `loopback_stats_strings`, `cxgb4_priv_flags_strings`, `cxgb4_selftest_strings`.
+  - Translation helpers: `from_fw_port_mod_type()`, `speed_to_fw_caps()`, `fw_caps_to_lmm()`, `lmm_to_fw_caps()`, FEC conversion helpers.
+  - Flashing path: `set_flash()`, `cxgb4_ethtool_flash_region()`, validators for FW/boot/PHY/bootcfg images.
+  - Filter management: `cxgb4_ntuple_{set,get,del}_filter()`, `cxgb4_init_ethtool_filters()`, `cxgb4_cleanup_ethtool_filters()`.
+- Dependencies/configuration:
+  - Uses core firmware and register helpers (`t4_link_l1cfg`, `t4_fw_upgrade`, `t4_i2c_rd`, `t4_read_rss_key`, `cxgb4_write_rss`, CUDBG collection, tc flower/filter helpers).
+  - TLS-specific queue stats are compiled under `CONFIG_CHELSIO_TLS_DEVICE`.
+  - Requires full adapter init for several operations: RSS programming, ntuple filters, self-tests, some flashing paths.
+- Integration role:
+  - User-facing configuration/control plane for standard networking tools.
+  - Converts between Linux ethtool abstractions and Chelsio firmware capability bitmaps, mailbox commands, and internal queue/filter state.
+  - Also owns per-adapter ethtool filter bookkeeping distinct from the firmware tables.
+- Risks:
+  - `set_eeprom()` only re-enables EEPROM write-protect on the success path shown here; a mid-write failure can leave the protection state changed.
+  - Link-mode translation tables are selective and chip/port-type specific; unsupported combinations simply disappear rather than erroring until later checks.
+  - Flashing “all regions” depends on concatenated image parsing by signature/embedded length; malformed blobs can fail mid-stream after earlier regions were already flashed.
+  - N-tuple filter bookkeeping spans userspace locations, driver-local bitmaps, and hardware TIDs; ID translation differs for hash/high-priority/regular filters.
+- Study notes:
+  - Read `cxgb_ethtool_ops` bottom-up to see the feature map.
+  - The most architectural parts are link capability translation and flash-region validation/programming.
+  - `collect_sge_port_stats()` and `get_stats()` show how per-queue counters are folded into the flat ethtool stats ABI.
+
+## `sources/bpf-next/drivers/net/ethernet/chelsio/cxgb4/cxgb4_fcoe.c`
+- Purpose: optional FCoE offload enable/disable logic plus a frame-format validator for supported SOF/EOF markers.
+- Important symbols:
+  - `cxgb_fcoe_sof_eof_supported()`: checks FCoE SOF from the network header and EOF from the last byte before trailer end.
+  - `cxgb_fcoe_enable()` / `cxgb_fcoe_disable()`: toggle `NETIF_F_FCOE_CRC`, `vlan_features`, `fcoe_mtu`, and the per-port `CXGB_FCOE_ENABLED` flag.
+- Dependencies/configuration:
+  - Entire file is built only under `CONFIG_CHELSIO_T4_FCOE`.
+  - Depends on `fc_fs.h`, `libfcoe.h`, `skb_network_header()`, and core driver types.
+- Integration role:
+  - Small feature gate layered on top of the regular netdevice, not a standalone protocol engine.
+  - Uses standard netdevice feature bits so higher layers can discover hardware FCoE CRC support.
+- Risks:
+  - Only supports `FC_SOF_I3`/`FC_SOF_N3` and `FC_EOF_N`/`FC_EOF_T`; other legal variants would be rejected here.
+  - Enable path requires non-T4 chips and full driver init; callers need to handle `-EINVAL`.
+- Study notes:
+  - This is intentionally minimal; the interesting behavior is mostly feature-bit toggling and protocol marker validation.
+
+## `sources/bpf-next/drivers/net/ethernet/chelsio/cxgb4/cxgb4_fcoe.h`
+- Purpose: FCoE compile-time declarations and tiny per-port state for the cxgb4 driver.
+- Important symbols:
+  - `CXGB_FCOE_TXPKT_CSUM_START` / `CXGB_FCOE_TXPKT_CSUM_END`: constants for transmit checksum boundaries.
+  - `CXGB_FCOE_ENABLED`: per-port feature flag bit.
+  - `struct cxgb_fcoe { u8 flags; }`: minimal FCoE state container embedded in port state.
+  - Prototypes for enable/disable and SOF/EOF validation helpers.
+- Dependencies/configuration:
+  - Entire API is guarded by `CONFIG_CHELSIO_T4_FCOE`.
+- Integration role:
+  - Header-level switchboard for the optional FCoE support used by port code elsewhere in the driver.
+- Risks:
+  - Very small state surface means feature enablement is mostly implicit in netdevice flags; callers need to keep `flags` and netdev feature state consistent.
+- Study notes:
+  - This header is mainly useful as a map of what the FCoE `.c` file is expected to provide.

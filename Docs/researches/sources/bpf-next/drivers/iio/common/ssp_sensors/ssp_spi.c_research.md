@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/iio/common/ssp_sensors/ssp_spi.c
+
+Source group: `group-001941-2d735b915b71`
+Grouped report: `Docs/researches/groups/group-001941-2d735b915b71_research.md`
+
+## `sources/bpf-next/drivers/iio/common/ssp_sensors/ssp_spi.c`
+Purpose: SSP transport/protocol layer implementing the AP<->MCU SPI handshake, pending-message matching, and inbound frame parsing. Important symbols: `struct ssp_msg_header`/`struct ssp_msg` describe request state; `ssp_do_transfer()` drives GPIO handshake plus header transfer and optionally waits for IRQ completion; `ssp_irq_msg()` demultiplexes reply/read/write/dataframe interrupts; exported helpers include `ssp_command()`, `ssp_send_instruction()`, `ssp_get_chipid()`, `ssp_set_magnetic_matrix()`, `ssp_get_sensor_scanning_info()`, and `ssp_get_firmware_rev()`. Dependencies: GPIO line protocol (`ap_mcu_gpiod`, `mcu_ap_gpiod`), SPI sync I/O, linked-list pending queue, completions, and IIO sensor callbacks via `data->sensor_devs`. Integration role: it is the only visible implementation of the MCU wire protocol and feeds parsed bypass frames into per-sensor `process_data` callbacks. Risks: `ssp_offset_map` marks many sensor IDs as `SSP_UNIMPLEMENTED` (`-1`), so receiving those frame types would corrupt frame index progression; dead/unmatched packets are consumed but only logged as protocol errors. Study notes: understand `msg_options` and `SSP_GET_MESSAGE_TYPE()` first; most higher-level behavior in `ssp_dev.c` depends on this file’s timeout, completion, and reset semantics.

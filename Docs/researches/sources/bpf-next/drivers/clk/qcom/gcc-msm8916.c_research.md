@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/clk/qcom/gcc-msm8916.c
+
+Source group: `group-001137-3d46b7ff406d`
+Grouped report: `Docs/researches/groups/group-001137-3d46b7ff406d_research.md`
+
+## `sources/bpf-next/drivers/clk/qcom/gcc-msm8916.c`
+- Purpose: Linux kernel Qualcomm GCC driver for `qcom,gcc-msm8916`; it declares the SoC clock tree, reset map, and power domains, then exposes them through the common Qualcomm clock controller framework.
+- Important symbols/configuration: the file is mostly static data wiring. Core roots are PLLs `gpll0/gpll1/gpll2/bimc_pll` plus vote clocks; mux topology is encoded through many `parent_map` and `clk_parent_data` tables; programmable sources use `struct clk_rcg2` with `freq_tbl` tables; leaf gates use `struct clk_branch`; power domains use `struct gdsc`; resets live in `gcc_msm8916_resets`; global registration is via `gcc_msm8916_desc` and `gcc_msm8916_clocks`.
+- Dependencies: relies on Qualcomm clock framework pieces from `common.h`, `clk-regmap.h`, `clk-pll.h`, `clk-rcg.h`, `clk-branch.h`, `gdsc.h`, and `reset.h`, plus DT binding IDs from `qcom,gcc-msm8916.h` and `qcom,gcc-msm8916.h` reset bindings. Runtime registration depends on `qcom_cc_register_board_clk`, `qcom_cc_register_sleep_clk`, and `qcom_cc_probe`.
+- Integration role: this is the central clock/reset provider for MSM8916 peripherals visible here: BLSP I2C/SPI/UART, camera (`camss_*`), display/MDSS, GPU/OXILI, crypto, SDCC, USB HS, PDM, venus, and ultaudio. Arrays map binding IDs to concrete `clk_regmap` objects, so DT consumers resolve clocks/resets/power domains through this file’s indices.
+- Risks: correctness is table-driven, so parent-map/register-offset mismatches are the main failure mode. A visible hotspot is variant-like audio wiring inside a non-variant file: `ultaudio_lpaif_aux_i2s_clk_src` uses `gcc_xo_gpll1_emclk_sleep_map` but points its `parent_data` at `gcc_xo_gpll1_esi2s_emclk_sleep`, which is worth verifying. Another study point is `gcc_apss_tcu_clk`, whose branch parent is `bimc_ddr_clk_src` rather than the separately defined `apss_tcu_clk_src`.
+- Study notes: read this as layers: PLL roots -> parent maps -> `clk_rcg2` rate generators -> `clk_branch` gates -> `gcc_msm8916_clocks` export table -> `qcom_cc_desc` probe. For ABI/tooling relevance, the exported clock/reset IDs and fixed register offsets are the stable interface consumed by DT and low-level clock tooling.

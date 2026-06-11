@@ -1,0 +1,9 @@
+# Research: sources/perfetto/src/trace_processor/core/tree/tree_transformer.cc
+
+Source group: `group-007500-50c0b3b23435`
+Grouped report: `Docs/researches/groups/group-007500-50c0b3b23435_research.md`
+
+## `sources/perfetto/src/trace_processor/core/tree/tree_transformer.cc`
+Purpose: implements composable tree filtering and propagation by compiling bytecode and executing it over a `TreeState`. Constructor emits initial bytecode to materialize the full row index span (`InitRange`, `AllocateIndices`, `Iota`) and allocates a persistent `TreeState` register. `FilterTree` translates dataframe `FilterSpec`s into cast, null-pruning, and string/non-string filter opcodes, then appends `FilterTreeState`; `PropagateDown` validates source columns, appends output columns, records propagation metadata, and emits `PropagateTreeDown`; `ToDataframe()` either directly rebuilds output in the no-op case or constructs/moves a `TreeState`, initializes interpreter registers (`StoragePtr`, `NullBitvector`), executes accumulated bytecode, and reconstructs a final dataframe from transformed state.
+
+Dependencies are extensive: tree/dataframe/common types, owned SQL values, bytecode builder/instructions/interpreter, string pool, `Range`, `Slab`, `Span`, `BitVector`, and status helpers. Integration role: this file is the main bridge between high-level tree operations and the generic bytecode interpreter, effectively treating tree transforms as a compiled query plan. Risks: operations are appended incrementally and stateful, so ordering matters; filter values must outlive deferred execution, hence the `OwnedSqlValue` accumulation; propagation forbids `String` and `Id` columns explicitly. Study notes: `BuildDataColumns` and `PushColumnValue` show how raw byte/tree-state storage maps back into dataframe rows, and `RegInit` shows how late-bound registers are populated only at execution time.

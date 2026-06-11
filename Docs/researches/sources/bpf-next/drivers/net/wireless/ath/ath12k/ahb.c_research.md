@@ -1,0 +1,11 @@
+# Research: sources/bpf-next/drivers/net/wireless/ath/ath12k/ahb.c
+
+Source group: `group-002737-286b2596407b`
+Grouped report: `Docs/researches/groups/group-002737-286b2596407b_research.md`
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath12k/ahb.c`
+- Purpose: AHB bus backend and platform-driver implementation for ath12k. It provides MMIO accessors, CE and external IRQ management, reserved-memory firmware loading, remoteproc/UserPD bring-up and shutdown, resource initialization, and the `platform_driver` probe/remove flow.
+- Important symbols/config: `ath12k_ahb_hif_ops` plugs AHB behavior into common ath12k HIF/core code; `ath12k_ahb_power_up()` / `ath12k_ahb_power_down()` handle firmware image loading, optional SCM authentication, and SMEM-based UserPD spawn/stop handshakes; `ath12k_ahb_config_irq()` and `ath12k_ahb_config_ext_irq()` set up CE interrupts plus NAPI-driven datapath interrupt groups; `ath12k_ahb_configure_rproc()` handles root PD remoteproc discovery, notifier registration, boot, and UserPD IRQ/state wiring; `ath12k_ahb_probe()` sequences all platform initialization.
+- Dependencies/integration: depends on Qualcomm SCM/MDT/SMEM/SSR/remoteproc infrastructure, OF/platform resources, the ath12k CE/HAL/QMI/core/datapath layers, and per-family AHB driver registration via `ath12k_ahb_register_driver()`. It is the platform glue that turns common ath12k code into a functioning AHB device instance.
+- Risks: this file has many asynchronous boundaries and cleanup paths, so timeout/error handling is a major correctness surface. `ath12k_ahb_config_ext_irq()` logs `devm_request_irq()` failures but does not propagate them, which can leave the device partially initialized with missing interrupts. `ath12k_ahb_power_down()` ignores its `is_suspend` parameter, suggesting either dead API surface or a missing suspend-specific behavior split.
+- Study notes: the probe order is important: core alloc -> pre-init -> MMIO/clock -> HAL SRNG -> CE pipes -> QMI CE map -> rproc/UserPD -> IRQs -> family `arch_init` -> common core init. The `ath12k_ahb_family_drivers[]` indirection is the extension point for SoC-family-specific AHB variants without duplicating the generic transport lifecycle.

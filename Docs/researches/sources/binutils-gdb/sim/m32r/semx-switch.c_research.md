@@ -1,0 +1,7 @@
+# Research: sources/binutils-gdb/sim/m32r/semx-switch.c
+
+Source group: `group-000626-38bda9a2505c`
+Grouped report: `Docs/researches/groups/group-000626-38bda9a2505c_research.md`
+
+## `sources/binutils-gdb/sim/m32r/semx-switch.c`
+Machine-generated CGEN semantics dispatcher for the M32R/XF simulator. The `DEFINE_LABELS` block builds a computed-goto table from `M32RXF_INSN_*` enum values into `CPU_IDESC(...).sem_fast_lab/sem_full_lab`; the `DEFINE_SWITCH` block then executes handlers via `SWITCH/CASE/NEXT`, optionally using scache/PBB fast paths. Visible handlers cover core ALU ops, branches/jumps, loads/stores, control-register moves, trap/return, saturating/DSP-style accumulator ops, and parallel issue support via paired `INSN_PAR_*` and `INSN_WRITE_*` cases that separate read/compute from commit. Key dependencies are CGEN runtime macros (`SEM_ARG`, `ARGBUF`, `SEM_NEXT_VPC`, `GETMEM*`, `SETMEM*`, `CGEN_TRACE_RESULT`, `SEM_BRANCH_*`), CPU state accessors (`CPU(h_cond)`, `SET_H_CR`, `GET_H_ACCUMS`), and trap/PBB helpers like `m32r_trap`, `sim_engine_invalid_insn`, `m32rxf_pbb_*`. Main risks are maintenance and debugging difficulty from generated macro-heavy code, correctness sensitivity around delayed branch/parallel writeback bookkeeping (`abuf->written` bitmasks), and host/compiler dependence on GNU computed-goto behavior for fast mode; study this as the concrete execution layer that turns decoded instruction fields into architectural state updates.

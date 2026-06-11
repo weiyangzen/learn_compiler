@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/ata/sata_promise.c
+
+Source group: `group-001050-72b93dd8976f`
+Grouped report: `Docs/researches/groups/group-001050-72b93dd8976f_research.md`
+
+## `sources/bpf-next/drivers/ata/sata_promise.c`
+- Purpose: libata driver for Promise SATA/PATA controllers, including mixed SATA+PATA boards and first-/second-generation chips. It uses Promise-specific command packets for DMA and many ATAPI cases instead of plain BMDMA command issue.
+- Important symbols/configuration: `pdc_port_info[]` defines board families and whether they are Gen II, 4-port, or mixed SATA/PATA. `pdc_port_priv` stores the per-port packet buffer; `pdc_host_priv` only adds `hard_reset_lock` for serialized hard resets. MMIO layout is split between host registers, per-port ATA registers, and per-port SATA SCR space.
+- Data path: `pdc_qc_prep()` builds either Promise command packets or ATAPI packets into a coherent 128-byte buffer, using the shared helpers from `sata_promise.h`. DMA SG tables are built by `pdc_fill_sg()`, including a special workaround that splits the final PRD when it exceeds `41*4` bytes due to an ASIC bug. `pdc_qc_issue()` sends supported commands via `pdc_packet_start()`; unsupported/simple cases fall back to SFF issue.
+- SATA/PATA control: SATA ports get SCR access, hotplug-aware freeze/thaw, and hardreset via `pdc_sata_hardreset()`. PATA ports use cable detect and softreset. `pdc_reset_port()` is central: it toggles controller reset, optionally handles FPDMA reset and internal error/debug register clearing on Gen II SATA, and is reused by EH and post-internal-command cleanup.
+- Interrupt/error handling: `pdc_interrupt()` reads a sequence-mask interrupt bitmap and optional Gen II hotplug state, maps interrupt bits to ports, and dispatches packet completions to `pdc_host_intr()`. `pdc_error_intr()` translates Promise-specific error bits into libata error classes, latches SError when available, resets the port, and aborts the command.
+- Probe/integration role: `pdc_ata_init_one()` enables MMIO, decides port count and optional extra PATA port, assigns per-port ATA/SCR offsets, runs `pdc_host_init()` for controller voodoo/hotplug setup, sets a 32-bit DMA mask, and activates through `ata_host_activate()`.
+- Risks/study notes: the file relies on undocumented controller packet semantics and “voodoo” init values. Hotplug masking differs sharply between first- and second-generation chips, and hardreset is known not to yield a reliable first D2H FIS, so follow-up reset handling matters. The ASIC PRD workaround and SATAII TX4 port remapping are easy places for subtle regressions.

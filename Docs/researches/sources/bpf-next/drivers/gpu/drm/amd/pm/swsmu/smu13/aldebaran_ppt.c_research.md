@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/gpu/drm/amd/pm/swsmu/smu13/aldebaran_ppt.c
+
+Source group: `group-001603-8b522ff4a4dc`
+Grouped report: `Docs/researches/groups/group-001603-8b522ff4a4dc_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/amd/pm/swsmu/smu13/aldebaran_ppt.c`
+- Purpose: Aldebaran-specific SMU13 dGPU/HBM policy layer. It defines extensive message, clock, feature, and table mappings; manages pptable ingestion; sets DPM/thermal/power behavior; exports telemetry and ECC info; handles mode resets, I2C-over-SMU, XGMI PLPD policy, and bad-page/channel reporting.
+- Important symbols: mapping tables `aldebaran_message_map`, `aldebaran_clk_map`, `aldebaran_feature_mask_map`, `aldebaran_table_map`, `aldebaran_throttler_map`; init/setup functions `aldebaran_tables_init`, `aldebaran_allocate_dpm_context`, `aldebaran_setup_pptable`, `aldebaran_set_default_dpm_table`, `aldebaran_populate_umd_state_clk`; telemetry/control functions `aldebaran_get_smu_metrics_data`, `aldebaran_emit_clk_levels`, `aldebaran_read_sensor`, `aldebaran_get_gpu_metrics`, `aldebaran_get_ecc_info`, `aldebaran_set_soft_freq_limited_range`, `aldebaran_usr_edit_dpm_table`; platform extras `aldebaran_i2c_xfer`, `aldebaran_mode1_reset`, `aldebaran_mode2_reset`, `aldebaran_send_hbm_bad_channel_flag`; registration via `aldebaran_set_ppt_funcs`.
+- Configuration and ABI details: firmware-version gates are prominent (`SUPPORT_ECCTABLE_*`, bad-channel support, reset message support, BTC behavior); pptable handling copies VBIOS `smc_pptable` then appends ATOM `smc_dpm_info` data; GPU metrics use `gpu_metrics_v1_3`; ECC export supports two table layouts.
+- Dependencies: shared SMU13 helpers, AMDGPU DPM/RAS/XGMI subsystems, ATOM BIOS helpers, NBIO/THM/MP register headers, Linux I2C and PCI interfaces, KFD throttle notifications.
+- Integration role: one of the richest `pptable_funcs` providers in the tree, combining generic SMU13 services with Aldebaran-only policies for HBM, multi-die behavior, deterministic clocks, ECC, and board power calibration.
+- Risks: behavior differs for primary vs secondary die, SR-IOV VF vs bare metal, and many firmware-version cutoffs; I2C transport is encoded through SMU tables and command packing, so message formatting errors would be low-level and hard to debug; several power/thermal values are intentionally unavailable on non-primary dies.
+- Study notes: follow the lifecycle `aldebaran_setup_pptable` -> `aldebaran_set_default_dpm_table` -> `aldebaran_populate_umd_state_clk` to understand clock-policy initialization. For runtime observability, `aldebaran_get_smu_metrics_data`, `aldebaran_get_gpu_metrics`, and `aldebaran_get_ecc_info` are the main interfaces.

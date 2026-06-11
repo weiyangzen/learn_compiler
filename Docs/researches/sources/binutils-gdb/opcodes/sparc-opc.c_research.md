@@ -1,0 +1,12 @@
+# Research: sources/binutils-gdb/opcodes/sparc-opc.c
+
+Source group: `group-000578-0b34af8fcf74`
+Grouped report: `Docs/researches/groups/group-000578-0b34af8fcf74_research.md`
+
+## `sources/binutils-gdb/opcodes/sparc-opc.c`
+- Purpose: core SPARC opcode/feature database for GNU opcodes. It defines architecture masks, hardware capability sets, the large `sparc_opcodes[]` instruction table, architecture lookup, ASI/membar/prefetch/coprocessor register name maps, and small encode/decode helpers.
+- Important symbols/configuration: `MASK_*`, aggregate arch macros like `v6`, `v9d`, `m8`; hardware sets `HWS_*`/`HWS2_*`; `sparc_opcode_archs[]`; `sparc_opcode_lookup_arch`; condition-field macros (`COND`, `CBCOND`, `MCOND`, `RCOND`); generator macros such as `COMMUTEOP`, `ldtxa`, `wrasr`, `rdasr`, `rdpr`, `wrpr`, `rdhpr`, `wrhpr`; `sparc_opcodes[]`; `asi_table`; `sparc_encode_asi`/`sparc_decode_asi`; generic `lookup_name`/`lookup_value`; `sparc_encode_membar`, `sparc_encode_prefetch`, `sparc_encode_sparclet_cpreg`.
+- Dependencies: `sysdep.h` for libc/config portability, `opcode/sparc.h` for all instruction-encoding macros (`F1/F2/F3/...`), flag bits (`F_ALIAS`, `F_DELAYED`, `F_FLOAT`, etc.), hardware-capability constants, struct definitions, and enum values. Uses `strcmp` via `string.h` from `sysdep.h`.
+- Integration role: this is the table-driven contract both assembler and disassembler rely on. Comments explicitly state mnemonic instances must stay consecutive for the assembler, while disassembly depends on masks/flags and alias preference ordering. The visible table spans scalar loads/stores, branches/traps, register-window ops, synthetic aliases, FP ops, VIS/crypto/SPARC5/M8 extensions, and privileged/hyperprivileged register access.
+- Risks: order sensitivity is a hard runtime constraint; macro-generated families make local edits easy to get subtly wrong; aliases and overlapping masks can shadow each other; ASI decode returns the first matching synonym for duplicate numeric values, so textual round-trips are not canonical; linear scans are simple but maintenance-heavy across thousands of entries.
+- Study notes: learn the operand mini-language in the `args` strings (`[1+2],d`, `z,I,d`, etc.), the flag semantics, and how capability gating is split between architecture mask plus `hwcap/hwcap2`. The bottom-of-file helper tables show how non-instruction named operands are normalized.

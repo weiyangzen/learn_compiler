@@ -1,0 +1,14 @@
+# Research: sources/bpf-next/drivers/scsi/mesh.c
+
+Source group: `group-003235-6a576da3deeb`
+Grouped report: `Docs/researches/groups/group-003235-6a576da3deeb_research.md`
+
+## `sources/bpf-next/drivers/scsi/mesh.c`
+
+- Purpose: legacy low-level SCSI host driver for PowerMac MESH hardware paired with DBDMA. It owns controller init/reset, command queueing, SCSI phase transitions, DMA programming, interrupt handling, suspend/resume, and macio device lifecycle.
+- Important symbols/configuration: module params `sync_rate`, `sync_targets`, `resel_targets`, `debug_targets`, `init_reset_delay` control sync negotiation, disconnect/reselect policy, debug logging, and initial bus reset timing. Core state lives in `struct mesh_state` and per-target state in `struct mesh_target`; the driver state machine is split across `enum mesh_phase`, `enum msg_phase`, and `enum sdtr_phase`.
+- Command/data path: `mesh_queue_lck()` appends `scsi_cmnd` requests, `mesh_start()` selects a runnable command with no active per-target request, `mesh_start_cmd()` begins arbitration/selection, `start_phase()` emits the next hardware sequence, `cmd_complete()` advances normal completions, and `phase_mismatch()` retargets execution when the device changes SCSI phase. DMA setup/teardown is handled by `set_dma_cmds()` and `halt_dma()`.
+- Dependencies: Linux SCSI midlayer (`Scsi_Host`, `scsi_cmnd`, `scsi_done`, SG helpers, EH callbacks), macio/PowerMac platform support (`macio_dev`, OF properties, `pmac_call_feature`), PPC MMIO and DBDMA helpers (`out_8`, `in_8`, `out_le32`, `virt_to_phys`, `dma_alloc_coherent`), plus register/bit definitions from `mesh.h`.
+- Integration role: exposes a `scsi_host_template` with queuecommand and error-handling hooks, registers as a `macio_driver`, maps two BAR-like resources (MESH regs + DMA regs), allocates a coherent DBDMA command list, and scans the SCSI bus via `scsi_add_host()`/`scsi_scan_host()`.
+- Risks: the file documents silicon/driver quirks and compensating races around arbitration and reselection; error paths are intricate and stateful, especially around `ERR_SEQERR`, `EXC_PHASEMM`, and disconnect/reselect flows. `virt_to_phys(ms->dma_cmds)` is written to the DMA engine even though a DMA bus address is tracked separately; in non-identity DMA setups that would be suspicious. DMA segment handling hard-panics on SG elements `>= 64k`, uses a static fallback buffer for overruns/no-buffer cases, and relies heavily on precise `data_ptr` accounting.
+- Study notes: focus first on the state transitions among `mesh_start_cmd()`, `start_phase()`, `cmd_complete()`, `phase_mismatch()`, `handle_error()`, and `reselected()`. The debug hooks (`dlog`, `dumplog`, `dumpslog`) are useful because the behavioral complexity is mostly in transient bus protocol state rather than data structure depth.

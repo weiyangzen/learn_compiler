@@ -1,0 +1,151 @@
+## `sources/perfetto/src/trace_processor/importers/etw/file_io_tracker.h`
+- Purpose: declares an ETW file-I/O tracker that converts Windows `FileIo` events into Perfetto slices, correlating start/end operations via IRP (`using Irp = uint64_t`).
+- Important symbols:
+  - `EventType`: ETW opcode enum covering create/read/write/info/end/path/filter variants; array sizing relies on contiguous numeric range from `kMinValue` to `kMaxValue`.
+  - `FileInfoClass`: large enum for `FILE_INFORMATION_CLASS`; used for readable argument rendering.
+  - `FileIoTracker` parse entrypoints: `ParseFileIoCreate`, `ParseFileIoDirEnum`, `ParseFileIoInfo`, `ParseFileIoReadWrite`, `ParseFileIoSimpleOp`, `ParseFileIoOpEnd`, `ParseFileIoPathOperation`, plus `OnEventsFullyExtracted`.
+  - Matching helpers: `StartEvent`, `EndEvent`, `EndUnmatchedStart`, `RecordUnmatchedEnd`, `RecordEventWithoutIrp`.
+  - State: `started_events_` stores unmatched starts by IRP; `StartedEvent` captures `name`, `timestamp`, `utid`.
+- Dependencies:
+  - `protozero::ConstBytes` for raw ETW payloads.
+  - `SliceTracker`, `TraceStorage`, `TraceProcessorContext`, `Variadic`/`StringId` plumbing from trace processor core.
+- Integration role: this is the ETW importer-side adapter between decoded event payloads and Perfetto slice storage, with interned argument names pre-cached in members for performance.
+- Risks:
+  - Header promises correlation logic but implementation is absent here; correctness of zero-duration fallback and unmatched event labeling cannot be verified from this file alone.
+  - Array indexing helpers depend on enum ranges staying dense and bounded.
+  - `started_events_` keyed only by IRP implies collisions or reused IRPs would be sensitive if ETW semantics permit reuse.
+- Study notes:
+  - Constructor likely interns all `StringId` members and seeds `event_types_` / `file_info_classes_`.
+  - `OnEventsFullyExtracted` is the cleanup hook for dangling starts, important for partial/malformed traces.
+  - The class distinguishes operations with and without IRP; those without correlation are explicitly recorded as zero-duration events.
+
+## `sources/perfetto/src/trace_processor/importers/ftrace/BUILD.gn`
+- Purpose: GN build definition for the ftrace importer subset, split into minimal/full production targets plus unit tests.
+- Important configuration:
+  - `source_set("minimal")`: only `ftrace_module.cc/h`; depends on common parser types and proto importer module.
+  - `source_set("full")`: pulls the full importer/tracker stack, including `binder_tracker.*`, `drm_tracker.*`, parser/tokenizer/scheduler/GPU/syscall/systrace support.
+  - `source_set("ftrace_descriptors")`: isolated descriptor support in `ftrace_descriptors.cc/h`.
+  - `perfetto_unittest_source_set("unittests")`: currently builds `binder_tracker_unittest.cc` and `ftrace_sched_event_tracker_unittest.cc`.
+- Dependencies:
+  - Heavy reuse of shared Perfetto infra: `default_deps`, `protozero`, storage/tables/types/sorter, multiple protobuf-zero targets, and neighboring importer modules.
+- Integration role: defines how binder/DRM trackers enter the trace processor build; `binder_tracker` and `drm_tracker` are only in `:full`, not `:minimal`.
+- Risks:
+  - Minimal/full split means code added to the wrong target can silently break reduced builds.
+  - Full target has many cross-importer deps; dependency creep or header leakage is easy here.
+- Study notes:
+  - Tests link against `../ftrace:full`, so binder unit coverage exercises the real integrated tracker dependencies.
+  - `ftrace_descriptors` is factored out, likely to avoid dragging the entire parser stack into smaller targets.
+
+## `sources/perfetto/src/trace_processor/importers/ftrace/binder_tracker.cc`
+- Purpose: implements Binder ftrace event correlation into thread slices and flows, including recovery logic for failed synchronous transactions using binder command/return events.
+- Important symbols and behavior:
+  - `BinderFlagsToHuman(uint32_t)`: converts known Binder flag bits into readable text; stored alongside hex string in args.
+  - `TxnFrame::State`: explicit per-thread stack state machine for sender/receiver phases around `BC_*`, `BR_*`, transaction, and reply handling.
+  - `Transaction(...)`: creates sender-side slice/instant, stores `OutstandingTransaction`, updates thread state.
+  - `TransactionReceived(...)`: resolves pending transaction, creates receiver-side slice, possibly ends sender reply slice, and inserts a `FlowTracker` edge.
+  - `CommandToKernel(...)` / `ReturnFromKernel(...)`: maintain/repair the per-thread stack, especially for failures like `kBR_DEAD_REPLY`, `kBR_FAILED_REPLY`, `kBR_FROZEN_REPLY`.
+  - Locking path: `Lock`, `Locked`, `Unlock` create `binder lock waiting` / `binder lock held` slices.
+  - `TransactionAllocBuf(...)`: attaches allocation args onto the transaction slice already on the thread.
+- Dependencies:
+  - `ProcessTracker`, `TrackTracker`, `SliceTracker`, `FlowTracker`, `TraceStorage`, string utilities, `Variadic`.
+- Integration role: specialized ftrace tracker feeding thread tracks and flow tables; converts low-level Binder kernel tracepoints into higher-level transaction lifetimes.
+- Risks:
+  - State machine is nontrivial and event-order sensitive; missing or disabled tracepoints can cause frame stack divergence, though code tries to recover.
+  - `TransactionReceived` drops unknown transaction IDs entirely.
+  - `TransactionAllocBuf` blindly adds args to `transaction_slice_id_` on the thread track; if multiple relevant slices exist, attachment semantics depend on `SliceTracker::AddArgs`.
+  - Outstanding transactions are moved out and erased on receive; traces with duplicate receives or lost sends will silently degrade.
+- Study notes:
+  - Oneway transactions become zero-duration scoped slices on both ends plus a flow; synchronous ones become a sender transaction slice and receiver reply slice.
+  - Reply transactions end the sender’s open slice rather than creating a new long-lived sender-side slice.
+  - Lock tracepoints are marked obsolete in comments; code still supports them.
+
+## `sources/perfetto/src/trace_processor/importers/ftrace/binder_tracker.h`
+- Purpose: public declaration of the Binder tracker API and its retained state.
+- Important symbols:
+  - Public Binder protocol constants: `kBC_*` userspace-to-kernel commands and `kBR_*` kernel-to-userspace returns.
+  - `GetOrCreate(TraceProcessorContext*)`: singleton-style context attachment via `context->binder_tracker`.
+  - Main API mirrors parsed ftrace events: `Transaction`, `TransactionReceived`, `CommandToKernel`, `ReturnFromKernel`, lock events, and `TransactionAllocBuf`.
+  - `OutstandingTransaction`: stores transaction type, arg callback, sender track/slice IDs for later receive-side completion/flow linking.
+  - `TxnFrame` and `TxnInfo`: thread-local stack frame state for nested synchronous Binder activity.
+  - `utid_stacks_empty()`: test-only invariant check.
+- Dependencies:
+  - `ArgsTracker`, `TraceStorage`, `TraceProcessorContext`, `Destructible`, `FlatHashMap`, STL `stack`, `optional`, `unordered_map`.
+- Integration role: sits inside `TraceProcessorContext` as a reusable importer component; uses thread IDs from ftrace and translates them into Perfetto `UniqueTid`/track abstractions.
+- Risks:
+  - The comment explicitly avoids `FlatHashMap` for `outstanding_transactions_` due to perf problems on insert/erase-heavy workloads, indicating this path is hot.
+  - Raw command values are ABI-sensitive constants; any kernel-side evolution requires maintenance.
+  - Pointer-returning helpers (`GetTidTopFrame`, `PushTidFrame`) note invalidation hazards.
+- Study notes:
+  - API naming uses `tid`/`pid` inconsistently in signatures; implementation resolves via `GetOrCreateThread`, so reader should check actual event semantics rather than names alone.
+  - String IDs cached as const members define the slice/arg schema emitted by the tracker.
+
+## `sources/perfetto/src/trace_processor/importers/ftrace/binder_tracker_unittest.cc`
+- Purpose: unit tests for Binder transaction correlation and failure recovery behavior.
+- Important coverage:
+  - `RequestReply`: normal synchronous request/reply creates two slices and one flow, with expected durations on sender and receiver threads.
+  - `Oneway`: verifies async Binder creates zero-duration send/receive slices plus a flow.
+  - `RequestReplyWithCommands` and failure variants: exercises command/return-assisted stack cleanup across multiple failure points.
+  - `OneWayWithCommands` and failure variants: validates one-way completion and error handling.
+  - Helper `TidForSlice` maps slice rows back to thread tids through track/thread tables.
+- Dependencies:
+  - Builds a minimal in-memory `TraceProcessorContext` with `TraceStorage`, `MachineTracker`, `GlobalArgsTracker`, `ArgsTranslationTable`, `SliceTracker`, `SliceTranslationTable`, `ProcessTracker`, `TrackTracker`, `FlowTracker`.
+  - Uses gtest/gmock only.
+- Integration role: confirms tracker behavior against actual storage tables rather than mocks, so tests are close to trace-processor integration semantics.
+- Risks:
+  - Tests focus on stack cleanup and slice existence/duration, but not emitted args or lock tracking.
+  - No visible coverage for unknown transaction IDs, duplicate events, or `TransactionAllocBuf`.
+- Study notes:
+  - `EXPECT_TRUE(binder_tracker->utid_stacks_empty())` is the key leak/invariant assertion across scenarios.
+  - Durations are validated by checking `!= -1` in many cases, which ensures closure but not exact timing for failure paths.
+
+## `sources/perfetto/src/trace_processor/importers/ftrace/drm_tracker.cc`
+- Purpose: implements ftrace parsing for DRM-related events: vblank signaling, DRM scheduler jobs, DMA fence lifetimes, and DMA fence waits.
+- Important symbols and behavior:
+  - `ParseDrm(...)`: dispatches on `FtraceEvent` field number and decodes specific protobuf-zero event payloads.
+  - Track blueprints:
+    - `kVblankBlueprint` creates per-CRTC slice tracks named `vblank-%u`.
+    - `kSchedRingBlueprint` creates scheduler ring tracks named `sched-<ring>`.
+    - `kFenceBlueprint` creates fence timeline tracks named `fence-<timeline>-<context>`.
+  - Vblank: `DrmVblankEvent` / `DrmVblankEventDelivered` create scoped instant-like slices with seqno args.
+  - Scheduler jobs:
+    - `DrmSchedJobQueue` adds a thread-track queue slice and records outgoing slice ID.
+    - `DrmSchedJobRun` appends to ring queue and begins a ring slice if idle.
+    - `DrmSchedJobDone` ends current ring slice and advances queued/running jobs.
+    - `BeginSchedRingSlice` links queue slice to run slice via `FlowTracker`.
+  - DMA fences:
+    - `DmaFenceInit` and `DmaFenceEmit` begin timeline slices, with `emit` taking precedence when available.
+    - `DmaFenceSignaled` ends the oldest eligible pending fence slice.
+    - `DmaFenceWaitStart/End` create per-thread wait slices.
+- Dependencies:
+  - Protobuf-zero decoders for DRM/DMA fence/gpu scheduler ftrace events.
+  - `ProcessTracker`, `TrackTracker`, `SliceTracker`, `FlowTracker`, `tracks::*` blueprint APIs, `TraceStorage`, `Variadic`.
+- Integration role: bridges DRM kernel tracepoints into dedicated logical tracks rather than only thread tracks, improving visualization of GPU/display pipelines and fence dependencies.
+- Risks:
+  - `ParseDrm` hard-fails unexpected field IDs with `PERFETTO_DFATAL`.
+  - Fence ordering assumes monotonic pending queues; out-of-order or missing signal events are mostly ignored.
+  - Unbound timelines are intentionally dropped, which reduces noise but also drops potentially relevant container-fence activity.
+  - `DmaFenceWaitEnd` ends the current thread slice generically; correctness depends on no conflicting open slice on the same thread track.
+- Study notes:
+  - There is explicit Linux-version adaptation: job identity uses local/global IDs before Linux 6.17 and fence IDs since 6.17.
+  - `DmaFenceEmit` can retroactively invalidate prior `dma_fence_init`-based tracking by closing and clearing pending state once a richer signal source appears.
+
+## `sources/perfetto/src/trace_processor/importers/ftrace/drm_tracker.h`
+- Purpose: declaration of DRM tracker structure, especially the job/fence identity model and retained queues/maps.
+- Important symbols:
+  - `ParseDrm(...)`: single importer entrypoint for all DRM-related ftrace field IDs.
+  - `SchedJob`: compact multi-format job identifier abstraction.
+    - Factory constructors: `WithFenceId`, `WithGlobalAndLocalId`, `WithGlobalId`, `WithLocalId`.
+    - Equality prefers fence ID, then global ID, then local ID.
+    - `GlobalHash` / `LocalHash` mirror that split for map keys.
+  - `SchedRing`: per-ring execution state with `track_id`, `running_jobs`, and queued job slice map `out_slice_ids`.
+  - `FenceTimeline`: per-fence-context state with `track_id`, `has_dma_fence_emit`, and `pending_fences`.
+- Dependencies:
+  - `FlatHashMap`, `MurmurHash`, `StringView`, `protozero::ConstBytes`, `ArgsTracker`, `TraceStorage`, STL deque/memory.
+- Integration role: defines long-lived importer state for correlating decoded ftrace events across time and across thread-vs-custom-track views.
+- Risks:
+  - `FenceTimeline::has_dma_fence_emit` is declared without an in-class initializer; safe behavior depends on its initialization in object construction elsewhere, which is not visible here.
+  - `SchedJob::operator==` assumes local-ID comparison means “same ring”; misuse across rings would be ambiguous.
+  - `sched_rings_` keys are `base::StringView`; lifetime safety depends on the underlying name storage remaining valid.
+- Study notes:
+  - The type design is strongly shaped by kernel ABI evolution, and comments document that split clearly.
+  - Separate `GlobalHash` and `LocalHash` are critical because the same logical job is looked up through different ID forms at queue/run/done stages.

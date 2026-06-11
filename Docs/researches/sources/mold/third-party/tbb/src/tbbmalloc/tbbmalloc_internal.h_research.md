@@ -1,0 +1,7 @@
+# Research: sources/mold/third-party/tbb/src/tbbmalloc/tbbmalloc_internal.h
+
+Source group: `group-007411-c2a27e2c76eb`
+Grouped report: `Docs/researches/groups/group-007411-c2a27e2c76eb_research.md`
+
+## `sources/mold/third-party/tbb/src/tbbmalloc/tbbmalloc_internal.h`
+Purpose: central internal header for allocator implementation types, constants, synchronization helpers, large-object plumbing, pool state, and huge-page support. Important symbols/config: `slabSize`, `cacheCleanupFreq`, `largeObjectAlignment`, `TLSKey`, `AtomicUpdate`, `BitMaskMin/Max`, `AllLocalCaches`, `OrphanedBlocks`, `BackRefIdx`, `LargeMemoryBlock`, `AllocControlledMode`, `HugePagesStatus`, `AllLargeBlocksList`, `ExtMemoryPool`, `RecursiveMallocCallProtector`; env knob `TBB_MALLOC_USE_HUGE_PAGES`; platform knobs like `BACKEND_HAS_MREMAP`, `CHECK_ALLOCATION_RANGE`, `MALLOC_CHECK_RECURSION`. Dependencies: pthread/Windows TLS, `backend.h`, `large_objects.h`, scalable allocator headers, `Statistics.h`, procfs parsing helpers, and many forward-declared allocator internals. Integration role: this is the hub that ties frontend allocation APIs to backend mapping, backreferences, TLS, per-pool large-object caches, and cleanup policy. Risks/study notes: several classes require zero-initialized storage; huge-page detection is Linux/procfs-centric; many fields use relaxed atomics and external locking assumptions; `AllocControlledMode::initReadEnv` only treats `"1"` as enabled; recursion detection includes heuristic paths and is easy to misuse when auditing overload behavior.

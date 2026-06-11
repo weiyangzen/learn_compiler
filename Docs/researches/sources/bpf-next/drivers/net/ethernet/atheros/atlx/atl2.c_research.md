@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/net/ethernet/atheros/atlx/atl2.c
+
+Source group: `group-002398-15ef66195ca1`
+Grouped report: `Docs/researches/groups/group-002398-15ef66195ca1_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/atheros/atlx/atl2.c`
+- Purpose: full PCI Ethernet driver for the Attansic/Atheros L2 fast Ethernet NIC. It owns probe/remove, netdev ops, interrupt handling, DMA ring allocation, PHY/MAC init, suspend/resume, EEPROM/WOL, and ethtool plumbing.
+- Important symbols/configuration: `atl2_probe()/atl2_remove()` bind the PCI function; `atl2_open()/atl2_close()/atl2_up()/atl2_down()` manage runtime state; `atl2_configure()` programs descriptor bases, MTU, interrupt timers, MAC/IPG/flow-control registers; `atl2_xmit_frame()`, `atl2_intr_rx()`, and `atl2_intr_tx()` implement the data path; module params are parsed by `atl2_check_options()` into TX memory, RX block count, interrupt moderation, flash vendor, and media type.
+- Dependencies: heavily depends on register/bit definitions and structs from `atl2.h` and shared constants from `atlx.h`; uses Linux PCI, DMA-coherent allocation, netdevice, PHY/MII ioctls, ethtool, timers, workqueues, and MSI APIs.
+- Integration role: this is the hardware-specific implementation layer for the `atl2` driver, while `atl2.h` provides layout/register definitions and `atlx.h` provides common Attansic constants. It plugs into the kernel through `module_pci_driver(atl2_driver)` and exports behavior through `net_device_ops` and `ethtool_ops`.
+- Risks: several visible FIXME-quality areas matter. `atl2_write_eeprom()` is a stub that always returns true, so EEPROM writes are not real; `atl2_read_mac_addr()` falls back to a fixed hardcoded MAC if permanent address recovery fails; RX/TX status structs use C bitfields, which are layout-sensitive; TX path does full packet copies into host ring memory instead of scatter/gather descriptors; some error labels in `atl2_open()` collapse cleanup paths; printk-heavy mismatch diagnostics in `atl2_intr_tx()` suggest fragile ring synchronization.
+- Study notes: pay attention to the unusual ring model: TX payload bytes are copied into a circular DMA buffer (`txd_ring`), TX completions are separate status entries (`txs_ring`), and RX buffers are fixed-size 1536-byte in-place descriptors. Link change handling is split between ISR, `link_chg_task`, and `phy_config_timer`, and suspend logic differentiates between magic-packet/link-change wake and full power-save.

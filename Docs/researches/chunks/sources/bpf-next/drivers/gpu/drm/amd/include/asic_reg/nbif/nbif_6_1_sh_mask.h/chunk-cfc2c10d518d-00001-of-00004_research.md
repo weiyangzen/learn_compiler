@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/nbif/nbif_6_1_sh_mask.h`
+
+This is an AMD GPU NBIF 6.1 register bit-position header. The visible chunk contains only preprocessor constants of the form `REGISTER__FIELD__SHIFT`, grouped by `// addressBlock:` comments. It has an include guard `_nbif_6_1_SH_MASK_HEADER` and no visible includes or executable code.
+
+Important symbol groups include PCI config-space fields (`VENDOR_ID`, `COMMAND`, `STATUS`, BARs), PCIe capabilities (`PCIE_CAP`, `DEVICE_CAP`, `LINK_CAP`, `DEVICE_CNTL*`, `LINK_CNTL*`), interrupt capabilities (`MSI_*`, `MSIX_*`), AER/error-reporting fields (`PCIE_UNCORR_ERR_*`, `PCIE_CORR_ERR_*`, `PCIE_ADV_ERR_CAP_CNTL`), virtualization/IOMMU-related capabilities (`ACS`, `ATS`, `PRI`, `PASID`, `SRIOV`, GPUIOV VSEC), doorbell registers, reset controls, SYSHUB/GDC/SION QoS and clock/power controls, BACO power-state controls, MMIO indirection registers, RCC/root-complex controls, and extensive strap fields for endpoint/root-port capability synthesis.
+
+Dependencies are minimal at the source level: this header depends only on the C preprocessor. Its practical dependency is on matching register offset/mask definitions and driver code that uses these shift values to pack/unpack MMIO or PCI config register fields. The file is ABI/binary-tooling relevant because these constants encode hardware-visible bit layouts; changing a shift changes the generated register value written to the GPU.
+
+Integration role: this is low-level hardware-description data for the AMD DRM driver. Driver code can use these macros with masks to configure PCIe link behavior, BAR sizing, MSI/MSI-X, SR-IOV/GPUIOV, doorbell apertures, reset flows, error reporting, clock gating, power management, and fabric/QoS behavior for NBIF 6.1 ASICs.
+
+Risks: the macros are global and untyped, so misuse is easy and compile-time validation is limited. Many fields reach high bits such as `0x1f`; callers must use unsigned 32-bit operations when constructing masks or shifted values. The repeated lane, VF, CL, and strap patterns are susceptible to copy/paste or off-by-one mistakes. Several controls are operationally sensitive, including FLR/reset, BACO power-off, doorbell aperture, AER masking, SR-IOV enablement, and PCIe link controls. The chunk ends mid-definition at `BIF_ATOMIC_ERR`, so this is an incomplete view of the file.
+
+Study notes: treat this header as generated register metadata, not algorithmic logic. Read it alongside the corresponding offset/mask header and the call sites that write these registers. Pay special attention to fields ending in `_EN`, `_DIS`, `_RESET`, `_MASK`, `_STATUS`, and `_CLEAR`, since their write semantics may differ even when represented here only as bit shifts.

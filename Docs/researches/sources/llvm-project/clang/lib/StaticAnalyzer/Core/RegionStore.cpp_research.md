@@ -1,0 +1,11 @@
+# Research: sources/llvm-project/clang/lib/StaticAnalyzer/Core/RegionStore.cpp
+
+Source group: `group-005005-f0fa97b71396`
+Grouped report: `Docs/researches/groups/group-005005-f0fa97b71396_research.md`
+
+## `sources/llvm-project/clang/lib/StaticAnalyzer/Core/RegionStore.cpp`
+- Purpose: implements Clang Static Analyzer’s field-sensitive store model. It maps `MemRegion` subobjects to `SVal`s, supports lazy aggregate copies, invalidation, dead-binding pruning, and value loads/stores.
+- Important symbols/configuration: `BindingKey` is the core address key, distinguishing `Direct` vs `Default` bindings and concrete vs symbolic offsets. `RegionBindingsRef` wraps the immutable map store and carries `IsMainAnalysis`, which affects whether global initializers are still trusted. `LimitedRegionBindingsRef` enforces `RegionStoreMaxBindingFanOut` and degrades excess scatter-binding into escaped values plus an `Unknown` default binding. `RegionStoreManager` owns options `RegionStoreSmallStructLimit`, `RegionStoreSmallArrayLimit`, and `RegionStoreMaxBindingFanOutPlusOne`.
+- Dependencies/integration: heavily depends on `MemRegion`, `SValBuilder`, `ProgramStateManager`, `CallEvent`, `SymbolReaper`, and analyzer invalidation traits. This is the concrete `StoreManager` created by `CreateRegionStoreManager()`, so it sits on the core execution path for loads, stores, invalidation, and state GC.
+- Risks: the file carries multiple explicit precision gaps and hacks: unions/vectors are weakly modeled, “funny addressing” is largely unsupported, symbolic-offset invalidation is conservative, and default bindings cannot represent partial aggregate extents accurately. `IsMainAnalysis`-based trust in global initializers is intentionally narrow. Several `FIXME`s note possible unsoundness around lazy bindings, empty-base layout, pointer/string accesses, and type-punning.
+- Study notes: focus first on the data model split: `BindingKey` -> cluster maps -> `RegionStoreManager`. Then read the main execution flows in order: `bind*` family, `getBinding*` family, `invalidateRegions`, `removeSubRegionBindings`, `removeDeadBindings`. The constant-initializer helpers for arrays/strings are a separate precision layer on top of general store lookup.

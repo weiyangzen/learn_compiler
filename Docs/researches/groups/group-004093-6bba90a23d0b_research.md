@@ -1,0 +1,198 @@
+## `sources/bpf-next/net/mac80211/nan.c`
+- Purpose: implements mac80211 NAN scheduling on both local and peer sides: local schedule installation, deferred schedule completion, peer schedule storage, channel-context binding, and NDI carrier state updates.
+- Important symbols:
+  - `ieee80211_nan_set_local_sched()` is the main state transition function. It validates limits, backs up current schedule, removes obsolete channels, reuses or allocates new channel contexts, installs the slot map, and rolls back on failure.
+  - `ieee80211_nan_sched_update_done()` finalizes a deferred update, clears `sched_cfg->deferred`, removes channels previously marked in `sdata->u.nan.removed_channels`, recalculates SMPS, and notifies cfg80211.
+  - `ieee80211_nan_set_peer_sched()` allocates a variable-sized `ieee80211_nan_peer_sched`, maps peer channels onto compatible local channel contexts, swaps it into `sta->sta.nan_sched`, calls the driver, and reverts on failure.
+  - `ieee80211_nan_update_ndi_carrier()` and `ieee80211_nan_has_common_slots()` decide whether a NAN data interface has at least one common slot/channel with any authorized peer and toggle `netif_carrier_*`.
+- Dependencies/configuration:
+  - Heavy use of cfg80211 NAN structures and limits such as `IEEE80211_NAN_MAX_CHANNELS`, `CFG80211_NAN_MAX_PEER_MAPS`, `CFG80211_NAN_SCHED_NUM_TIME_SLOTS`.
+  - Depends on channel-context helpers (`ieee80211_find_or_create_chanctx()`, `ieee80211_recalc_*chanctx()`), `sta_info`, and driver callbacks `drv_vif_cfg_changed()` / `drv_nan_peer_sched_changed()`.
+  - Assumes wiphy lock held for most mutating paths via `lockdep_assert_wiphy()`.
+- Integration role: sits between cfg80211/NL80211 NAN schedule requests and driver/mac80211 channel-context state; it also links schedule changes to NDI carrier visibility.
+- Risks:
+  - Rollback logic in `ieee80211_nan_set_local_sched()` is intricate; stale `chanctx_conf` or mismatched deferred/non-deferred paths would be easy regression points.
+  - Peer map maintenance updates raw pointers into compacted `peer_sched->channels[]`; any future layout change must preserve pointer-fixup logic.
+  - Several `WARN_ON()` branches treat impossible states as recoverable; bad validation upstream could leave partially applied state.
+- Study notes:
+  - Read local schedule flow first, then deferred completion, then peer schedule mapping.
+  - The key invariant is that peer channels do not own chanctxs; they alias compatible local `chanctx_conf`.
+
+## `sources/bpf-next/net/mac80211/ocb.c`
+- Purpose: implements OCB mode join/leave and peer-station lifecycle for 802.11p-style operation without association.
+- Important symbols:
+  - `ieee80211_ocb_join()` configures fixed operating parameters, acquires a shared channel context through `ieee80211_link_use_channel()`, marks the interface joined, schedules housekeeping, and enables carrier.
+  - `ieee80211_ocb_rx_no_sta()` creates incomplete peer STA entries on first RX from unknown peers, subject to `IEEE80211_OCB_MAX_STA_ENTRIES`.
+  - `ieee80211_ocb_work()` finishes pending STA insertions and runs deferred housekeeping.
+  - `ieee80211_ocb_housekeeping()` expires inactive peers using `ieee80211_sta_expire()` and rearms a periodic timer.
+  - `ieee80211_ocb_leave()` flushes complete and incomplete STAs, releases carrier/channel state, purges skb queue, and synchronously deletes the housekeeping timer.
+- Dependencies/configuration:
+  - Uses `rate_control_rate_init()` after moving new peers through AUTH/ASSOC/AUTHORIZED states.
+  - Uses `wiphy_work_queue()` as the deferred execution path from RX and timer callbacks into the wiphy-locked worker.
+  - Constants define lifetime policy: 60s housekeeping interval, 240s inactivity limit, 128 STA cap.
+- Integration role: provides the OCB-specific interface state machine on top of generic mac80211 station, channel-context, workqueue, and timer infrastructure.
+- Risks:
+  - `ieee80211_ocb_finish_sta()` returns with RCU held by contract; caller immediately does `rcu_read_unlock()`. This is subtle and easy to misuse if refactored.
+  - Incomplete-station list handling spans RX, worker, and leave teardown; missed locking or state checks would leak or double-free STAs.
+  - STA cap is hard refusal only; no eviction policy exists.
+- Study notes:
+  - Control flow is simple: unknown peer RX enqueues placeholder STA, worker finalizes insertion, timer periodically expires stale peers.
+  - Compare with IBSS peer handling if deeper behavior context is needed, but this file stands on its own for OCB specifics.
+
+## `sources/bpf-next/net/mac80211/offchannel.c`
+- Purpose: manages remain-on-channel (ROC), off-channel management TX, and software fallback when the driver lacks native ROC support.
+- Important symbols:
+  - `ieee80211_offchannel_stop_vifs()` and `ieee80211_offchannel_return()` bracket software off-channel transitions: stop queues, beaconing, and STA PS state before leaving; restore them on return.
+  - `ieee80211_start_roc_work()` is the main ROC enqueue/coalescing function. It creates `ieee80211_roc_work`, supports both normal ROC and mgmt TX, tries immediate launch when possible, and coalesces compatible requests.
+  - `_ieee80211_start_next_roc()` starts the next pending ROC using either `drv_remain_on_channel()` or software channel switching.
+  - `ieee80211_cancel_roc()` cancels queued or active ROC, with special handling for hardware-assisted races.
+  - `ieee80211_mgmt_tx()` decides whether a management frame can go on-channel or needs ROC, handles link/channel selection, CSA counter patching, ACK tracking, and off-channel enqueue.
+- Dependencies/configuration:
+  - Relies on wiphy work items `hw_roc_start`, `hw_roc_done`, and delayed work `roc_work`.
+  - Integrates with cfg80211 callbacks: `cfg80211_ready_on_channel`, `cfg80211_remain_on_channel_expired`, `cfg80211_tx_mgmt_expired`, `cfg80211_mgmt_tx_status`.
+  - Uses `local->ops->remain_on_channel` to choose HW vs SW path; SW path requires `local->emulate_chanctx`.
+- Integration role: central broker for cfg80211 ROC/mgmt-TX requests, driver ROC callbacks, and the rest of mac80211 interface/channel state.
+- Risks:
+  - ROC coalescing is stateful and timing-sensitive; started/not-started/hw_begun distinctions are critical.
+  - Cancellation path explicitly documents race hazards with driver notifications; future changes around `hw_roc_done` ordering are high risk.
+  - `ieee80211_mgmt_tx()` has many interface-type branches, including MLO and NAN exceptions; regression potential is high around off-channel eligibility.
+- Study notes:
+  - Model the file as two layered systems: ROC queue management, then mgmt-TX as a consumer of ROC.
+  - The software ROC path temporarily repoints `local->tmp_channel` and uses the same work queue for timing.
+
+## `sources/bpf-next/net/mac80211/parse.c`
+- Purpose: parses 802.11 information elements into a rich `ieee802_11_elems` structure, including extension IEs, MBSSID profiles, and EHT multi-link defragmentation.
+- Important symbols:
+  - `struct ieee80211_elems_parse` wraps the public parse result and scratch storage used for defragmentation/merged profiles.
+  - `_ieee802_11_parse_elems_full()` is the core parser. It iterates elements, records pointers/lengths, validates sizes and frame-type legality, tracks duplicate singleton IEs, and accumulates CRC over filtered elements.
+  - `ieee80211_parse_extension_element()` handles `WLAN_EID_EXTENSION` subtypes for HE/EHT/UHR, including ML discovery of basic/reconfiguration/EPCS elements.
+  - `ieee802_11_parse_elems_full()` allocates the scratch-backed parse object, optionally merges non-transmitted BSS profiles or parses link-specific MLE station profiles, then reparses inherited/inner elements.
+  - MLE helpers: `ieee80211_prep_mle_link_parse()`, `ieee80211_mle_get_sta_prof()`, `ieee80211_mle_defrag_reconf()`, `ieee80211_mle_defrag_epcs()`.
+- Dependencies/configuration:
+  - Depends heavily on cfg80211 helpers such as `cfg80211_find_elem()`, `cfg80211_find_ext_elem()`, `cfg80211_defragment_element()`, `cfg80211_merge_profile()`, `cfg80211_is_element_inherited()`.
+  - Behavior gated by `params->mode` (`HT/VHT/HE/EHT/UHR/S1G`) and frame `type`.
+  - Exports `ieee802_11_parse_elems_full()` for KUnit visibility.
+- Integration role: shared IE decoder for beacon/probe/assoc/action processing throughout mac80211; it converts raw element streams into typed views without copying unless needed for merged/defragmented content.
+- Risks:
+  - Scratch sizing is `3 * params->len`; correctness depends on that being sufficient for defragmented/merged representations.
+  - Duplicate-element handling is selective; only certain element IDs are treated as singleton. Extending parser behavior requires care not to misclassify valid repeats.
+  - Multi-link parsing is subtle: outer parse collects ML references, inner parse overlays per-link or nontransmitted profile data, and vendor IE skipping changes between passes.
+- Study notes:
+  - Read in this order: core loop, extension-element switch, MBSSID helper, MLE prep/defrag, public wrapper.
+  - The output is mostly pointer-based into caller memory, except scratch-backed merged/defragmented artifacts.
+
+## `sources/bpf-next/net/mac80211/pm.c`
+- Purpose: suspend entry logic for mac80211, including scan/ROC teardown, queue quiescing, WoWLAN handling, and driver/interface shutdown.
+- Important symbols:
+  - `__ieee80211_suspend()` is the full suspend pipeline.
+  - `ieee80211_sched_scan_cancel()` stops scheduled scan and reports completion to cfg80211 unless already stopped.
+  - `ieee80211_report_wowlan_wakeup()` is a thin exported wrapper from driver-facing `ieee80211_vif` back to cfg80211.
+- Dependencies/configuration:
+  - Uses scan/DFS/ROC cancel helpers, queue stop/flush helpers, dynamic PS timers/work cancellation, and station BA session teardown.
+  - WoWLAN branch calls `drv_suspend(local, wowlan)` and supports three outcomes: error, disconnect-required (`err == 1`), or fully suspended in place (`err == 0`).
+  - Uses memory barriers around `local->suspending`, `local->quiescing`, and `local->suspended` for cross-CPU visibility.
+- Integration role: transition point from active mac80211 operation into suspended or WoWLAN mode; coordinates cfg80211-visible operations, driver expectations, and per-interface quiesce.
+- Risks:
+  - State flags are concurrency-sensitive; changing barrier placement or queue/timer ordering could introduce suspend races.
+  - Failure path after `drv_suspend()` partially unwinds queue and BA state but not the earlier cancellations; resume/retry logic depends on broader subsystem behavior.
+  - Assumes all chanctxs are released after interface removal when not using WoWLAN; `WARN_ON(!list_empty(&local->chanctx_list))` marks this invariant.
+- Study notes:
+  - Separate the no-open-interface fast path, WoWLAN path, and full hardware-stop path.
+  - The file is intentionally narrow: suspend is here, resume is delegated to reconfiguration code elsewhere.
+
+## `sources/bpf-next/net/mac80211/rate.c`
+- Purpose: core mac80211 rate-control framework: algorithm registration/selection, STA initialization/update callbacks, TX rate table assembly, and user mask enforcement.
+- Important symbols:
+  - Algorithm registry: `ieee80211_rate_control_register()`, `ieee80211_rate_control_unregister()`, `ieee80211_rate_control_ops_get()`, `rate_control_alloc()`.
+  - STA lifecycle hooks: `rate_control_rate_init()`, `rate_control_rate_init_all_links()`, `rate_control_rate_update()`, `rate_control_tx_status()`.
+  - TX selection pipeline: `rate_control_get_rate()` asks the RC algorithm for initial rates, then `ieee80211_get_tx_rates()` fills/fixes rate tables for hardware that needs a full retry chain.
+  - Mask enforcement helpers: `rate_control_cap_mask()`, `rate_idx_match_*()`, `rate_control_apply_mask()`, `rate_control_apply_mask_ratetbl()`.
+  - Low-rate fallback: `rate_control_send_low()` / `__rate_control_send_low()` for control, no-ack, multicast, or no-data cases.
+- Dependencies/configuration:
+  - Default algorithm comes from `CONFIG_MAC80211_RC_DEFAULT` and module param `ieee80211_default_rc_algo`.
+  - Debugfs support under `CONFIG_MAC80211_DEBUGFS` exposes current RC name.
+  - Interacts with driver callbacks `drv_link_sta_rc_update()` and `drv_sta_rate_tbl_update()` when stations are uploaded.
+- Integration role: abstraction layer between mac80211 TX/RX status handling and pluggable RC algorithms such as minstrel HT.
+- Risks:
+  - MLO is explicitly unsupported for software RC in `rate_control_rate_init()`; current code warns and returns.
+  - Mask application can downgrade across VHT/HT/legacy families; changes here affect correctness of user-configured rate masks and driver-provided rate tables.
+  - Some paths assume valid chanctx presence via `vif.bss_conf.chanctx_conf`; missing contexts are WARNed and skipped.
+- Study notes:
+  - Understand the distinction between selecting a primary rate (`get_rate`) and materializing a retry table (`ieee80211_get_tx_rates`).
+  - User masks apply both to live TX decisions and to cached per-STA tables.
+
+## `sources/bpf-next/net/mac80211/rate.h`
+- Purpose: internal header for the mac80211 rate-control core and RC algorithm integration points.
+- Important symbols:
+  - `struct rate_control_ref` pairs a `rate_control_ops` vtable with algorithm-private state.
+  - Declares core entry points: `rate_control_get_rate()`, `rate_control_tx_status()`, `rate_control_rate_init()`, `rate_control_rate_update()`, `ieee80211_init_rate_ctrl_alg()`, `rate_control_deinitialize()`.
+  - Inline helpers wire STA allocation/free/debugfs to algorithm methods: `rate_control_alloc_sta()`, `rate_control_free_sta()`, `rate_control_add_sta_debugfs()`, `rate_control_add_debugfs()`.
+- Dependencies/configuration:
+  - Includes internal mac80211 headers plus `driver-ops.h` because rate update paths call back into drivers.
+  - `CONFIG_MAC80211_DEBUGFS` gates debugfs helpers and `rcname_ops`.
+  - `CONFIG_MAC80211_RC_MINSTREL` provides stubbed vs real `rc80211_minstrel_init/exit`.
+- Integration role: contract between mac80211 core and RC implementations; most algorithm-specific modules include this.
+- Risks:
+  - Inline `rate_control_free_sta()` assumes `sta->rate_ctrl` and method pointers are valid.
+  - Debugfs helpers silently no-op under config guards, so instrumentation presence is build-dependent.
+- Study notes:
+  - This header is small but defines the control surface used throughout `rate.c` and minstrel files.
+  - The minstrel init/exit stubs show how build-time RC selection is modularized.
+
+## `sources/bpf-next/net/mac80211/rc80211_minstrel_ht.c`
+- Purpose: implements the `minstrel_ht` software rate-control algorithm for HT/VHT plus legacy fallback, including throughput/probability estimation, rate sampling, retry-count tuning, and per-STA rate table generation.
+- Important symbols/configuration:
+  - Static rate-group tables `minstrel_mcs_groups[]`, `minstrel_cck_bitrates[]`, `minstrel_ofdm_bitrates[]` encode airtime models for HT/VHT/legacy rates.
+  - Module param `minstrel_vht_only` suppresses HT groups when VHT is supported.
+  - Sampling infrastructure: `sample_table`, `minstrel_sample_seq`, `minstrel_ht_refill_sample_rates()`, and `minstrel_ht_get_sample_rate()`.
+  - Statistics/update path: `minstrel_ht_tx_status()` accumulates attempts/success from either legacy `info->status.rates` or newer `st->rates`, periodically triggers `minstrel_ht_update_stats()` and `minstrel_ht_update_rates()`.
+  - Capability/update path: `minstrel_ht_update_caps()` populates supported group bitmaps from HT/VHT caps, SGI/BW/STBC/LDPC/SMPS, and initializes overhead estimates.
+  - Registration object: `mac80211_minstrel_ht` exports `tx_status_ext`, `get_rate`, `rate_init`, `rate_update`, alloc/free hooks, and expected throughput.
+- Dependencies:
+  - Consumes the core RC API from `rate.h` and updates installed tables through `rate_control_set_rates()`.
+  - Uses internal STA state (`sta_info`, SMPS, aggregates) and hardware feature flags such as `TX_STATUS_NO_AMPDU_LEN`, `SUPPORTS_HT_CCK_RATES`.
+  - Optional debugfs support adds `fixed_rate_idx`.
+- Integration role: default/high-feature software RC backend for mac80211; it produces per-STA retry chains and reacts to TX feedback.
+- Risks:
+  - Algorithm state is dense and coupled: group indexing, probability filters, throughput math, and sample scheduling all depend on shared encodings from the header.
+  - There are dual TX-status parsing paths (`st->rates` vs `info->status.rates`); behavior changes with driver reporting format.
+  - Retry/throughput models are heuristic and use fixed constants like `AVG_AMPDU_SIZE`, `AVG_PKT_SIZE`, `segment_size`; tuning changes can have wide behavioral impact.
+- Study notes:
+  - Best reading order: static group definitions, support/capability setup, stats update, sample refill, retry computation, final rate-table emission.
+  - The algorithm chooses both “best throughput” and “best probability” rates, then reserves sampling opportunities to probe faster/alternative rates.
+
+## `sources/bpf-next/net/mac80211/rc80211_minstrel_ht.h`
+- Purpose: shared definitions for the minstrel HT implementation and its debugfs companion.
+- Important symbols/configuration:
+  - Encodes group/rate identifiers with `MI_RATE()`, `MI_RATE_GROUP()`, `MI_RATE_IDX()`.
+  - Defines algorithm sizing constants: `MAX_THR_RATES`, `MINSTREL_GROUPS_NB`, `MCS_GROUP_RATES`, `MINSTREL_SAMPLE_RATES`, `MINSTREL_SAMPLE_INTERVAL`.
+  - Fixed-point helpers: `MINSTREL_FRAC`, `MINSTREL_TRUNC`, EWMA constants, and moving-average filter coefficients.
+  - Main state structs: `minstrel_priv`, `mcs_group`, `minstrel_rate_stats`, `minstrel_mcs_group_data`, `minstrel_sample_category`, `minstrel_ht_sta`.
+- Dependencies/configuration:
+  - Uses `linux/bitfield.h` for compact group/index encoding.
+  - `CONFIG_MAC80211_DEBUGFS` adds `fixed_rate_idx` into `minstrel_priv`.
+- Integration role: ABI-like internal contract between the core minstrel implementation and debugfs rendering code; any layout change affects both files.
+- Risks:
+  - Group numbering/order is semantically significant and must match the table construction macros in `rc80211_minstrel_ht.c`.
+  - `supported[]` and `rates[]` sizes are compile-time derived; changing `MINSTREL_MAX_STREAMS` or group counts has broad ripple effects.
+- Study notes:
+  - This header is the key to decoding minstrel’s compressed rate identifiers and per-group data layout.
+  - The fixed-point macros explain most of the probability/throughput arithmetic in the `.c` file.
+
+## `sources/bpf-next/net/mac80211/rc80211_minstrel_ht_debugfs.c`
+- Purpose: exports per-STA minstrel HT statistics through debugfs in human-readable and CSV forms.
+- Important symbols:
+  - `minstrel_ht_add_sta_debugfs()` creates `rc_stats` and `rc_stats_csv`.
+  - `minstrel_ht_stats_open()` and `minstrel_ht_stats_csv_open()` allocate a 32 KiB buffer, render current stats once, and expose them via simple read handlers.
+  - `minstrel_ht_stats_dump()` / `_csv_dump()` iterate all supported groups/rates and print selection markers, airtime, expected throughput, probability, retry counts, and cumulative counters.
+  - `minstrel_ht_is_sample_rate()` annotates currently queued sample rates with `S`.
+- Dependencies/configuration:
+  - Depends on `minstrel_mcs_groups`, `minstrel_*_bitrates`, and `minstrel_ht_get_tp_avg()` from the main minstrel implementation.
+  - Entire file is debug/instrumentation-oriented; meaningful only with debugfs enabled.
+- Integration role: observability layer for the minstrel HT algorithm, useful for tuning and debugging without affecting TX decisions.
+- Risks:
+  - Fixed 32 KiB render buffer is guarded only by `WARN_ON`; more groups/output fields could overflow expectations.
+  - Output is a point-in-time snapshot built at open time, so rapidly changing counters may already be stale by read.
+- Study notes:
+  - Good companion when studying minstrel selection logic: markers `A/B/C/D/P/S` map directly to max throughput, max probability, and sample choices.
+  - CSV output repeats total/sample packet and A-MPDU average fields on every line for easier post-processing.

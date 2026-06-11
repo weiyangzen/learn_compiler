@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/include/linux/skbuff.h
+
+Source group: `group-003812-1e35eff4f3e3`
+Grouped report: `Docs/researches/groups/group-003812-1e35eff4f3e3_research.md`
+
+## `sources/bpf-next/include/linux/skbuff.h`
+- **Purpose:** Primary networking buffer definition header. It defines `struct sk_buff`, `struct skb_shared_info`, fragment representation, checksum/offload contracts, queue primitives, cloning/COW semantics, timestamp handling, metadata/extensions, and a large set of inline helpers used across the network stack and drivers.
+- **Important symbols/configuration:** `CHECKSUM_*`, `SKB_*` sizing/alignment macros, `MAX_SKB_FRAGS`, `skb_frag_t`, `struct sk_buff_head`, `struct sk_buff`, `struct skb_shared_info`, `SKBTX_*`, `SKBFL_*`, `SKB_GSO_*`, `SKB_DST_NOREF`, `NET_IP_ALIGN`, `NET_SKB_PAD`. Many fields and helpers are config-gated: `CONFIG_NF_CONNTRACK`, `CONFIG_SKB_EXTENSIONS`, `CONFIG_PAGE_POOL`, `CONFIG_WIRELESS`, `CONFIG_IP_SCTP`, `CONFIG_NET_SOCK_MSG`, `CONFIG_NETWORK_PHY_TIMESTAMPING`, `CONFIG_XFRM`, `CONFIG_SKB_DECRYPTED`, and others.
+- **Dependencies:** Pulls in core kernel types plus networking subsystems: checksum, flow dissector, netmem/page fragments, conntrack, DMA mapping, netdev features, BPF flow dissection, RCU, page pool, and optional skb extensions.
+- **Integration role:** This is a layout-sensitive contract header for almost every packet path: protocol stacks, NIC drivers, GRO/GSO, netfilter, BPF, timestamping, zero-copy TX/RX, socket receive/send, and queue management. The comments explicitly warn that field ordering and bit positions are relied on by copy/clone fast paths and offset macros.
+- **Risks:** High invariants density. Misusing `ip_summed`, `csum_start/csum_offset`, `dataref`, or header offsets can silently corrupt packets. Multiple helpers assume exact field placement (`CLONED_OFFSET`, `PKT_TYPE_OFFSET`, `SKB_BF_MONO_TC_OFFSET`). RCU rules apply to noref dsts. `skb_zcopy*()` and managed frag refs require careful lifetime handling. Many helpers change validity of timestamps/checksum state after `push`/`pull`/trim operations.
+- **Study notes:** Track five themes: geometry (`head/data/tail/end`), sharing (`users`, `dataref`, headerless clones), non-linear storage (`frags`, `frag_list`, `netmem`), checksum state machine, and queue/list operations. The long top-of-file checksum documentation is operational, not decorative.

@@ -1,0 +1,47 @@
+## `sources/binutils-gdb/gas/testsuite/gas/i386/avx512_fp16.s`
+- Purpose: positive GAS tests for 32-bit-mode AVX512-FP16 instruction parsing/encoding. The file is a large enumeration of accepted spellings and operand forms rather than executable program logic.
+- Important symbols/configuration: `.text`, `_start`, and a mid-file switch to `.intel_syntax noprefix`. The same feature space is exercised in both AT&T and Intel syntaxes to verify parser parity.
+- Coverage visible here:
+  - Arithmetic and math ops: `vadd*`, `vsub*`, `vmul*`, `vdiv*`, `vmax*`, `vmin*`, `vsqrt*`, `vrsqrt*`, `vrcp*`, `vreduce*`, `vrndscale*`, `vscalef*`.
+  - Conversions: many `vcvt*` families between FP16 and integer/FP32/FP64 forms, including truncating/non-truncating variants and scalar/vector forms.
+  - Comparisons/classification: `vcmpph`, `vcmpsh`, `vcomish`, `vucomish`, `vfpclass*`.
+  - FMA / complex-style ops: `vfmadd*`, `vfmsub*`, `vfnmadd*`, `vfnmsub*`, `vfcmaddc*`, `vfcmulc*`, `vfmaddc*`, `vfmulc*`.
+  - Move/extract-style ops: `vmovsh`, `vmovw`.
+- Operand-mode coverage is the main point:
+  - Register-register and memory forms.
+  - EVEX masking and zeroing: `{%k7}`, `{%k7}{z}` / `{k7}{z}`.
+  - Rounding / exception controls: `{rn-sae}`, `{sae}`.
+  - Broadcasts: `{1to8}`, `{1to16}`, `{1to32}` and Intel `WORD/DWORD/QWORD BCST`.
+  - Disp8 boundary cases such as `8128`, `4064`, `2032`, `1016`, `508`, `254` and matching negative limits.
+  - Large absolute-looking displacements like `0x10000000(...)` to force general memory parsing beyond compressed-disp cases.
+- Dependencies/integration role: this feeds the GAS i386 testsuite and depends on AVX512-FP16 opcode tables, EVEX operand validation, mask/broadcast handling, disp8 compression rules, and dual-syntax parser support in GNU assembler.
+- Risks:
+  - Maintainability is poor by design: the file is huge and repetitive, so omissions or accidental inconsistencies are hard to spot manually.
+  - The visible file is acceptance-oriented only; no negative/error cases are present here.
+  - Encoding correctness is only indirectly represented; this source needs companion expected-output machinery elsewhere in the testsuite, which is not visible here.
+- Study notes:
+  - Treat this as a coverage matrix: mnemonic family × scalar/vector width × syntax flavor × modifiers × memory/broadcast/displacement edge cases.
+  - The mnemonic variants with suffixes like `...z` or `...l` are worth cross-checking against opcode-table/pseudo-op definitions elsewhere if you are tracing alias handling.
+
+## `sources/binutils-gdb/gas/testsuite/gas/i386/avx512_fp16_pseudo_ops.s`
+- Purpose: focused tests for AVX512-FP16 compare pseudo-ops, especially `VCM*PH` and `VCM*SH` mnemonic aliases that stand in for compare-immediate forms.
+- Important symbols/configuration: `.text`, `_start`, and later `.intel_syntax noprefix`. There is no control flow; the file is a flat catalogue of accepted compare spellings.
+- What is being tested:
+  - Pseudo-op families for packed half precision (`...ph`) and scalar half precision (`...sh`).
+  - Predicate-name aliases such as `eq`, `lt`, `le`, `unord`, `neq`, `nlt`, `nle`, `ord`, `nge`, `ngt`, `false`, `ge`, `gt`, `true`, with ordered/unordered qualifiers like `_oq`, `_os`, `_uq`, `_us`, `_q`, `_s`.
+  - Both the “named suffix” forms (`vcmpeq_oqph`) and shorter aliases (`vcmpeqph`) appear, so the assembler’s alias table is being stress-tested.
+- Operand/configuration coverage:
+  - Masked result forms via `%k5`/`%k5{%k7}` and Intel `k5{k7}`.
+  - SAE-enabled register forms.
+  - Register, plain memory, and broadcast memory inputs (`{1to32}` for packed forms).
+  - Displacement boundary probing around EVEX compressed-disp limits: `8128/8192`, `-8192/-8256`, `1016/1024`, `-1024/-1032` for packed cases; `1016/1024` and negatives for scalar cases.
+  - Both AT&T and Intel syntaxes are covered, again checking parser parity.
+- Dependencies/integration role: this is a parser/alias-resolution regression test for GAS i386 AVX512-FP16 support. It relies on compare-predicate pseudo-op expansion, SAE validation, mask syntax handling, broadcast syntax, and disp8 boundary logic.
+- Risks:
+  - Because the file is alias-heavy and repetitive, it is easy for one predicate mapping or syntax flavor to go stale without obvious local signal.
+  - Visible coverage is positive-only; invalid alias spellings or illegal modifier combinations are not exercised here.
+  - The real semantic check is external: this file alone shows which source forms should assemble, not how they are expected to encode.
+- Study notes:
+  - Read this as a predicate-alias matrix, not algorithmic code.
+  - If researching assembler internals, the key follow-up is the mapping from these pseudo-op names to the underlying compare immediate values used by `vcmpph`/`vcmpsh`.
+

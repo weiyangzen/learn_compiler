@@ -1,0 +1,68 @@
+## `sources/bpf-next/drivers/clk/samsung/clk-artpec8.c`
+- Purpose: ARTPEC-8 SoC Common Clock Framework description. It models each CMU domain as static tables of PLLs, muxes, dividers, fixed clocks, and gates, then registers them either via early `CLK_OF_DECLARE()` for IMEM or a platform driver for the other domains.
+- Important symbols: `CMU_*_NR_CLK` define one-past-last clock ID contracts against `dt-bindings/clock/axis,artpec8-clk.h`. Each domain has a `*_clk_regs[]` save/init list and a `struct samsung_cmu_info` (`cmu_cmu_info`, `cmu_bus_info`, `cmu_core_info`, `cmu_cpucl_info`, `cmu_fsys_info`, `cmu_imem_info`, `cmu_peri_info`).
+- CMU_CMU role: top-level source generation. It defines shared PLLs (`fout_pll_shared0/1`, `fout_pll_audio`), parent-name sets via `PNAME(...)`, one fixed-factor OTP clock, then the fan-out mux/divider tree feeding downstream domains such as BUS, CORE, CPUCL, FSYS, IMEM, and PERI.
+- Domain details: CPUCL adds its own PLL plus critical gates for cluster/debug/CSSYS clocks; FSYS models storage/network/PCIe/USB clocks with many critical gates; IMEM only exposes muxes and critical timer/TMU gates; PERI combines audio/display/IP sources and gates UART/SPI/I2C/I2S/DSIM-related clocks.
+- Dependencies/integration: depends on Samsung clock helper macros and registration APIs from `clk.h` and `clk-exynos-arm64.h`, plus DT compatible matching through `artpec8_cmu_of_match`. `artpec8_cmu_probe()` uses `of_device_get_match_data()` and `exynos_arm64_register_cmu()` to bind each CMU instance.
+- Risks/anomalies: correctness is heavily string-coupled because parent links are passed as literal clock names; a typo silently miswires the tree. Critical clocks are marked with `CLK_IS_CRITICAL`, so bad parent/divider choices here can affect bring-up, console, PCIe, MMC, or debug visibility.
+- Study notes: this file is mostly declarative. Read it as a graph builder: register offset constants -> parent name arrays -> `MUX`/`DIV`/`GATE` entries -> `samsung_cmu_info` -> DT compatible registration path.
+
+## `sources/bpf-next/drivers/clk/samsung/clk-artpec9.c`
+- Purpose: ARTPEC-9 clock-tree description, structurally similar to ARTPEC-8 but with a different CMU split: top CMU plus `BUS`, `CORE`, `CPUCL`, `FSYS0`, `FSYS1`, `IMEM`, and `PERI`.
+- Important symbols: per-domain `CMU_*_NR_CLK` constants, register offset tables, parent-name `PNAME(...)` arrays, and domain descriptors such as `cmu_cmu_info`, `cmu_cpucl_info`, `cmu_fsys0_info`, `cmu_fsys1_info`, and `cmu_peri_info`. CPUCL has dual PLLs (`fout_pll0_cpucl`, `fout_pll1_cpucl`) and a small explicit rate table.
+- Topology highlights: `CMU_CMU` creates the shared/aud PLL sources and large mux/divider fan-out; `FSYS0` handles EQOS/MMC/QSPI/SFMC/I3C/PWM-side clocks; `FSYS1` owns a dedicated PLL and PCIe/USB/UART/TZC/MMU clocks; `IMEM` includes CA5/GIC/MCT/TMU/IMEM gating; `PERI` covers DMA4DSIM, I3C2/3, I2C, SPI, and UART1/2.
+- Integration role: same registration pattern as ARTPEC-8. `artpec9_cmu_probe()` binds most domains via platform driver and `exynos_arm64_register_cmu()`, while IMEM is early-registered with `CLK_OF_DECLARE()` and a NULL `dev`.
+- Visible risks: there are several naming inconsistencies in literal parent strings that deserve scrutiny during bring-up. Examples visible in this file include `"mout_clk_pll_shared1"` vs the declared `"mout_clkcmu_pll_shared1"`, `"dout_pll_shared1_2"` vs the surrounding `*_div2` naming, and divider parents like `"gate_clkcmu_*"` even though no CMU_CMU gate clock table is declared here. Those look like integration hazards, not just cosmetic differences.
+- Additional risk: `cmu_cmu_clk_regs[]` contains `CLK_CON_DIV_CLKCMU_VIO_AUDIO` twice, which is harmless for save/init iteration but suggests manual table maintenance and makes review harder.
+- Study notes: compare this against ARTPEC-8 to see how SoC evolution changes only the declarative tables while reusing the same Samsung/Exynos registration framework.
+
+## `sources/bpf-next/drivers/clk/samsung/clk-cpu.c`
+- Purpose: generic Samsung/Exynos CPU-clock implementation. It wraps a CPU-domain clock as a `clk_hw`, registers a notifier on the primary parent PLL, and coordinates safe parent switching plus divider programming around rate changes.
+- Core data structures: `struct exynos_cpuclk_regs` abstracts register layout; `struct exynos_cpuclk_chip` binds layout-specific pre/post callbacks; `struct exynos_cpuclk` stores runtime state, alternate parent, base address, config table, notifier, flags, and chip descriptor.
+- Main flow: `exynos_register_cpu_clock()` resolves `parent` and `alt_parent`, allocates `exynos_cpuclk`, registers `exynos_cpuclk_notifier_cb` on the parent, duplicates the config array, then registers a clock whose rate equals its parent rate. `samsung_clk_register_cpu()` is just the bulk wrapper.
+- Layout-specific logic: Exynos4210/5433 callbacks switch to an alternate parent, apply safe divider values, wait for divider/mux stabilization, then switch back after the PLL rate change. Exynos850 differs because the cluster block lacks a CPU divider; it rate-limits the alternate path by changing the upstream `CPUCLx_SWITCH` divider and programs four per-output dividers directly.
+- Dependencies/integration: relies on Linux CCF notifiers, Samsung clock-provider infrastructure, `struct samsung_cpu_clock` metadata from other SoC files, and explicit rate tables whose `prate` values are in KHz.
+- High-risk bug visible here: `exynos_register_cpu_clock()` counts config entries until `prate == 0` but duplicates only the nonzero entries with `kmemdup_array()`. The pre/post callbacks later scan `cpuclk->cfg` until they either match or see a terminating `prate == 0`, so the copied array has no sentinel and can be read out of bounds if the requested rate is absent.
+- Other risks: timeout helpers only log via `pr_err()` and do not fail hard after hardware stabilization timeouts; most correctness depends on exact config tables supplied by SoC files, especially `div0/div1` encoding and flag selection.
+- Study notes: the interesting part is not clock registration but the transition choreography. Follow `PRE_RATE_CHANGE` and `POST_RATE_CHANGE` paths per layout to understand how safe switching is preserved.
+
+## `sources/bpf-next/drivers/clk/samsung/clk-cpu.h`
+- Purpose: small public header for Samsung CPU-clock support.
+- Important symbols: `CLK_CPU_HAS_DIV1` marks layouts with a second divider register; `CLK_CPU_NEEDS_DEBUG_ALT_DIV` tells the transition code to also constrain debug/ATB clocks while the alternate parent is active.
+- `enum exynos_cpuclk_layout` is the ABI between SoC clock descriptions and `clk-cpu.c`; current supported layouts are `CPUCLK_LAYOUT_E4210`, `CPUCLK_LAYOUT_E5433`, `CPUCLK_LAYOUT_E850_CL0`, and `CPUCLK_LAYOUT_E850_CL1`.
+- `struct exynos_cpuclk_cfg_data` defines per-parent-rate divider programming triples: `prate` in KHz plus `div0` and `div1` register images.
+- Integration role: SoC-specific clock files supply arrays of `exynos_cpuclk_cfg_data` and a layout enum; `clk-cpu.c` consumes them during notifier-driven frequency transitions.
+- Risk/study note: the header documents no sentinel requirement, but the implementation scans config arrays until `prate == 0`. That termination contract is implicit rather than enforced by the type.
+
+## `sources/bpf-next/drivers/clk/samsung/clk-exynos-arm64.c`
+- Purpose: shared arm64 Exynos CMU registration and PM support. It centralizes early CMU initialization, parent-clock enabling, runtime-PM-aware registration, and suspend/resume save-restore handling.
+- Important helpers: `is_gate_reg()`, `is_pll_conx_reg()`, and `is_pll_con1_reg()` classify register offsets heuristically. `exynos_arm64_init_clocks()` iterates `cmu->clk_regs` and either forces manual PLL mode (`PLL_CON1_MANUAL`) or manual gate mode (`GATE_MANUAL`, clearing `GATE_ENABLE_HWACG`), optionally enabling global auto-gating through `cmu->option_offset`.
+- Registration paths: `exynos_arm64_register_cmu()` is the lightweight init-time path that enables the CMU bus clock, initializes registers, then calls `samsung_cmu_register_one()`. `exynos_arm64_register_cmu_pm()` is the full platform-driver path that prepares PM state, maps the resource, creates a `samsung_clk_provider`, enables runtime PM, registers clocks/provider, and enables dynamic root clock gating support.
+- PM model: `struct exynos_arm64_cmu_data` caches CMU register dumps, optional sysreg dumps, suspend-only register lists, bus clock handles, and provider context. Suspend saves register state, temporarily enables parent clocks, writes suspend overrides, and disables the main CMU clock; resume re-enables clocks and restores CMU/sysreg state.
+- Dependencies/integration: consumes `struct samsung_cmu_info` fields populated by SoC clock drivers, uses DT clock-parent counts, and relies on Samsung helper APIs such as `samsung_clk_init()`, `samsung_cmu_register_clocks()`, `samsung_clk_save()/restore()`, and `samsung_en_dyn_root_clk_gating()`.
+- Risks: `exynos_arm64_init_clocks()` calls `panic()` if `of_iomap()` fails, so mapping failure is fatal during init. The register-classification logic is range-based, meaning unusual register layouts must still fit these assumptions or manual/auto mode programming may hit unintended registers.
+- Study notes: this file explains why SoC-specific drivers can stay almost entirely declarative. Most ARTPEC/Exynos arm64 CMU drivers just fill `samsung_cmu_info` and hand it here.
+
+## `sources/bpf-next/drivers/clk/samsung/clk-exynos-arm64.h`
+- Purpose: public declarations for the shared arm64 Exynos CMU helpers in `clk-exynos-arm64.c`.
+- Exposed API: `exynos_arm64_register_cmu()`, `exynos_arm64_register_cmu_pm()`, `exynos_arm64_cmu_suspend()`, and `exynos_arm64_cmu_resume()`.
+- Dependency surface: includes `clk.h`, so callers are expected to build `struct samsung_cmu_info` instances from Samsung clock framework types.
+- Integration role: this is the bridge header used by SoC CMU files such as the ARTPEC drivers to pick either early registration or PM-aware platform-driver registration.
+- Study note: the header is intentionally thin; all behavior and policy live in the `.c` file.
+
+## `sources/bpf-next/drivers/clk/samsung/clk-exynos-audss.c`
+- Purpose: platform driver for the Exynos Audio Subsystem clock controller, exposing mux/divider/gate clocks for audio bus, I2S, PCM, SRP, and optional ADMA/MST-related paths.
+- Important symbols/configuration: fixed register map (`ASS_CLK_SRC`, `ASS_CLK_DIV`, `ASS_CLK_GATE`), static suspend-save list `reg_save`, and `struct exynos_audss_clk_drvdata` flags (`has_adma_clk`, `has_mst_clk`, `enable_epll`, `num_clks`) selected from DT compatibles.
+- Probe flow: map registers, allocate onecell clock storage, optionally acquire and enable `pll_in` as `epll`, enable runtime PM, register muxes/dividers/gates with the CCF, then publish them with `of_clk_add_hw_provider()`. Parent names are overridden dynamically from optional DT clock inputs like `pll_ref`, `pll_in`, `cdclk`, `sclk_audio`, and `sclk_pcm_in`.
+- PM/integration role: runtime suspend/resume simply save/restore the three AUDSS registers; system sleep hooks reuse runtime PM force suspend/resume. The driver uses raw CCF registration helpers instead of the Samsung table-driven CMU framework.
+- Risks: `reg_base`, `clk_data`, and `epll` are file-global statics, so the implementation assumes a single instance and is not naturally multi-device safe. `has_mst_clk` is present in variant data but unused in visible code, which suggests either dead configuration or missing clock registration.
+- More risks: teardown logic depends on clock IDs being laid out in specific contiguous ranges; changing the enum in the DT binding without updating teardown loops would mis-unregister clocks. Error handling is otherwise conventional.
+- Study notes: this is an older-style hand-written driver compared with the declarative ARTPEC CMU files. It is useful for understanding the raw Linux clock registration primitives beneath Samsung’s helper macros.
+
+## `sources/bpf-next/drivers/clk/samsung/clk-exynos-clkout.c`
+- Purpose: driver for the Exynos external clock-output pin, implemented as a single composite clock combining a mux and a gate over the PMU debug register.
+- Important symbols: `EXYNOS_PMU_DEBUG_REG`, disable bit at shift 0, mux field at shift 8, and per-generation mux masks from `struct exynos_clkout_variant` (`EXYNOS4_CLKOUT_MUX_MASK` vs `EXYNOS5_CLKOUT_MUX_MASK`).
+- Probe flow: because the child may have no dedicated DT node, `exynos_clkout_match_parent_dev()` matches the parent PMU compatible to select the mux mask. Probe then resolves up to 32 `clkoutN` input clocks from DT, maps the PMU block, wires `clk_gate` and `clk_mux` structures to the same register, registers a composite `clkout` clock, and exposes it via `of_clk_add_hw_provider()`.
+- PM/integration role: suspend/resume save and restore the single PMU debug register value. This driver is independent of the Samsung CMU table framework and is designed to be instantiated as an MFD child of the PMU device.
+- Risks: missing parent clocks are silently represented by `"none"` placeholders, and `parent_count` is set to the highest successfully seen index plus one, so sparse DT parent definitions can leave invalid selectable slots in the mux namespace. The code also only `clk_put()`s parent references on probe failure, not on normal remove.
+- Study notes: this is a compact example of `clk_hw_register_composite()` usage. The key design choice is deriving behavior from the parent PMU compatible instead of its own `of_match_table`, because the child may not own a node.

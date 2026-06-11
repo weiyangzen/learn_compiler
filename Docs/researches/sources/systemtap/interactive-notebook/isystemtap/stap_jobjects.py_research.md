@@ -1,0 +1,7 @@
+# Research: sources/systemtap/interactive-notebook/isystemtap/stap_jobjects.py
+
+Source group: `group-007650-3d5581bbace3`
+Grouped report: `Docs/researches/groups/group-007650-3d5581bbace3_research.md`
+
+## `sources/systemtap/interactive-notebook/isystemtap/stap_jobjects.py`
+Purpose: main execution/model layer for notebook cells, namespaces, subprocess I/O streaming, histograms, widget dashboards, example browsing, probe listing, and Python/SystemTap mixed execution. Important symbols are `format_subprocess_args`, `JSubprocess`, `JHistogram`, `JNamespace`, `JCell`, `CellExeMode`, plus `JCell` methods for parsing magics, validation (`stap -p1/-p2`), running monitor-mode scripts, histogram rewriting via `JUPYTER_MAGIC`, example DB queries, and probe lookup; dependencies are extensive: `subprocess`, threads/queues, `json5`, `sqlite3`, `bqplot`, `ipywidgets`, `ipyevents`, `IPython.display`, and the local `poll` module. Integration role: this is the notebook’s core UX and execution engine, translating cells into `stap`/`staprun` behavior and reflecting `/proc/systemtap/<module>/monitor_status` into widgets. Risks/study notes: strong reliance on shelling out, `/proc/systemtap` control files, regex/magic parsing, and `eval`-like namespace behavior makes correctness/versioning subtle; there are explicit FIXME comments around polling, histograms, extension behavior, and upstreaming local patches.

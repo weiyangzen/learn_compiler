@@ -1,0 +1,14 @@
+# Research: sources/bpf-next/drivers/phy/cadence/phy-cadence-sierra.c
+
+Source group: `group-002974-715e234932e4`
+Grouped report: `Docs/researches/groups/group-002974-715e234932e4_research.md`
+
+## `sources/bpf-next/drivers/phy/cadence/phy-cadence-sierra.c`
+- Purpose: large Cadence Sierra multi-protocol PHY driver supporting PCIe, USB, SGMII, and QSGMII, including single-link and dual-link configurations, reset/clock plumbing, and exported internal clock muxes.
+- Important symbols/configuration: `struct cdns_sierra_phy` owns multiple regmaps/regmap-fields over several register windows; `struct cdns_sierra_inst` describes each DT child link (`mlane`, `num_lanes`, `phy_type`, `ssc_mode`, reset). `cdns_sierra_data` is the central configuration database: 3D tables indexed by primary protocol, secondary protocol, and SSC mode, each resolving to register-value arrays.
+- Dependencies: generic PHY, regmap/regmap_field, platform MMIO, runtime PM, reset-controller, optional clocks, OF child nodes, and clock-provider registration. Two hardware layouts are supported via DT match data: generic Cadence and TI (`block_offset_shift`/`reg_offset_shift` differ, and TI has some alternate lane tables).
+- Runtime/configuration flow: probe initializes block-specific regmaps, allocates regmap fields, registers exported PLL mux/derived-ref clocks, enables clocks, checks macro ID, parses child nodes, allocates a PHY per child, and either defers hardware init to per-PHY `.init` or preconfigures multilink topologies with `cdns_sierra_phy_configure_multilink()`.
+- Integration role: this is both a PHY provider and a clock provider. `cdns_sierra_pll_mux_register()` and `cdns_sierra_derived_refclk_register()` expose internal PLL/refclk selection to other consumers through `of_clk_add_hw_provider()`.
+- Key behavior: single-link init writes protocol-specific PCS/PMA common and lane tables; `power_on` deasserts resets, optionally waits for link-ready, polls `pma_cmn_ready` and per-lane PLL lock, and `power_off` reasserts lane reset. Multilink mode swaps protocol indices to program each half of the PHY against its own PLL context.
+- Risks: the driver is table-driven and stateful, so correctness depends heavily on DT child properties matching the register-value tables. There is little validation beyond lane-count bounds and macro-ID check; unsupported protocol combinations can fail implicitly by missing table entries or timing out during readiness polling.
+- Study notes: separate the file mentally into three layers: register/regmap infrastructure, clock/reset/provider plumbing, and the massive protocol/SSC register tables. The tables dominate size, but the real control logic lives in `cdns_sierra_phy_probe()`, `cdns_sierra_phy_init()`, `cdns_sierra_phy_on()`, and `cdns_sierra_phy_configure_multilink()`.

@@ -1,0 +1,12 @@
+# Research: sources/binutils-gdb/gdb/dwarf2/loc.c
+
+Source group: `group-000299-2710c2f58ca8`
+Grouped report: `Docs/researches/groups/group-000299-2710c2f58ca8_research.md`
+
+## `sources/binutils-gdb/gdb/dwarf2/loc.c`
+- Purpose: core DWARF location-expression and location-list engine for GDB. It decodes `.debug_loc`, `.debug_loclists`, and `.debug_loc.dwo`, evaluates DWARF expressions into `value *`, resolves frame bases, entry values, tail-call call-site metadata, dynamic properties, human-readable descriptions, and tracepoint/agent-expression compilations.
+- Important symbols/configuration: `debug_loc_kind`; `decode_debug_loc_addresses`, `decode_debug_loclists_addresses`, `decode_debug_loc_dwo_addresses`; `dwarf2_find_location_expression`; `dwarf2_evaluate_loc_desc[_full]`; `dwarf2_evaluate_property`; `call_site_target::iterate_over_addresses`; tail-call helpers `func_verify_no_selftailcall`, `call_site_find_chain`; `dwarf2_get_symbol_read_needs`; AX compiler `dwarf2_compile_expr_to_ax`; exported ops tables `dwarf2_locexpr_funcs`, `dwarf2_loclist_funcs`, `dwarf2_block_frame_base_*_funcs`. Runtime toggles: `entry_values_debug`, `dwarf_always_disassemble`.
+- Dependencies: tightly coupled to `dwarf2/expr.h` evaluation (`dwarf_expr_context`), CU/objfile abstractions, frame/regcache/value APIs, symbol/block lookup, call-site metadata, compile support (`compile_dwarf_*_to_c`), frame-base/CFA helpers, agent-expression opcodes, and DWARF LEB/integer extractors.
+- Integration role: this is the bridge from raw DWARF bytecode to almost every “where is the variable / what was its entry value / how do I compile this for tracing” query. It also plugs into symbol resolution through `symbol_computed_ops` and function block frame-base callbacks.
+- Risks: malformed bytecode handling is complex and version-sensitive; unsupported opcodes in AX translation cause hard errors; entry-value logic depends on reliable call-site/tail-call metadata and matching caller/callee architectures; self-tail-call detection is conservative but expensive; relocation/base-address rules differ across DWARF versions and DWO vs non-DWO.
+- Study notes: follow the pipeline in this order: loclist decoding -> `dwarf2_find_location_expression` -> `dwarf2_evaluate_loc_desc_full`; then separately read the call-site/entry-value path and the AX compilation path. The selftest only exercises a CFG corner case in `dwarf2_get_symbol_read_needs`, so most behavior is unittested elsewhere or only by integration.

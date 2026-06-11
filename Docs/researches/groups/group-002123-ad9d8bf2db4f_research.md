@@ -1,0 +1,40 @@
+## `sources/bpf-next/drivers/media/dvb-frontends/stv0367_regs.h`
+- Purpose: pure hardware register map for the STV0367 demodulator family, covering both terrestrial (`R367TER_` / `F367TER_`) and cable (`R367CAB_` / `F367CAB_`) blocks in one header.
+- Important symbols/configuration: `R...` macros are raw 16-bit register addresses; `F...` macros encode register address plus bitmask in a single 32-bit constant such as `0xf00000ff`, matching the common “field label” pattern used by frontend drivers for generic bit extract/write helpers.
+- Structure: the file is organized by hardware functional areas rather than code logic: chip ID / I2C repeater / top control, GPIO and clocking, AGC and carrier/timing loops, TPS / Viterbi / FEC / TS FIFO, then a second cable-specific namespace starting again at `R367CAB_ID`.
+- Dependencies/integration role: this header is ABI-like driver data for the chip register interface. It is intended to be consumed by implementation code that knows how to interpret the `F...` encoding and perform masked register IO over I2C.
+- Risks: this is highly typo-sensitive firmware-style data; several visible names are inconsistent or misspelled (`STATUS_INV_SPECRUM`, `ALPHA_NOPISE_FREQ`, mixed-case hex suffixes), so grep-based maintenance is error-prone. TER and CAB reuse the same numeric address space, so callers must keep the namespaces strictly separated.
+- Study notes: treat this as the chip’s register contract, not business logic. For review, scan by subsystem prefixes (`AGC`, `SYR`, `TRL`, `CRL`, `TS*`, `FEC*`) and remember that many “reserved/free/debug” fields exist and should not be repurposed casually.
+
+## `sources/bpf-next/drivers/media/dvb-frontends/stv0900.h`
+- Purpose: public driver-facing header for attaching an STV0900 satellite demodulator to the Linux DVB frontend framework.
+- Important symbols/configuration: `struct stv0900_config` is the key ABI. It carries demod I2C address, crystal frequency, clock mode, DiSEqC mode, TS output mode for both paths, tuner address/type/ADC wiring, an optional `ts_config_regs` override table, and board callbacks `set_ts_params` / `set_lock_led`.
+- `struct stv0900_reg` is a simple `{ addr, val }` pair used for TS register override sequences.
+- Dependencies: includes both `<linux/dvb/frontend.h>` and `<media/dvb_frontend.h>`, so this header bridges low-level driver attach code and the DVB frontend API.
+- Integration role: `stv0900_attach()` is the only exported entry point; the `#if IS_REACHABLE(CONFIG_DVB_STV0900)` stub preserves buildability when the driver is disabled and returns `NULL` with a warning.
+- Risks/study notes: several config fields use magic numeric conventions instead of enums (`tun1_maddress`, `tun1_adc`, `tun1_type`), so board files must match the driver’s expectations exactly. `ts_config_regs` and callback function pointers are borrowed, not owned, so caller lifetime matters.
+
+## `sources/bpf-next/drivers/media/dvb-frontends/stv0900_core.c`
+- Purpose: main STV0900 implementation: register IO helpers, chip/shared-state lifetime management, initialization, tuning/search orchestration, signal metrics, transport-stream setup, DiSEqC control, and `dvb_frontend_ops` wiring.
+- Important symbols/functions: shared-chip tracking uses `struct stv0900_inode` plus global `stv0900_first_inode`; register access is centralized in `stv0900_write_reg`, `stv0900_read_reg`, `stv0900_write_bits`, `stv0900_get_bits`; attach path is `stv0900_attach()` -> `stv0900_init_internal()` -> `stv0900_initialize()`.
+- Initialization/configuration: `stv0900_initialize()` performs the startup sequence, loads `STV0900_InitVal`, conditionally applies `STV0900_Cut20_AddOnVal`, and sets FSPY / packet delineator defaults. `stv0900_init_internal()` then applies rolloff, TS mode, tuner type/address/IQ swap, and master clock configuration.
+- Search/integration role: the frontend exposes custom search (`DVBFE_ALGO_CUSTOM`). `stv0900_search()` populates internal search parameters from `dtv_property_cache`, optionally programs MIS filtering via `stream_id`, then delegates the actual acquisition decision to `stv0900_algo(fe)` and reads `intp->result[demod]`. Status/BER/SNR/strength/uncorrected blocks are mapped back through standard DVB callbacks.
+- Dependencies: relies on `stv0900_reg.h` for register/field labels, `stv0900_priv.h` for enums/state/prototypes, and `stv0900_init.h` for lookup tables and init scripts. It also uses Linux I2C, module, memory-allocation, and sleep APIs.
+- Risks: the global inode list is unsynchronized, so shared-chip attach/release is not obviously safe against concurrency. Many I2C failures are only logged and not propagated immediately. Some helpers spin in polling loops (`while (FIFO_FULL)`) without timeout on the inner wait. Several functions accept `demod` but do not use it directly, implying dependence on register macro aliasing or external state setup.
+- Study notes: read this file in layers: 1. register helpers, 2. shared-lifetime handling, 3. init/clock/TS/tuner setup, 4. search/metrics, 5. DiSEqC + frontend ops. The visible file assumes substantial behavior from other units (`stv0900_algo`, `stv0900_get_standard`, register alias macros).
+
+## `sources/bpf-next/drivers/media/dvb-frontends/stv0900_init.h`
+- Purpose: static data header containing calibration/lookup tables and power-on register scripts used by the core driver.
+- Important symbols/configuration: `stv0900_s2_cn` maps demod noise metric to DVB-S2 C/N; `stv0900_rf` maps AGC readings to approximate RF power; the `FE_STV0900_*CarLoop*` arrays encode carrier-loop tuning values by modulation/modcod, pilot state, symbol-rate bucket, and chip cut; `STV0900_InitVal` and `STV0900_Cut20_AddOnVal` are the hardware init scripts.
+- Dependencies: uses enums and table structs from `stv0900_priv.h` and register constants from `stv0900_reg.h` via the including C file.
+- Integration role: `stv0900_core.c` uses these tables for SNR interpolation, signal strength interpolation, carrier-loop optimization, and bulk register programming during startup.
+- Risks: this file is almost entirely magic numbers, so correctness depends on array ordering, exact sizes, and comment discipline. Because the data is declared `static const` in a header, every translation unit that includes it gets its own copy; that is fine for a single-user include pattern, but wasteful if included broadly.
+- Study notes: split the content into three categories while reading: metric interpolation tables, carrier-loop optimization tables, and init scripts. The comments are valuable because the values themselves are opaque.
+
+## `sources/bpf-next/drivers/media/dvb-frontends/stv0900_priv.h`
+- Purpose: private contract for the STV0900 driver: macros, enums, internal state structs, and cross-file function declarations.
+- Important symbols/configuration: helper macros `INRANGE`, `MAKEWORD`, `LSB`, `MSB`, and `dprintk`; enums defining search states, standards, FEC/modulation/modcod, clocking, DiSEqC, and single-vs-dual demod modes; `struct stv0900_internal` as the shared per-chip state and `struct stv0900_state` as the per-frontend wrapper.
+- Data model: `struct stv0900_internal` stores per-demod search inputs/results (`freq`, `symbol_rate`, `srch_*`, `result`, `err`) plus shared hardware properties (`i2c_adap`, `i2c_addr`, `clkmode`, `chip_id`, `quartz`, `mclk`, `dmds_used`).
+- Dependencies/integration role: this header underpins both the core driver and the init-data header. It intentionally exposes internal-only APIs such as `stv0900_start_search`, `stv0900_get_optim_carr_loop`, and `stv0900_algo`.
+- Risks: include-order fragility is visible here because the file uses `struct stv0900_reg` and `struct stv0900_config` without including the public header that defines them. `struct stv0900_table` embeds a fixed `table[500]`, which is larger than any visible lookup table and increases static object size.
+- Study notes: this is the best place to learn the driver’s vocabulary before reading the core logic. The enums map directly onto hardware modes and register-programming branches seen in `stv0900_core.c`.

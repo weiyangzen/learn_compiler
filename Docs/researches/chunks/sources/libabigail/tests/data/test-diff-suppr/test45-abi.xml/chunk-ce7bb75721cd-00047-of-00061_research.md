@@ -1,0 +1,19 @@
+## `sources/libabigail/tests/data/test-diff-suppr/test45-abi.xml`
+
+**Purpose:** This chunk is part of a libabigail ABI XML fixture, not handwritten implementation code. It records exported ELF-visible declarations, type layouts, typedefs, function signatures, and source locations for Linux ALSA-related kernel code. The visible data is used as ABI comparison input, likely for suppression/diff tests.
+
+**Visible Coverage:** The chunk contains `abi-instr` entries for ALSA core and related modules: `sound/core/info.c`, `vmaster.c`, `jack.c`, `hwdep.c`, `timer.c`, `pcm.c`, `pcm_native.c`, `pcm_lib.c`, `pcm_misc.c`, `pcm_memory.c`, `memalloc.c`, `pcm_dmaengine.c`, `rawmidi.c`, `sound/pci/ac97/ac97_codec.c`, `ac97_pcm.c`, `sound/usb/midi.c`, and the beginning of `sound/soc/soc-core.c`.
+
+**Important ABI Symbols:** Exported functions include ALSA object creation and lifecycle APIs such as `snd_info_register`, `snd_jack_new`, `snd_hwdep_new`, `snd_timer_new`, `snd_pcm_new`, `snd_rawmidi_new`, `snd_ac97_bus`, `snd_ac97_mixer`, and `__snd_usbmidi_create`. PCM-heavy exported helpers include stream locking, mmap, hw-constraint, format, DMA, memory, and transfer functions such as `snd_pcm_hw_refine`, `snd_pcm_set_ops`, `snd_pcm_hw_rule_add`, `snd_pcm_period_elapsed`, `snd_dma_alloc_pages`, and `snd_dmaengine_pcm_trigger`.
+
+**Important Types and Layouts:** The XML captures ABI-sensitive struct sizes and member offsets for many public kernel audio structures: `snd_jack`, `snd_hwdep`, `snd_hwdep_ops`, `snd_timer`, `snd_timer_hardware`, `snd_timer_instance`, `snd_pcm`, `snd_pcm_substream`, `snd_pcm_runtime`, `snd_pcm_ops`, `snd_pcm_hw_params`, `snd_rawmidi`, `snd_rawmidi_substream`, `snd_rawmidi_runtime`, `snd_ac97`, `snd_ac97_bus`, and the initial part of `snd_soc_card`. It also records UAPI structs from `include/uapi/sound/asound.h`, including PCM, timer, hwdep, and rawmidi data structures.
+
+**Configuration/Schema Details:** Each `abi-instr` is tagged with `version='1.0'`, `address-size='64'`, and `language='LANG_C89'`. Types are represented through `type-id-*` references, including `class-decl`, `union-decl`, `enum-decl`, `typedef-decl`, `pointer-type-def`, `qualified-type-def`, `array-type-def`, and `function-type`. Function declarations include source file, line, column, visibility, binding, size, mangled name, and ELF symbol id.
+
+**Dependencies:** The visible ABI depends heavily on cross-referenced `type-id-*` definitions, many of which are defined outside this chunk. It references kernel headers such as `include/sound/*.h`, `include/uapi/sound/asound.h`, `include/linux/types.h`, and driver-local headers such as `sound/usb/usbaudio.h`.
+
+**Integration Role:** As test fixture data, this file lets libabigail compare ABI graphs at the XML level. The ALSA symbols provide realistic kernel ABI surface area, including nested structs, bitfields, callback tables, function pointers, UAPI structs, const-qualified pointer types, arrays, unions, enums, and variadic functions.
+
+**Risks:** This is generated, dense ABI data; manual edits are risky because changing a type id, layout offset, symbol id, or declaration line can alter test meaning. Several declarations depend on definitions outside the chunk, so local interpretation is incomplete. Bitfield-like members appear with non-byte-aligned offsets such as `31`, `30`, and `29`, which are ABI-significant. Truncated `sound/soc/soc-core.c` data means the `snd_soc_card` layout is only partially visible here.
+
+**Study Notes:** Treat this as an ABI graph snapshot rather than source logic. Focus on exported symbol signatures, struct sizes, member offsets, callback-table shapes, and UAPI-visible layouts. The PCM and rawmidi sections are especially rich examples for studying how libabigail represents C structs, function pointers, typedef aliases, const pointer indirection, and ABI-sensitive kernel interfaces.

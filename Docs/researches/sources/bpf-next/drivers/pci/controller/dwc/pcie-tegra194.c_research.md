@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/pci/controller/dwc/pcie-tegra194.c
+
+Source group: `group-002948-617acbd25530`
+Grouped report: `Docs/researches/groups/group-002948-617acbd25530_research.md`
+
+## `sources/bpf-next/drivers/pci/controller/dwc/pcie-tegra194.c`
+- Purpose: Large NVIDIA Tegra194/Tegra234 DesignWare dual-mode driver supporting RC and EP modes, BPMP-managed controller/PLL state, interconnect bandwidth updates, advanced ASPM/L1SS handling, suspend/resume, EQ preset programming, and many silicon-specific workarounds.
+- Important symbols/configuration: `struct tegra_pcie_dw` is the main state object; `struct tegra_pcie_dw_of_data` captures per-SoC/version quirks like `has_msix_doorbell_access_fix`, `has_sbr_reset_fix`, `has_l1ss_exit_fix`, `has_ltr_req_fix`, `disable_l1_2`, Gen4 preset vector, and `n_fts`. RC path centers on `tegra_pcie_config_controller()`, `tegra_pcie_dw_host_init()`, and `tegra_pcie_dw_start_link()`. EP path centers on PERST IRQ-driven `pex_ep_event_pex_rst_assert/deassert()`.
+- Dependencies: Heavy integration with DWC RC/EP helpers, Tegra BPMP firmware (`MRQ_UPHY`), multiple PHYs, regulators, clocks, reset controls, interconnect, runtime PM, debugfs, GPIOs, pinctrl, and Tegra-specific APPL register block. It also uses PCIe extended capabilities directly for DLF, L1SS, RAS/DES counters, Gen3/Gen4 EQ, MSI-X doorbell matching, and vendor-specific behavior.
+- Integration role: Probe parses DT, gets resources and PHYs, acquires BPMP and ICC, then dispatches by mode. RC mode powers/configures the controller, runs DWC host init, starts link with retry logic that can disable DLF, then enables interrupts and debugfs. EP mode initializes the EPC, installs a PERST IRQ, and lazily fully configures hardware only when host deasserts reset.
+- Risks: This is highly stateful silicon code with many workaround paths and register-level assumptions. Error unwinding is complex, especially in EP PERST deassert. Some behaviors differ materially between Tegra194 and Tegra234 and between RC and EP, so matching the right `of_data` is critical. Suspend/resume has custom hot-reset/L2 logic and can disrupt endpoints if sequencing is wrong.
+- Study notes: For understanding structure, read in layers: DT parse/resource acquisition, controller config/unconfig, RC flow, EP flow, then PM/interrupt/debugfs. The file is effectively a platform port of DWC plus a large amount of policy and silicon workaround logic.

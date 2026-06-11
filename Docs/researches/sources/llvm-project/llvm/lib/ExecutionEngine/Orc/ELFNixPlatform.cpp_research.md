@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/llvm/lib/ExecutionEngine/Orc/ELFNixPlatform.cpp
+
+Source group: `group-006335-7e775b2e22d8`
+Grouped report: `Docs/researches/groups/group-006335-7e775b2e22d8_research.md`
+
+## `sources/llvm-project/llvm/lib/ExecutionEngine/Orc/ELFNixPlatform.cpp`
+Implements the ELF/Unix ORC platform layer for `ObjectLinkingLayer`: it bootstraps the ORC runtime archive, defines runtime aliases, synthesizes `__dso_handle`, tracks per-`JITDylib` handles, and installs a plugin that annotates/rewrites `LinkGraph`s with init/fini/TLS/EH registration actions. Key pieces are `ELFNixPlatform::Create`, `DSOHandleMaterializationUnit`, `ELFNixPlatformCompleteBootstrapMaterializationUnit`, the alias tables (`requiredCXXAliases`, runtime utility aliases, lazy compilation aliases), and plugin passes such as `preserveInitSections`, `registerInitSections`, `registerFiniSections`, `fixTLVSectionsAndEdges`, and `registerPerObjectSections`; dependencies are JITLink arch edge kinds, `WrapperFunctionCall`, SPS serialization, and shared ELF section-name helpers. Integration-wise this is the bridge between linked ELF objects and executor-side runtime services; risks are explicit unsupported/unfinished paths (`notifyRemoving` is `llvm_unreachable`), bootstrap ordering/concurrency complexity around `Bootstrap` and deferred actions, architecture-specific assumptions in TLS descriptor rewriting (`2 * pointer size`, FIXME noted), and subtle init/fini ordering rules that are encoded here rather than delegated to the system loader.

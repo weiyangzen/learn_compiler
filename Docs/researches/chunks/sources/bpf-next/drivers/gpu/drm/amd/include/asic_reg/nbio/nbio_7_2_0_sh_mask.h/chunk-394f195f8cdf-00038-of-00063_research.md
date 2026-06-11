@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_7_2_0_sh_mask.h`
+
+This chunk is a generated-style AMD NBIO 7.2.0 register bitfield header for PCIe/BIF port blocks. It defines `*_SHIFT` and `*_MASK` macros used by driver code to extract, set, or test individual hardware register fields. The visible region is entirely preprocessor definitions, not executable logic.
+
+Important symbols are grouped by register comments and repeated per PCIe port prefix: the chunk finishes `BIFP0_*`, contains a full `BIFP1_*` block, and begins `BIFP2_*`. Major register groups include PCIe link management, link control/training, speed/width control, flow-control credits, TX/RX controls, CCIX controls, error injection/reporting, hotplug indicators, L1 PM substates, equalization controls for 8GT/16GT, and save/restore state. Examples include `BIFP1_PCIE_LC_SPEED_CNTL__LC_GEN4_EN_STRAP_MASK`, `BIFP1_PCIE_LC_LINK_WIDTH_CNTL__LC_RECONFIG_NOW_MASK`, `BIFP1_PCIE_RX_CNTL__RX_IGNORE_*_MASK`, and `BIFP1_PCIEP_ERROR_INJECT_*`.
+
+Dependencies are implicit: consumers need matching register address definitions from nearby ASIC register headers and standard AMDGPU register access helpers/macros. This file only supplies bit layout constants; it does not define register offsets, types, access methods, or semantic enums for field values.
+
+Integration role is low-level ABI/hardware-interface support. These macros are likely included by AMDGPU NBIO/PCIe initialization, power management, link training, error handling, and diagnostics code. Correctness matters because these constants encode the software contract with specific NBIO 7.2.0 hardware registers.
+
+Risks are mostly data-definition risks. A wrong shift/mask silently reads or writes the wrong hardware bits. Several fields use dense packed masks up to `0x80000000L`, so signedness and width assumptions should be treated carefully in consumers. Names like `*_MASK_MASK` are awkward but intentional for mask-register fields, not necessarily duplicates. The chunk starts mid-token (`e BIFP0...`), so the first visible line is incomplete due to chunk boundary and should not be interpreted as file corruption.
+
+Study notes: read these macros by prefix, then register, then field: `BIFP1_PCIE_LC_CNTL7__LC_LINK_MANAGEMENT_EN_MASK` means port `BIFP1`, register `PCIE_LC_CNTL7`, field `LC_LINK_MANAGEMENT_EN`. For write paths, pair each `*_SHIFT` with its corresponding `*_MASK`. For debugging PCIe behavior, the most relevant visible groups are `LC_SPEED_CNTL`, `LC_LINK_WIDTH_CNTL`, `LC_TRAINING_CNTL`, `LINK_MANAGEMENT_STATUS`, `RX/TX_*`, and `ERR_CNTL`.

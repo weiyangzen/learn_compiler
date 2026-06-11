@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/mm/mempolicy.c
+
+Source group: `group-004009-d72019666813`
+Grouped report: `Docs/researches/groups/group-004009-d72019666813_research.md`
+
+## `sources/bpf-next/mm/mempolicy.c`
+- Purpose: NUMA memory policy engine for per-task, per-VMA, and shared-file policies, covering policy creation/rebinding, user syscalls (`mbind`, `set_mempolicy`, `get_mempolicy`, `migrate_pages`), allocation-time node selection, page migration, and NUMA balancing interaction.
+- Important symbols/configuration: `default_policy` (`MPOL_LOCAL`) and `preferred_node_policy[]` are baseline policies; `mpol_new()`, `mpol_set_nodemask()`, `mpol_rebind_policy()`, and `get_vma_policy()` are core lifecycle helpers; weighted interleave is driven by `wi_state`, `node_bw_table`, `reduce_interleave_weights()`, and sysfs `mempolicy/weighted_interleave/*`; NUMA balancing hooks include `folio_can_map_prot_numa()`, `change_prot_numa()`, `mpol_misplaced()`, and `check_numabalancing_enable()`.
+- Dependencies: interacts with cpusets (`cpuset_current_mems_allowed`, rebinding), VMA/page-table walking (`walk_page_range`, `vma_modify_policy`), migration (`migrate_pages`, `folio_isolate_*`), huge pages and hugetlb, proc/sysfs/syscall plumbing, security checks, and node topology/distance APIs.
+- Integration role: converts userspace policy requests into kernel mempolicy objects, applies them to tasks or VMAs, influences page/folio allocation through `alloc_pages_mpol()` / `vma_alloc_folio_noprof()`, guides migration targets during `mbind()` and `migrate_pages()`, and supports shared-policy persistence on tmpfs/shmem inodes via RB-tree-backed `shared_policy`.
+- Risks: many paths depend on delicate locking and lifetime rules (`task_lock`, `mmap_lock`, RCU, refcounted shared policies); cpuset-relative and static-node semantics can rebind policy masks in non-obvious ways; migration strictness flags change failure behavior materially; weighted interleave has both automatic bandwidth-derived mode and manual sysfs overrides, so inconsistent state or partial node data can affect placement decisions.
+- Study notes: start with policy object creation (`mpol_new`, `mpol_set_nodemask`) and syscall front doors, then follow allocation selection via `policy_nodemask()` and `alloc_pages_mpol()`; `queue_pages_range()` is the key scanner for migration-capable mbind/migrate_pages; the shared-policy RB tree (`sp_lookup`, `shared_policy_replace`) is its own subsystem with separate locking and duplication semantics.

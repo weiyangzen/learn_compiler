@@ -1,0 +1,7 @@
+# Research: sources/binutils-gdb/gas/config/obj-macho.c
+
+Source group: `group-000174-e2006f0ecffe`
+Grouped report: `Docs/researches/groups/group-000174-e2006f0ecffe_research.md`
+
+## `sources/binutils-gdb/gas/config/obj-macho.c`
+This is the main Mach-O object-format implementation for GAS, covering section directives (`.section`, `.zerofill`, shorthand/ObjC/debug section aliases), Mach-O symbol qualifiers (`.globl`, `.private_extern`, `.weak_definition`, `.indirect_symbol`, etc.), common symbol parsing, stab emission, subsection-via-symbols bookkeeping, section VMA ordering for zerofill segments, indirect symbol table construction, and relocation forcing/reordering. Core dependencies are GAS section/frag/fixup machinery, BFD Mach-O translation tables and section metadata (`bfd_mach_o_section_*` helpers, `bfd_set_private_flags`, relocation finalization), and target macros like `TC_I386`/`TC_PPC`; important symbols include `mach_o_pseudo_table`, `mach_o_begin`, `obj_mach_o_make_or_get_sect`, `obj_mach_o_set_symbol_qualifier`, `obj_mach_o_frob_label/symbol`, and the various pre/post hook functions. Risks are high because behavior is heavily stateful and late-bound: many diagnostics are deferred until write-out, subsection tracking depends on frag boundaries from non-local labels, `.indirect_symbol` validation is section-size sensitive, and local subtraction rules are intentionally stricter than generic GAS, so study the section/frag/symbol lifecycle before modifying it.

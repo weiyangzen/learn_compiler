@@ -1,0 +1,11 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/gca/gfx_7_2_sh_mask.h`
+
+This chunk is a generated-style AMD GFX 7.2 register bitfield mask header. It defines C preprocessor constants for register fields as `REGISTER__FIELD_MASK` and `REGISTER__FIELD__SHIFT`, letting driver code construct, extract, and test hardware register values without hard-coded bit positions.
+
+Important symbol families visible here include `GRBM_*` graphics register bus manager status/reset/debug/perfcounter fields, `PA_CL_*`, `PA_SU_*`, and `PA_SC_*` primitive assembly, setup, clipping, scissor, rasterization, MSAA, viewport, and perf/debug fields, `COMPUTE_*` dispatch/program/resource/user-data fields, `RLC_*` run-list controller, power-gating, save/restore, SPM/perfmon, and microcode/debug fields, plus `SPI_*` shader processor input, interpolation, trap/debug, resource reservation, and performance-counter fields. Most full-register data fields use `0xffffffff` with shift `0`; packed control registers expose smaller fields with matching masks and shifts.
+
+Dependencies are implicit: this header is intended to be included by AMDGPU/DRM C sources alongside corresponding register-address headers. It contains no functions, types, includes, or conditional compilation in the visible chunk. Integration depends on consumers applying masks and shifts consistently when using MMIO/register helper macros.
+
+Its role is ABI/binary-tooling relevant because these constants encode the hardware programming contract for GFX 7.2 ASICs. Mistakes here can cause incorrect register writes, bad status polling, broken shader/compute setup, power-management failures, or misleading debug/performance counter reads.
+
+Risks: the file is highly repetitive and likely generated, so manual edits are error-prone. Several names include doubled `MASK_MASK` patterns, such as `RLC_DYN_PG_STATUS__PG_STATUS_CU_MASK_MASK`, which may be generator output rather than a typo; consumers must use the exact macro names. The chunk begins and ends mid-file, so header guards, generation comments, address-pairing headers, and trailing definitions are not visible. Study this file by grouping macros by hardware block prefix and pairing each field mask with its shift; for writes, preserve reserved bits unless surrounding driver code explicitly programs the whole register.

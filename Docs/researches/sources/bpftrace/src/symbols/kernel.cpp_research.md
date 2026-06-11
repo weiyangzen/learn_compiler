@@ -1,0 +1,7 @@
+# Research: sources/bpftrace/src/symbols/kernel.cpp
+
+Source group: `group-004697-d56c186fcc51`
+Grouped report: `Docs/researches/groups/group-004697-d56c186fcc51_research.md`
+
+## `sources/bpftrace/src/symbols/kernel.cpp`
+Purpose: kernel/environment introspection for versioning, vmlinux/BTF/header discovery, traceable function enumeration, and loaded BPF program listing. Important symbols/configuration: version helpers (`kernel_version_from_vdso/uts/khdr`, `kernel_version`), vmlinux search tables and `find_vmlinux`, trace safety filter `is_bad_func`, parsers for modules/tracepoints/BTF, `KConfig`, kernel-header discovery (`get_kernel_dirs`, `get_kernel_cflags`), and `KernelInfoImpl` methods including lazy population from `available_filter_functions`, blocklist loading, raw-tracepoint extraction by prefix, and `get_bpf_progs`. Dependencies: bcc symbol APIs, libbpf/BTF APIs, debugfs/tracefs helpers, zlib, filesystem-ish system files (`/proc/modules`, tracefs, `/boot/config-*`, `/sys/kernel/btf/vmlinux`, etc.), and compile-time `KERNEL_HEADERS_DIR`. Integration role: this is the main bridge from bpftrace into live kernel capabilities and metadata needed for tracing and BPF compilation. Risks/study notes: behavior is highly environment-dependent; lazy parsing of `available_filter_functions` means results depend on file ordering and cached state, version detection uses multiple fallbacks, and kernel cflags are assembled manually rather than via Kbuild so architecture/config edge cases are possible.

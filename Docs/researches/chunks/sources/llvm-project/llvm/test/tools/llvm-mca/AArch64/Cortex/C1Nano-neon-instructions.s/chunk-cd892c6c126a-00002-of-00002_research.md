@@ -1,0 +1,13 @@
+## `sources/llvm-project/llvm/test/tools/llvm-mca/AArch64/Cortex/C1Nano-neon-instructions.s`
+
+Partial view of an LLVM MC/`llvm-mca` regression test for AArch64 Cortex-C1Nano NEON instructions. This chunk is almost entirely `# CHECK-NEXT:` FileCheck output, validating expected per-instruction resource pressure/throughput table rows for many SIMD/FP/vector instructions.
+
+Important visible symbols are AArch64 NEON mnemonics and operand forms: shift/round/narrowing ops such as `sri`, `srshl`, `srshr`, `srsra`, `sshl`, `sshll`, `sshr`, `ssra`; structure stores `st1`/`st2`/`st3`/`st4`; table ops `tbl`/`tbx`; transpose/unzip/zip ops `trn1`, `trn2`, `uzp1`, `uzp2`, `zip1`, `zip2`; unsigned arithmetic/reduction/saturating ops such as `uaba`, `uabal`, `uaddl`, `uaddlv`, `uqadd`, `uqshl`, `uqshrn`, `uqxtn`; conversion and dot/multiply ops like `ucvtf`, `udot`, `umlal`, `umlsl`, `umull`; and lane moves `umov`/`smov`.
+
+The main configuration mechanism visible is FileCheck sequencing: every expected row uses `CHECK-NEXT`, so the output order is part of the test contract. The numeric columns are expected resource-pressure values. Most simple vector ALU/shuffle/shift/narrow instructions expect `0.50 0.50` in a pair of execution-resource columns. Accumulating/reduction-like operations such as `srsra`, `uaba`, `uadalp`, and `ursra` often expect `3.00 3.00`. Structure stores scale with vector count/width: examples include `st1` rows from `1.00` to `4.00`, `st3` up to `6.00`, and `st4` up to `8.00`. `tbl`/`tbx` scale with table register count, with `tbx` one unit higher than corresponding multi-register `tbl` forms in this visible output.
+
+Dependencies are implicit from the test format: it relies on LLVM’s AArch64 assembler/disassembler path, `llvm-mca` scheduling/resource modeling, and FileCheck matching. The integration role is to lock down Cortex-C1Nano scheduling model behavior for NEON instructions, especially resource mapping and relative cost across scalar, vector, lane, widening/narrowing, table, store, and dot/multiply forms.
+
+Primary risk is brittleness: any intentional scheduling-model change, output column layout change, mnemonic aliasing change, or instruction-printing normalization will require coordinated updates to many adjacent `CHECK-NEXT` lines. Because this chunk is only the expected-output tail, do not assume the `RUN:` lines, CPU flags, or column headers without inspecting the earlier part of the file.
+
+Study notes: read this as golden data, not executable assembly logic. The useful patterns are the cost families: simple NEON ops at `0.50/0.50`, reductions/accumulates at `1.00` or `3.00`, table ops scaling by table size, and structured stores scaling by register count and arrangement.

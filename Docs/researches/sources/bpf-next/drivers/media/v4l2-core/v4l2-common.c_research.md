@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/media/v4l2-core/v4l2-common.c
+
+Source group: `group-002270-5c21896a6431`
+Grouped report: `Docs/researches/groups/group-002270-5c21896a6431_research.md`
+
+## `sources/bpf-next/drivers/media/v4l2-core/v4l2-common.c`
+Purpose: collects reusable V4L2 helper routines for controls, image alignment, frame interval math, pixel-format sizing, link-frequency queries, and sensor clock lookup. Important symbols in this slice are `v4l2_ctrl_query_fill()`, `v4l_bound_align_image()`, `__v4l2_find_nearest_size_conditional()`, `v4l2_g_parm_cap()`/`v4l2_s_parm_cap()`, the large `v4l2_format_info()` table plus `v4l2_fill_pixfmt{,_mp}()`, fraction helpers (`v4l2_simplify_fraction()`, `v4l2_fraction_to_interval()`), media-controller helpers (`v4l2_get_link_freq()`, `v4l2_get_active_data_lanes()`), and `__devm_v4l2_sensor_clk_get()`. Dependencies include V4L2 controls/subdev/media APIs, common clock framework, firmware property access, and many pixel-format constants. Integration role: this is generic infrastructure used by many camera/video drivers, including UVC-side frame interval conversion and format sizing logic seen elsewhere in the manifest. Risks/study notes: helper behavior is policy-bearing, not purely mechanical; examples are continued-fraction simplification thresholds, fallback estimation of link frequency from pixel rate, and clock helper legacy-vs-OF behavior, all of which can affect ABI-visible values returned to userspace.

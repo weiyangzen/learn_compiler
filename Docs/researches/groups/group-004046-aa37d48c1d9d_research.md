@@ -1,0 +1,97 @@
+## `sources/bpf-next/net/core/Makefile`
+- Purpose: build manifest for the networking core objects under `net/core`, with heavy feature gating through Kconfig symbols.
+- Important symbols/configuration:
+  - Base objects always built via `obj-y`, including core socket/buffer/device paths like `sock.o`, `skbuff.o`, `datagram.o`, `dev.o`, `xdp.o`, `gso.o`.
+  - `bpf_sk_storage.o` is only built when `CONFIG_BPF_SYSCALL` is enabled; `sock_map.o` shares the same gate.
+  - Many optional subsystems are independently gated: `CONFIG_PAGE_POOL`, `CONFIG_NETPOLL`, `CONFIG_TRACEPOINTS`, `CONFIG_LWTUNNEL_BPF`, `CONFIG_NET_DEVMEM`, `CONFIG_DEBUG_NET`, etc.
+- Dependencies/integration role:
+  - This file is the integration point that decides whether the source in this work item is linked into the networking core at all.
+  - `datagram.o` is unconditional, so generic datagram helpers are always present in this subtree.
+  - `bpf_sk_storage.o` depends on BPF syscall support being compiled in.
+- Risks:
+  - Behavior can differ sharply across configs; missing object inclusion may explain “symbol not found” or feature-absence issues.
+  - Nearby feature gates imply cross-file coupling with optional infrastructure such as page pool, tracing, devmem, and BPF.
+- Study notes:
+  - Start here when mapping whether a runtime path is even build-reachable.
+  - For subset A, the key relation is `datagram.o` unconditional vs `bpf_sk_storage.o` conditional on `CONFIG_BPF_SYSCALL`.
+
+## `sources/bpf-next/net/core/bpf_sk_storage.c`
+- Purpose: implementation of socket-local BPF storage maps (`BPF_MAP_TYPE_SK_STORAGE`), including map ops, BPF helper entry points, clone/free hooks for sockets, netlink diagnostic dumping, and BPF iterator support.
+- Important symbols/configuration:
+  - Lookup/update/delete core:
+    - `bpf_sk_storage_lookup()`, `bpf_sk_storage_del()`, `bpf_sk_storage_free()`
+    - fd-based map ops: `bpf_fd_sk_storage_lookup_elem()`, `_update_elem()`, `_delete_elem()`
+    - `sk_storage_map_ops` wires this file into generic BPF map infrastructure.
+  - Lifetime/clone:
+    - `bpf_sk_storage_clone_elem()` copies one element, honoring `BPF_SPIN_LOCK` fields with locked copy helpers.
+    - `bpf_sk_storage_clone()` copies only elements from maps marked with `BPF_F_CLONE`.
+  - Helper ABIs exposed to BPF programs:
+    - `bpf_sk_storage_get_proto`, `bpf_sk_storage_delete_proto`
+    - tracing-specific variants `bpf_sk_storage_get_tracing_proto`, `...delete_tracing_proto`
+  - Resource accounting:
+    - `bpf_sk_storage_charge()` and `_uncharge()` account against `sk->sk_omem_alloc` and enforce `sock_net(sk)->core.sysctl_optmem_max`.
+  - Diagnostics:
+    - `bpf_sk_storage_diag_alloc()`, `_free()`, `_put()` serialize per-socket storage into nested netlink attrs.
+  - Iteration:
+    - `bpf_sk_storage_map_seq_find_next()` walks map buckets under RCU.
+    - `bpf_sk_storage_map_reg_info` registers iterator target `"bpf_sk_storage_map"` via `late_initcall`.
+- Dependencies:
+  - Generic local-storage framework: `linux/bpf_local_storage.h` helpers like `bpf_local_storage_lookup/update/destroy/alloc`.
+  - Socket internals: `struct sock`, refcounts, `sk_bpf_storage`, `sk_omem_alloc`.
+  - BTF/BPF verifier metadata: `btf_sock_ids`, `ARG_PTR_TO_BTF_ID_*`, spin-lock-aware map value copy.
+  - Netlink diagnostics and seq/bpf iter plumbing.
+- Integration role:
+  - Bridges socket objects to generic BPF local storage so BPF programs and fd-based syscalls can attach typed per-socket state.
+  - Hooks into socket destruction/clone paths through exported/free functions rather than being standalone.
+  - Exposes both syscall-facing map operations and in-kernel helper prototypes for verifier/runtime use.
+- Risks:
+  - Concurrency is RCU- and refcount-heavy; correctness depends on `bpf_rcu_lock_held()`, `refcount_inc_not_zero()`, and careful map ref acquisition during clone.
+  - Creation/deletion is intentionally blocked on dying sockets to avoid leaks and destruction races.
+  - Tracing helpers reject hardirq/NMI context and forbid tracing `bpf_sk_storage*` functions themselves; misuse here would recurse or violate context rules.
+  - Memory accounting is tied to socket optmem limits; large values or many entries can fail with `-ENOMEM`.
+  - Iterator bucket walking drops/reacquires RCU between buckets, so position bookkeeping (`bucket_id`, `skip_elems`) is subtle.
+- Study notes:
+  - Read in layers: map ops -> helper ABIs -> diag path -> iterator path.
+  - Watch the distinction between fd-based map access (userspace syscalls) and helper-based access from BPF programs.
+  - The spin-lock-aware copy branches are the ABI-sensitive part for map value layout and BTF-described fields.
+
+## `sources/bpf-next/net/core/datagram.c`
+- Purpose: shared networking-core helpers for datagram-style receive, polling, skb-to-user copying, checksum/csum-copy flows, and zerocopy population from iterators.
+- Important symbols/configuration:
+  - Queue receive/wait path:
+    - `connection_based()` treats `SOCK_SEQPACKET` and `SOCK_STREAM` specially.
+    - `__skb_wait_for_more_packets()` implements blocking wait with shutdown/error/state/signal handling.
+    - `__skb_try_recv_from_queue()` and `__skb_try_recv_datagram()` handle queue traversal, `MSG_PEEK`, offsets, and busy-poll retry.
+    - `__skb_recv_datagram()` / `skb_recv_datagram()` provide the public receive helpers.
+  - Packet lifetime:
+    - `skb_set_peeked()` clones shared skb before mutating `peeked`.
+    - `skb_free_datagram()`, `__sk_queue_drop_skb()`, `skb_kill_datagram()` release or forcibly drop received skb.
+  - Copy helpers:
+    - `__skb_datagram_iter()` is the core iterator over skb linear data, page frags, and frag-list skbs.
+    - `skb_copy_datagram_iter()`, `skb_copy_datagram_from_iter()`, `_full()` are the main import/export routines.
+    - `skb_copy_and_crc32c_datagram_iter()` exists under `CONFIG_NET_CRC32C`.
+    - `skb_copy_and_csum_datagram_msg()` combines copy with checksum validation/update.
+  - Zerocopy:
+    - `zerocopy_fill_skb_from_iter()` pins user pages into skb frags.
+    - `zerocopy_fill_skb_from_devmem()` uses `net_devmem_dmabuf_binding` and only supports `ITER_IOVEC`/`ITER_UBUF`.
+    - `__zerocopy_sg_from_iter()` updates skb/socket memory accounting after fragment population.
+  - Polling:
+    - `datagram_poll_queue()` is the generic poll implementation over an arbitrary receive queue.
+    - `datagram_poll()` applies it to `sk->sk_receive_queue`.
+- Dependencies:
+  - Core skb/socket APIs, queue locking, busy-poll, iov_iter, checksum helpers, page/frag iteration, and optional CRC32C support.
+  - Includes local `"devmem.h"` for device-memory backed zerocopy path.
+- Integration role:
+  - Shared receive/poll/copy substrate for multiple protocols; comments explicitly call out UDP, RAW, PACKET, DDP, IPX, AX.25, and NetROM for shared behavior.
+  - Centralizes tricky `MSG_PEEK` semantics and fragmented skb traversal so protocol implementations do not duplicate them.
+  - Provides the generic userspace-copy and zerocopy building blocks used below protocol-specific layers.
+- Risks:
+  - Queue handling mixes lockless checks with explicit queue locks; correctness depends on the exact peek/drop protocol.
+  - `MSG_PEEK` on shared skb requires clone-before-mark; mistakes here would corrupt shared buffers.
+  - `__skb_datagram_iter()` must revert iterator state on partial traversal and treats unreadable frags or bogus skb layout as faults.
+  - Zerocopy paths can hit `MAX_SKB_FRAGS`, page-ref batching subtleties, and different memory accounting rules for stream vs non-stream sockets.
+  - Devmem zerocopy is constrained to specific iterator types and binding lookups; unsupported iter types fail early.
+- Study notes:
+  - Best reading order: receive path, then generic copy iterator, then zerocopy, then poll.
+  - `__skb_datagram_iter()` is the main complexity center; it unifies linear head, paged frags, and nested frag-list traversal.
+  - When debugging recv behavior, track `MSG_PEEK`, `off`, `last`, and whether the caller expects blocking vs busy-poll retry.

@@ -1,0 +1,12 @@
+# Research: sources/binutils-gdb/gprofng/src/DbeView.cc
+
+Source group: `group-000466-5a4ce8440853`
+Grouped report: `Docs/researches/groups/group-000466-5a4ce8440853_research.md`
+
+## `sources/binutils-gdb/gprofng/src/DbeView.cc`
+- **Purpose:** Implements `DbeView`, the per-window/per-analysis view state for gprofng. It owns view-local settings, experiment enable/filter state, cached `Hist_data` tables, metric lists, selection state, and filtered event views.
+- **Important symbols/configuration:** `phaseIdx` is the main invalidation/version counter. Core caches are `func_data`, `line_data`, `pc_data`, `src_data`, `dis_data`, call/data/IO/heap histograms, `dataViews`, and per-index-space `indx_data`. Filter state is split between old numeric filters (`FilterSet`/`FilterNumeric`) and parsed expression filters (`cur_filter_expr`, `cur_filter_str`, `prev_filter_str`).
+- **Dependencies:** Heavy coordination with `DbeSession`, `Settings`, `PathTree`, `DataSpace`, `MemorySpace`, `IOActivity`, `HeapActivity`, `MetricList`, `Experiment`, `LoadObject`, `Module`, `Function`, `CallStack`, `DataDescriptor`, `DataView`, and `Expression`.
+- **Integration role:** This is the central adapter from session/global data to UI/report-friendly material. It builds metric lists, computes histograms through `PathTree`/spaces, creates filtered packet views, supports experiment comparison, and emits debug dumps for clock/sync/IO/HWC/heap/GC event streams.
+- **Risks:** Very high raw-pointer and manual-lifetime complexity; many reset paths must stay consistent. Compare-mode mutates shared metric lists in place. `adjust_filter()` temporarily rewrites `cur_filter_expr` during per-experiment filtering. There are visible maintenance smells: duplicated metric-reset logic, comments questioning intentional fallthrough/ignored cases, `setSort()` defaulting `str_dsort` from `Command::DEFAULT_METRICS`, `dump_sync()` printing one line to `stderr` instead of `out_file`, and `dump_iotrace()` reading `FileSystem_type` from `PROP_CPUID`, which looks suspicious from the visible code.
+- **Study notes:** Follow `reset() -> reset_data() -> purge_events()` for invalidation semantics, then `get_metric_list()` / `set_compare_mode()` for metric expansion, then `get_filtered_events()` and `get_hist_data()` for the actual dataflow into reports and UI panes. Library visibility/show-hide logic is embedded here via `constructShowHideStack()`.

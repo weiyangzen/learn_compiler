@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/gpu/drm/ingenic/ingenic-ipu.c
+
+Source group: `group-001702-f06d6836f067`
+Grouped report: `Docs/researches/groups/group-001702-f06d6836f067_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/ingenic/ingenic-ipu.c`
+Purpose: DRM overlay-plane/IPU driver for Ingenic JZ47xx SoCs, handling format conversion, resize coefficient programming, atomic plane updates, IRQ-driven address latching, and component bind/probe. Key symbols: `soc_info` selects per-SoC formats/bicubic/manual restart behavior; `ingenic_ipu_private_state` caches reduced scale ratios; `cubic_conv()` plus `jz4760_set_coefs()`/`jz4725b_set_coefs()` program resize LUTs; atomic hooks are `ingenic_ipu_plane_atomic_check/update/disable`. Dependencies: DRM atomic helpers, DMA framebuffer helpers, `regmap`, clocks, device-tree match data, and helper calls from `ingenic-drm.h`. Integration role: exposes one overlay plane, forces output to RGB888 via `ingenic_drm_plane_config()`, syncs noncoherent DMA when needed, and updates hardware either on full modeset or in `ingenic_ipu_irq_handler()`. Risks/study notes: check the stride/`IN_GS` packing carefully because `stride` is reused as both byte stride and a shifted field; scaling validity is bounded by a 31-entry LUT and the 102% “theoretical size” search; JZ4725B packed YUV422 is intentionally disabled due to crash history; the sharpness property mutates driver-global state, not per-plane-state data.

@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/pmdomain/apple/pmgr-pwrstate.c
+
+Source group: `group-003094-779efab20b91`
+Grouped report: `Docs/researches/groups/group-003094-779efab20b91_research.md`
+
+## `sources/bpf-next/drivers/pmdomain/apple/pmgr-pwrstate.c`
+Purpose: Apple SoC PMGR driver that exposes one DT node per PMGR power-state register as both a generic power domain and a reset controller. Important symbols: PMGR bitfield macros, `struct apple_pmgr_ps`, the core transition helper `apple_pmgr_ps_set`, `apple_pmgr_ps_is_active`, reset ops (`apple_pmgr_reset_*`), and `apple_pmgr_ps_probe`. Dependencies: regmap/syscon, OF genpd provider APIs, reset-controller framework, polling helpers, and PM domain internals (`genpd.slock`). Integration role: reads `label`, `reg`, optional `apple,min-state`/`apple,always-on` from DT, initializes a genpd with IRQ-safe transitions, links it into parent power domains using the `power-domains` phandles, then registers a one-reset provider on the same node. Risks: power-off while reset is asserted and reset deassert while powered down are only logged, not prevented; reset xlate ignores spec arguments and always returns 0 because `#reset-cells = 0`; driver removes the device from regular PM participation with `pm_genpd_remove_device(dev)`, which is easy to miss when debugging PM. Study notes: the auto-enable behavior is central: active domains are left in hardware auto-PM mode even after Linux begins managing them.

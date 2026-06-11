@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/clang/utils/TableGen/ClangDiagnosticsEmitter.cpp
+
+Source group: `group-006134-d9ffc48234a8`
+Grouped report: `Docs/researches/groups/group-006134-d9ffc48234a8_research.md`
+
+## `sources/llvm-project/clang/utils/TableGen/ClangDiagnosticsEmitter.cpp`
+- Purpose: TableGen backend for most of Clang’s diagnostic metadata. It emits diagnostic defs/interfaces/enums/group tables/stable-ID tables/name indexes/docs, and also validates/walks diagnostic text syntax and warning-group structure before emission.
+- Important symbols: `DiagGroupParentMap` computes reverse subgroup links; `DiagCategoryIDMap` assigns category IDs; `groupDiagnostics()` builds group-to-diagnostics maps and duplicate-group diagnostics; `InferPedantic` infers implicit `-Wpedantic` membership; `DiagnosticTextBuilder` plus `Piece`/visitor hierarchies parse `%select`, `%plural`, `%diff`, `%sub`, placeholders, and documentation renderings; `DiagStableIDsMap` builds stable-ID string tables and legacy-ID arrays; top-level emitters include `EmitClangDiagsDefs`, `EmitClangDiagGroups`, `EmitClangDiagDocs`, etc.
+- Dependencies/configuration: Heavy use of `llvm::RecordKeeper`, `Record`, `DefInit`, `StringToOffsetTable`, `SourceMgr`, and tablegen error utilities. Input schema assumptions include records derived from `Diagnostic`, `DiagGroup`, `CompatWarningId`, `TextSubstitution`, and `GlobalDocumentation`.
+- Integration role: This file is the bridge from `.td` diagnostic descriptions to the `.inc`/`.def`/docs consumed by `clang/Basic` and diagnostic documentation. Generated outputs define enum values, grouping semantics, category tables, stable-ID lookup data, and rendered text/documentation.
+- Risks: Recursive category/group traversal has no explicit cycle guard, so malformed group graphs would recurse badly. Diagnostic text parsing is hand-rolled and easy to destabilize with malformed `%...` syntax. `verifyDiagnosticWording()` only understands some structured forms, mainly `%select`, so stylistic validation is partial. `EmitClangDiagsCompatIDs` notes an unresolved duplicate-name issue for versioned compatibility diagnostics.
+- Study notes: Read this with the diagnostic `.td` schema and consuming macros in `Diagnostic*Kinds.inc`. The most reusable mental model is: records are first normalized into group/category/stable-ID maps, then each emitter projects that shared state into a different generated artifact.

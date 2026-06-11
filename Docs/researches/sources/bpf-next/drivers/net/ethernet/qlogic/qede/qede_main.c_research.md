@@ -1,0 +1,14 @@
+# Research: sources/bpf-next/drivers/net/ethernet/qlogic/qede/qede_main.c
+
+Source group: `group-002624-a707cbb9c36a`
+Grouped report: `Docs/researches/groups/group-002624-a707cbb9c36a_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qede/qede_main.c`
+- Purpose: top-level lifecycle and control plane for `qede`, including PCI probe/remove, netdevice registration, feature exposure, queue/interrupt setup, load/unload/recovery flows, stats refresh, SR-IOV hooks, and device callbacks into the lower-level QED core.
+- Important symbols/configuration: `qede_pci_tbl` enumerates PF/VF PCI IDs; `qede_ll_ops` registers callbacks supplied to QED; `qede_netdev_ops` / VF variants define the ndo surface, including XDP, timestamping, traffic control offload, and VF administration where enabled by config.
+- Probe/remove pipeline: `__qede_probe()` performs QED probe, slowpath start, device-info fetch, `net_device` allocation or recovery reuse, RDMA registration, PTP enable, callback registration, and deferred periodic stats setup. `__qede_remove()` tears down RDMA, unregisters netdev, cancels work, disables PTP, stops QED slowpath, unregisters devlink, and frees the netdev outside recovery mode.
+- Load/unload pipeline: `qede_load()` sizes queue counts, allocates fastpath objects and DMA-backed rings, registers NAPI, requests IRQs, starts vport/Rx/Tx/XDP queues, applies RSS/VLAN/TC configuration, and brings link up. `qede_unload()` disables link/Tx, stops queues and fastpath, releases IRQ/NAPI/memory, and optionally drains pending Tx for recovery.
+- Queue/memory setup: `qede_alloc_fp_array()`, `qede_alloc_mem_rxq()`, `qede_alloc_mem_txq()`, and `qede_init_fp()` build the per-fastpath `sb_info`, Rx, Tx, and optional XDP queues. Rx buffer geometry is derived from MTU, headroom, and XDP presence; enabling XDP forces full-page Rx segments and disables hardware GRO.
+- Error handling and recovery: `qede_tx_timeout()` dumps status-block and queue metadata, then schedules slowpath hardware-error processing; `qede_schedule_recovery_handler()` and `qede_recovery_handler()` implement remove/probe/load style recovery; `qede_schedule_hw_err_handler()` classifies hardware error types into warning/debug/recoverable flags and defers the sleepable portion to `sp_task`.
+- Dependencies/integration: this file is the bridge between Linux PCI/netdevice APIs and the external QED core (`qed_ops`). It also integrates `qede_fp.c` ndo/poll code, `qede_ptp.c` timestamp support, `qede_rdma.c` auxiliary RDMA registration, devlink, DCB, RFS/ARFS, and TC flower offload helpers.
+- Risks and study notes: lock ordering is important (`rtnl_lock`, `qede_lock`, `stats_lock`, NAPI/IRQ paths). Recovery and unload paths intentionally split “normal” and “recovery” teardown, so state flags like `QEDE_STATE_*`, `QEDE_SP_*`, and `err_flags` are the first things to inspect when debugging stuck devices or repeated resets.

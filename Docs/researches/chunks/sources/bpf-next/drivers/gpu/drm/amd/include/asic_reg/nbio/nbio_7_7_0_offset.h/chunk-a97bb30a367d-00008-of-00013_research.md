@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_7_7_0_offset.h`
+
+This chunk is a generated-style AMDGPU NBIO 7.7.0 register offset header. It contains preprocessor constants mapping PCIe/NBIO register names to MMIO/config-space offsets plus matching `*_BASE_IDX` selector values. There is no executable logic, only ABI-relevant hardware register definitions consumed by driver code elsewhere.
+
+Important symbols are grouped by visible `addressBlock` comments. The first visible block continues `BIFPLR3_1`, then defines full-ish blocks for `nbio_pcie1_bifplr4_cfgdecp` at base `0x11204000`, `nbio_pcie1_bifplr5_cfgdecp` at base `0x11205000`, and several PCIe directory port blocks: `BIFP0_1` through `BIFP5`. Offsets advance in regular `0x400` logical increments for neighboring ports, e.g. `BIFP0_1_*` around `0x450000`, `BIFP1_1_*` around `0x450400`, `BIFP2_1_*` around `0x450800`, and so on.
+
+The register families cover PCI/PCIe config capabilities and link-management surfaces: vendor/device IDs, command/status, bridge windows, MSI, SSID, PCIe capability, VC, AER, secondary PCIe caps, ACS, multicast, L1 PM substates, DPC, ESM, DLF, 16GT/32GT link registers, CCIX, lane equalization, lane margining, RX/TX credits, replay/NAK counters, and LC training/state/control registers. Many symbols intentionally alias the same offset because they refer to different fields in the same register word, such as `DEVICE_CNTL` and `DEVICE_STATUS`, or lane-pair/quad equalization controls sharing one dword.
+
+Dependencies are purely textual C preprocessor dependencies: consumers must include this header and pair these offsets with the AMDGPU register access macros/functions and any corresponding mask/shift headers. The constant `*_BASE_IDX` is consistently `5` in this chunk, which likely selects the correct register base table entry for this NBIO instance.
+
+Integration role is hardware binding. These definitions let AMDGPU code refer to stable symbolic names instead of raw offsets when programming PCIe root ports and link state for NBIO 7.7.0 hardware. Because the file encodes hardware ABI, even small numeric edits can change real register access behavior.
+
+Risks: this chunk begins mid-line and ends mid-block, so the full header guard, include context, and remaining `BIFP5` definitions are not visible. Duplicate offsets are normal here and should not be deduplicated mechanically. The naming is also inconsistent in the visible tail: `BIFP0_1` through `BIFP4_1` include `_1`, while `BIFP5` drops it, which may be intentional generated naming and should not be “normalized” without checking consumers and the full generated source.

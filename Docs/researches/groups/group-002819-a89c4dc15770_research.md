@@ -1,0 +1,67 @@
+## `sources/bpf-next/drivers/net/wireless/intel/iwlwifi/mvm/rxmq.c`
+- Purpose: multi-queue RX datapath for `iwlmvm`. It turns firmware RX descriptors/notifications into `mac80211` frames, adds radiotap metadata, enforces crypto/PN/duplicate checks, handles BA reordering, and supports monitor-mode zero-length PSDU reports.
+- Important symbols:
+  - `iwl_mvm_rx_mpdu_mq()` is the main RX entrypoint for MPDUs. Its visible flow is: parse descriptor/versioned PHY fields, resolve STA, run `iwl_mvm_rx_crypto()`, fill `ieee80211_rx_status` via `iwl_mvm_rx_fill_status()`, create SKB payload with `iwl_mvm_create_skb()`, reorder via `iwl_mvm_reorder()`, then deliver with `iwl_mvm_pass_packet_to_mac80211()`.
+  - `iwl_mvm_check_pn()` does per-TID/per-queue CCMP/GCMP replay protection for non-default RX queues and marks `RX_FLAG_PN_VALIDATED`.
+  - `iwl_mvm_rx_crypto()` handles FW-reported crypto state for CCMP/GCMP/TKIP/WEP/ext enc and delegates protected beacon handling to `iwl_mvm_rx_mgmt_prot()`.
+  - `iwl_mvm_is_dup()`, `iwl_mvm_reorder()`, `iwl_mvm_release_frames()`, `iwl_mvm_rx_frame_release()`, and `iwl_mvm_rx_bar_frame_release()` implement duplicate suppression and BA reorder-buffer release logic.
+  - `iwl_mvm_rx_he()` / `iwl_mvm_rx_eht()` plus the decode helpers map FW PHY metadata into HE/EHT radiotap TLVs and `rx_status` bandwidth/GI/RU fields.
+  - `iwl_mvm_rx_monitor_no_data()` reports monitor-mode zero-length PSDU / no-data PHY events.
+- Dependencies/configuration:
+  - Heavy dependence on `mac80211` types and flags: `ieee80211_hdr`, `ieee80211_rx_status`, radiotap structs, `ieee80211_rx_napi()`, `cfg80211_rx_unprot_mlme_mgmt()`.
+  - Depends on firmware ABI details from RX descriptors/bitfields, device-family splits (`AX210`, `BZ`, `9000`), capability checks (`fw_has_api`, `fw_has_capa`), and `mvm` runtime state (`monitor_on`, BAID map, queue sync cookie, PTP/time-sync, MEI scan filter).
+  - Concurrency is explicit: RCU for STA/VIF/BAID lookups, spinlocks on reorder buffers.
+- Integration role: this file is the receive-side boundary between Intel firmware metadata and the Linux wireless stack. It also feeds adjacent subsystems such as time sync/PTP, firmware debug triggers, checksum offload, beacon-energy correction, and monitor/sniffer export.
+- Risks:
+  - Very branchy firmware-version/device-family handling; easy to regress one generation while fixing another.
+  - Replay/duplicate/AMSDU/AMPDU logic is subtle, especially queue-0 exceptions, subframe PN reuse, and 9000-family AMSDU address fixes.
+  - Extensive endian/bitfield decoding means silent metadata corruption is possible if struct layouts or masks drift.
+  - Reorder-buffer correctness depends on lock/RCU discipline and exact NSSN/SN handling.
+- Study notes:
+  - Best reading path: `iwl_mvm_rx_mpdu_mq()` first, then `iwl_mvm_rx_crypto()`, `iwl_mvm_rx_fill_status()`, `iwl_mvm_create_skb()`, and finally reorder/release helpers.
+  - Treat HE/EHT decode helpers as a second layer: they are mostly FW-to-radiotap field mapping, not RX control flow.
+
+## `sources/bpf-next/drivers/net/wireless/intel/iwlwifi/mvm/scan.c`
+- Purpose: scan command construction, scan configuration, runtime scan state management, and scan completion/abort handling for both legacy LMAC and newer UMAC firmware APIs, including scheduled scan, 6 GHz handling, adaptive dwell, EBS, OCE, and MEI-limited scans.
+- Important symbols:
+  - `struct iwl_mvm_scan_params` is the central request-normalization container used by both regular and scheduled scan paths.
+  - `_iwl_mvm_single_scan_start()` and `iwl_mvm_sched_scan_start()` are the visible top-level start paths for regular and scheduled scans.
+  - `iwl_mvm_build_scan_probe()` builds probe request contents, including optional random source MAC, DS Parameter Set insertion, and optional WFA TPC IE.
+  - `iwl_mvm_build_scan_cmd()` selects LMAC vs UMAC and dispatches to version-specific builders such as `iwl_mvm_scan_umac_v12()` and `iwl_mvm_scan_umac_v14_and_above()`.
+  - `iwl_mvm_config_scan()` / `iwl_mvm_legacy_config_scan()` send global scan configuration (`SCAN_CFG_CMD`).
+  - `iwl_mvm_scan_stop()`, `iwl_mvm_scan_stop_wait()`, `iwl_mvm_umac_scan_abort()`, and `iwl_mvm_lmac_scan_abort()` implement stop/abort flow.
+  - `iwl_mvm_rx_*scan*_notif()` handlers update driver state and notify `mac80211`/`cfg80211` when scans iterate, complete, or deliver survey data.
+- Dependencies/configuration:
+  - Depends on `cfg80211`/`mac80211` scan request types, schedule plans, 6 GHz collocated scan params, and channel/band definitions.
+  - Firmware capability and command-version checks drive most behavior: UMAC vs LMAC, adaptive dwell variants, extended channel config, reduced config scan, 6 GHz passive scan, hidden 6 GHz scan, OCE, channel survey, new station API.
+  - Uses many `mvm` state fields: `scan_status`, `scan_uid_status[]`, `scan_cmd`, `max_scans`, `last_ebs_successful`, `sched_scan_pass_all`, TCM pause/resume, LAR, MEI/CSME info, and 6 GHz passive-scan timestamps.
+- Integration role: this file is the scanning control plane between cfg80211/mac80211 requests and the firmware’s multiple scan ABIs. It also mediates policy: traffic-aware scan type selection, P2P GO coexistence, EBS usage, 6 GHz PSC/passive logic, and ACS survey collection.
+- Risks:
+  - Version/API matrix is large; the code maintains multiple UMAC layouts plus LMAC, increasing ABI fragility.
+  - Scan-state bookkeeping is easy to break: `scan_status`, per-UID statuses, stopping states, and notification ordering must stay consistent.
+  - 6 GHz logic is dense and policy-heavy, especially PSC filtering, passive fallback, BSSID/short-SSID bitmap packing, and non-PSC pruning for scheduled scan.
+  - The visible TODO in `iwl_mvm_max_scan_ie_len()` documents a known size-accounting mismatch for LMAC scan IEs.
+  - Memory ownership changes mid-path in scheduled scan when channels are duplicated/pruned.
+- Study notes:
+  - Read in this order: scan type selection (`_iwl_mvm_get_scan_type()`), probe building, command building (`iwl_mvm_build_scan_cmd()`), then the notification/abort handlers.
+  - Separate the code mentally into four layers: global scan config, request normalization, per-ABI command emitters, and runtime completion/stop state machine.
+
+## `sources/bpf-next/drivers/net/wireless/intel/iwlwifi/mvm/sf.c`
+- Purpose: Smart FIFO state management. It computes whether SF should be uninitialized, init-off, or full-on based on active interfaces and associated station capabilities, then sends `REPLY_SF_CFG_CMD`.
+- Important symbols:
+  - `iwl_mvm_sf_update()` is the policy entrypoint. It counts active non-P2P bound interfaces, optionally ignores/removes one VIF, and chooses `SF_INIT_OFF`, `SF_FULL_ON`, or `SF_UNINIT`.
+  - `iwl_mvm_bound_iface_iterator()` performs the active-interface census and records the station/AP STA pointer when relevant.
+  - `iwl_mvm_fill_sf_command()` populates watermarks and timeout tables. For associated stations it inspects all `sta->link[]` entries and chooses watermark based on maximum RX NSS and whether the peer is legacy/HT/VHT/HE/EHT capable.
+  - `iwl_mvm_sf_config()` validates state transitions, fills the command, sends it asynchronously, and updates `mvm->sf_state`.
+- Dependencies/configuration:
+  - Depends on `mac80211` VIF/STA/link-sta objects and multi-link station capability fields (`ht_cap`, `vht_cap`, `he_cap`, `eht_cap`, `rx_nss`).
+  - Uses firmware API gating: if `IWL_UCODE_TLV_API_SMART_FIFO_OFFLOAD` exists, software SF updates are skipped.
+  - Static timeout tables `sf_full_timeout_def` and `sf_full_timeout` encode the runtime policy.
+- Integration role: small policy layer connecting interface topology and peer PHY capability to the firmware’s Smart FIFO tuning command.
+- Risks:
+  - State selection is coarse and topology-dependent; multi-interface edge cases rely on correct active-interface counting.
+  - `SF_FULL_ON` requires a valid station pointer; incorrect association timing would make the update fail.
+  - Multi-link capability collapse into a single max-NSS watermark is simple but easy to misread during debugging.
+- Study notes:
+  - The main thing to trace is `iwl_mvm_sf_update()`; the rest is command materialization.
+  - The file is self-contained compared with `rxmq.c` and `scan.c`, so it is a good entry point for understanding smaller `mvm` policy modules.

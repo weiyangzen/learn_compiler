@@ -1,0 +1,10 @@
+# Research: sources/bpf-next/drivers/gpu/drm/i915/display/intel_psr.c
+
+Source group: `group-001666-11c7e6d62aa6`
+Grouped report: `Docs/researches/groups/group-001666-11c7e6d62aa6_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/i915/display/intel_psr.c`
+- Purpose: implements i915 Panel Self Refresh end to end, covering PSR1, PSR2 selective update, and Panel Replay; it handles sink capability discovery, atomic-state validation, source/sink enable/disable, runtime exits/re-entry, IRQ/error handling, frontbuffer integration, and debugfs status.
+- Important symbols/config: `intel_psr_compute_config()` and `intel_psr_compute_config_late()` decide `has_psr`/`has_panel_replay`/`has_sel_update`; `intel_psr_enable_locked()` / `intel_psr_disable_locked()` program runtime state in `intel_dp->psr`; `intel_psr_invalidate()` / `intel_psr_flush()` bridge software frontbuffer tracking; `intel_psr2_sel_fetch_update()` computes selective-fetch regions and manual tracking control; many branches are keyed by `DISPLAY_VER()`, VBT timings, DPCD capability bytes, debug flags, ALPM capability, DSC/VRR state, and hardware workarounds.
+- Dependencies and integration: tightly coupled with DP AUX/DPCD helpers, atomic modeset state, ALPM, DMC/DC state handling, frontbuffer tracking, VRR/DSC helpers, quirk checks, workqueues, and register definitions from `intel_psr_regs.h`; it is called during connector init, atomic check/commit, plane update sequencing, HPD short-pulse handling, vblank/DC notifications, and debugfs reads.
+- Risks and study notes: this file is branch-heavy and race-prone because PSR state spans hardware state machines, delayed work, frontbuffer callbacks, and mutex-protected runtime state; selective-update geometry and version-specific register semantics are easy regression points; there is an explicit TODO for falling back from Panel Replay in late validation; study the lifecycle in order: DPCD init -> config computation -> sink/source enable -> invalidate/flush -> IRQ/short-pulse recovery -> debugfs inspection.

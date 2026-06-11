@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/net/ipv4/tcp_ao.c
+
+Source group: `group-004070-028c0a44359d`
+Grouped report: `Docs/researches/groups/group-004070-028c0a44359d_research.md`
+
+## `sources/bpf-next/net/ipv4/tcp_ao.c`
+- Purpose: implementation of TCP Authentication Option (TCP-AO, RFC5925/5926) for per-socket key management, traffic-key derivation, inbound/outbound MAC calculation, stateful key rotation, repair support, and socket option plumbing.
+- Important symbols/configuration: feature gate `tcp_ao_needed`; key lookup/lifetime (`tcp_ao_do_lookup()`, `tcp_ao_established_key()`, `tcp_ao_destroy_sock()`, `tcp_ao_time_wait()`); traffic-key derivation and hashing (`tcp_ao_calc_traffic_key()`, `tcp_v4_ao_calc_key_*()`, `tcp_ao_hash_hdr()`, `tcp_ao_hash_skb()`); protocol integration (`tcp_inbound_ao_hash()`, `tcp_ao_transmit_skb()`, `tcp_ao_prepare_reset()`, `tcp_ao_syncookie()`); socket-option control plane (`tcp_ao_add_cmd()`, `tcp_ao_del_cmd()`, `tcp_ao_info_cmd()`, `tcp_ao_get_mkts()`, `tcp_ao_get_sock_info()`, `tcp_ao_set_repair()`).
+- Dependencies: crypto ahash via `tcp_sigpool`, per-socket AO metadata (`tcp_ao_info`, `tcp_ao_key`), request/timewait/full sockets, IPv4 and optional IPv6 helpers, RCU/static keys, tracepoints, and conflict checks against TCP-MD5 keys. Several helpers depend on AF-specific callbacks supplied elsewhere.
+- Integration role: this file is the AO backend used by the core TCP file for inbound auth checks and `SOL_TCP` AO sockopts. It also hooks into connection establishment, syncookies, child-socket creation, time-wait transfer, and reset generation so AO state survives normal TCP lifecycle transitions.
+- Risks: key lifetime and pointer validity are delicate. The code mixes RCU-protected list traversal, mutable `current_key`/`rnext_key`, async deletion on listeners, per-socket memory accounting, and cached traffic keys derived from ISNs/SNEs. Sequence-number-extension handling and per-peer matching by family/prefix/VRF are correctness-critical.
+- ABI/binary/tooling relevance: AO user ABI is defined through the add/delete/info/get/repair sockopt handlers, with compatibility-aware struct copying and explicit validation of reserved fields. `sk_gso_disable()` on AO-enabled sockets is a visible performance/integration side effect.
+- Study notes: first trace how lookup differs by state (`LISTEN`, `NEW_SYN_RECV`, `ESTABLISHED`, `TIME_WAIT`), then follow key caching in `tcp_ao_connect_init()`, `tcp_ao_established()`, and `tcp_ao_finish_connect()`. The getsockopt copyout path is also worth reading because it shows the intended external AO management model.

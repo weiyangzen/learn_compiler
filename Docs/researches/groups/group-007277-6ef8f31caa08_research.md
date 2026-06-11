@@ -1,0 +1,115 @@
+## `sources/llvm-project/llvm/utils/TableGen/Common/CodeGenInstruction.cpp`
+
+- Purpose: implements TableGen-side instruction decoding for `Instruction` records, turning `(outs)/(ins)` DAGs and record fields into validated `CGIOperandList` and `CodeGenInstruction` metadata.
+- Important symbols:
+  - `CGIOperandList::CGIOperandList(const Record *R)`: validates `OutOperandList` root is `outs` and `InOperandList` root is `ins`; builds `OperandList`, `SubOpAliases`, `NumDefs`, `MIOperandNo`, and flags `isPredicable`, `hasOptionalDef`, `isVariadic`.
+  - Operand classification branches on `RegisterOperand`, `Operand`, `variable_ops`, `RegisterClassLike`, `PointerLikeRegClass`, `unknown_class`.
+  - Complex operands use `MIOperandInfo` rooted at `ops`; suboperand names are checked against that DAG and populate `SubOpNames` and per-suboperand `EncoderMethodNames`.
+  - `getOperandNamed`, `findOperandNamed`, `findSubOperandAlias`, `parseOperandName`: resolve `$op` and `$op.sub` syntax, including alias names for suboperands.
+  - `ParseConstraint` / `ParseConstraints`: support `@earlyclobber $op` and tied constraints of the form `$src = $dst`, enforcing def/use ordering and uniqueness.
+  - `CodeGenInstruction::CodeGenInstruction`: copies a large set of instruction properties from the record, preserves tri-state unset tracking for `mayLoad`, `mayStore`, `hasSideEffects`, parses constraints, and records deprecation metadata.
+  - `HasOneImplicitDefWithKnownVT`: asks `CodeGenTarget` for register VTs and returns a simple `MVT` only when uniquely resolvable.
+  - `FlattenAsmStringVariants`: selects one branch from `{a|b|...}` assembly syntax, with nesting support.
+  - `isOperandImpl`: probes operand DAG entries for `TypedOperand` boolean properties like `IsPointer` / `IsImmediate`.
+- Dependencies: `CodeGenInstruction.h`, `CodeGenTarget.h`, `Record.h`, `Error.h`; heavily relies on `Record`/`DagInit`/`DefInit` accessors and LLVM fatal diagnostics.
+- Integration role: this is the normalization/validation layer consumed by later TableGen backends and emitters; it converts declarative instruction records into stable operand numbering, constraint data, encoding hooks, and machine-property flags.
+- Risks:
+  - Mis-specified TableGen fields fail hard via `PrintFatalError`; this code assumes schema correctness rather than recovering.
+  - Operand and suboperand names share one uniqueness namespace, so alias collisions are fatal.
+  - `variable_ops` on outputs temporarily increments `NumDefs` and then decrements it at the end; consumers need to respect that convention.
+  - Whole-operand references to multi-piece operands are rejected unless `AllowWholeOp` is true.
+  - `FlattenAsmStringVariants` uses `assert` for unterminated variant strings rather than a fatal diagnostic.
+- Study notes:
+  - Read this together with the header to understand logical operand index vs flattened `MachineInstr` operand numbering.
+  - The constructor is the main semantic gate for TableGen instruction operand shape; most invariants originate here.
+
+## `sources/llvm-project/llvm/utils/TableGen/Common/CodeGenInstruction.h`
+
+- Purpose: declares the instruction/operand metadata model used by LLVM TableGen backends.
+- Important symbols:
+  - `CGIOperandList::ConstraintInfo`: compact representation of `None`, `EarlyClobber`, and `Tied` operand constraints.
+  - `CGIOperandList::OperandInfo`: per-logical-operand record with source `Record`, symbolic name, suboperand names, printer/encoder method names, `MIOperandNo`, `MINumOperands`, `MIOperandInfo`, and per-piece constraints.
+  - `CGIOperandList`: owns `OperandList`, `SubOpAliases`, `NumDefs`, and summary flags `isPredicable`, `hasOptionalDef`, `isVariadic`; exposes lookup and flatten/unflatten helpers.
+  - `CodeGenInstruction`: wraps an instruction `Record` and stores namespace, asm string, explicit/implicit operands, many codegen flags, deprecation state, inferred-chain bookkeeping, and enum assignment.
+  - Convenience queries include `hasUndefFlags`, `HasOneImplicitDefWithKnownVT`, `FlattenAsmStringVariants`, `isInOperandAPointer`, `isOutOperandAPointer`, `isInOperandImmArg`, and `isVariableLengthEncoding`.
+- Dependencies: LLVM ADT containers, `MachineValueType`, `Record.h`, and forward declaration of `CodeGenTarget`.
+- Integration role: this header is the stable API that other TableGen components consume after instruction records are parsed; it centralizes operand addressing, constraint representation, and instruction-property access.
+- Risks:
+  - Many fields are public and mutable, so later passes can depend on construction order and side effects.
+  - Several booleans are packed bitfields; adding new flags requires layout care but is source-level straightforward.
+  - `getSubOperandNumber` linearly scans `OperandList`, so repeated use is not O(1).
+- Study notes:
+  - Distinguish logical operands (`OperandList` index) from flattened MI operands (`MIOperandNo + subindex`).
+  - `isVariableLengthEncoding()` uses the `Inst` field shape (`DagInit`) as a structural test rather than a dedicated flag.
+
+## `sources/llvm-project/llvm/utils/TableGen/Common/CodeGenRegisters.cpp`
+
+- Purpose: implements LLVM TableGen’s register-bank analysis: subregister indices, registers, register classes, synthesized tuple registers/classes, register units, lane masks, and pressure-set derivation.
+- Important symbols:
+  - `CodeGenSubRegIndex`:
+    - constructors load namespace/ranges or synthesize unnamed indices;
+    - `updateComponents` processes `ComposedOf` and `CoveringSubRegIndices`;
+    - `computeLaneMask`, `setConcatenationOf`, `computeConcatTransitiveClosure` derive lane and concatenation structure.
+  - `CodeGenRegister`:
+    - `buildObjectGraph` wires explicit subregs and symmetric aliases;
+    - `computeSubRegs` recursively builds full subregister maps, infers missing composed names, creates native register units, and derives concatenation spellings;
+    - `computeSecondarySubRegs` discovers extra covered subregisters from leading superregs;
+    - `computeSuperRegs` produces topologically ordered superreg lists and `TopoSig`;
+    - `inheritRegUnits` / `getWeight` support later pressure modeling.
+  - `TupleExpander`: expands `RegisterTuples` set-theory defs into synthesized `Record`s, copying most prototype fields while replacing `SubRegs`, `AsmName`, `CostPerUse`, and some defaults.
+  - `CodeGenRegisterClass`:
+    - constructor loads members, alternative allocation orders, type/mode size info, allocatability, priorities, `TSFlags`, and pressure-set participation;
+    - `inheritProperties` fills synthesized-class properties from nearest superclass;
+    - `computeSubClasses`, `getMatchingSubClassWithSubRegs`, `buildRegUnitSet`, `extendSuperRegClasses` drive class algebra and subreg/superreg relationships.
+  - `CodeGenRegBank::CodeGenRegBank` orchestrates the whole pipeline: set expanders, subreg indices, registers, tuples, object graph, subregs/superregs, class creation, inferred classes, and categories.
+  - Derived-info pipeline:
+    - `computeComposites`
+    - `computeSubRegLaneMasks`
+    - `computeRegUnitWeights`
+    - `enforceRegUnitIntervals`
+    - `computeRegUnitSets`
+    - `computeRegUnitLaneMasks`
+  - Inference helpers:
+    - `inferCommonSubClass`
+    - `inferSubClassWithSubReg`
+    - `inferMatchingSuperRegClass`
+    - `computeInferredRegisterClasses`
+  - Query helpers:
+    - `getRegisterClassForRegister`
+    - `regClassContainsReg`
+    - `getMinimalPhysRegClass`
+    - `getSuperRegForSubReg`
+    - `computeCoveredRegisters`
+- Dependencies: broad LLVM ADT usage (`BitVector`, `DenseMap`, `IntEqClasses`, graph/postorder utilities, set algorithms, `SetTheory`), TableGen diagnostics/records, `TGTimer`, and `LaneBitmask`.
+- Integration role: this is the core semantic engine behind target register description lowering. It turns declarative register/class definitions into the data structures consumed by register-info emitters, allocator pressure modeling, subregister copy logic, and call-preserved mask computation.
+- Risks:
+  - Many algorithms are recursive or iterative to fixed point; malformed or highly irregular register graphs can trigger fatal errors, warnings, or performance-heavy paths.
+  - Comments note at least one subtlety in `computeRegUnitSets`: loop bound `EndIdx` is fixed while new sets are pushed, so “including new ones” is questionable.
+  - Ambiguous subregister compositions are only warned in some cases, so downstream behavior may depend on chosen synthesized mappings.
+  - Register-unit interval enforcement can fail late after renumbering attempts.
+  - Pressure-set and weight normalization rely on approximations/adopted units; exact class-uniform weighting is not strictly guaranteed.
+- Study notes:
+  - The constructor builds explicit structure; `computeDerivedInfo()` adds the expensive derived model later.
+  - `TopoSig` is a key optimization concept: equal signatures mean identical subregister shape.
+  - Distinguish native units (aliasing semantics) from adopted units (pressure-only weight correction).
+
+## `sources/llvm-project/llvm/utils/TableGen/Common/CodeGenRegisters.h`
+
+- Purpose: declares the full register-description model and analysis API used by TableGen backends.
+- Important symbols:
+  - `MaskRolPair`: one lane-mask transform step (`Mask` + rotate-left).
+  - `CodeGenSubRegIndex`: name/namespace/range/composition/lane-mask state for a subregister index, including synthesized concatenations.
+  - `CodeGenRegister`: physical-register model with explicit and derived subregs/superregs, alias graph, topological signature, register units, and per-unit lane masks.
+  - `CodeGenRegisterClass`: class members, allocation orders, subclass/superclass relations, value types, size info, pressure/lane-mask metadata, and inferred-class provenance.
+  - `CodeGenRegisterCategory`: lightweight grouping of register classes.
+  - `RegUnit` and `RegUnitSet`: pressure/interference primitives.
+  - `CodeGenRegBank`: owning container and builder for indices, registers, classes, categories, units, unit sets, synthesized defs, and all major queries/derivations.
+- Dependencies: `CodeGenHwModes.h`, `InfoByHwMode.h`, LLVM ADTs, `LaneBitmask`, `SetTheory`, and TableGen `Record` APIs.
+- Integration role: this header defines the interfaces later emitters use to inspect register topology, class algebra, pressure dimensions, lane coverage, and callee-save coverage.
+- Risks:
+  - The API mixes construction, mutation, and query responsibilities; callers must respect phase ordering (`computeSubRegs`, `computeDerivedInfo`, enum assignment, etc.).
+  - Several containers preserve synthesized objects by pointer stability (`std::deque`, `std::list`); changing those storage types would be ABI/logic sensitive.
+  - Some public methods expose internal invariants directly, for example `getRegUnits`, `getSubRegs`, `getSuperRegs`, and assume prior computation.
+- Study notes:
+  - The header makes the ownership model clear: `CodeGenRegBank` owns almost everything and hands out raw pointers whose lifetime matches the bank.
+  - `Key` on `CodeGenRegisterClass` is central to deduplicating synthesized subclasses, especially when ignoring artificial members.

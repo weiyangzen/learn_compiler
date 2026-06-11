@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/video/fbdev/sm501fb.c
+
+Source group: `group-003502-0472b9b15f9a`
+Grouped report: `Docs/researches/groups/group-003502-0472b9b15f9a_research.md`
+
+## `sources/bpf-next/drivers/video/fbdev/sm501fb.c`
+- Purpose: production fbdev driver for Silicon Motion SM501 supporting two display heads (`HEAD_CRT`, `HEAD_PANEL`), on-chip framebuffer memory management, panel/CRT timing programming, hardware cursor, 2D acceleration, sysfs diagnostics, and suspend/resume.
+- Important symbols/configuration: `struct sm501fb_info` is shared device state; `struct sm501fb_par` is per-head state with `pseudo_palette`, `screen`, `cursor`, and copied `fb_ops`; `sm501_alloc_mem()` partitions shared VRAM among CRT, panel, cursor, and accel regions; `sm501fb_check_var()` enforces controller geometry/alignment and normalizes bpp to 8/16/32; `sm501fb_set_par_common()` allocates VRAM, programs base addresses, and updates pixel clock with `sm501_set_clock()`.
+- Dependencies: SM501 platform headers/register definitions (`<linux/sm501.h>`, `<linux/sm501-regs.h>`), fbdev core, EDID parser (`edid.h`), platform resources/IRQ, OF properties for endian and EDID, and SM501 parent helpers such as `sm501_unit_power()`, `sm501_misc_control()`, `sm501_modify_reg()`.
+- Integration role: probe allocates one `fb_info` per enabled head, remaps three MMIO regions (display regs, 2D regs, framebuffer), powers display/2D blocks, initializes per-head `fb_ops`, selects default mode from platform data or EDID, then registers separate `/dev/fb*` instances. Sysfs attributes expose routing (`crt_src`) and register dumps.
+- Risks: memory layout is global and stateful; `sm501_alloc_mem()` depends on probe/start order and current `fbmem_len`, so head initialization order matters. `sm501fb_copyarea()`/`fillrect()` clip with `- 1` adjustments that are easy to reason about incorrectly. The panel-power sequence is platform-flag sensitive and timing-dependent. Suspend allocates full shadow buffers with `vmalloc()`, so resume correctness depends on successful save/restore and adequate memory.
+- Study notes: `fb_ops` are cloned into `par->ops` so features like hardware cursor can be disabled per-head from platform flags. CRT can source either CRT or panel data via `SM501_DC_CRT_CONTROL_SEL`, and the sysfs setter toggles that routing directly. EDID is consumed once during init and then freed after mode selection.

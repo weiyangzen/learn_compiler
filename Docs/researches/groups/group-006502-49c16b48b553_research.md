@@ -1,0 +1,175 @@
+## `sources/llvm-project/llvm/lib/Target/Hexagon/HexagonBitSimplify.cpp`
+- Purpose: late Hexagon `MachineFunctionPass` pipeline for bit-level cleanup and canonicalization. It uses `BitTracker` facts plus dominator-tree traversal to replace derived values with simpler copies/constants/extracts/combine/store forms, then re-runs local DCE.
+- Important symbols/config:
+  - CLI toggles: `hexbit-keep-tied`, `hexbit-extract`, `hexbit-bitsplit`, `hexbit-max-extract`, `hexbit-max-bitsplit`, `hexbit-registerset-limit`.
+  - `RegisterSet`: virtual-register set with `BitVector` storage and LRU eviction bounded by `RegisterSetLimit`; used to track “available” dominating defs.
+  - `Transformation`: common interface for dominator-order block walks; concrete passes are `ConstGeneration`, `RedundantInstrElimination`, `CopyGeneration`, `CopyPropagation`, `BitSimplification`.
+  - `DeadCodeElimination` is custom because target-independent DCE would touch lifetime markers, which this code avoids.
+- Dependencies:
+  - Heavy use of `BitTracker`, `HexagonEvaluator`, `MachineRegisterInfo`, `MachineDominatorTree`, `HexagonInstrInfo`, `HexagonRegisterInfo`, `HexagonSubtarget`.
+  - Opcode-specific reasoning is embedded directly in helpers like `getUsedBitsInStore`, `getUsedBits`, `isLossyShiftLeft/Right`, and simplifiers for compares/stores/extracts.
+- Integration role:
+  - `runOnMachineFunction` sequences: DCE -> bit-tracking analysis -> constant generation -> redundant-instr elimination -> copy generation/propagation -> DCE -> bit simplification -> final cleanup.
+  - `HexagonLoopRescheduling` is a second `MachineFunctionPass` in the same file; it uses bit-tracker facts to move loop-end “bit shuffle” chains to loop headers/preheaders when they match loop-carried/preheader patterns.
+- Risks:
+  - Many transforms are opcode whitelist based; missing or newly added opcodes silently reduce optimization quality.
+  - `RegisterSet` LRU eviction can drop availability facts on large functions, affecting profitability and possibly reproducibility of transforms.
+  - Tied/subregister handling is delicate; helpers intentionally refuse some replacements when tied operands are present.
+  - `CopyGeneration::processBlock` sets `Changed` but never flips it when it actually inserts copies; visible behavior may still change because later passes observe replacements, but the local changed flag looks suspect.
+  - Several transforms insert new instructions and update `BitTracker` incrementally; stale tracker state is explicitly called out as a hazard in redundant-instr elimination.
+- Study notes:
+  - The most important reasoning entry points are `getSubregMask`, `getFinalVRegClass`, `isTransparentCopy`, and `computeUsedBits`.
+  - For loop work, read `PhiInfo`, `isShuffleOf`, `isSameShuffle`, and `moveGroup`; the pass is narrowly targeted at loop-carried bit-shuffle/store preparation.
+
+## `sources/llvm-project/llvm/lib/Target/Hexagon/HexagonBitTracker.cpp`
+- Purpose: Hexagon-specific implementation of `BitTracker::MachineEvaluator`. It symbolically evaluates machine instructions, loads, branches, subregister masks, and formal-argument extension facts.
+- Important symbols/config:
+  - `HexagonEvaluator` constructor builds `VRX`, mapping live-in virtual registers to sign/zero-extension metadata derived from LLVM IR argument attributes.
+  - `mask`, `getPhysRegBitWidth`, and `composeWithSubRegIndex` define Hexagon register/subregister geometry, including HVX widths.
+  - `evaluate(const MachineInstr&, ...)` is the core symbolic transfer function; it covers immediates, copies, arithmetic, logic, shifts, extract/insert, combines, muxes, extensions, predicate ops, and falls back to `MachineEvaluator`.
+  - `evaluate(...branch...)` resolves simple conditional/unconditional branches from predicate bit 0 when known.
+- Dependencies:
+  - Requires `HexagonInstrInfo`, `HexagonRegisterInfo`, `HexagonSubtarget`, `MachineFrameInfo`, `MachineRegisterInfo`, IR `Function/Argument/Attributes`, and the target-independent `BitTracker` primitives like `eADD`, `eXTR`, `eSXT`, `eORL`.
+  - Load evaluation depends on detailed opcode classification in `evaluateLoad`.
+- Integration role:
+  - This is the semantic engine used by `HexagonBitSimplify` and `HexagonLoopRescheduling` to infer exact/partial bit provenance and constants.
+  - `evaluateFormalCopy` preserves ABI knowledge across live-in physical-to-virtual copies, which is important for downstream simplifications such as eliminating redundant sign/zero-extends.
+- Risks:
+  - Coverage is hand-maintained and partial; many opcodes fall through to conservative behavior or `TODO`.
+  - Predicate width is repeatedly hardcoded as `8`; if predicate representation changes, multiple semantics become wrong together.
+  - Some cases intentionally bail on globals/symbols to avoid mis-modeling mixed immediate/symbol operands, which limits optimization opportunities.
+  - `getNextPhysReg` hardcodes ABI argument register order (`R0`-`R5`, `D0`-`D2`), so ABI variants must stay aligned with this logic.
+- Study notes:
+  - The local lambdas (`rr0`, `cop`, `lo`, `hi`, `half`, `shuffle`) make the large opcode switch much easier to read.
+  - The load model is simple but important: loaded bits become self-references, then sign/zero-extension fills upper bits.
+
+## `sources/llvm-project/llvm/lib/Target/Hexagon/HexagonBitTracker.h`
+- Purpose: declaration of `HexagonEvaluator`, Hexagon’s `BitTracker::MachineEvaluator` specialization.
+- Important symbols/config:
+  - Public overrides: instruction evaluation, branch evaluation, subregister `mask`, physical register width lookup, and register-class/subregister composition.
+  - Internal helpers: `getUniqueDefVReg`, `evaluateLoad`, `evaluateFormalCopy`, `getNextPhysReg`, `getVirtRegFor`.
+  - `ExtType` and `RegExtMap VRX` capture ABI-driven formal parameter extension state.
+- Dependencies:
+  - Includes only `BitTracker.h` and `DenseMap`; forward-declares target and machine-code classes to keep compile-time coupling lower.
+- Integration role:
+  - This header is the contract consumed by optimization passes needing Hexagon-aware bit semantics, especially `HexagonBitSimplify.cpp`.
+- Risks:
+  - The public data members `MF`, `MFI`, and `TII` expose evaluator internals broadly; practical but weakly encapsulated.
+  - `ExtType.Type` is a raw `char` enum surrogate rather than a scoped enum.
+- Study notes:
+  - Read this first if tracing how generic `BitTracker` is specialized for Hexagon; the implementation file fills in the semantics.
+
+## `sources/llvm-project/llvm/lib/Target/Hexagon/HexagonBlockRanges.cpp`
+- Purpose: computes per-basic-block live and dead ranges for physical/virtual registers, including subregister expansion and regmask clobbers.
+- Important symbols/config:
+  - `IndexRange::overlaps/contains/merge` and `RangeList::unionize/subtract` implement interval algebra over abstract instruction positions.
+  - `InstrIndexMap` assigns block-local indices to non-debug instructions and provides predecessor/successor index navigation.
+  - `computeInitialLiveRanges`, `computeLiveMap`, `computeDeadMap` derive liveness and complementary dead ranges.
+- Dependencies:
+  - Uses `HexagonSubtarget`, `HexagonInstrInfo`, `TargetRegisterInfo`, `MachineBasicBlock`, `MachineRegisterInfo`, `MCSubRegIndexIterator`, and reserved-register information.
+  - Relies on `expandToSubRegs` to normalize physical/virtual register references to comparable granularities.
+- Integration role:
+  - This is block-local liveness infrastructure for Hexagon backend analyses/transformations that need exact ranges rather than just live-in/live-out sets.
+  - It treats non-allocatable register classes as reserved up front, which tailors generic liveness ideas to Hexagon backend constraints.
+- Risks:
+  - `InstrIndexMap::getIndex` is linear over the internal map; repeated lookups can be expensive in large blocks.
+  - Range logic treats special sentinel indices (`Entry`, `Exit`, `None`) with custom ordering; correctness depends on these comparisons staying consistent.
+  - Regmask clobber handling skips registers with subregs and assumes preservation can be inferred from leaf regs only.
+- Study notes:
+  - `computeInitialLiveRanges` is the core routine: it processes uses, defs, dead defs, and regmasks in one forward scan, then patches live-on-exit.
+  - The debug printers are useful because the internal data structures are otherwise hard to inspect.
+
+## `sources/llvm-project/llvm/lib/Target/Hexagon/HexagonBlockRanges.h`
+- Purpose: declarations for block-local register range tracking.
+- Important symbols/config:
+  - `RegisterRef` is a local `(Reg, Sub)` pair; comment notes duplication with other register-ref definitions.
+  - `IndexType` models special positions (`None`, `Entry`, `Exit`, `First`) and custom ordering semantics.
+  - `IndexRange`, `RangeList`, `InstrIndexMap`, `RegToRangeMap`, and `PrintRangeMap` define the public API.
+- Dependencies:
+  - Minimal includes; forward declarations for machine/codegen classes keep it lightweight.
+- Integration role:
+  - Exposes the data model and utility API used by the `.cpp` implementation and any client pass computing block live/dead maps.
+- Risks:
+  - `IndexType::operator unsigned()` asserts `Index >= First`, so accidental conversion of sentinels is a trap.
+  - Comparison operators are intentionally asymmetric around sentinel values; misuse outside this abstraction would be easy.
+- Study notes:
+  - The header comments are valuable: they explain why `IndexRange` is also reused for dead ranges and why `TiedEnd` exists.
+
+## `sources/llvm-project/llvm/lib/Target/Hexagon/HexagonBranchRelaxation.cpp`
+- Purpose: post-isel `MachineFunctionPass` that marks long-distance Hexagon branches as constant-extended when estimated displacement exceeds branch range.
+- Important symbols/config:
+  - CLI knob `branch-relax-safety-buffer` adds heuristic slack because exact final layout is unknown.
+  - `computeOffset` estimates per-block byte offsets, accounting for alignment and pessimistically assuming every extendable branch uses an extender.
+  - `isJumpOutOfRange` analyzes branch targets and checks estimated distance with `HexagonInstrInfo::isJumpWithinBranchRange`.
+- Dependencies:
+  - Requires `HexagonInstrInfo`, `HexagonSubtarget`, `MachineBasicBlock`, `MachineInstr`, and `MachineFunctionPass`.
+  - Uses `analyzeBranch`, `isNewValueJump`, `getCExtOpNum`, `isExtendable`, `isExtended`, and Hexagon target flags.
+- Integration role:
+  - It does not rewrite CFG or synthesize alternate control flow; it only tags the expandable operand with `HMOTF_ConstExtended`.
+  - This is layout-sensitive cleanup before emission/MC lowering.
+- Risks:
+  - Offset estimation is heuristic, not exact; it can over-extend or still miss edge cases if code size assumptions drift.
+  - Only MBB-target operands are understood for extension; unexpected branch forms assert.
+  - The pass explicitly notes hardware-loop relaxation is not merged here yet.
+- Study notes:
+  - The key design choice is “soft relaxation”: mark operands as constant-extended instead of rebuilding branch instructions.
+
+## `sources/llvm-project/llvm/lib/Target/Hexagon/HexagonCFGOptimizer.cpp`
+- Purpose: simple post-RA CFG peephole pass that inverts conditional branches to remove an intermediate unconditional-jump block.
+- Important symbols/config:
+  - `MachineFunctionProperties().setNoVRegs()` requires register allocation to be finished.
+  - Helpers `IsConditionalBranch`, `IsUnconditionalJump`, `InvertAndChangeJumpTarget`, and `isOnFallThroughPath`.
+  - Handles two shapes:
+    - Case 1: branch-over-fallthrough-to-unconditional-jump.
+    - Case 2: similar, but jump-around target itself ends with a jump to the same final block and may be moved.
+- Dependencies:
+  - Uses only machine CFG and target instruction descriptors; depends on `Hexagon` opcodes and `TargetInstrInfo`.
+- Integration role:
+  - Pure CFG/layout cleanup; it updates successor lists, erases the unconditional jump in the middle block, may reorder blocks, and repairs live-in lists for the new fallthrough block.
+- Risks:
+  - Opcode inversion only handles a subset (`jumpt/jumpf`, `jumptnewpt/jumpfnewpt`); other conditional forms are ignored or would hit `llvm_unreachable`.
+  - The pass always returns `true`, even if no transformation ran.
+  - Comments acknowledge unsupported odd cases where successor/layout relationships do not match the expected pattern.
+- Study notes:
+  - Live-in repair at the end is important: the transformation is not just control-flow editing; it preserves scheduler-visible physical-register liveness metadata.
+
+## `sources/llvm-project/llvm/lib/Target/Hexagon/HexagonCallingConv.td`
+- Purpose: TableGen specification of Hexagon calling conventions for arguments and returns, including legacy, current, and HVX variants.
+- Important symbols/config:
+  - Custom predicate `CCIfStateVarArgAndArgVarArg` exists because musl-style handling requires checking both `State.isVarArg()` and per-argument vararg marking.
+  - `CC_HexagonStack` defines stack fallback layouts for 32-bit and 64-bit scalar/vector aggregates.
+  - `CC_Hexagon_Legacy` vs `CC_Hexagon` differ notably in `byval` alignment (`8,8` vs `8,1`) and added boolean-vector promotions (`v2i1/v4i1/v8i1`) in the newer convention.
+  - `RetCC_Hexagon` and HVX-specific `CC_Hexagon_HVX` / `RetCC_Hexagon_HVX` cover scalar and vector register assignment.
+- Dependencies:
+  - Depends on TableGen CC machinery such as `CCIfType`, `CCAssignToReg`, `CCAssignToStack`, `CCPromoteToType`, `CCBitConvertToType`, `CCDelegateTo`, and Hexagon subtarget predicates for HVX width mode.
+- Integration role:
+  - Encodes ABI register/stack allocation policy consumed by generated calling-convention lowering code.
+  - HVX conventions layer on top of base `CC_Hexagon`/`RetCC_Hexagon` via delegation.
+- Risks:
+  - Small declarative changes here alter ABI behavior broadly.
+  - The musl vararg special case is subtle; the custom predicate exists specifically because stock `CCIfArgVarArg` was insufficient.
+  - There is a visible likely typo/inconsistency in one HVX128 stack rule using `v64bf16` where neighboring rules use `v128bf16`.
+- Study notes:
+  - Read top-to-bottom as priority rules: first matching action wins, and fallback is usually `CCDelegateTo<CC_HexagonStack>`.
+
+## `sources/llvm-project/llvm/lib/Target/Hexagon/HexagonCommonGEP.cpp`
+- Purpose: IR-level `FunctionPass` that structurally common-subexpressions chains of `getelementptr` operations, repositions them by dominance/loop invariance, optionally separates constant-index tails, materializes new common GEPs, and deletes dead originals.
+- Important symbols/config:
+  - CLI toggles: `commgep-speculate`, `commgep-inv`, `commgep-const`.
+  - `GepNode` represents one GEP indexing step with flags for `Root`, `Internal`, `Used`, `InBounds`, and `Pointer`; pointer nodes also carry pointee type `PTy`.
+  - Major phases: `collect`, `common`, `computeNodePlacement`, `materialize`, `removeDeadCode`.
+  - Equality/commoning uses node hashing plus recursive structural comparison (`node_hash`, `node_eq`) and equivalence classes.
+- Dependencies:
+  - Requires dominator tree, post-dominator tree, and loop info.
+  - Uses LLVM IR GEP APIs, `SpecificBumpPtrAllocator`, `SetVector<Use*>`, and dead-instruction cleanup helpers.
+- Integration role:
+  - This is a target-specific IR optimization, not machine IR. It aims to reduce repeated address arithmetic and hoist/share GEP structure in ways favorable to Hexagon addressing/folding.
+  - Placement logic balances dominance correctness, loop invariance, foldability into loads/stores, and optional speculation into preheaders/idom blocks.
+- Risks:
+  - The transform bails out entirely on `invoke`/`landingpad`; EH IR is intentionally unsupported.
+  - Commoning/placement is structural, not cost-based; speculative hoisting can increase work on cold or rarely taken paths when enabled.
+  - `separateConstantChains` may duplicate constant-index prefixes to improve local foldability, so code size vs foldability is an explicit tradeoff.
+  - Correctness depends on careful handling of opaque-pointer-era type tracking through `PTy` and `Pointer` flags.
+- Study notes:
+  - The best mental model is “convert GEPs into a tree of index nodes, deduplicate equal prefixes, choose legal insertion blocks, then re-synthesize GEP instructions from node chains.”
+  - `recalculatePlacement` and `adjustForInvariance` are the key legality/profitability routines; `fabricateGEP` is the re-materialization endpoint.

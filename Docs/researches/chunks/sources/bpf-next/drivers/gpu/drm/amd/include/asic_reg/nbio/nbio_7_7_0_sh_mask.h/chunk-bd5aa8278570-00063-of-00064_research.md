@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_7_7_0_sh_mask.h`
+
+This chunk is a generated-style C header fragment defining bitfield shift and mask macros for AMD NBIO 7.7.0 PCIe/BIF configuration registers. It contains no functions or runtime logic; its purpose is to give driver code symbolic names for extracting or composing hardware register fields.
+
+Important symbols are register-field macro pairs following the pattern `REGISTER__FIELD__SHIFT` and `REGISTER__FIELD_MASK`. The visible chunk covers late `BIF_CFG_DEV1_EPF1_1_*` definitions and a large `BIF_CFG_DEV2_EPF0_1_*` block under `// addressBlock: nbio_nbif0_bif_cfg_dev2_epf0_bifcfgdecp`. Covered areas include PCI config identity/header fields, command/status bits, BARs, PM capability, PCIe capability/link/device control/status, MSI/MSI-X, AER error status/mask/severity, VC resources, ACS, PASID, ARI, LTR, data link feature, 16GT PHY/equalization, and lane margining controls/status.
+
+Dependencies are purely preprocessor-level: consumers must include this header alongside the matching register-address header for NBIO 7.7.0, then use these constants with MMIO/config-space read-modify-write helpers elsewhere in the AMD DRM driver. The macros use integer literals with `L` suffix and assume callers apply the usual `(value & MASK) >> SHIFT` or `(field << SHIFT) & MASK` pattern.
+
+Integration role is ABI/hardware-facing. These constants encode the hardware register layout for specific endpoint/function blocks such as `DEV1_EPF1_1` and `DEV2_EPF0_1`; correctness depends on exact alignment with the ASIC register specification. They are likely consumed by low-level GPU initialization, PCIe capability setup, power management, interrupt setup, link training, error reporting, and diagnostics code.
+
+Risks are mostly data-definition risks. A wrong mask or shift can silently program the wrong hardware bit, misreport device capabilities, break PCIe link behavior, mask errors incorrectly, or corrupt MSI/MSI-X configuration. Because the file is repetitive and generated-looking, manual edits are high risk. The chunk begins mid-definition and ends mid-line, so this view is incomplete and should not be treated as the whole header.
+
+Study notes: group macros by register prefix first, then by capability family. `*_CAP_LIST` and `*_ENH_CAP_LIST` entries model PCI/PCIe capability headers; `*_CNTL` entries are writable controls; `*_STATUS` entries are status/error bits; repeated lane macros expose per-lane equalization and margining fields. The repeated `DEV1_EPF1_1` versus `DEV2_EPF0_1` naming is significant because the same PCIe concepts are mapped for different device/function address blocks.

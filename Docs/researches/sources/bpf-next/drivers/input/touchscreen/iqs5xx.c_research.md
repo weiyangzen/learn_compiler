@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/input/touchscreen/iqs5xx.c
+
+Source group: `group-002035-f7e73b7adfaf`
+Grouped report: `Docs/researches/groups/group-002035-f7e73b7adfaf_research.md`
+
+## `sources/bpf-next/drivers/input/touchscreen/iqs5xx.c`
+Purpose: full I2C touchscreen/trackpad driver for Azoteq IQS550/572/525 with runtime reporting, bootloader access, firmware parsing, and sysfs-triggered field updates. Important symbols/config: the register/bootloader constants define two address spaces; `iqs5xx_read_*` and `iqs5xx_write_*` implement retry-heavy communication windows; `iqs5xx_dev_init()` identifies product/revision, configures resolutions and event bits, and distinguishes bootloader vs application mode; `fw_file_store()` exposes firmware flashing through `fw_file`, while `fw_info_show()` reports version/export-file info. Dependencies/integration: uses I2C, GPIO reset, threaded IRQ, multitouch input slots, touchscreen property parsing, firmware loading, and sysfs attribute groups; bootloader mode is detected partly by failed normal reads and special alternate I2C address commands. Risks/study notes: communication is timing-sensitive and depends on retries, clock stretching, and explicit `END_COMM`; firmware parsing accepts vendor-specific nonstandard Intel HEX; input device registration may be deferred until after flashing; `dev_id_info.bl_status` doubles as a mode flag, so trace its state carefully when reading suspend, IRQ, and update paths.

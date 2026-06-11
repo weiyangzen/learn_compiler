@@ -1,0 +1,34 @@
+## `sources/bpf-next/drivers/clk/clk.c`
+- Purpose: core implementation of Linux Common Clock Framework (CCF): clock registration, parent resolution, prepare/enable state, rate/phase/duty control, notifier delivery, orphan handling, debugfs exposure, and Device Tree provider/consumer plumbing.
+- Important symbols/configuration: `struct clk_core` is the provider-side state hub; `struct clk` is the consumer handle. Global topology lives in `clk_hashtable`, `clk_root_list`, `clk_orphan_list`, `clk_notifier_list`, and `clk_rpm_list`. Concurrency is split between sleepable `prepare_lock` and atomic `enable_lock`, both made recursively reentrant with `{prepare,enable}_{owner,refcnt}`. Key flags shaping behavior include `CLK_SET_RATE_PARENT`, `CLK_SET_PARENT_GATE`, `CLK_SET_RATE_GATE`, `CLK_SET_RATE_NO_REPARENT`, `CLK_OPS_PARENT_ENABLE`, `CLK_GET_RATE_NOCACHE`, `CLK_GET_ACCURACY_NOCACHE`, `CLK_SET_RATE_UNGATE`, `CLK_IS_CRITICAL`, and `CLK_DUTY_CYCLE_PARENT`.
+- Dependencies: Linux device/OF/runtime-PM infrastructure, notifier chains, debugfs, tracepoints (`trace/events/clk.h`), module refs, and `clkdev` lookup fallback. Parent discovery combines direct `clk_hw`, DT phandles (`of_parse_clkspec` / `of_clk_get_hw_from_clkspec`), firmware names, and global name lookup.
+- Integration role: this file is the canonical API/backend for `clk_prepare/enable/disable/unprepare`, `clk_set_rate`, range enforcement, reparenting, registration (`clk_register`, `clk_hw_register`, `of_clk_hw_register`), unregister/consumer teardown, notifier registration, and OF provider registration (`of_clk_add_hw_provider`, `of_clk_get*`, `of_clk_init`). It also handles critical-clock auto-enable, runtime-PM deadlock avoidance via `clk_pm_runtime_get_all()`, and orphan reparenting when late providers appear.
+- Risks and study notes: the code is highly lock-order sensitive; rate changes and reparenting touch topology, parent prepare/enable migration, and notifier recursion. Comments and tests in this subset show known edge cases around ranges plus reparenting/orphans. Notifier callbacks must not call top-level clk APIs. Unregister swaps in `clk_nodrv_ops` so stale consumers fail safely instead of dereferencing freed provider ops. `CLOCK_ALLOW_WRITE_DEBUGFS` is intentionally off by default because it exposes live clock mutation from userspace.
+
+## `sources/bpf-next/drivers/clk/clk.h`
+- Purpose: small internal header for clk core helpers shared by clk drivers/tests.
+- Important symbols/configuration: declares `of_clk_get_hw()`, `clk_find_hw()`, `clk_hw_create_clk()`, and `__clk_put()`. Provides config-dependent inline stubs when `CONFIG_COMMON_CLK` and/or `CONFIG_OF` are absent.
+- Dependencies: relies on forward declarations of `struct clk_hw`, `struct device`, `struct device_node`, and `struct of_phandle_args`; error stubs use `ERR_PTR(-ENOENT)`.
+- Integration role: gives internal users a stable bridge into the CCF core without exposing full implementation details; `clk_test.c` includes it specifically for `clk_hw_get_clk()`-related paths.
+- Risks and study notes: the non-CCF fallback intentionally casts `struct clk_hw *` to `struct clk *` to avoid wider `#ifdef` churn; that is compatibility scaffolding, not a real consumer object. Any code using these declarations must be conscious of build-time config behavior.
+
+## `sources/bpf-next/drivers/clk/clk_kunit_helpers.c`
+- Purpose: KUnit resource-management helpers for clk providers and consumers, so tests can acquire/register/prepare clocks with automatic cleanup.
+- Important symbols/configuration: `KUNIT_DEFINE_ACTION_WRAPPER` is used to register cleanup actions for `clk_disable_unprepare`, `clk_put`, `clk_hw_unregister`, and `of_clk_del_provider`. Main helpers are `clk_prepare_enable_kunit()`, `clk_get_kunit()`, `of_clk_get_kunit()`, `clk_hw_get_clk_kunit()`, `clk_hw_get_clk_prepared_enabled_kunit()`, `clk_hw_register_kunit()`, `of_clk_hw_register_kunit()`, and `of_clk_add_hw_provider_kunit()`.
+- Dependencies: CCF public APIs, OF clk provider APIs, KUnit action/resource APIs, and kernel allocation helpers.
+- Integration role: used by clk KUnit suites to keep test bodies short and to guarantee teardown even on assertion failure paths.
+- Risks and study notes: helpers assume underlying clk APIs are correct and mainly harden lifetime management. `__clk_get_kunit()` deliberately returns original `ERR_PTR`s unchanged, so tests still need normal error assertions.
+
+## `sources/bpf-next/drivers/clk/clk_parent_data_test.h`
+- Purpose: shared constants for parent-data KUnit cases.
+- Important symbols/configuration: defines symbolic names used to test `struct clk_parent_data` resolution through legacy name, firmware name, and device connection ID paths: `CLK_PARENT_DATA_1MHZ_NAME`, `CLK_PARENT_DATA_PARENT1`, `CLK_PARENT_DATA_PARENT2`, `CLK_PARENT_DATA_50MHZ_NAME`.
+- Dependencies: none beyond preprocessor inclusion.
+- Integration role: keeps OF/device parent-resolution tests in `clk_test.c` aligned with overlay/provider naming.
+- Risks and study notes: these constants are only meaningful in conjunction with the DT overlays and provider registrations used by the tests; by themselves they encode test expectations, not runtime behavior.
+
+## `sources/bpf-next/drivers/clk/clk_test.c`
+- Purpose: broad KUnit coverage for clk core behavior: basic rates, uncached clocks, range enforcement, mux parent selection, orphan transitions, notifier delivery, `CLK_SET_RATE_PARENT` forwarding, `clk_parent_data` lookup, assigned-clock-rates DT defaults, and `clk_hw_get_dev/of_node`.
+- Important symbols/configuration: lightweight fake providers are built from `clk_dummy_context`, `clk_multiple_parent_ctx`, and related structs, with custom `clk_ops` variants (`clk_dummy_rate_ops`, maximize/minimize ops, mux ops, no-reparent ops). Tests use many `CLK_HW_INIT*` macros, OF overlays, and KUnit parameterization (`KUNIT_ARRAY_PARAM`, `KUNIT_CASE_PARAM`).
+- Dependencies: CCF public/provider APIs, internal `clk.h`, OF/platform-device KUnit helpers, overlay fixtures from `kunit_clk_assigned_rates.h`, and the parent-name constants header.
+- Integration role: documents intended CCF semantics through executable examples, especially around consumer-visible API behavior and DT/provider resolution paths. It also exercises the KUnit helper layer from `clk_kunit_helpers.c`.
+- Risks and study notes: several cases are explicitly `kunit_skip()` with FIXME comments, which is useful evidence of known core gaps in range propagation across parent/child relationships and reparenting. The single-parent mux tests also capture a non-obvious behavior of `__clk_mux_determine_rate_closest()` around lower-than-parent requests. The leaf-mux forwarding tests are especially important for understanding why forwarded `clk_rate_request.best_parent_hw` must refer to the true selectable parent, not the immediate pass-through node.

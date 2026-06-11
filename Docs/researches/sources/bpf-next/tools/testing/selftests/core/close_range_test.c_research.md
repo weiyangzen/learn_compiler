@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/tools/testing/selftests/core/close_range_test.c
+
+Source group: `group-004608-68bb70c93ffc`
+Grouped report: `Docs/researches/groups/group-004608-68bb70c93ffc_research.md`
+
+## `sources/bpf-next/tools/testing/selftests/core/close_range_test.c`
+Purpose: comprehensive kselftest-harness suite for `close_range()`, `CLOSE_RANGE_UNSHARE`, `CLOSE_RANGE_CLOEXEC`, fd-table sharing semantics, syzbot regressions, bitmap corruption, and `fcntl(F_CREATED_QUERY)`. Important symbols: `sys_close_range()`, individual `TEST(...)` cases, fallback definitions for `F_DUPFD_QUERY`/`F_CREATED_QUERY`, and repeated use of `sys_clone3()` with `CLONE_FILES`. Dependencies: `kselftest_harness.h`, `clone3_selftests.h`, `/dev/null`, resource limits, kernel support for `close_range` and optional newer `fcntl` queries. Integration role: ABI regression coverage for fd table truncation, unshare-copy optimizations, cloexec propagation, and creation metadata. Risks: some tests are conditional on kernel feature support and treat `EINVAL` as skip for newer flags; comments in `close_range_cloexec_syzbot` say “must not be close-on-exec” but assertions actually expect `FD_CLOEXEC` set in parent after plain `CLOSE_RANGE_CLOEXEC`, so reading the test requires following semantics, not the comment phrasing. Study notes: the syzbot cases are about sparse fd tables and ensuring kernel copy/truncation logic does not lose descriptors or corrupt metadata.

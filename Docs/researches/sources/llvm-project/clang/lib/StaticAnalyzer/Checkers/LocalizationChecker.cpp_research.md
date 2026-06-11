@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/clang/lib/StaticAnalyzer/Checkers/LocalizationChecker.cpp
+
+Source group: `group-004993-3a009d9c066f`
+Grouped report: `Docs/researches/groups/group-004993-3a009d9c066f_research.md`
+
+## `sources/llvm-project/clang/lib/StaticAnalyzer/Checkers/LocalizationChecker.cpp`
+- Purpose: bundles three Apple-localizability checkers: `NonLocalizedStringChecker` (path-sensitive misuse of unlocalized strings), `EmptyLocalizationContextChecker` (missing translator comments in `NSLocalizedString`-style macros), and `PluralMisuseChecker` (heuristic misuse of singular/plural branching with localized strings).
+- Important symbols: `LocalizedState` and `REGISTER_MAP_WITH_PROGRAMSTATE(LocalizedMemMap, ...)` encode localized vs nonlocalized string regions; `UIMethods`, `LSM`, and `LSF` are lazily initialized selector/function allowlists for APIs that require or produce localized strings; `IsAggressive` changes default assumptions for NSString-returning calls.
+- Dependencies: heavy use of Objective-C AST (`ObjCMethodCall`, `ObjCStringLiteral`, `ObjCMessageExpr`, `ObjCImplementationDecl`), path-sensitive checker callbacks (`PreCall`, `PostCall`, `PreObjCMessage`, `PostObjCMessage`, `PostStmt`), bug visitors, and lexer/raw tokenization for macro reinspection.
+- Integration role: `NonLocalizedStringChecker` propagates localization state through program state and reports on UI-facing APIs or annotated parameters; `EmptyLocalizationContextChecker` walks implementation bodies and re-lexes macro call sites to inspect the comment argument; `PluralMisuseChecker` is a body visitor looking for localized-string creation under plurality-checking control flow.
+- Risks: the huge hard-coded selector tables are maintenance-heavy and platform-specific; localization inference is heuristic and can both under-report and over-report, especially around unknown NSString-producing APIs, annotations, and `IsAggressive`; `PluralMisuseChecker` only uses naming/constant heuristics (`plural`, `singular`, RHS `1` or `2`) and can misclassify ordinary conditionals.
+- Study notes: `checkPostStmt(const ObjCStringLiteral *)` marks every Objective-C string literal nonlocalized by default; `reportLocalizationError` suppresses diagnostics in likely debug-only code via `isDebuggingContext`; the empty-comment check depends on macro expansion structure and explicitly calls out the lexer-based approach as a workaround.

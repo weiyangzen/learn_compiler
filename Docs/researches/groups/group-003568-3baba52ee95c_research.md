@@ -1,0 +1,121 @@
+## `sources/bpf-next/fs/ext4/ext4.h`
+- Purpose: central ext4 private header. It defines the on-disk ABI (`ext4_super_block`, `ext4_inode`, `ext4_group_desc`, dirents, MMP/orphan records), in-memory state (`ext4_inode_info`, `ext4_sb_info`, allocator/group metadata), feature bits, mount flags, block/inode mapping flags, and a very large share of cross-file inline helpers and function declarations.
+- Important symbols/configuration:
+  - Allocation and mapping: `ext4_allocation_request`, `ext4_map_blocks`, `EXT4_GET_BLOCKS_*`, `EXT4_MB_HINT_*`, `enum criteria`.
+  - Inode/superblock state: `ext4_inode_info`, `ext4_sb_info`, `EXT4_STATE_*`, `EXT4_FLAGS_*`, `EXT4_MOUNT_*`, `EXT4_MOUNT2_*`.
+  - On-disk feature bits and helpers: `EXT4_FEATURE_*`, `EXT4_FEATURE_*_FUNCS(...)`, `ext4_feature_set_ok()`.
+  - Extent-/dir-related ABI: `EXT4_EXTENTS_FL`, `struct ext4_dir_entry_2`, `ext4_dir_rec_len()`, `ext4_rec_len_{from,to}_disk()`.
+  - Timestamp packing: `ext4_encode_extra_time()`, `ext4_decode_extra_time()`, `EXT4_INODE_{GET,SET}_*`.
+  - Journaling / fast commit plumbing exposed to the rest of ext4: orphan tracking, journal trigger types, fast-commit queues and locks in `ext4_sb_info`.
+- Dependencies:
+  - Linux VFS, block, jbd2, quota, fscrypt, fsverity, buffer heads, percpu counters, workqueues, rbtree/xarray, Unicode/encryption configs.
+  - Includes local headers `extents_status.h` and `fast_commit.h`, so this file is the namespace hub for nearly every ext4 compilation unit.
+- Integration role:
+  - Serves as the contract between ext4 subsystems: allocator, extents, inode, directory, resize, page-io, orphan recovery, MMP, verity, sysfs, and journaling.
+  - The function prototype block makes subsystem boundaries visible: `balloc.c`, `inode.c`, `extents.c`, `namei.c`, `mballoc.c`, `orphan.c`, `super.c`, etc.
+  - The on-disk structs here are ABI-critical: layout, endianness, feature flags, checksum fields, and packing rules must match disk format and userland tooling.
+- Risks:
+  - Extremely high blast radius: bit definitions, structure layout, or helper semantics here can silently corrupt disk format or mis-handle feature compatibility.
+  - Many helpers encode locking assumptions (`i_data_sem`, writepages rwsem, fast commit lock); misuse elsewhere can create races that are hard to detect.
+  - Feature-bit and flag dual-representation logic is delicate; `ext4_check_flag_values()` exists specifically to catch drift between bit numbers and on-disk values.
+- Study notes:
+  - Read this as a map, not linearly. Start with: on-disk structs, feature bits, inode/sb in-memory structs, then mapping/allocation flags.
+  - Pay attention to places where the same concept exists in disk + memory + mount-state forms, e.g. inode flags, orphan tracking, checksum seeds, fast commit queues.
+  - The header exposes ext4’s compatibility model: compat / ro-compat / incompat bits govern mount behavior and upgrade/downgrade safety.
+
+## `sources/bpf-next/fs/ext4/ext4_extents.h`
+- Purpose: extents-specific on-disk format and core inline helpers for extent-tree navigation and extent state conversion.
+- Important symbols/configuration:
+  - On-disk extent tree types: `ext4_extent_header`, `ext4_extent`, `ext4_extent_idx`, `ext4_extent_tail`.
+  - Traversal state: `ext4_ext_path`.
+  - Length encoding rules: `EXT_INIT_MAX_LEN`, `EXT_UNWRITTEN_MAX_LEN`, `ext4_ext_mark_unwritten()`, `ext4_ext_is_unwritten()`, `ext4_ext_get_actual_len()`, `ext4_ext_mark_initialized()`.
+  - Physical block packing: `ext4_ext_pblock()`, `ext4_idx_pblock()`, `ext4_ext_store_pblock()`, `ext4_idx_store_pblock()`.
+  - Tree navigation macros: `EXT_FIRST_EXTENT`, `EXT_LAST_EXTENT`, `EXT_HAS_FREE_INDEX`, `ext_inode_hdr()`, `ext_block_hdr()`, `ext_depth()`.
+- Dependencies:
+  - Includes `ext4.h` and relies on ext4 block-number types, inode accessors, and buffer heads.
+  - Declares interfaces implemented in extents code: `__ext4_ext_dirty()`, `ext4_ext_zeroout()`, plus KUnit-only test entry points behind `CONFIG_EXT4_KUNIT_TESTS`.
+- Integration role:
+  - Encodes the binary rules used by extent lookup, split, insert, truncate, and conversion paths.
+  - Shared by production extents logic and the KUnit tests in `extents-test.c`, especially the unwritten/written conversion helpers.
+- Risks:
+  - `ee_len` is overloaded: its high bit distinguishes unwritten extents, except the `0x8000` special case. Any off-by-one or incorrect conversion here changes extent semantics.
+  - Physical block packing splits 48-bit-ish values across hi/lo fields; this is easy to mishandle if types or shifts change.
+  - Header/macro arithmetic is layout-sensitive; incorrect `eh_max` or tail offset handling risks checksum/tail overlap bugs.
+- Study notes:
+  - The key invariant is that extents are 12-byte records and the extent tail is squeezed into block slack space.
+  - Understand the difference between logical range (`ee_block` + len) and physical location (`ee_start_hi/lo`) before reading split/insert code elsewhere.
+  - The KUnit exports hint where extents behavior is considered tricky enough to need direct white-box testing.
+
+## `sources/bpf-next/fs/ext4/ext4_jbd2.c`
+- Purpose: implementation of the ext4-to-jbd2 bridge for transaction start/stop, metadata access, revoke/forget behavior, and journal-related error handling.
+- Important symbols/configuration:
+  - Mode selection: `ext4_inode_journal_mode()` decides between journal/ordered/writeback data modes using inode type, flags, encryption, and mount options.
+  - No-journal fast path: `ext4_get_nojournal()`, `ext4_put_nojournal()`, and the small-integer handle convention.
+  - Transaction lifecycle: `__ext4_journal_start_sb()`, `__ext4_journal_stop()`, `__ext4_journal_start_reserved()`, `__ext4_journal_ensure_credits()`.
+  - Error and abort path: `ext4_journal_check_start()`, `ext4_journal_abort_handle()`, `ext4_check_bdev_write_error()`.
+  - Metadata mutation hooks: `__ext4_journal_get_write_access()`, `__ext4_journal_get_create_access()`, `__ext4_handle_dirty_metadata()`, `__ext4_forget()`.
+- Dependencies:
+  - Includes `ext4_jbd2.h`; depends on `ext4.h` types/macros, jbd2 APIs, tracepoints, block-device writeback errseq, buffer-head state, and ext4 error-reporting helpers.
+- Integration role:
+  - Central policy layer between ext4 operations and the generic journal: ext4 code does not call raw jbd2 directly for these common cases.
+  - Applies ext4-specific semantics around aborted journals, emergency read-only state, metadata checksum triggers, and non-journal fallback behavior.
+- Risks:
+  - The no-journal handle encoding uses `current->journal_info` as a refcount masquerading as a pointer; misuse of `ext4_handle_valid()` would be catastrophic.
+  - `__ext4_forget()` has subtle behavior differences for journaled data, metadata, and revoke paths; mistakes here can break replay safety.
+  - `__ext4_handle_dirty_metadata()` has two distinct persistence paths depending on journaling presence; synchronous inode handling and error propagation differ.
+- Study notes:
+  - This file is mostly policy, not heavy data-structure logic. Read it alongside the macros in `ext4_jbd2.h`.
+  - The most important mental model is: ext4 chooses transaction scope and safety rules; jbd2 provides logging machinery.
+  - Tracepoints at transaction start make this file a useful observation point for runtime behavior.
+
+## `sources/bpf-next/fs/ext4/ext4_jbd2.h`
+- Purpose: ext4 journaling interface header. It defines transaction credit accounting, handle wrappers/macros, journaling mode helpers, and lightweight inline policy used throughout ext4.
+- Important symbols/configuration:
+  - Credit formulas: `EXT4_SINGLEDATA_TRANS_BLOCKS`, `EXT4_DATA_TRANS_BLOCKS`, `EXT4_META_TRANS_BLOCKS`, `EXT4_RESERVE_TRANS_BLOCKS`, quota-related credit macros.
+  - Handle helpers/macros: `ext4_journal_start*`, `ext4_journal_stop`, `ext4_handle_valid()`, `ext4_handle_sync()`, `ext4_journal_extend()`, `ext4_journal_restart()`.
+  - Credit maintenance: `__ext4_journal_ensure_credits()` and `ext4_journal_ensure_credits_fn(...)`.
+  - Mode/policy helpers: `ext4_should_journal_data()`, `ext4_should_order_data()`, `ext4_should_writeback_data()`, `ext4_should_dioread_nolock()`.
+  - Journal teardown: `ext4_journal_destroy()`.
+  - Operation typing for logging/debugging: `EXT4_HT_*`.
+- Dependencies:
+  - Depends on `linux/jbd2.h`, VFS types, and `ext4.h`.
+  - Uses quota capability helpers from ext4 and transaction APIs from jbd2.
+- Integration role:
+  - This is the compile-time API every ext4 mutating path uses to budget transaction credits and talk to jbd2 safely.
+  - Encapsulates ext4-specific accounting assumptions, especially around extents, xattrs, quotas, and revoke records.
+- Risks:
+  - Credit macros are correctness-critical: under-accounting can force mid-operation restarts or hit journal assertions; over-accounting reduces throughput.
+  - `ext4_journal_ensure_credits_fn` can restart transactions after a caller-supplied cleanup hook; callers must be restart-safe.
+  - `ext4_should_dioread_nolock()` is guarded by a tight set of invariants; broadening it incorrectly would risk direct-I/O/data-consistency bugs.
+- Study notes:
+  - This header is best read as “ext4 journaling policy in macro form.”
+  - Separate three concerns: how many credits are needed, whether a handle is real vs no-journal, and what data-mode guarantees apply to a given inode.
+  - `ext4_journal_destroy()` shows shutdown sequencing concerns: mount flags, forced commit, flushing deferred superblock work, then journal teardown.
+
+## `sources/bpf-next/fs/ext4/extents-test.c`
+- Purpose: KUnit white-box tests for extent split/conversion behavior, including the fallback zeroout path when extent insertion fails.
+- Important symbols/configuration:
+  - Test harness state: global `k_ctx` containing a synthetic `ext4_inode_info` and a fake backing-data buffer.
+  - Parameterized expectations: `kunit_ext_test_param`, `kunit_ext_state`, `kunit_ext_data_state`, and the large static parameter arrays.
+  - Stubbed hooks: `__ext4_ext_dirty_stub()`, `ext4_ext_insert_extent_stub()` returning `-ENOSPC`, `ext4_ext_zeroout_stub()`, `ext4_issue_zeroout_stub()`.
+  - Harness setup/teardown: `extents_kunit_init()`, `extents_kunit_exit()`.
+  - Core test driver: `test_split_convert()` and `ext4_map_create_blocks_helper()`.
+- Dependencies:
+  - KUnit core and static stubs, ext4 extent helpers from `ext4.h` / `ext4_extents.h`, extent status tree helpers, VFS superblock setup.
+  - Uses `CONFIG_EXT4_KUNIT_TESTS`-exposed test entry points such as `ext4_ext_space_root_idx_test()` and `ext4_split_convert_extents_test()`.
+- Integration role:
+  - Tests both low-level split/convert logic and higher-level `ext4_map_create_blocks()`-driven flows.
+  - Verifies synchronization between on-disk-like extent records and extent status cache, except where `EXT4_EX_NOCACHE` intentionally bypasses cache effects.
+  - Exercises the fallback policy where failed insertion causes zeroing and whole-extent conversion rather than tree split persistence.
+- Risks:
+  - Test uses a minimal fake superblock/inode setup; it validates targeted logic, not full integration with journal, allocator, or disk IO.
+  - Global `k_ctx` makes the suite stateful; safe in KUnit’s model here, but it is not a pattern for concurrent test execution.
+  - Zeroout behavior is simulated in memory, so correctness is limited to logical range selection and data-preservation expectations visible in these stubs.
+- Study notes:
+  - Good entry point for understanding extents semantics because expectations are explicit: start state, operation flags, expected extents, expected data zeroing.
+  - The test matrix distinguishes:
+    - unwritten -> written conversion,
+    - written -> unwritten conversion,
+    - direct split path vs zeroout fallback,
+    - low-level split function vs higher-level map/create path.
+  - The comments document the intended behavior more clearly than the production code likely does; use this file as a behavioral spec.

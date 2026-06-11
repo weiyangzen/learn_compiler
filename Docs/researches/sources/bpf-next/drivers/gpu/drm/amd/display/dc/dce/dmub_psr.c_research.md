@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/gpu/drm/amd/display/dc/dce/dmub_psr.c
+
+Source group: `group-001392-ec595458a84a`
+Grouped report: `Docs/researches/groups/group-001392-ec595458a84a_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/amd/display/dc/dce/dmub_psr.c`
+Purpose: implements DMUB-backed PSR control, including state polling, version selection, enable/disable, level/power tuning, sink-vtotal programming, force-static mode, residency queries, and a large “copy settings” command that transfers host-computed PSR context to firmware. Important symbols are `convert_psr_state`, `dmub_psr_get_state`, `dmub_psr_set_version`, `dmub_psr_enable`, `dmub_psr_copy_settings`, and the `psr_funcs`/create-destroy pair. Dependencies include GPINT and DMUB command transport, `dc_link` PSR capability/state fields, current `resource_context`/`pipe_ctx` lookup, and link-encoder callbacks for programming DP PHY fast-training and secondary packet setup. Integration role: firmware-facing PSR controller object; the host side prepares hardware and context, then DMUB owns runtime PSR behavior. Risks/study notes: many firmware interactions spin with fixed retry loops and `udelay`, so call-context constraints matter; `dmub_psr_copy_settings` hardcodes `MAX_PIPES 6` and stops at first matching eDP pipe; there are multiple device-specific workarounds keyed on sink IDs/strings; and the command payload bundles HW instance mapping plus policy/debug flags, making it a key place to study host/firmware contract shape.

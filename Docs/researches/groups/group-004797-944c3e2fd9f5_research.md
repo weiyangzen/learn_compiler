@@ -1,0 +1,105 @@
+## `sources/llvm-project/clang/include/clang/Basic/arm_sve.td`
+- Purpose: master TableGen source for Clang’s ARM SVE and SME builtin surface. It enumerates ACLE-style intrinsic definitions that the TableGen backend later turns into generated builtin declarations and LLVM intrinsic mappings.
+- Important symbols/configuration:
+  - Includes [`arm_sve_sme_incl.td`](sources/llvm-project/clang/include/clang/Basic/arm_sve_sme_incl.td), then builds almost everything from `MInst`, `SInst`, `Inst`, `let SVETargetGuard = ...`, and `let SMETargetGuard = ...`.
+  - Large families are factored through multiclasses such as `svdup_base`, `SInstZPZ`, `SInstZPZZ`, `SInstZPZZZ`, `SInst_SHIFT`, `SVEPerm`, `SInstCvtMXZ`, `MultiVecLoad`, and `MultiVecStore`.
+  - Flags drive semantics more than the names do: `VerifyRuntimeMode`, `IsLoad`/`IsStore`, gather/scatter flags, overload-selection flags, `IsByteIndexed`, `ReverseCompare`, `IsReductionQV`, `IsStreaming`, etc.
+  - Feature gating is explicit and dense: `bf16`, `sve2`, `sve2p1`, `sve2p2`, `sve2p3`, `i8mm`, `f64mm`, `sve-aes`, `fp8`, `sme2`, `sme2p1`, `sme2p2`, `sme2p3`, and combinations like `"sve2p1|sme2p1"`.
+  - Immediate constraints are encoded locally with `ImmCheck<...>`; lane, shift, extract, rotation, and count-range validation are part of the builtin definition, not a later pass.
+- Dependencies:
+  - Directly depends on the shared schema in `arm_sve_sme_incl.td`.
+  - Uses intrinsic names such as `aarch64_sve_ld1`, `aarch64_sve_add`, `aarch64_sve_fcvtzs`, etc., so it is coupled to LLVM intrinsic naming and to the emitter/backend that interprets prototype/type strings.
+  - Some entries explicitly rely on external custom handling, e.g. comments noting macro/custom expansion by `SveEmitter.cpp`.
+- Integration role:
+  - Central registry for ARM vector builtins across plain SVE, newer SVE2.x revisions, optional crypto/fp8 extensions, and SME/streaming-mode variants.
+  - Encodes both frontend API shape and enough metadata for codegen lowering decisions: overload resolution, merge policy suffixes, memory element types, runtime-mode verification, and feature availability.
+- Risks:
+  - Extremely high typo surface: prototype strings, type strings, intrinsic names, and target guards are all compact string encodings.
+  - Repetition across signed/unsigned, scalar/vector, vnum, gather/scatter, x2/x4, and SVE/SME variants makes drift easy.
+  - Duplicate spellings under different guards are intentional but hard to audit.
+  - Definitions with empty intrinsic names or custom comments indicate special lowering paths that are easy to break if the emitter logic changes.
+- Study notes:
+  - Read this file as a declarative matrix, not as algorithms.
+  - Start by understanding one family end-to-end, such as `SVLD1`, `SVLD1_VNUM`, gather/scatter variants, and then compare with `SVST1`.
+  - Keep the shared prototype/type legend from `arm_sve_sme_incl.td` beside this file; without it, strings like `"dPcx"` or `"csilUcUsUiUlhfdbm"` are opaque.
+  - The tail of the file shifts from baseline SVE into SVE2+/SME multivector and streaming intrinsics; those sections reuse the same schema but with different guards and tuple/multivector encodings.
+
+## `sources/llvm-project/clang/include/clang/Basic/arm_sve_sme_incl.td`
+- Purpose: shared TableGen schema for both ARM SVE and SME builtin definition files.
+- Important symbols/configuration:
+  - The long header comment is the type system: it defines typespec letters (`c/s/i/l/f/h/d/b/m`), typespec modifiers (`P/U/Q`), and prototype modifiers (`d/p/c/P/s/a/R/r/@/.../{/}`).
+  - `MergeType` encodes builtin merge policy and suffix generation: `MergeNone`, `MergeAny`, `MergeOp1`, `MergeZero`, plus explicit-generation variants `MergeAnyExp` and `MergeZeroExp`.
+  - `EltType`, `MemEltType`, and especially `FlagType` are the core metadata enums used everywhere else.
+  - `FlagType` values are bitmasks and the comment explicitly says they must stay in sync with `utils/TableGen/SveEmitter.h` and `include/clang/Basic/TargetBuiltins.h`.
+  - Base record classes:
+    - `Inst`: full schema for a builtin definition.
+    - `SInst`: convenience wrapper for signed/unsigned-suffixed instructions.
+    - `MInst`: convenience wrapper for memory instructions with a memory element type.
+  - `InvalidMode` is the empty-string sentinel used to disable one side of SVE/SME gating.
+- Dependencies:
+  - Includes `arm_immcheck_incl.td`, so immediate-check definitions live outside this file.
+  - Coupled to the TableGen emitter and Clang builtin flag consumers via the shared bitmask contract.
+- Integration role:
+  - This file is the contract layer between human-authored `.td` builtin inventories and the generator/lowering code that consumes them.
+  - It standardizes naming, type encodings, feature guards, merge-policy handling, and semantic flags so large files like `arm_sve.td` can stay mostly declarative.
+- Risks:
+  - The string encodings are compact and non-self-validating; one wrong character changes ABI shape or overload behavior.
+  - Bitmask sync is a hard compatibility requirement; adding/reordering flags here without matching downstream code would silently corrupt emitted builtins.
+  - `SInst`/`MInst` convenience layers hide defaults, which is concise but can obscure behavior during review.
+- Study notes:
+  - This is the file to learn first before reading `arm_sve.td`.
+  - The comments are effectively the DSL specification.
+  - When decoding a builtin in `arm_sve.td`, map `Name`, `Prototype`, `Types`, `Flags`, `ImmChecks`, and `MemEltType` back to these definitions.
+
+## `sources/llvm-project/clang/include/clang/Basic/riscv_andes_vector.td`
+- Purpose: TableGen builtin list for Andes-specific RISC-V vector extensions, layered on top of the generic RVV builtin framework.
+- Important symbols/configuration:
+  - Includes `riscv_vector_common.td`; all concrete records here are built from RVV helper classes such as `RVVConvBuiltin`, `RVVOutOp0Builtin`, and `RVVOutOp1Op2BuiltinSet`.
+  - Feature blocks are explicit:
+    - `xandesvbfhcvt`: BF16 conversion builtins like `nds_vfwcvt_s_bf16` and `nds_vfncvt_bf16_s[_rm]`.
+    - `xandesvsintload`: INT4 load builtins `nds_vln8` and `nds_vlnu8`.
+    - `xandesvpackfph`: packed FP16 fused multiply-add families `nds_vfpmadt` / `nds_vfpmadb`.
+    - `xandesvdot`: dot-product families `nds_vd4dots`, `nds_vd4dotu`, `nds_vd4dotsu`.
+  - Several extensions use `ManualCodegen` blocks instead of pure declarative lowering. Those blocks compute passthru/masked-off operands, optional FRM rounding mode handling, intrinsic type lists, and direct `CreateCall` construction.
+  - Policy behavior is configured with `UnMaskedPolicyScheme = HasPassthruOperand`, `HasMasked = false`, or similar per extension block.
+- Dependencies:
+  - Strongly depends on the generic RVV builtin DSL from `riscv_vector_common.td`.
+  - Manual codegen assumes Clang CodeGen/LLVM APIs (`SmallVector`, `llvm::PoisonValue`, `ConstantInt`, `CGM.getIntrinsic`, `Builder.CreateCall`).
+- Integration role:
+  - Extends Clang’s RISC-V builtin inventory with Andes vendor intrinsics while reusing the standard RVV naming/prototype infrastructure.
+  - Manual codegen sections bridge places where Andes calling conventions or policy/rounding behavior do not fit the default RVV generator path cleanly.
+- Risks:
+  - The manual lowering paths are more brittle than pure declarative records; operand indexing depends on masking and policy combinations.
+  - `SupportOverloading = false` in multiple blocks means API names are fixed and expansion mistakes are less likely to be caught by overload machinery.
+  - Feature-guard fragmentation can hide subtle inconsistencies between extension families.
+- Study notes:
+  - Compare the pure declarative `nds_vd4dot*` family with the manual-codegen BF16/packed-FP sections to see where the common RVV framework is sufficient versus where vendor behavior needs custom emission.
+  - Pay attention to policy and FRM handling; that is where most of the nontrivial logic is.
+
+## `sources/llvm-project/clang/include/clang/Basic/riscv_sifive_vector.td`
+- Purpose: TableGen builtin inventory for SiFive VCIX and SiFive matrix/tile/vector extensions on RISC-V.
+- Important symbols/configuration:
+  - Includes `riscv_vector_common.td` and builds a large local helper layer:
+    - `IsFloat`, `VCIXSuffix`, `VCIXBuiltinSet`, `RVVVCIXBuiltinSet`, `RVVSFTileLoadStoreBuiltinSet`, `RVVSFMatMulBuiltinSet`, `RVVSFMatMulFloatBuiltinSet`, and others.
+  - Two major domains are visible:
+    - VCIX/vector arithmetic builtins under feature flags like `xsfvcp`, `xsfvqmaccdod`, `xsfvqmaccqoq`, `xsfvfexp*`, `xsfvfwmaccqqq`, `xsfvfnrclipxfqf`.
+    - SiFive matrix/tile builtins under `xsfmmbase` and related matrix-multiply feature flags (`xsfmm32a8i`, `xsfmm32a16f`, `xsfmm32a32f`, `xsfmm32a8f`, `xsfmm64a64f`).
+  - Multiple helper multiclasses synthesize wide builtin families from compact prototype/range specs; many names are generated through `defm` rather than written explicitly.
+  - Like the Andes file, some families use `ManualCodegen` for custom intrinsic type selection and operand assembly, especially policy/rounding-sensitive conversions and tile load/store setup.
+  - Feature gating sometimes depends on both extension names and ABI width, e.g. `["xsfvcp", "64bit"]` when a GPR form requires 64-bit support.
+- Dependencies:
+  - Relies heavily on the generic RVV builtin framework from `riscv_vector_common.td`.
+  - Manual codegen depends on LLVM IR builder APIs.
+  - Internal helper classes here are layered enough that later definitions often depend on locally defined multiclasses rather than directly on RVV primitives.
+- Integration role:
+  - Acts as the frontend declaration layer for SiFive’s vendor vector/matrix ecosystem, covering ordinary vector ops, special narrowing/rounding ops, tile moves/load-store, and matrix multiply builtins.
+  - Encodes extension-specific feature requirements, overloading policy, LMUL ranges, tile-specific VL behavior, and intrinsic type widening.
+- Risks:
+  - This file is meta-heavy: many builtin families are generated indirectly, so review requires tracing helper multiclasses before individual `defm` uses make sense.
+  - Feature combinations are dense and vendor-specific; wrong `RequiredFeatures` or `UseGPR` conditions can expose illegal APIs.
+  - Manual codegen has the same operand-order fragility seen in the Andes file.
+  - Tile/matrix builtins disable normal VL/masking in many places, which makes them semantically distinct from standard RVV and easy to mis-handle.
+- Study notes:
+  - Read top-down: helper classes first, then feature blocks.
+  - Separate “VCIX vector builtins” from “SiFive tile/matrix builtins”; they share infrastructure but model different hardware interfaces.
+  - The `prototype` strings and `IntrinsicTypes` lists are especially important here because many operations use custom operand/result widening and nonstandard tile register types.

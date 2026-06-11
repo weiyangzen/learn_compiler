@@ -1,0 +1,151 @@
+## `sources/bpf-next/drivers/net/ethernet/sfc/mcdi.c`
+- Purpose: core Management Controller to Driver Interface (MCDI) transport for Solarflare NICs. It owns request lifecycle, command framing, response parsing, reboot/assertion handling, reset escalation, proxy authorization flow, and a large set of firmware-facing helper RPCs (board config, NVRAM, WoL, workarounds, privilege mask, LED, reset).
+- Important symbols/config:
+  - `struct efx_mcdi_async_param`: queued async RPC metadata plus inline request/response storage.
+  - Timeout and reboot timing constants: `MCDI_RPC_TIMEOUT`, `MCDI_STATUS_DELAY_*`, `SEQ_MASK`.
+  - State/mode transitions are implemented through `efx_mcdi_acquire_*`, `efx_mcdi_release`, `efx_mcdi_complete_sync`, `efx_mcdi_complete_async`.
+  - Transport entry points: `efx_mcdi_rpc[_quiet]`, `efx_mcdi_rpc_start`, `efx_mcdi_rpc_finish`, `efx_mcdi_rpc_async`.
+  - Event/poll completion paths: `efx_mcdi_poll`, `efx_mcdi_ev_cpl`, `efx_mcdi_mode_poll`, `efx_mcdi_mode_event`.
+  - Failure paths: `efx_mcdi_ev_death`, `efx_mcdi_ev_bist`, `efx_mcdi_abandon`.
+  - Protocol version split is in `efx_mcdi_send_request()` and `efx_mcdi_read_response_header()` for MCDI v1 vs v2 extended commands.
+- Dependencies:
+  - Heavy reliance on `efx->type` firmware hooks such as `mcdi_request`, `mcdi_read_response`, `mcdi_poll_response`, `mcdi_poll_reboot`, `mcdi_reboot_detected`.
+  - Uses protocol layout macros from `mcdi_pcol.h` and accessor helpers from `mcdi.h`.
+  - Integrates with PCI reset, driver reset scheduling, queue drain accounting, link/PTP/sensor handlers, and optional logging via `CONFIG_SFC_MCDI_LOGGING`.
+- Integration role:
+  - This is the central firmware RPC layer used by higher-level subsystems like queue setup, filter programming, hwmon, and flash/NVRAM management.
+  - It bridges shared-memory/event-based firmware ABI to synchronous kernel call sites and limited async call sites.
+- Risks:
+  - Concurrency is subtle: `iface_lock`, `async_lock`, waitqueues, timer callback, and seqno/credit handling must stay consistent or completions can be misattributed.
+  - Timeout recovery deliberately flips mode to `MCDI_MODE_FAIL` and schedules reset; callers must tolerate fail-fast behavior after transport degradation.
+  - Proxy auth path leaves state in `MCDI_STATE_PROXY_WAIT`; abort/reboot handling must wake `proxy_rx_wq` or callers can stall.
+  - Many helpers trust firmware-reported lengths after minimum checks; ABI drift or malformed responses would surface as `-EIO`/`-EPROTO`.
+- Study notes:
+  - Read the flow in this order: `efx_mcdi_rpc_start` -> `efx_mcdi_send_request` -> `efx_mcdi_poll`/`efx_mcdi_await_completion` -> `_efx_mcdi_rpc_finish`.
+  - Then study event recovery: `efx_mcdi_process_event`, `efx_mcdi_ev_death`, `efx_mcdi_abandon`.
+  - The lower half of the file is a catalog of firmware commands built on the common RPC layer.
+
+## `sources/bpf-next/drivers/net/ethernet/sfc/mcdi.h`
+- Purpose: public MCDI interface definition and protocol buffer accessor layer for the driver.
+- Important symbols/config:
+  - Request state machine: `enum efx_mcdi_state`.
+  - Completion mode selection: `enum efx_mcdi_mode`.
+  - Runtime context: `struct efx_mcdi_iface`; wrapper state: `struct efx_mcdi_data`.
+  - Optional subsystems: `struct efx_mcdi_mon`, `struct efx_mcdi_mtd_partition`.
+  - Accessor/packing macros: `MCDI_DECLARE_BUF`, `MCDI_PTR`, `MCDI_[SET_]WORD/DWORD/QWORD`, array helpers, `MCDI_EVENT_FIELD`, `efx_has_cap`.
+- Dependencies:
+  - Tied directly to `mcdi_pcol.h` field/offset definitions and `efx_*word` helpers from the NIC codebase.
+  - Public APIs here are implemented across `mcdi.c`, `mcdi_filters.c`, and `mcdi_mon.c`.
+- Integration role:
+  - Serves as the ABI glue layer between generic driver code and generated/manual protocol constants.
+  - Encodes alignment rules: 16/32-bit fields aligned, 64-bit fields only 32-bit aligned, with dword-granular buffers.
+- Risks:
+  - Macro-heavy access patterns are concise but easy to misuse; many assumptions are enforced only with `BUILD_BUG_ON`.
+  - Duplicate declarations such as `efx_mcdi_nvram_metadata()` appear in the header; harmless but a maintenance smell.
+- Study notes:
+  - Understanding the accessor macros is necessary before reading command construction in `mcdi.c` and filter/RSS commands in `mcdi_filters.c`.
+  - `efx_has_cap()` shows how capabilities are abstracted through `efx->type->check_caps`.
+
+## `sources/bpf-next/drivers/net/ethernet/sfc/mcdi_filters.c`
+- Purpose: firmware-backed RX filter management and RSS context management for EF10-class devices, with a software shadow table to compensate for write-only firmware filter state.
+- Important symbols/config:
+  - Filter ID encoding: `efx_mcdi_filter_make_filter_id`, `efx_mcdi_filter_get_unsafe_id`, `efx_mcdi_filter_get_unsafe_pri`.
+  - Match translation: `efx_mcdi_filter_push_prep_set_match_fields`, `efx_mcdi_filter_mcdi_flags_from_spec`, `efx_mcdi_filter_match_flags_from_mcdi`.
+  - Core operations: `efx_mcdi_filter_insert_locked`, `efx_mcdi_filter_remove_internal`, `efx_mcdi_filter_table_restore`, `efx_mcdi_filter_sync_rx_mode`.
+  - Table sizing/search policy: `EFX_MCDI_FILTER_TBL_ROWS`, `EFX_EF10_FILTER_SEARCH_LIMIT`.
+  - RSS handling: `efx_mcdi_filter_alloc_rss_context`, `efx_mcdi_filter_populate_rss_table`, `efx_mcdi_pf_rx_push_rss_config`, `efx_mcdi_vf_rx_push_rss_config`.
+  - Encapsulation-aware defaults cover plain, VXLAN, NVGRE, and GENEVE, IPv4 and IPv6.
+- Dependencies:
+  - Consumes filter semantics from `filter.h` and driver state from `nic.h`/`rx_common.h`.
+  - Uses MCDI commands `FILTER_OP`, `GET_PARSER_DISP_INFO`, and multiple `RSS_CONTEXT_*` operations.
+  - Locks with `efx->filter_sem`, table `rw_semaphore`, and ethtool RSS mutex; integrates with netdev UC/MC address lists and optional ARFS (`CONFIG_RFS_ACCEL`).
+- Integration role:
+  - Maintains the authoritative software view of installed filters, default mismatch filters, per-VLAN filters, and RSS contexts across firmware resets.
+  - Supplies user-visible/filtering control paths with stable IDs even though firmware uses opaque 64-bit handles.
+- Risks:
+  - Shadow state must stay synchronized with firmware handles; restore/removal bugs can leak stale filters or drop software references.
+  - Search is bounded to 200 probes, so pathological collision patterns degrade into `-EBUSY`.
+  - Promiscuous fallback is intentional when address-list programming overflows or partial insertion fails.
+  - RSS shared-context fallback can silently lose custom indirection behavior or reduce spread when exclusive contexts are unavailable.
+  - Restore after MC reboot discards filters whose match masks are no longer supported by current firmware capabilities.
+- Study notes:
+  - Follow the lifecycle: probe match capabilities -> insert/remove shadow entries -> mark old -> sync address/VLAN state -> restore after reboot.
+  - Multicast behavior differs materially depending on `mc_chaining`.
+  - The RSS section is effectively a second subsystem embedded in this file.
+
+## `sources/bpf-next/drivers/net/ethernet/sfc/mcdi_filters.h`
+- Purpose: declarations and shared data structures for MCDI filter/RSS management.
+- Important symbols/config:
+  - Address list maxima: `EFX_EF10_FILTER_DEV_UC_MAX`, `EFX_EF10_FILTER_DEV_MC_MAX`.
+  - `enum efx_mcdi_filter_default_filters`: indices for per-VLAN default/mismatch filter slots, including tunnel variants.
+  - `struct efx_mcdi_filter_vlan`: per-VLAN shadow IDs for UC/MC/default filters.
+  - `struct efx_mcdi_filter_table`: capability-derived match list, shadow entries with firmware handles, promisc/VLAN/RSS restore flags, multicast chaining flag, VLAN list.
+  - `EFX_MCDI_FILTER_TBL_ROWS` documents the software shadow table size assumption.
+- Dependencies:
+  - Depends on `filter.h` types and `mcdi_pcol.h` command metadata.
+  - APIs are implemented in `mcdi_filters.c`.
+- Integration role:
+  - Central schema for all higher-level filter operations and reset restoration.
+- Risks:
+  - Fixed UC/MC list capacities drive fallback to promiscuous handling when exceeded.
+  - Entry `spec` packs a pointer plus flag bits into `unsigned long`; correctness depends on pointer alignment.
+- Study notes:
+  - This header explains the software shadow model and why Linux-facing filter IDs differ from firmware handles.
+
+## `sources/bpf-next/drivers/net/ethernet/sfc/mcdi_functions.c`
+- Purpose: MCDI-backed provisioning and teardown for VI resources, event queues, TX queues, RX queues, and a few hardware-function helpers.
+- Important symbols/config:
+  - VI allocation: `efx_mcdi_alloc_vis`, `efx_mcdi_free_vis`.
+  - Event queue lifecycle: `efx_mcdi_ev_probe/init/remove/fini`.
+  - TX/RX queue lifecycle: `efx_mcdi_tx_init/fini`, `efx_mcdi_rx_probe/init/fini`.
+  - DMAQ teardown orchestration: `efx_fini_dmaq`.
+  - Helpers: `efx_mcdi_window_mode_to_stride`, `efx_get_pf_index`.
+- Dependencies:
+  - Uses shared MCDI RPC layer plus NIC DMA buffer alloc/free helpers and queue/channel abstractions.
+  - Command formats come from `mcdi_pcol.h`; runtime behavior depends on `efx->vport_id`, queue labels, queue memory layout, and `efx->state`.
+- Integration role:
+  - This is the queue/resource bring-up layer that turns driver-owned DMA buffers into firmware-visible EVQ/TXQ/RXQ instances.
+  - It complements filter/RSS management by provisioning the DMA queues those filters target.
+- Risks:
+  - TX init mutates `tx_queue->tso_version` on `-ENOSPC` and retries without TSOv2; callers must tolerate degraded offload capability.
+  - `efx_fini_dmaq()` relies on flush events and `active_queues`; if queues do not drain, shutdown times out.
+  - During recovery or MC reboot paths, code skips or alters teardown assumptions (`must_realloc_vis`, `STATE_RECOVERY`).
+- Study notes:
+  - Queue init code is mostly command marshalling; the interesting logic is around feature flags, retries, and teardown synchronization.
+  - `efx_mcdi_window_mode_to_stride()` is a small but important capability-to-MMIO-layout mapping.
+
+## `sources/bpf-next/drivers/net/ethernet/sfc/mcdi_functions.h`
+- Purpose: exported prototypes for MCDI-backed queue/resource operations.
+- Important symbols/config:
+  - Declares VI allocation/free, EVQ/TXQ/RXQ lifecycle, DMAQ finalization, VI window stride mapping, and PF index query.
+- Dependencies:
+  - Pure interface header for implementations in `mcdi_functions.c`.
+- Integration role:
+  - Lets other driver units use the MCDI queue/resource helpers without exposing implementation details.
+- Risks:
+  - No inline validation here; correctness is entirely delegated to callers and the `.c` implementation.
+- Study notes:
+  - Read alongside `mcdi_functions.c`; the header itself is straightforward.
+
+## `sources/bpf-next/drivers/net/ethernet/sfc/mcdi_mon.c`
+- Purpose: sensor event reporting and optional `hwmon` sysfs export for firmware-provided board/PHY temperature, voltage, current, fan, and power telemetry.
+- Important symbols/config:
+  - Sensor taxonomy: `enum efx_hwmon_type`, `efx_mcdi_sensor_type[]`, `sensor_status_names[]`.
+  - Event path: `efx_mcdi_sensor_event()` logs asynchronous sensor alarms from MCDI events.
+  - `CONFIG_SFC_MCDI_MON` block implements polling/sysfs:
+    - `struct efx_mcdi_mon_attribute`
+    - `efx_mcdi_mon_update`, `efx_mcdi_mon_get_entry`
+    - show handlers for value/limit/alarm/label
+    - `efx_mcdi_mon_probe` and `efx_mcdi_mon_remove`
+- Dependencies:
+  - Uses `MC_CMD_SENSOR_INFO`, `MC_CMD_READ_SENSORS`, a DMA buffer owned by the NIC, Linux `hwmon`, sysfs, and mutex/jiffies caching.
+  - Port filtering relies on `efx_port_num(efx)`.
+- Integration role:
+  - Converts firmware sensor inventory into standard Linux `hwmon` attributes and logs critical sensor state changes through the netdev.
+- Risks:
+  - Sensor metadata is firmware-driven; short responses or unknown sensor IDs degrade to generic handling or `-EIO`.
+  - Cache lifetime is 1 second; rapid sensor changes are intentionally coalesced.
+  - Some “cooling” sensors are exposed as `fan*`, even when the label suggests heatsinks rather than literal fans.
+- Study notes:
+  - The probe flow first paginates sensor inventory, sizes a DMA buffer for values, then synthesizes sysfs attributes from thresholds and labels.
+  - Unit conversion is selective: temperature to millidegrees, power to microwatts; other values remain raw protocol units.

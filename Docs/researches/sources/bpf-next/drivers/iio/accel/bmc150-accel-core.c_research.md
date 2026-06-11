@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/iio/accel/bmc150-accel-core.c
+
+Source group: `group-001922-57509eda8274`
+Grouped report: `Docs/researches/groups/group-001922-57509eda8274_research.md`
+
+## `sources/bpf-next/drivers/iio/accel/bmc150-accel-core.c`
+Core IIO driver for multiple Bosch BMA/BMC/BMI accelerometers behind a transport-neutral `regmap`; it owns chip reset/ID validation, range/bandwidth programming, raw reads, event delivery, trigger/buffer/FIFO handling, runtime/system PM, regulators, and orientation lookup. Important symbols are the register map constants, `bmc150_accel_chip_info_tbl` per-chip channel/scale metadata, `bmc150_regmap_conf`, `bmc150_accel_core_probe/remove`, PM ops, interrupt routing tables for INT1/INT2, and the `bmc150_accel_*` helpers for mode/BW/scale/slope/FIFO. Dependencies are Linux IIO core, regmap, runtime PM, regulators, IRQ/threaded IRQ, ACPI/fwnode mount-matrix helpers, and the shared state defined in `bmc150-accel.h`. Integration role: transport frontends call `bmc150_accel_core_probe()` with a ready `regmap`; the core then exposes direct mode, triggered buffering, optional hwfifo sysfs, motion events, and exported PM symbols in namespace `IIO_BMC150`. Risks/study notes: timestamp reconstruction is heuristic and depends on previous flush timing; interrupt enable/disable sequencing is reference-counted and PM-coupled; ACPI handling includes device-specific label/orientation quirks; and there are several mode-dependent paths where buffered, triggered, and event use interact.

@@ -1,0 +1,15 @@
+# Research: sources/bpf-next/drivers/gpu/drm/i915/gt/intel_execlists_submission.c
+
+Source group: `group-001676-20f78ccf60da`
+Grouped report: `Docs/researches/groups/group-001676-20f78ccf60da_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/i915/gt/intel_execlists_submission.c`
+- Purpose: full execlists backend for logical-ring submission on Gen8+; it handles queueing, ELSP submission, CSB processing, timeslicing, preemption, reset interaction, virtual engines, context pinning, and debug dumping.
+- Important symbols/configuration: CSB status bits/macros (`GEN8_CTX_STATUS_*`, `GEN12_*`, `XEHP_*`), `EXECLISTS_REQUEST_SIZE`, `struct virtual_engine`, and the core state transitions through `execlists_dequeue()`, `process_csb()`, `execlists_submission_tasklet()`, `execlists_irq_handler()`, and `intel_execlists_submission_setup()`.
+- Submission flow: requests enter via `execlists_submit_request()`, are organized in scheduler priolists/RB trees, optionally merged by context, written to ELSP by `execlists_submit_ports()`, promoted from `pending` to `inflight` in `process_csb()`, then retired via `execlists_schedule_out()`. Preemption/timeslice decisions are made by `need_preempt()`, `timeslice_expired()`, and `start_timeslice()`.
+- Virtual engine flow: `execlists_create_virtual()` builds a synthetic engine/context over sibling physical engines; `virtual_submit_request()` stores one pending request; `virtual_submission_tasklet()` inserts per-sibling RB nodes by priority; physical-engine dequeue then steals that request through `first_virtual_engine()`.
+- Reset/error handling: `execlists_capture()` freezes the guilty request for coredump capture, `execlists_reset_*` drains CSB and rewinds/cancels queues, `execlists_reset_prepare()` disables the tasklet and stops CS, and timeout/error bits (`ERROR_CSB`, `ERROR_PREEMPT`) escalate into `execlists_reset()`.
+- Dependencies: this file is deeply tied to `intel_context`, `i915_request`, `i915_sched_engine`, breadcrumbs, LRC helpers, PM/forcewake, engine IRQ registers, and architecture-specific emit helpers (`gen8_emit_*`, `gen12_emit_*`, `xehp_emit_*`).
+- Integration role: this is the concrete implementation behind `engine->submit_request`, `engine->cops`, reset hooks, IRQ hooks, and busyness accounting when an engine runs in execlists mode rather than GuC submission.
+- Risks: extremely concurrency-sensitive. Correctness depends on lock ordering, RCU, timer/tasklet interplay, memory barriers (`wmb`, `rmb`, `smp_wmb`), and exact HW event interpretation. Many comments mark hardware workarounds and “magic” sequences; changing them casually risks hangs, lost tracking, or replay corruption.
+- Study notes: read in this order: setup (`intel_execlists_submission_setup`), enqueue/dequeue (`execlists_submit_request`, `execlists_dequeue`), CSB consumption (`process_csb`), reset paths, then virtual-engine support. The most important conceptual split is between software queue state (`sched_engine`) and hardware-tracked state (`pending`/`inflight`/`active`).

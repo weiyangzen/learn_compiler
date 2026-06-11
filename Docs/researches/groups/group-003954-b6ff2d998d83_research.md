@@ -1,0 +1,96 @@
+## `sources/bpf-next/kernel/watch_queue.c`
+- Purpose: implements the kernel watch queue transport on top of pipes. It manages preallocated notification storage, queue-local filtering, watch attachment/removal, and delivery of `struct watch_notification` records to user-visible pipe buffers.
+- Important symbols/configuration:
+  - `WATCH_QUEUE_NOTE_SIZE` and `WATCH_QUEUE_NOTES_PER_PAGE` define fixed-size notification slots backed by pages.
+  - `lock_wqueue()` / `unlock_wqueue()` gate access to `wqueue->pipe`; comments make the RCU read lock a required precondition.
+  - `watch_queue_pipe_buf_release()` returns a consumed slot to `wqueue->notes_bitmap`; it reconstructs the slot index from `pipe_buffer` offset/length and `page->private`.
+  - `post_one_notification()` is the core enqueue path: checks ring fullness, finds a free note bit, copies the notification into a page slot, publishes a `pipe_buffer`, marks loss with `PIPE_BUF_FLAG_LOSS` on overflow, and wakes readers / async listeners.
+  - `filter_watch_notification()` applies per-type and per-subtype/info filters from `struct watch_filter`.
+  - `watch_queue_set_size()` allocates ring capacity, charges pipe buffers to the user, allocates per-page note storage plus bitmap state, and records the true accounted size in `pipe->nr_accounted`.
+  - `watch_queue_set_filter()` copies a userspace filter, validates masks, ignores unknown watch types, builds internal `struct watch_filter`, and swaps it with `rcu_replace_pointer()`.
+  - Lifecycle helpers: `put_watch_queue()`, `put_watch()`, `watch_queue_clear()`, `watch_queue_init()`, `get_watch_queue()`.
+  - Object integration helpers: `init_watch()`, `add_watch_to_object()`, `remove_watch_from_object()`, and exported `__post_watch_notification()`.
+- Dependencies/integration role:
+  - Depends on pipe internals (`struct pipe_inode_info`, `pipe_buf`, `pipe_resize_ring`, `wake_up_interruptible_sync_poll_locked`), RCU, krefs, page allocation/mapping, credentials, and LSM hook `security_post_notification()`.
+  - This file is the generic hub between watched kernel objects (`struct watch_list`) and the userspace-consumable pipe transport.
+- Risks:
+  - Concurrency is subtle: many functions require both RCU protection and queue/list locks in a specific order; misuse would create UAF or deadlock bugs.
+  - Overflow handling only marks loss on the previous buffer slot; consumers must understand `PIPE_BUF_FLAG_LOSS`.
+  - `watch_queue_set_size()` has a hard `nr_notes <= 512` limit marked `TODO`, so scaling policy is intentionally provisional.
+  - Filter import accepts unknown types by dropping them silently, which is compatibility-friendly but easy to misread during debugging.
+- Study notes:
+  - Track the ownership model carefully: `watch_list` owns one ref, `wqueue->watches` owns another, and removals transfer ownership between structures before `put_watch()`.
+  - The notification data path is page-slot based, not dynamically allocated per event; bitmap recycling via `watch_queue_pipe_buf_release()` is essential to understanding capacity.
+
+## `sources/bpf-next/kernel/watchdog.c`
+- Purpose: top-level lockup detector orchestration for both soft lockups and hard lockups. It owns global policy, boot/sysctl configuration, per-CPU softlockup timers, reporting, and coordination with architecture- or backend-specific hardlockup implementations.
+- Important symbols/configuration:
+  - Global knobs: `watchdog_enabled`, `watchdog_user_enabled`, `watchdog_hardlockup_user_enabled`, `watchdog_softlockup_user_enabled`, `watchdog_thresh`, `watchdog_cpumask`.
+  - `lockup_detector_update_enable()` derives the active bitmask from user settings and backend availability.
+  - Weak hooks define the backend contract: `watchdog_hardlockup_probe/enable/disable/stop/start()`. `watchdog_buddy.c` and `watchdog_perf.c` implement these.
+  - Boot parameters: `nmi_watchdog=`, `softlockup_panic=`, `nowatchdog`, `nosoftlockup`, `watchdog_thresh=`.
+  - Hardlockup-with-hrtimer-counts path (`CONFIG_HARDLOCKUP_DETECTOR_COUNTS_HRTIMER`) tracks `hrtimer_interrupts`, missed samples, explicit touch state, and reports via `watchdog_hardlockup_check()`.
+  - Softlockup core:
+    - `sample_period` is derived in `set_sample_period()` as `2 * watchdog_thresh / NUM_SAMPLE_PERIODS`.
+    - Per-CPU timestamps `watchdog_touch_ts` and `watchdog_report_ts` drive `is_softlockup()`.
+    - `watchdog_timer_fn()` is the recurring hrtimer callback: kicks hardlockup detection, schedules `softlockup_fn()` via `stop_one_cpu_nowait()`, updates stats, and emits reports/panic if overdue.
+  - Optional interrupt-storm diagnostics (`CONFIG_SOFTLOCKUP_DETECTOR_INTR_STORM`) maintain sampled CPU-time buckets and top IRQ counts.
+  - Reconfiguration path: `__lockup_detector_reconfigure()`, `lockup_detector_reconfigure()`, `proc_watchdog_update()`.
+  - Userspace control surface: sysctls for `watchdog`, `watchdog_thresh`, `watchdog_cpumask`, `soft_watchdog`, `nmi_watchdog`, panic modes, sys-info masks, and all-CPU backtrace toggles.
+  - Init flow: `lockup_detector_init()`, delayed retry via `lockup_detector_retry_init()`, and `late_initcall_sync(lockup_detector_check)`.
+- Dependencies/integration role:
+  - Integrates with hrtimers, CPU hotplug, sysctl, workqueues, completions, stop-machine helpers, KVM guest-pause detection, IRQ accounting, scheduler/clock APIs, `sched_ext` hooks (`scx_hardlockup()`, `scx_softlockup()`), and system-info dump helpers.
+  - Acts as the policy/control plane while delegating hardlockup sensing to a backend.
+- Risks:
+  - Heavily configuration-dependent; behavior changes substantially across `CONFIG_SOFTLOCKUP_DETECTOR`, `CONFIG_HARDLOCKUP_DETECTOR`, sysfs/sysctl, SMP, and interrupt-storm options.
+  - Concurrency is complex across hrtimer context, stop-machine work, CPU hotplug, sysctl writes, and delayed init.
+  - There are several typo-like identifiers/comments (`WATCHDOG_SOFTOCKUP_ENABLED`, comment misspellings) that are harmless if consistent but make grep-based study less reliable.
+  - False-positive avoidance is a major theme: thresholds, touched timestamps, guest-pause clearing, sync print locks, and delayed backend retry all exist to reduce spurious reports.
+- Study notes:
+  - Read this as three layers: global policy/config, per-CPU softlockup machinery, and pluggable hardlockup backend contract.
+  - `watchdog_timer_fn()` is the main execution path worth tracing end-to-end.
+  - The file also documents kernel operator interfaces well: boot params, `/proc/sys/kernel/*`, sysfs counters, and poweroff suppression.
+
+## `sources/bpf-next/kernel/watchdog_buddy.c`
+- Purpose: alternate hardlockup backend that uses a “buddy CPU” scheme instead of perf NMIs. Each CPU checks the next CPU in a managed cpumask after hrtimer kicks.
+- Important symbols/configuration:
+  - `watchdog_cpus` tracks CPUs currently participating in buddy-based checks.
+  - `watchdog_next_cpu()` finds the next wrapped CPU in `watchdog_cpus`; returns `nr_cpu_ids` when alone.
+  - `watchdog_hardlockup_probe()` sets `watchdog_hardlockup_miss_thresh = 3` and reports backend availability.
+  - `watchdog_hardlockup_enable()` touches the new CPU and its next buddy before inserting into `watchdog_cpus`, then uses `smp_wmb()` to order touch-before-visibility.
+  - `watchdog_hardlockup_disable()` touches the next CPU before removal and uses `smp_wmb()` to order touch-before-removal.
+  - `watchdog_buddy_check_hardlockup()` runs on each hrtimer tick, finds the next CPU, pairs with `smp_rmb()`, and calls `watchdog_hardlockup_check(next_cpu, NULL)`.
+- Dependencies/integration role:
+  - Implements the weak hardlockup backend API declared in `watchdog.c`.
+  - Relies on `watchdog_hardlockup_touch_cpu()`, `watchdog_hardlockup_check()`, cpumask iteration, and memory barriers supplied by the generic watchdog layer.
+- Risks:
+  - Correctness depends on the barrier pairing between enable/disable and the checker path; this is subtle SMP ordering code.
+  - The scheme assumes at least one other CPU to watch; a single-member mask disables checking by returning `nr_cpu_ids`.
+  - Because it piggybacks on hrtimer progress, timing sensitivity and startup/offline false positives are explicitly mitigated but still the main failure mode to study.
+- Study notes:
+  - This is small but important as a reference implementation of the backend hooks.
+  - Focus on why CPUs are “touched” during membership changes; those comments explain the false-positive model better than the generic file.
+
+## `sources/bpf-next/kernel/watchdog_perf.c`
+- Purpose: perf/NMI-based hardlockup backend. It programs a per-CPU pinned perf event, uses overflow callbacks as NMI-like watchdog interrupts, and reports hard lockups through the generic watchdog layer.
+- Important symbols/configuration:
+  - `DEFINE_PER_CPU(struct perf_event *, watchdog_ev)` stores each CPU’s active event.
+  - `wd_hw_attr` and `fallback_wd_hw_attr` define the perf event template; default source is `PERF_COUNT_HW_CPU_CYCLES`, overridable to raw events via `hardlockup_config_perf_event()`.
+  - `watchdog_overflow_callback()` clears throttling state, ignores active panics, optionally timestamp-filters the sample, then calls `watchdog_hardlockup_check()`.
+  - `hardlockup_detector_event_create()` sets `sample_period = hw_nmi_get_sample_period(watchdog_thresh)` and tries primary then fallback attrs.
+  - `watchdog_hardlockup_enable()` creates the event, logs first global enable, initializes timestamp state, and enables the event.
+  - `watchdog_hardlockup_disable()` disables and releases the event.
+  - `hardlockup_detector_perf_adjust_period()` updates an active event period when CPU frequency assumptions change.
+  - `hardlockup_detector_perf_stop()` / `restart()` globally suspend/resume active events, intended for x86 perf HT issues.
+  - `watchdog_hardlockup_probe()` validates arch availability, sample-period calculation, and PMU support with a temporary event.
+  - Optional `CONFIG_HARDLOCKUP_CHECK_TIMESTAMP` adds `last_timestamp`, `nmi_rearmed`, and `watchdog_hrtimer_sample_threshold`; `watchdog_update_hrtimer_threshold()` makes the NMI path tolerant of turbo/frequency-induced timing mismatches.
+- Dependencies/integration role:
+  - Depends on the perf subsystem, PMU event creation, NMI context constraints, panic handling, and generic watchdog callbacks from `watchdog.c`.
+  - This is the classic hardware-counter-backed hardlockup detector implementation used when the platform supports reliable perf NMI events.
+- Risks:
+  - Hardware/arch sensitivity is explicit: PMU support, raw event configuration, HT bugs, and timestamp filtering all exist because the backend is platform-fragile.
+  - False positives are possible when NMI cadence outruns the hrtimer cadence; the timestamp filter is the visible mitigation.
+  - The backend permanently consumes a hardware PMU counter while enabled.
+- Study notes:
+  - The probe/create/enable path is the core flow to trace.
+  - Compare this file with `watchdog_buddy.c`: both satisfy the same generic API but differ completely in sensing mechanism and false-positive controls.

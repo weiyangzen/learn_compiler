@@ -1,0 +1,70 @@
+## `sources/llvm-project/clang/test/OpenMP/target_teams_distribute_firstprivate_codegen.cpp`
+- Purpose: IR/codegen regression test for `#pragma omp target teams distribute firstprivate(...)` in C++ for both normal host fallback and offload entry generation. It validates object copying, scalar casting, array handling, lambda capture behavior, and architecture-specific ABI differences.
+- Configuration: `RUN:` lines cover PowerPC64LE and i386 targets, both direct compile and PCH replay, plus `-fopenmp-simd` negative checks to ensure no OpenMP runtime/offload calls are emitted in SIMD-only mode. `LAMBDA` switches the source into a lambda-capture variant checked with `CHECK9`.
+- Important symbols:
+  - `struct St`: helper type with nontrivial copy constructor used to force constructor-based firstprivate copying.
+  - `template <class T> struct S`: main nontrivial payload type; constructors read `volatile int g`, and copy construction takes an optional `St`, making copying visible in IR.
+  - `tmain<T>()`: templated target-teams-distribute case over local scalar `t_var`, POD array `vec`, nontrivial array `s_arr`, and reference `var`.
+  - `main()`: global-variable case and, under `LAMBDA`, firstprivate capture of `g`, `g1`, and static local `sivar`.
+  - `CHECK1`, `CHECK3`, `CHECK9`: FileCheck prefixes for 64-bit PPC, 32-bit i386, and lambda mode.
+- Dependencies visible in checks:
+  - OpenMP device/runtime entry points: `__tgt_target_kernel`, `__kmpc_fork_teams`, `__kmpc_for_static_init_4`, `__kmpc_for_static_fini`.
+  - C++ lifetime/runtime pieces: `__cxa_atexit`, synthesized constructors/destructors, `llvm.memcpy`.
+  - Offload metadata objects: `.offload_sizes`, `.offload_maptypes`, region IDs, `__omp_offloading_*` entry names.
+- Integration role: exercises Clang’s lowering pipeline from pragma parsing through outlined function generation, argument marshalling into `__tgt_kernel_arguments`, firstprivate materialization on the device side, and host fallback emission when offload launch fails.
+- Risks/regressions this guards:
+  - Wrong ABI width/signature differences between 64-bit and 32-bit targets.
+  - Treating nontrivial firstprivate objects as raw memcpy instead of constructor-based copies.
+  - Mishandling references and volatile globals in lambda capture lowering.
+  - Missing destructor cleanup for firstprivate arrays/temporaries in outlined regions.
+  - Accidental OpenMP runtime emission under `-fopenmp-simd`.
+- Study notes:
+  - The checks make the firstprivate strategy explicit: POD arrays use `llvm.memcpy`, while `S<T>` arrays are elementwise copy-constructed with temporary `St`.
+  - Scalar firstprivate values are widened/casted into ABI-sized temporaries before being passed into outlined/offload functions.
+  - The lambda variant is useful for understanding how Clang lowers captured globals/references versus ordinary local firstprivate variables.
+
+## `sources/llvm-project/clang/test/OpenMP/target_teams_distribute_firstprivate_messages.cpp`
+- Purpose: semantic/diagnostic test for `firstprivate` on `target teams distribute`, covering syntax errors, invalid entities, constructor/copyability constraints, allocator clause interactions, and clause conflicts.
+- Configuration: built with both `-fopenmp` and `-fopenmp-simd`; uses `-verify` and inline `expected-error`/`expected-warning` annotations. `#pragma omp requires dynamic_allocators` enables allocator-clause diagnostics in this file.
+- Important symbols/configuration:
+  - OpenMP allocator handles (`omp_*_alloc`) are declared manually to support `allocate(...)` clause parsing in the test.
+  - `xxx(int argc)`: uninitialized `fp` case, ensuring use-before-init warning when copied into `firstprivate`.
+  - `S1` incomplete type, `S3` copy constructor from non-const lvalue only, `S4`/`S5` inaccessible copy constructors, `S6` trivial class, `h` threadprivate variable.
+  - `main(...)`: dense matrix of malformed clauses and semantic edge cases.
+- Dependencies visible in source:
+  - Clang `-verify` diagnostic harness.
+  - OpenMP parsing/semantic rules for `firstprivate`, `allocate`, `threadprivate`, and loop-variable predetermined data-sharing.
+- Integration role: validates front-end diagnostics before codegen, especially the Sema rules that reject invalid firstprivate operands or conflicting clauses on composite `target teams distribute`.
+- Risks/regressions this guards:
+  - Parser accepting malformed `firstprivate(...)` or malformed `allocate(...)` syntax.
+  - Failing to reject incomplete types, non-copyable const objects, or threadprivate variables.
+  - Missing warning for `omp_thread_mem_alloc` on this directive.
+  - Incorrect clause interaction handling, especially `private` + `firstprivate`, `lastprivate` + `firstprivate`, and loop iteration variable misuse.
+  - Silent acceptance of uninitialized variables captured as firstprivate.
+- Study notes:
+  - `const S3`/`const S3[5]` specifically test that firstprivate requires a viable copy from `const` source.
+  - `firstprivate(i)` on the loop variable is split into two cases: legal when `j` is the induction variable, illegal when `i` itself is the associated loop variable.
+  - `firstprivate(S2::S2s)` and `firstprivate(S2::S2sc)` show that static data members are acceptable value designators here.
+
+## `sources/llvm-project/clang/test/OpenMP/target_teams_distribute_if_messages.cpp`
+- Purpose: semantic/diagnostic test for `if` clauses on `#pragma omp target teams distribute`, including syntax, expression validity, duplicate-clause rules, and directive-name modifier restrictions.
+- Configuration: `RUN:` lines test both OpenMP 4.5 (`-fopenmp-version=45`) and default-version behavior, with both `-fopenmp` and `-fopenmp-simd`. Inline `expected-error`/`expected-warning` annotations drive `-verify`.
+- Important symbols:
+  - `xxx(int argc)`: uninitialized `cond` warning when used in `if(cond)`.
+  - `template <class T, class S> int tmain(T argc, S **argv)`: template instantiation expands the same diagnostic surface in dependent contexts.
+  - `struct S1`: incomplete type used to confirm non-value operands in `if(...)` are rejected.
+  - `foobool(int)` and `foo()`: simple helpers for valid expressions and loop bodies.
+- Dependencies visible in source:
+  - Clang `-verify` testing.
+  - OpenMP clause parsing for plain `if(expr)` and modifier form `if(target: expr)`.
+  - Version-sensitive front-end behavior is exercised by separate 4.5/default compile runs, though the file only asserts diagnostics visible in-source.
+- Integration role: covers Sema/parser enforcement for composite directive `target teams distribute`, especially the rule that only the `target` modifier is allowed and only one effective `if` clause is permitted in the relevant combinations.
+- Risks/regressions this guards:
+  - Parser accepting malformed `if` syntax, extra tokens, assignments, or duplicated expressions.
+  - Incorrect acceptance of illegal directive-name modifiers such as `teams`, `distribute`, or `for`.
+  - Failure to diagnose multiple `if` clauses, especially mixed plain and `target:` forms.
+  - Missing uninitialized-variable warnings for `if` conditions in OpenMP clauses.
+- Study notes:
+  - The file distinguishes two duplicate-clause failure modes: generic “cannot contain more than one `if` clause” and the narrower “cannot contain more than one `if` clause with `target` name modifier”.
+  - Template and non-template versions intentionally mirror each other, so the test covers dependent-type parsing without relying on separate files.
+  - Cases like `if(argc) if(target: argc)` demonstrate that once a modifier-bearing `if` appears, later `if` clauses become constrained and should trigger “no more `if` clause is allowed`.

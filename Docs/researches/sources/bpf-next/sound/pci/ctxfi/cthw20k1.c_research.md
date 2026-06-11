@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/sound/pci/ctxfi/cthw20k1.c
+
+Source group: `group-004242-3e0779cc71dc`
+Grouped report: `Docs/researches/groups/group-004242-3e0779cc71dc_research.md`
+
+## `sources/bpf-next/sound/pci/ctxfi/cthw20k1.c`
+Purpose: concrete 20k1 backend implementing the `struct hw` vtable, including register I/O, control-block marshaling for SRC/SRCIMP/AMIXER/DAIO, device initialization, GPIO/I2C codec setup, transport setup, timer IRQs, and PCI/UAA mode transitions. Key symbols: control-block structs plus `src_*`, `src_mgr_*`, `srcimp_mgr_*`, `amixer_*`, `dai_*`, `dao_*`, `daio_mgr_*` functions translate generic resource operations into 20k1 register writes; `hw_card_init()` sequences PLL, auto-init, transport, DAIO, DAC, ADC, and SRCMCTL enable; `uaa_to_xfi()` rewrites PCI config/mode on CTUAA hardware; `ct_20k1_interrupt()` forwards GIP bits via `hw->irq_callback`. Dependencies/integration: consumes raw register constants from `ct20k1reg.h`, the generic `struct hw` contract, and is instantiated by `create_20k1_hw_obj()` for ATC use. Risks/study notes: this file is hardware-ABI heavy and timing sensitive (`msleep/mdelay`, polling loops, GPIO/I2C sequences); several paths are model-specific and can fail partially; register commit functions rely on dirty-bit bookkeeping being exact; shutdown only disables transport/PLL in `hw_card_stop()`, while full IRQ/MMIO teardown happens later in `hw_card_shutdown()`.

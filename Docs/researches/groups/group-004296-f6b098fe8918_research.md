@@ -1,0 +1,128 @@
+## `sources/bpf-next/sound/soc/codecs/mt6358.c`
+
+- Purpose: MediaTek MT6358/MT6366 ALSA SoC codec driver. It binds a PMIC-backed analog/digital audio block into ASoC as one component plus one DAI, handling playback, capture, DAPM power sequencing, GPIO muxing, gain control, DMIC mode, and Wake-on-Voice phase2 toggling.
+- Important symbols:
+  - `struct mt6358_priv`: core runtime state: `regmap`, cached DL/UL rates, analog gains, mux selections, per-device refcounts, MTKAIF protocol, `Avdd` regulator, WOV state, DMIC one-wire mode.
+  - `mt6358_set_mtkaif_protocol()`: exported setup hook for external code to choose protocol 1 / 2 / 2 clock phase-2 before audio use.
+  - GPIO helpers `playback_gpio_set/reset()` and `capture_gpio_set/reset()`: switch PMIC audio pads between MTKAIF and safe GPIO-input states to avoid leakage / bootstrap conflicts.
+  - TX path helpers `mt6358_mtkaif_tx_enable/disable()`: program PMIC-side MTKAIF TX format/FIFO behavior based on protocol.
+  - Large analog bring-up/tear-down routines: `mtk_hp_enable/disable()`, `mtk_hp_spk_enable/disable()`, `mt_rcv_event()`, `mt6358_amic_enable/disable()`, `mt6358_dmic_enable/disable()`. These encode strict register sequences, staged ramps, and sleeps.
+  - User controls: volume TLVs, `Wake-on-Voice Phase2 Switch`, `Dmic Mode Switch`.
+  - DAPM graph: `mt6358_dapm_widgets[]` and `mt6358_dapm_routes[]` define supply ordering, playback/capture muxes, and event-driven power transitions.
+  - DAI definition: `mt6358_dai_driver[]` exposes `"mt6358-snd-codec-aif1"` with one playback and one capture stream.
+- Configuration and dependencies:
+  - Device tree: only visible DT property here is `mediatek,dmic-mode`.
+  - Depends on Linux ASoC (`snd_soc_component`, DAPM, controls, DAI ops), regmap, regulator API, and parent `mt6397_chip->regmap`.
+  - Register names, masks, and protocol enum come from `mt6358.h`.
+- Integration role:
+  - Platform driver matches `"mediatek,mt6358-sound"` and `"mediatek,mt6366-sound"`.
+  - `probe` allocates private state, inherits parent PMIC regmap, parses DT, then registers the codec component/DAI.
+  - `component.probe` initializes hardware defaults and enables `Avdd`; machine/board code is expected to connect DAI links and may call `mt6358_set_mtkaif_protocol()`.
+- Risks:
+  - Many hard-coded register literals and timing delays; sequencing bugs would be hard to audit and easy to regress.
+  - `dev_counter[DEVICE_HP]` refcounting is manual and only guards HP path; mismatch between DAPM events and mux state could leave analog blocks misprogrammed.
+  - WOV enable/disable rewrites broad analog/digital state with no obvious serialization beyond control callbacks.
+  - Gain restore/ramp logic assumes cached `ana_gain[]` stays coherent with hardware; out-of-band register changes would desync behavior.
+  - Regulator is enabled in probe with no visible disable path in this file.
+- Study notes:
+  - Read this file as three layers: ALSA controls, DAPM event graph, then raw analog register sequences.
+  - The headphone/receiver code is effectively PMIC bring-up firmware encoded in C; compare enable/disable pairs to understand intended analog state machine.
+  - `mux_select[]` is the bridge between DAPM mux widgets and lower-level analog/capture setup.
+
+## `sources/bpf-next/sound/soc/codecs/mt6358.h`
+
+- Purpose: register/bitfield definition header for MT6358 audio/accdet PMIC blocks, plus the MTKAIF protocol enum and exported init-time API declaration.
+- Important symbols:
+  - Bitfield macros for nearly every audio register field, grouped by register block (`AUD_TOP`, `AFE`, `AFUNC`, `AUDENC`, `AUDDEC`, `ZCD`, `VOW`, etc.).
+  - Absolute register address macros such as `MT6358_AFE_UL_DL_CON0`, `MT6358_AUDENC_ANA_CON0`, `MT6358_AUDDEC_ANA_CON13`, `MT6358_ZCD_CON2`.
+  - `MT6358_MAX_REGISTER`: upper bound for the register space used by this driver subset.
+  - MTKAIF protocol enum:
+    - `MT6358_MTKAIF_PROTOCOL_1`
+    - `MT6358_MTKAIF_PROTOCOL_2`
+    - `MT6358_MTKAIF_PROTOCOL_2_CLK_P2`
+  - Prototype `mt6358_set_mtkaif_protocol()`.
+- Dependencies:
+  - Pulled into `mt6358.c`; the function prototype also depends on ALSA component types.
+  - Encodes PMIC ABI: these constants are the contract between driver logic and hardware register map.
+- Integration role:
+  - Centralizes magic addresses and masks so `mt6358.c` can use `regmap_update_bits()`/`regmap_write()` against symbolic names rather than raw offsets.
+  - Also exposes protocol selection to outside users of the codec component.
+- Risks:
+  - Header is very large and macro-heavy; accidental use of `_MASK`, `_MASK_SFT`, and `_SFT` variants interchangeably is easy.
+  - ABI mistakes here would silently misprogram hardware across many call sites.
+  - Some names are close enough to invite confusion between encoder/decoder and PMIC/EINT fields.
+- Study notes:
+  - Best read by block, not top-to-bottom: clocking, AFE digital path, VOW, encoder analog, decoder analog, ZCD, then register addresses.
+  - For driver tracing, pair each `regmap_*` call in `mt6358.c` with the corresponding macro block here to recover meaning behind literal masks and shifts.
+
+## `sources/bpf-next/sound/soc/codecs/mt6359-accdet.c`
+
+- Purpose: MT6359 accessory detection driver for headset insertion/removal and button reporting. It configures PMIC ACCDET/EINT hardware, translates IRQ state into ALSA jack events, and manages debounce / analog-digital detection modes.
+- Important symbols:
+  - Capability bitmask defines feature combinations such as `ACCDET_PMIC_EINT_IRQ`, `ACCDET_PMIC_EINT0/1`, `ACCDET_THREE_KEY`, `ACCDET_FOUR_KEY`, and discharge/eint variants.
+  - `accdet_set_debounce()`: central helper mapping logical states to debounce register programming.
+  - EINT tuning helpers:
+    - `adjust_eint_analog_setting()`
+    - `adjust_eint_digital_setting()`
+    - `recover_eint_analog_setting()`
+    - `recover_eint_digital_setting()`
+    - `recover_eint_setting()`
+  - Jack-detect flow:
+    - `mt6359_accdet_jd_setting()` adjusts hardware on plug state transition.
+    - `mt6359_accdet_recover_jd_setting()` resets ACCDET state after plug-out.
+    - `check_jack_btn_type()` decodes hardware FSM state into headphone/headset/button states.
+    - `check_button()` maps calibrated voltage thresholds to button IDs.
+    - `mt6359_accdet_jack_report()` reports through `snd_soc_jack_report()`.
+  - Async execution:
+    - `mt6359_accdet_irq()` acknowledges ACCDET/EINT interrupts, snapshots state, and queues work.
+    - `mt6359_accdet_work()` handles accessory/button state transitions.
+    - `mt6359_accdet_jd_work()` handles plug-in/plug-out side effects.
+  - Public integration hook: `mt6359_accdet_enable_jack_detect()` associates an ALSA jack and key mappings.
+- Configuration and dependencies:
+  - DT child node `"accdet"` under the parent device node.
+  - Visible DT properties include `mediatek,mic-vol`, `plugout-debounce`, `mic-mode`, `pwm-deb-setting`, `eint-level-pol`, `eint-use-ap`, `eint-detect-mode`, `eint-num`, `eint-trig-mode`, `eint-use-ext-res`, `eint-comp-vth`, `key-mode`, `three-key-thr`, `four-key-thr`, `tri-key-cdd-thr`.
+  - Depends on regmap, workqueues, threaded IRQs, ALSA jack reporting, and register/type definitions from `mt6359-accdet.h` and `mt6359.h`.
+- Integration role:
+  - Platform driver `"pmic-codec-accdet"` registers an ASoC component with no DAI; its job is jack detection, not audio streaming.
+  - It obtains IRQs from platform resources: main ACCDET IRQ plus optional EINT0/EINT1 IRQ depending on capabilities.
+  - Other codec/machine code can call `mt6359_accdet_enable_jack_detect()` to bind ALSA jack reporting.
+- Risks:
+  - Behavior is heavily DT-driven; invalid debounce/threshold values can produce unstable detection with little local validation.
+  - Interrupt handling mixes state clearing, polling, and queued work; missed or repeated IRQ acks could cause duplicate or lost events.
+  - `cali_voltage` is used for button classification in this file, but no visible update path exists here; that dependency lives elsewhere.
+  - Workqueues are created manually; there is no visible remove path for destroying them in this subset.
+  - Capability branching assumes mutually exclusive EINT0/EINT1 in many paths.
+- Study notes:
+  - The core model is a two-stage FSM: EINT detects physical plug transitions; ACCDET then refines headphone vs headset vs button press.
+  - Follow `parse_dt()` first to understand which capability bits and thresholds can be active, then trace `irq -> workqueue -> jack_report`.
+  - Many magic register operations are mode-specific workarounds for PMIC electrical behavior rather than generic jack logic.
+
+## `sources/bpf-next/sound/soc/codecs/mt6359-accdet.h`
+
+- Purpose: shared types, enums, masks, and public API for the MT6359 accdet driver.
+- Important symbols:
+  - Jack masks:
+    - `MT6359_ACCDET_JACK_MASK` combines headphone/headset/button bits.
+    - `MT6359_ACCDET_BTN_MASK` isolates buttons.
+  - Headset modes: `HEADSET_MODE_1`, `_2`, `_6`.
+  - `enum eint_moisture_status`: plug/moisture state values such as `M_PLUG_IN`, `M_PLUG_OUT`, `M_WATER_IN`.
+  - State enum for debounce programming: `accdet_state000`...`eint_inverter_state000`.
+  - Threshold/config structs:
+    - `struct three_key_threshold`
+    - `struct four_key_threshold`
+    - `struct pwm_deb_settings`
+    - `struct dts_data`
+  - Runtime state container `struct mt6359_accdet`: ALSA jack pointer, regmap/device, capabilities, IRQ numbers, mutex, current jack/button/status fields, calibrated voltage, and workqueue/work items.
+  - Public API `mt6359_accdet_enable_jack_detect()`, with stubbed `-EOPNOTSUPP` fallback when the Kconfig option is disabled.
+- Dependencies:
+  - Relies on ALSA jack bit definitions and kernel types.
+  - Consumed directly by `mt6359-accdet.c`; exposed API is for other codec/machine code.
+- Integration role:
+  - Defines the software-visible ABI for MT6359 jack detection inside the sound subsystem.
+  - Encapsulates DT-derived tuning data separately from live interrupt/reporting state.
+- Risks:
+  - `struct dts_data` contains fields not used in the visible `.c` subset yet, so consumers must avoid assuming all fields are active.
+  - Capability and status fields are plain integers/bitmasks; misuse is easy without helper wrappers.
+- Study notes:
+  - This header is the quickest map of the driver’s conceptual model: capabilities, thresholds, debounce tables, live state, and exported entrypoint.
+  - When reading the `.c` file, use these enums to decode the meaning of `accdet_status`, `jd_sts`, and debounce selector values.

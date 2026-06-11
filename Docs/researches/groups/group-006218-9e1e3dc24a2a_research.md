@@ -1,0 +1,47 @@
+## `sources/llvm-project/llvm/include/llvm/IR/RuntimeLibcalls.td`
+- Master TableGen inventory for LLVM runtime libcalls. It declares abstract `RuntimeLibcall` IDs for integer/FP/conversion/memory/exception/atomic/ObjC/vector-math operations, then binds them to concrete symbol names via `RuntimeLibcallImpl`, grouped into target/ABI-specific `SystemRuntimeLibrary` sets such as `AArch64SystemLibrary`, `ARMSystemLibrary`, `X86_32SystemLibrary`, `PPCSystemLibrary`, `WasmSystemLibrary`, and vector-library maps like `LIBMVEC_*`, `SVML_VECFUNCS`, `SLEEFGNUABI_*`, `ARMPL_VECFUNCS`, `AMDLIBM_VECFUNCS`.
+- Key configuration is predicate-driven: `RuntimeLibcallPredicate` instances model OS/ABI/exception-model conditions, and higher-level `defvar` sets such as `DefaultRuntimeLibcallImpls`, `WinDefaultLibcallImpls`, `DefaultStackProtector`, `DarwinExp10`, `ExceptionModelCalls` compose the final availability. Main risks are brittleness from positional/string-based naming, large cross-target override sets, and acknowledged FIXME areas around default-set subtraction and conflicting F80/F128/PPCF128 behavior; study this as generated ABI policy, not executable logic.
+
+## `sources/llvm-project/llvm/include/llvm/IR/RuntimeLibcallsImpl.td`
+- Foundational TableGen schema for the previous file. It defines the data model: `RuntimeLibcallPredicate`, `LibcallLoweringPredicate`, `LibcallCallingConv`, abstract `RuntimeLibcall`, concrete `RuntimeLibcallImpl`, grouped `LibcallImpls`/`LibcallsWithCC`, `AvailableIf`, and top-level `SystemRuntimeLibrary`.
+- Dependencies are `llvm/TableGen/SetTheory.td` and downstream `.td` users; integration role is to let LLVM generate target-aware libcall tables with per-libcall availability and calling convention metadata. Risk is conceptual rather than algorithmic: almost all semantics are encoded as strings/dags consumed elsewhere, so mistakes here surface later in generated code or selection logic.
+
+## `sources/llvm-project/llvm/include/llvm/IR/SSAContext.h`
+- Thin LLVM-IR specialization layer for generic SSA utilities. It provides `instrs(const BasicBlock&)` as a range helper and specializes `GenericSSATraits<Function>` with LLVM IR types (`BasicBlock`, `Function`, `Instruction`, `Value*`, `Use`), then aliases `SSAContext = GenericSSAContext<Function>`.
+- Dependencies are `GenericSSAContext.h` and `BasicBlock.h`; integration role is enabling reusable SSA algorithms to operate on LLVM IR without duplicating trait glue. Risk is low, but this header relies on existing `BasicBlock` iterator/`Use` definitions and intentionally exposes only trait wiring, not behavior.
+
+## `sources/llvm-project/llvm/include/llvm/IR/SafepointIRVerifier.h`
+- Declares the safepoint relocation verifier API: direct entrypoint `verifySafepointIR(Function&)`, legacy pass factory `createSafepointIRVerifierPass()`, and new-PM pass `SafepointIRVerifierPass` with `run(Function&, FunctionAnalysisManager&)`.
+- Dependency surface is minimal (`PassManager.h` plus forward declarations); integration role is enforcing GC statepoint/relocation correctness in pass pipelines. The header states an important semantic caveat: the verifier aims for no false negatives but may report rare false positives, so treat failures as high-signal but not automatically perfect.
+
+## `sources/llvm-project/llvm/include/llvm/IR/Statepoint.h`
+- Wrapper API for GC intrinsics, centered on `GCStatepointInst : CallBase`. Important symbols are `StatepointFlags`, operand-position constants (`IDPos`, `CalledFunctionPos`, etc.), bundle accessors for `gc_transition`, `deopt`, and `gc_live`, `getActualCalledFunction/Operand/ReturnType`, `getGCRelocates()`, and `StatepointDirectives` plus the attribute parsers.
+- Dependencies include core IR headers (`Instructions.h`, `IntrinsicInst.h`, `Intrinsics.h`, `Attributes.h`) and operand-bundle support; integration role is turning the raw `experimental_gc_statepoint` calling convention into a typed API used by GC lowering, verification, and rewrite passes. Main risks are positional ABI brittleness, heavy reliance on `ConstantInt`/`FunctionType` assertions, and `getGCRelocates()`’s user scan/landing-pad scan behavior, which can legitimately return duplicates for one base/derived pair.
+
+## `sources/llvm-project/llvm/include/llvm/IR/StructuralHash.h`
+- Declares structural hashing for IR objects: `StructuralHash` overloads for `Function`, `GlobalVariable`, and `Module`, plus `StructuralHashWithDifferences` for function hashing with ignored operands. `FunctionHashInfo` carries the main hash and optional reconstruction aids: `IndexInstrMap` and `IndexOperandHashMapType`.
+- Dependencies are `StableHashing.h`, `MapVector`, and `Instruction.h`; integration role is pass-change detection and structural comparison tooling. Study note: the “detailed” mode includes type information, while the “differences” API is aimed at controlled equivalence classes; risk comes from consumers assuming semantic equivalence when this is strictly structural.
+
+## `sources/llvm-project/llvm/include/llvm/IR/SymbolTableListTraits.h`
+- Core intrusive-list traits for IR nodes that participate in parent links and symbol tables. `SymbolTableListParentType` maps node kinds to owners, `SymbolTableListTraits` implements `addNodeToList`, `removeNodeFromList`, and `transferNodesFromList`, and `SymbolTableList` wraps `iplist_impl` with these traits.
+- Dependencies are `ilist`/`simple_ilist` plus parent classes exposing `getSublistAccess()` and `getValueSymbolTable()`; integration role is automatic maintenance of naming and ownership for instructions, blocks, functions, globals, etc. The noteworthy risk is the offset-based `getListOwner()` computation via null-pointer member-access patterns: standard LLVM technique, but subtle and tightly coupled to owner layout/contracts.
+
+## `sources/llvm-project/llvm/include/llvm/IR/SystemLibraries.h`
+- Small enum-only header defining `VectorLibrary`, LLVM’s list of recognized vector math libraries: `Accelerate`, `DarwinLibSystemM`, `LIBMVEC`, `MASSV`, `SVML`, `SLEEFGNUABI`, `ArmPL`, `AMDLIBM`, plus `NoLibrary`.
+- Integration role is configuration and dispatch for vectorizable-function population elsewhere in LLVM. Risk is low; the main study point is that this is only the selector enum, while actual symbol mappings live in `RuntimeLibcalls.td`.
+
+## `sources/llvm-project/llvm/include/llvm/IR/TrackingMDRef.h`
+- RAUW-tracking smart reference for metadata. `TrackingMDRef` wraps `Metadata*` and hooks `MetadataTracking::track/untrack/retrack`; `TypedTrackingMDRef<T>` adds typed accessors; aliases `TrackingMDNodeRef` and `TrackingValueAsMetadataRef` cover common cases, and `simplify_type` specializations make these wrappers work with LLVM casting.
+- Dependencies are `Metadata.h` and metadata tracking facilities; integration role is metadata-safe ownership/reference handling in passes and IR utilities when metadata nodes may be replaced. Main risks are manual typed casts in `TypedTrackingMDRef` (caller must keep type discipline) and move semantics that deliberately null out the moved-from tracked pointer.
+
+## `sources/llvm-project/llvm/include/llvm/IR/Type.h`
+- Central immutable/uniqued LLVM IR type abstraction. It defines `TypeID` (including LLVM-specific extensions like `ByteTyID` and `TypedPointerTyID`), containment metadata (`ContainedTys`, `NumContainedTys`), a large family of `is*` predicates, size/scalability queries, subtype iteration, helper accessors, and static factories for primitive, integer, byte, floating, wasm-ref, and deprecated pointer construction.
+- Dependencies span ADT/support headers plus many out-of-line implementations elsewhere; integration role is the backbone of all IR typing. Important study notes: equality is pointer identity by design, sized-ness for aggregates/target-ext types is recursive, `getScalarTy` only supports integral and 32/64-bit FP C++ scalars, and `getPointerTo` is explicitly deprecated in favor of `PointerType::get`; main risk is assuming “type” means only classic LLVM primitives, since this header now also models scalable vectors, target extension types, bytes, and typed GPU pointers.
+
+## `sources/llvm-project/llvm/include/llvm/IR/TypeFinder.h`
+- Stateful module walker that collects used `StructType`s. It tracks visited constants, metadata, attributes, and types to avoid repeated traversal, stores discovered structs in `StructTypes`, and supports an `OnlyNamed` mode plus vector-like iteration/indexing.
+- Dependencies include `DenseSet`, `Attributes.h`, and forward-declared IR classes; integration role is building a complete used-struct inventory for consumers that need type discovery across constants and metadata as well as instructions. Risk is statefulness: callers must manage `run()`/`clear()` correctly, and the output is intentionally restricted to struct types rather than a general type graph.
+
+## `sources/llvm-project/llvm/include/llvm/IR/TypedPointerType.h`
+- Declares `TypedPointerType`, a `Type` subclass for GPU-style typed pointers used by targets like DXIL and SPIR-V. Important symbols are static factory `get`, validator `isValidElementType`, `getAddressSpace()`, and `getElementType()`.
+- Dependencies are `Type.h` and `Compiler.h`; integration role is target-specific type tracking outside normal LLVM IR legality. The most important semantic risk is stated directly in the header: this type, and aggregates containing it, are not legal in LLVM IR, so code must keep it confined to target-specific lowering/representation paths.

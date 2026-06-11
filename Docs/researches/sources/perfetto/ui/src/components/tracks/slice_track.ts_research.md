@@ -1,0 +1,12 @@
+# Research: sources/perfetto/ui/src/components/tracks/slice_track.ts
+
+Source group: `group-007577-ae72a697bd8e`
+Grouped report: `Docs/researches/groups/group-007577-ae72a697bd8e_research.md`
+
+## `sources/perfetto/ui/src/components/tracks/slice_track.ts`
+- Purpose: generic `TrackRenderer` for slice-like timeline data backed by `SourceDataset`/trace-processor SQL, including duration slices, instant markers, hover/selection, tooltips, details panels, and optional collapsed nesting display.
+- Important symbols/config: `SliceTrackAttrs` is the extension surface; key hooks are `colorizer`, `sliceName`, `sliceSubtitle`, `fillRatio`, `slicePattern`, `detailsPanel`, hover/click callbacks, `instantStyle`, and `sliceLayout`. `ColorVariant` plus `onUpdatedSlices()` drive highlight state. `generateRenderQuery()` normalizes datasets by synthesizing `id/layer/depth/dur`.
+- Dependencies: heavy coupling to Perfetto trace infra (`Trace`, `QuerySlot`, `SerialTaskQueue`, `createVirtualTable`, `createPerfettoTable`, `SourceDataset`, `TimeScale`, renderer row-layout helpers). Rendering path mixes GPU/renderer primitives (`drawSlices`, `drawMarkers`) with direct canvas text/overlay drawing.
+- Integration role: sits between abstract SQL datasets and concrete timeline UI. It builds mipmap/incomplete-slice temp tables once per dataset SQL, fetches buffered windows keyed by visible bounds/resolution, caches `DataFrame`, exposes selection details, and provides shell buttons for expand/collapse.
+- Risks: SQL is assembled from dataset queries and callback-provided dataset definitions; correctness depends on valid schemas and safe upstream query construction. `findSlice()` is linear over visible slices/instants, so dense tracks may make mouse hit-testing expensive. Incomplete slices become `+Infinity` client-side and `next_ts` SQL-side; edge behavior depends on `next_ts` availability. `detailsPanel(sel as unknown as T)` is type-unsafe. `getSelectionDetails()` re-runs dataset query and relies on synthetic `ROW_NUMBER()` id stability.
+- Study notes: `createMaterialized()` precomputes a render-ready table when repeated SQL expansion is undesirable. Depth auto-layout comes from SQL `internal_layout(...)` if the dataset lacks `depth`. Collapsed mode is asymmetric: row 0 stays full height, deeper rows compress to `COLLAPSED_ROW_HEIGHT`. Default hover highlighting matches hovered `id` and globally highlighted `title`.

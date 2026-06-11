@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/pmdomain/rockchip/pm-domains.c
+
+Source group: `group-003097-cdf1a955fcba`
+Grouped report: `Docs/researches/groups/group-003097-cdf1a955fcba_research.md`
+
+## `sources/bpf-next/drivers/pmdomain/rockchip/pm-domains.c`
+Purpose: large generic Rockchip PMU power-domain framework supporting many SoCs, QoS save/restore, clock/regulator handling, idle requests, firmware coordination, and hierarchical genpd registration from DT. Important symbols: `struct rockchip_domain_info`, `struct rockchip_pmu_info`, `struct rockchip_pm_domain`, transition helpers such as `rockchip_pmu_set_idle_request()`, `rockchip_do_pmu_set_power_domain()`, `rockchip_pd_power()`, exported DMC coordination hooks `rockchip_pmu_block()`/`_unblock()`, DT/domain construction in `rockchip_pm_add_one_domain()`/`rockchip_pm_add_subdomain()`, and the many SoC-specific `*_pm_domains[]`/`*_pmu` tables. Dependencies/integration: syscon/regmap parent, clocks, optional regulators, PM QoS regmaps from `pm_qos` phandles, ARM SMCCC firmware calls for sleep PD config, onecell provider/subdomains, and extensive dt-binding power-domain IDs. Risks/study notes: this file mixes several generations of PMU semantics through macros and per-SoC offsets; the main study axis is the transition pipeline (enable clocks, ungate, save QoS, idle request, power toggle, restore QoS) and how `domain_info` fields change across SoCs.

@@ -1,0 +1,47 @@
+## `sources/libabigail/tools/abidiff.cc`
+- Purpose: CLI entry point for ABI comparison between two inputs. It accepts native ABIXML translation units, ABIXML corpora/groups, ELF/archives, and can promote binaries into `corpus_group`s by adding explicit binaries or discovered dependencies before running `compute_diff`.
+- Important symbols/config: `options` is the full CLI state carrier; `parse_command_line` maps switches into reporting/filtering behavior; `set_diff_context_from_opts` wires output, category filtering, suppression loading, header-derived suppressions, and reporting flags into `comparison::diff_context`; `set_suppressions` applies early read-time suppressions to `fe_iface` readers.
+- Dependencies: heavy use of `abg-tools-utils` for file typing, suppression generation, default suppressions, and corpus-group construction; frontend selection goes through `create_best_elf_based_reader` with DWARF/CTF/BTF depending on compile flags; diffs are computed via `comparison::compute_diff`.
+- Integration role: this is the main “ABI diff” front-end that bridges CLI flags to libabigail’s readers, suppression engine, diff engine, and corpus-group comparison paths. It also exposes debugging/report-shaping switches that other tools mirror.
+- Risks: `--no-assume-odr-for-cplusplus` incorrectly disables `leverage_dwarf_factorization` instead of `assume_odr_for_cplusplus`; `--add-binaries{1,2}` uses `if (s.find(','))`, which mishandles comma detection; when synthesizing `g2`, it mistakenly adds `c1` instead of `c2`; `handle_error` always reports `opts.file1`, even for second-file failures, and prints both debug-root hint blocks unconditionally.
+- Study notes: the control flow splits into three compare modes: translation-unit diff, corpus diff, and corpus-group diff. Header lists and KMI whitelists affect both read-time pruning and report-time suppression, so behavior depends on where suppression is injected.
+
+## `sources/libabigail/tools/abidw.cc`
+- Purpose: reads an ELF/archive or Linux kernel tree, builds a libabigail corpus or corpus group, and serializes it to native ABIXML. It can also round-trip the result through ABIXML and compare it back to itself (`--abidiff`).
+- Important symbols/config: `options` drives serialization knobs such as `write_architecture`, `write_comp_dir`, `write_parameter_names`, `type_id_style`, `load_all_types`, and dependency/group-building flags. `perform_self_comparison` is the round-trip validator. `load_corpus_and_write_abixml` handles regular files; `load_kernel_corpus_group_and_write_abixml` handles kernel distro directories.
+- Dependencies: uses `create_best_elf_based_reader` for DWARF/CTF/BTF ingestion, `xml_writer` APIs for output, `abixml::create_reader` for round-trip validation, and tools-utils helpers for dependency expansion and kernel corpus-group assembly.
+- Integration role: this is the main producer of ABIXML from binaries, and its self-diff mode acts as a serializer/deserializer consistency check for libabigail.
+- Risks: `--abixml-version` and `--version` both claim `-v`; the first branch makes ABIXML version’s short form effectively unreachable. Help parsing accepts `--h` but not `-h` even though usage advertises `-h`. `--add-binaries` repeats the same comma-detection bug as `abidiff`. The usage text duplicates `--follow-dependencies`.
+- Study notes: suppression handling is richer than simple filtering: `--force-early-suppression` and header-derived suppressions can drop IR nodes before writing, which changes emitted ABIXML shape rather than only hiding report output.
+
+## `sources/libabigail/tools/abilint.cc`
+- Purpose: validation/round-trip tool for ABI inputs. It reads translation units, corpora, corpus groups, or ELF inputs, writes the in-memory form back out, and can optionally run a textual `diff -u` between original XML input and rewritten output.
+- Important symbols/config: `options` selects stdin vs file input, translation-unit mode, suppressions, header-derived suppression, CTF reader choice, and `--diff`. `set_reader_options` pushes suppression state and logging into whichever `fe_iface` is reading.
+- Dependencies: uses ABIXML readers/writers for native inputs, DWARF/CTF readers for ELF, `guess_file_type` to branch parsing, and an external `system("diff -u ...")` for text comparison.
+- Integration role: this is a sanity-check tool for libabigail’s parsers/serializers and a lightweight inspection utility for ABI XML and ELF-derived corpora.
+- Risks: `maybe_check_suppression_files` reports tool name `"abidiff"` instead of `"abilint"`. Missing operand handling for `--suppressions` sets `wrong_option` but still returns success, so main does not treat it as a parse failure. ELF archives can be read, but the write-back branch only emits for XML corpora/groups and plain ELF, not `FILE_TYPE_AR`. Error text for missing debug info suggests `--debug-info-dir1`, which is not this tool’s option.
+- Study notes: the optional `WITH_SHOW_TYPE_USE_IN_ABILINT` path adds type-usage graph inspection facilities. In the visible snippet, the final `abixml_read_ctxt` reference is not defined locally, so that feature depends on unseen context or is a potential conditional-build hazard.
+
+## `sources/libabigail/tools/abipkgdiff.cc`
+- Purpose: high-level package ABI comparator for RPM/DEB/TAR/directories. It extracts package contents, discovers ELF payloads, matches binaries across package sets, and runs ABI comparisons concurrently; it also has a self-check mode that compares binaries against generated ABIXML.
+- Important symbols/config: `options` captures package-set inputs, ancillary debug/devel/KABI packages, parallelism, output filtering, and reader tuning. Core abstractions are `package`, `package_set`, `elf_file`, `abi_diff`, and worker tasks `pkg_extraction_task`, `pkg_set_prepare_task`, `compare_task`, and `self_compare_task`.
+- Dependencies: relies on `abg-workers` for concurrency, `fts` for directory walking, `abg-tools-utils` for extraction/layout helpers and kernel helpers, libabigail readers/diff/writer APIs for corpus construction, and external shell tools (`rpm2cpio|cpio`, `dpkg -x`, `tar`, `rm -rf`).
+- Integration role: this is the package-oriented orchestration layer above `abidiff`-style corpus comparisons. It adds package extraction, devel-header-based private-type suppression, public/private DSO filtering, kernel package special handling, and scheduling heuristics by ELF size.
+- Risks: package extraction and cleanup build shell commands by string concatenation with unquoted paths, making them fragile for spaces and unsafe for shell metacharacters. In `compare(...)`, corpus1 gets the full combined suppression set but corpus2 only gets `priv_types_supprs2`, so suppressions are applied asymmetrically. `comparison_done_notify` accumulates global status before classifying each finished task, which can misattribute changed binaries after the first failure/change. Self-check missing-input handling is incomplete, and temp-root state is process-global despite comments about thread-local intent.
+- Study notes: userspace and kernel paths diverge sharply. Userspace comparison matches binaries by SONAME or normalized path key; kernel comparison bypasses per-file matching and builds whole-kernel `corpus_group`s via `build_corpus_group_from_kernel_dist_under`.
+
+## `sources/libabigail/tools/abisym.cc`
+- Purpose: small diagnostic tool that opens an ELF file, looks up a named symbol, and prints basic symbol-table metadata including type, binding, and version set.
+- Important symbols/config: `options` supports help/version, `--demangle`, and `--no-absolute-path`. The actual lookup is delegated to `dwarf::lookup_symbol_from_elf`, returning `vector<elf_symbol_sptr>`.
+- Dependencies: depends on libabigail’s ELF/DWARF symbol lookup and `elf_symbol` API; uses `basename` from `<libgen.h>` for short-path output.
+- Integration role: standalone inspection helper for symbol resolution issues, likely useful when validating symbol visibility/versioning outside the heavier corpus-diff tools.
+- Risks: the “symbol not found” branch omits the closing quote/newline when `--no-absolute-path` is used. There is no explicit file validation before lookup. `basename(opts.elf_path)` may mutate the passed buffer.
+- Study notes: reporting is intentionally shallow: it prints only the first matched symbol’s type/binding, then appends versions from all matches if multiple symbol versions exist.
+
+## `sources/libabigail/tools/binilint.cc`
+- Purpose: minimal INI parser smoke-test tool. It reads an INI config from a file or stdin and writes the parsed config back out unless `--noout` is set.
+- Important symbols/config: `options` only covers help, stdin mode, output suppression, and a single path. Main work is `read_config(...)` plus `write_config(...)`.
+- Dependencies: entirely built on `abg-ini.h` facilities (`config`, `read_config`, `write_config`) with no ABI/corpus logic.
+- Integration role: test/support utility for libabigail’s INI subsystem, probably used to validate suppression/config parsing infrastructure indirectly.
+- Risks: `wrong_command_line_usage` is set for extra positional arguments but never checked, so bad positional usage can be accepted silently. If both a path and `--from-stdin` are given, stdin wins without a diagnostic.
+- Study notes: unlike the ABI tools, this one is intentionally thin: there is no file existence check, no version output, and failure is represented solely by `!conf` as the process exit code.

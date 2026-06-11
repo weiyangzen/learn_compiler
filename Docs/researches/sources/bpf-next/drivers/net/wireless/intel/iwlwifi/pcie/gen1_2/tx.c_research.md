@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/net/wireless/intel/iwlwifi/pcie/gen1_2/tx.c
+
+Source group: `group-002823-179c04333f3c`
+Grouped report: `Docs/researches/groups/group-002823-179c04333f3c_research.md`
+
+## `sources/bpf-next/drivers/net/wireless/intel/iwlwifi/pcie/gen1_2/tx.c`
+Purpose: core PCIe TX path for legacy/gen1 iwlwifi, with some gen2 branches; it allocates DMA-backed queue state, builds/unmaps TFDs, starts/stops scheduler/FH DMA, sends host commands, transmits data SKBs, reclaims completions, and watchdogs stuck queues. Important symbols: `iwl_pcie_txq_build_tfd()`, `iwl_pcie_enqueue_hcmd()`, `iwl_trans_pcie_tx()`, `iwl_pcie_reclaim()`, `iwl_trans_pcie_txq_enable()/disable()`, TSO helpers (`iwl_pcie_prep_tso()`, `iwl_fill_data_tbs_amsdu()`), and byte-count-table maintenance (`iwl_txq_gen1_update_byte_cnt_tbl()`); queue state depends on `iwl_txq`, `iwl_cmd_meta`, `iwl_trans_pcie`, SCD/FH/MMIO registers, and firmware command/header layouts. Integration role: bridges mac80211/op_mode traffic and command submission into device-visible DMA rings, including power-management wakeups, overflow handling, and synchronous command completion. Risks/study notes: heavy lock/timer/DMA interaction means bugs tend to be use-after-unmap, queue pointer corruption, or sleep/wake races; note the hardware workarounds (`apmg_wake_up_wa`, `scd_bug`, chain-ext disable), TSO page lifetime rules, and the split between command queue semantics and normal TX queues.

@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/net/core/flow_dissector.c
+
+Source group: `group-004048-0d449f8275ac`
+Grouped report: `Docs/researches/groups/group-004048-0d449f8275ac_research.md`
+
+## `sources/bpf-next/net/core/flow_dissector.c`
+Purpose: core packet dissection engine for extracting `flow_dissector` keys from `sk_buff` or raw packet data, plus flow hashing helpers built on those keys. Important symbols: `skb_flow_dissector_init()` defines active key offsets and hard-requires `CONTROL` and `BASIC`; `__skb_flow_dissect()` is the main recursive L2/L3/L4 parser with VLAN/MPLS/GRE/PPPoE/BATMAN/tunnel/fragment handling; `bpf_flow_dissect()` and `flow_dissector_bpf_prog_attach_check()` integrate netns-attached BPF dissectors; `flow_hash_from_keys()` / `__skb_get_hash_net()` derive siphash-based flow hashes from normalized keys. Dependencies/config: heavy coupling to `sk_buff`, protocol header structs, `net/flow_dissector.h`, DSA metadata, tunnel metadata, optional conntrack (`CONFIG_NF_CONNTRACK`) and BPF syscall support; default dissector instances are installed at `core_initcall`. Integration role: shared parsing primitive for classification, hashing, steering, BPF, tunnel metadata, and payload-offset discovery. Risks/study notes: parsing depth is capped by `MAX_FLOW_DISSECT_HDRS` to avoid loops; many paths depend on careful offset/header-bound checks via `__skb_header_pointer`; BPF can short-circuit native parsing; fragment handling intentionally suppresses port parsing after non-first fragments, so callers must understand partial-key outcomes.

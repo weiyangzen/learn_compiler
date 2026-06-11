@@ -1,0 +1,11 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_7_7_0_offset.h`
+
+This chunk is the tail of an AMDGPU NBIO 7.7.0 ASIC register-offset header. It defines preprocessor constants for PCIe/BIF configuration-space registers under `BIF_CFG_DEV2`, mostly endpoint functions `EPF1_1` and `EPF2_1`, with the end of `EPF0_1` visible first. Each register gets a `reg...` address macro and a matching `reg..._BASE_IDX` macro, consistently set to `5`.
+
+Important visible symbols are address macros such as `regBIF_CFG_DEV2_EPF1_1_VENDOR_ID`, `COMMAND`, `STATUS`, `BASE_ADDR_1` through `BASE_ADDR_6`, PCIe capability registers, MSI/MSI-X registers, AER registers, BAR capability/control registers, power-budget/DPA registers, ACS/PASID/ARI registers, and per-lane equalization or margining registers. The address-block comments identify generated register groups and physical-ish base addresses, for example `nbio_nbif0_bif_cfg_dev2_epf1_bifcfgdecp` at `0xfffe12501000` and `epf2` at `0xfffe12502000`.
+
+The file has no functions or runtime logic; its dependency surface is the C preprocessor and downstream AMDGPU register access code that includes this header. Integration is through symbolic register names: driver code can refer to stable ASIC-specific names while common access macros use the numeric offset plus `BASE_IDX` to select the correct register aperture/index.
+
+Several aliases intentionally share the same numeric address, reflecting different fields within one config dword: for example `VENDOR_ID` and `DEVICE_ID`, `COMMAND` and `STATUS`, `DEVICE_CNTL` and `DEVICE_STATUS`, MSI 64-bit variants, and ACS/PASID/ARI capability/control pairs. Correct use likely requires companion shift/mask definitions from another header; this chunk only provides offsets.
+
+Risks are mostly maintenance and hardware-correctness risks. The constants are large hex literals, so consumers must use types wide enough for these addresses. Because many logical names map to the same address, writes without proper masks can clobber adjacent fields. The file appears generated, so hand edits would be fragile and could desynchronize it from AMD register specifications. The partial chunk begins mid-definition and ends with `#endif`, so include guards and earlier register families are not visible here.

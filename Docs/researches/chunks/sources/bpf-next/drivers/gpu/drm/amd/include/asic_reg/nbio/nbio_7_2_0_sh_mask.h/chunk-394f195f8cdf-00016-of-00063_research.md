@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_7_2_0_sh_mask.h`
+
+This chunk is a partial view of an AMDGPU NBIO 7.2.0 ASIC register shift/mask header. It defines C preprocessor constants for PCIe/NBIO configuration-space bitfields, mostly as `__SHIFT` and `_MASK` pairs. There is no executable logic here; the file is consumed by driver code that reads, writes, or composes hardware register values.
+
+Important visible symbol families include `BIF_CFG_DEV0_RC0_*`, `BIF_CFG_DEV1_RC0_*`, and the beginning of `BIF_CFG_DEV2_RC0_*`. The visible region transitions from the tail of device 0 PCIe lane/equalization and margining definitions into complete-ish device 1 root-complex configuration definitions, then starts device 2. The `addressBlock` comments identify blocks such as `nbio_nbif0_bif_cfg_dev1_rc_bifcfgdecp` and `nbio_nbif0_bif_cfg_dev2_rc_bifcfgdecp`.
+
+The definitions cover standard PCI/PCIe configuration concepts: vendor/device IDs, command/status, class/revision fields, BARs, bridge bus numbers, memory and I/O window limits, interrupt line/pin, PM capability, PCIe capability, MSI, SSID, MSI mapping, vendor-specific enhanced capability, VC resources, serial number, AER error status/mask/severity/logging, secondary PCIe capability, ACS, DLF, 16GT PHY/link status, per-lane equalization, and per-lane margining. Repeated lane groups define lanes 0-15 with identical bit layouts for 8GT equalization, 16GT TX presets, and margining control/status.
+
+Dependencies are implicit: code including this header must pair these masks with register address definitions from companion AMD ASIC register headers. The constants use C integer literals with `L` suffix and rely only on the preprocessor. Integration role is low-level ABI/hardware description: these names provide stable bitfield contracts for AMDGPU NBIO register access helpers and diagnostics.
+
+Risks are typical for generated hardware headers. A wrong mask or shift silently corrupts hardware programming, especially for PCIe link training, AER, ACS, MSI, or bridge window configuration. The repetition across devices and lanes makes copy/paste or generation errors hard to spot. The chunk also begins mid-definition and ends mid-symbol, so it should not be treated as a complete file view.
+
+Study notes: read names structurally as `REGISTER__FIELD__SHIFT` and `REGISTER__FIELD_MASK`. Masks show field width and position; shifts show how to pack or extract values. Pay special attention to fields that are status/clear-on-write or enable bits in PCIe/AER areas, because using the same mask for read-modify-write without understanding register semantics can change device behavior.

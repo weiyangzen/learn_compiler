@@ -1,0 +1,13 @@
+## `sources/llvm-project/llvm/test/tools/llvm-mca/AArch64/Cortex/C1Premium-basic-instructions.s`
+
+This chunk is a partial view of an LLVM `llvm-mca` regression test for AArch64 Cortex-C1Premium scheduling/resource modeling. The visible content is almost entirely `# CHECK-NEXT:` FileCheck expectations for a resource-pressure table, with each row ending in the instruction whose modeled resource use is being verified.
+
+Important visible coverage includes AArch64 memory and control-flow instruction families: post-index and pre-index `ldr`/`str`, byte/halfword/word/doubleword/vector loads and stores, sign-extending loads, unprivileged `ldtr*`/`sttr*`, register-offset addressing forms, pair loads/stores `ldp`/`stp`, non-temporal pairs `ldnp`/`stnp`, logical ops `and`/`ands`/`eor`/`orr`/`bic`/`orn`/`tst`, move-immediate aliases and `movz`/`movk`, `msr DAIFSet`, `adr`/`adrp`, and branches/calls/returns such as `tbz`, `tbnz`, `b`, `bl`, `br`, `blr`, `ret`, `eret`, and `drps`.
+
+The key “symbols” are test directives rather than program symbols: `CHECK-NEXT` enforces exact line ordering, while labels such as `test` are used as branch/call targets in expected output. The repeated numeric columns, for example `0.25`, `0.50`, `1.00`, `0.13`, and `0.33`, are the expected per-resource pressure values emitted by `llvm-mca`; the resource column names/header are not visible in this chunk.
+
+Dependencies are implicit from the test format: LLVM lit/FileCheck, `llvm-mca`, the AArch64 assembler/MC layer, and the Cortex-C1Premium scheduling model. The test integrates as a backend regression guard: if instruction itineraries, resource mappings, alias printing, addressing-mode lowering, or `llvm-mca` table formatting changes, these `CHECK-NEXT` lines will catch it.
+
+Risks are mostly brittleness and maintainability. The test depends on exact whitespace, instruction spelling, alias selection, row order, and fractional resource values. Because this is a partial chunk, the `RUN:` lines, target CPU flags, resource header, and original assembly input are unavailable; interpreting which numeric column maps to which execution resource requires the missing earlier output.
+
+Study notes: read this as expected machine-model behavior, not executable algorithmic code. The useful patterns are which instruction classes share resource profiles: scalar stores often show store-side pressure, scalar/vector loads show load-side pressure, indexed addressing adds small integer/AGU-like pressure, pair/vector pair operations increase pressure, flag-setting logical ops add distinct flag/condition-resource pressure, and branch-family instructions concentrate pressure in branch resources.

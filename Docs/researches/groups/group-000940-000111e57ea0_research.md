@@ -1,0 +1,58 @@
+## `sources/bpf-next/arch/x86/kvm/svm/svm.c`
+- Purpose: main AMD SVM backend for KVM. It owns hardware/module setup, per-CPU/per-vCPU allocation, VMCB initialization, guest entry/exit orchestration, intercept handling, nested SVM, SEV/SEV-ES/SNP hooks, AVIC/APICv hooks, Hyper-V-on-SVM hooks, and registration of `svm_x86_ops`.
+- Important configuration surface is mostly module parameters and feature gates: `npt_enabled`, `nested`, `nrips`, `vls`, `vgif`, `lbrv`, `tsc_scaling`, `intercept_smi`, `vnmi`, `enable_mediated_pmu`, pause-loop controls (`pause_filter_*`), and debug switch `dump_invalid_vmcb`. `svm_hardware_setup()` finalizes what survives based on host CPUID/CONFIG.
+- Core execution path: `svm_vcpu_run()` prepares registers/VMCB, handles SPEC_CTRL/LBR/TSC/CR8 synchronization, enters via assembly (`__svm_vcpu_run` / `__svm_sev_es_vcpu_run`), then normalizes exit state and dispatches through `svm_handle_exit()`, `svm_invoke_exit_handler()`, and `svm_exit_handlers[]`. Fastpath exits are split out in `svm_exit_handlers_fastpath()`.
+- State management is centered on `vmcb01` vs `current_vmcb` and nested `vmcb02`. `init_vmcb()`, `svm_vcpu_reset()`, `svm_switch_vmcb()`, `svm_recalc_intercepts()`, `svm_write_tsc_offset()`, and `svm_load_mmu_pgd()` show the main VMCB lifecycle. Dirty/clean handling is delegated to helpers from `svm.h`.
+- Major dependency clusters: common KVM x86/MMU/emulation code, nested-SVM helpers, SEV codepaths, AVIC, PMU virtualization, Hyper-V enlightenments, and x86 CPU mitigations. The file is effectively the integration hub for all SVM-specific subsystems.
+- Visible risk areas: feature interaction complexity is very high, especially around nested SVM plus SEV(-ES/-SNP), GIF/vGIF/vNMI, and MSR intercept recomputation. There are also hardware-errata-specific branches (`erratum_383`, SEV erratum 1096 logic) and security-sensitive state transitions around `SPEC_CTRL`, `DEBUGCTL`, bus lock exits, and interrupt reinjection.
+- Study notes: track flows by responsibility rather than top-to-bottom. A useful reading order is `svm_hardware_setup()` -> `init_vmcb()` -> `svm_vcpu_run()` -> `svm_handle_exit()` -> selected handlers (`npf_interception`, `msr_interception`, `gp_interception`, nested paths). Also note that some behavior is deliberately split: e.g. machine-check handling is partly in `svm_handle_exit_irqoff()` while `mc_interception()` itself is minimal.
+
+## `sources/bpf-next/arch/x86/kvm/svm/svm.h`
+- Purpose: SVM-private type and helper header. It defines the in-memory model for SVM VMs/vCPUs, cached VMCB state, SEV state, nested state, intercept helpers, MSRPM helpers, and the external surface used by `svm.c`, `nested.c`, `avic.c`, `sev.c`, and entry assembly.
+- Important symbols: `struct kvm_svm`, `struct vcpu_svm`, `struct svm_nested_state`, `struct vcpu_sev_es_state`, `struct svm_cpu_data`, and `struct kvm_vmcb_info`. These are the primary containers for VM-wide AVIC/SEV state, active/current VMCBs, nested merge state, and per-CPU SVM bookkeeping.
+- VMCB dirty tracking is codified here via `enum { VMCB_* }`, `VMCB_ALL_CLEAN_MASK`, `VMCB_ALWAYS_DIRTY_MASK`, and helpers like `vmcb_mark_dirty()`, `vmcb_mark_all_clean()`, and `svm_mark_intercepts_dirty()`. This is critical to how `svm.c` minimizes VMCB writes.
+- Inline helpers expose hardware-facing semantics: GIF/vGIF (`enable_gif()`, `disable_gif()`, `gif_set()`), vNMI enablement, intercept bit twiddling, SEV guest classification, page-address conversions with SME/SEV bits, and MSRPM bit addressing (`svm_msrpm_bit_nr()` plus generated read/write helpers).
+- Dependencies: Linux/KVM core types, `asm/svm.h`, `asm/sev-common.h`, CPUID/cache-reg helpers, and optional `CONFIG_KVM_AMD_SEV` / `CONFIG_HYPERV` branches. Many functions are stubbed when SEV is disabled, so compile-time configuration materially changes behavior and call graphs.
+- Risks: the header encodes several subtle invariants in comments, especially that nested cached save state is not always live, that `CR3` is lazily synchronized, and that dirty/intercept propagation to `vmcb02` must happen when L2 is active. Errors here would be silent state-corruption bugs, not simple functional regressions.
+- Study notes: treat this file as the schema for `svm.c`. Understanding `vcpu_svm` fields such as `soft_int_*`, `nmi_*`, `guest_state_loaded`, `avic_irq_window`, and nested `ctl/save` caches makes the larger control flow in `svm.c` much easier to follow.
+
+## `sources/bpf-next/arch/x86/kvm/svm/svm_onhyperv.c`
+- Purpose: enables SVM-specific optimizations when KVM itself runs as an L1 hypervisor on Hyper-V.
+- Main logic is in `svm_hv_hardware_setup()`. It conditionally rewires `svm_x86_ops.flush_remote_tlbs` and `flush_remote_tlbs_range` to Hyper-V implementations when enlightened nested NPT TLB flush is available, and sets `enable_l2_tlb_flush` when Hyper-V direct flush is available.
+- `svm_hv_enable_l2_tlb_flush()` programs the per-vCPU `hv_vmcb_enlightenments` area in the active VMCB with `partition_assist_page`, `hv_vm_id`, and `nested_flush_hypercall`, then marks the Hyper-V nested-enlightenment dirty bit so hardware-visible state is updated.
+- Dependencies: Hyper-V feature discovery via `ms_hyperv.nested_features`, VP/partition assist page helpers, SVM VMCB layout, and the KVM x86 ops table exported from `svm.c`.
+- Integration role: this file is a narrow feature adapter. It does not own the run loop; it selectively swaps in Hyper-V-aware TLB flush operations and annotates VMCBs so nested runs can use Hyper-V hypercalls instead of pure SVM behavior.
+- Risks: feature activation depends on both `npt_enabled` and Hyper-V capability bits. The visible code updates currently online CPUs for `directhypercall`; no CPU-hotplug follow-up is shown here, so readers should check elsewhere if later CPUs are covered.
+
+## `sources/bpf-next/arch/x86/kvm/svm/svm_onhyperv.h`
+- Purpose: conditional Hyper-V support shim for SVM. It provides inline helpers when `CONFIG_HYPERV` is enabled and no-op fallbacks otherwise.
+- Important helpers: `svm_hv_is_enlightened_tlb_enabled()`, `svm_hv_init_vmcb()`, `svm_hv_vmcb_dirty_nested_enlightenments()`, and `svm_hv_update_vp_id()`. These manage the `hv_vmcb_enlightenments` block embedded in `vmcb->control.reserved_sw`.
+- `svm_hv_init_vmcb()` is ABI/layout sensitive: `BUILD_BUG_ON` asserts that the Hyper-V enlightenment struct exactly overlays `reserved_sw`. It also pre-enables `enlightened_npt_tlb` and `msr_bitmap` flags based on host Hyper-V capabilities.
+- Integration role: `svm.c` uses these helpers during VMCB initialization, MSR bitmap changes, VPID updates before guest entry, and Hyper-V-aware TLB handling. This header keeps those call sites cheap and compile-time gated.
+- Risks: correctness depends on the VMCB control-area layout and dirty-bit discipline (`HV_VMCB_NESTED_ENLIGHTENMENTS`). Missing a dirty mark would make enlightenment state stale in hardware even though software state looks updated.
+- Study notes: this file is intentionally tiny; read it together with `svm_onhyperv.c` and the `svm.c` call sites (`svm_hv_init_vmcb`, `svm_hv_update_vp_id`, `svm_hv_is_enlightened_tlb_enabled`) to see the full feature path.
+
+## `sources/bpf-next/arch/x86/kvm/svm/svm_ops.h`
+- Purpose: very small wrapper layer around raw SVM instructions used by C code.
+- Important symbols: `svm_asm`, `svm_asm1`, `svm_asm2`, plus inline wrappers `clgi()`, `stgi()`, `invlpga()`, and `vmsave()`. These use `asm goto` with exception-table fixups and call `kvm_spurious_fault()` on fault.
+- Dependencies: x86 assembly support macros, exception-table machinery, and `x86.h` for `kvm_spurious_fault()`.
+- Integration role: these wrappers are the C-visible ABI for privileged SVM instructions. `svm.c` uses them for GIF control, ASID-targeted TLB invalidation, and saving host state.
+- Risks: this is low-volume but high-sensitivity code. Address operands use `unsigned long` because SVM instructions consume natural-width pieces of physical addresses; getting width semantics wrong would break VMLOAD/VMSAVE/INVLPGA on some modes. Fault handling is deliberately non-local via extable.
+- Study notes: this header matters because it defines which SVM instructions are used from C versus the deeper entry/exit path in `vmenter.S`.
+
+## `sources/bpf-next/arch/x86/kvm/svm/vmenter.S`
+- Purpose: assembly fast path for entering and leaving SVM guest mode. It performs the actual `VMRUN`/`VMLOAD`/`VMSAVE` transitions for normal guests and a separate SEV-ES variant.
+- Important symbols/macros: `__svm_vcpu_run`, `__svm_sev_es_vcpu_run`, `RESTORE_GUEST_SPEC_CTRL`, `RESTORE_HOST_SPEC_CTRL`, and `SVM_CLEAR_CPU_BUFFERS`. The code also uses return-stack stuffing (`FILL_RETURN_BUFFER`) and `UNTRAIN_RET_VM` mitigations immediately after VM-Exit.
+- Normal path (`__svm_vcpu_run`) saves host callee state, restores guest `SPEC_CTRL` when needed, `vmload`s host/guest-save context through `vmcb01`, loads guest GPRs from `vcpu->arch.regs`, executes `vmrun`, saves guest GPRs back on exit, restores host save area via `vmload`, then restores host speculation state and scrubs registers.
+- SEV-ES path (`__svm_sev_es_vcpu_run`) is different because guest register state is encrypted/protected; it saves needed host registers to the host save area, does less explicit guest GPR shuffling, and relies on SEV-ES save-area semantics.
+- Dependencies: generated offset headers (`kvm-asm-offsets.h`, `asm-offsets.h`), per-CPU `svm_data`, x86 feature alternatives, `virt_rebooting`, and `MSR_IA32_SPEC_CTRL` conventions shared with the C run loop.
+- Risks: ordering is critical. The code explicitly avoids returns/indirect branches around SPEC_CTRL restoration, restores per-CPU access via `vmload`, stuffs the RSB before returning, and zeroes guest-derived registers to reduce speculative use. Any offset drift or control-flow reordering would be security- and correctness-sensitive.
+- Study notes: pair this with `svm_vcpu_enter_exit()` and `svm_vcpu_run()` in `svm.c`; the C code prepares policy/state, while this file is the minimal architectural transition core.
+
+## `sources/bpf-next/arch/x86/kvm/trace.h`
+- Purpose: central KVM tracepoint definition header, including many SVM-relevant events used by the files above.
+- Important groups visible here: guest entry/exit (`kvm_entry`, `kvm_exit`, `kvm_nested_vmexit`), instruction/emulation tracing, page faults, MSR/CR/PIO/APIC activity, interrupt injection, nested SVM/VMX traces, AVIC traces, Hyper-V traces, and SEV/VMGEXIT/RMP fault traces.
+- Integration role for this subset: `svm.c` emits several of these directly, e.g. `trace_kvm_entry`, `trace_kvm_exit`, `trace_kvm_page_fault`, `trace_kvm_fast_mmio`, `trace_kvm_invlpga`, `trace_kvm_skinit`, `trace_kvm_ple_window_update`, and APICv-related events. `CREATE_TRACE_POINTS` support also special-cases protected guests by masking RIP reads through `tracing_kvm_rip_read()`.
+- Dependencies: Linux tracepoint infrastructure plus `asm/vmx.h`, `asm/svm.h`, pvclock/clocksource headers, and the `kvm_x86_ops` entry/exit info callbacks. This is not SVM-only, but it exposes the observability surface SVM code relies on.
+- Visible risks/anomalies: tracepoints read live vCPU state in `TP_fast_assign`, so consistency depends on callers. There is also a visible assignment bug in `kvm_xen_hypercall`: `__entry->a4` is assigned twice and `a5` is never assigned, which would produce incorrect trace output.
+- Study notes: when tracing SVM behavior, `TRACE_EVENT_KVM_EXIT`, `kvm_nested_vmenter`, `kvm_nested_vmexit_inject`, `kvm_inj_virq`, `kvm_page_fault`, `kvm_apicv_*`, and `kvm_vmgexit_*` are the most directly relevant definitions in this subset.

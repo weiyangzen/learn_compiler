@@ -1,0 +1,96 @@
+## `sources/llvm-project/llvm/include/llvm/IR/IntrinsicsARM.td`
+- Purpose: TableGen catalog for `llvm.arm.*` intrinsics. It covers classic ARM scalar ops, synchronization/barriers, VFP, coprocessor access, CRC/CMSE/HINT, NEON, MVE/Helium, crypto, dot/matmul/bfloat, and CDE extensions.
+- Important structure:
+  - `let TargetPrefix = "arm"` scopes all intrinsic names.
+  - Scalar intrinsics are mostly direct `def int_arm_*` entries, often tied to `ClangBuiltin<"...">` and sometimes `MSBuiltin<"...">`.
+  - Reusable NEON classes (`Neon_1Arg_Intrinsic`, `Neon_2Arg_Long_Intrinsic`, `Neon_Tbl*`, etc.) encode overload families via `LLVMMatchType`, `LLVMExtendedType`, `LLVMTruncatedType`.
+  - MVE uses multiclasses (`MVEPredicated`, `MVEPredicatedM`, `MVEMXPredicated`) to mass-produce predicated/non-predicated variants and inactive-lane forms.
+  - CDE intrinsics use multiclasses to generate scalar, accumulator, double-width, and predicated vector forms with immediate coprocessor selectors.
+- Dependencies/configuration:
+  - Relies on LLVM intrinsic TableGen primitives such as `Intrinsic`, `DefaultAttrsIntrinsic`, `IntrNoMem`, `IntrReadMem`, `IntrWriteMem`, `ImmArg`, `NoCapture`, `SDNPMemOperand`.
+  - Frontend integration is explicit where `ClangBuiltin`/`MSBuiltin` names are attached; other defs are LLVM-only IR entry points.
+  - Overload discipline is driven by `llvm_any*` types and match constraints rather than fixed signatures.
+- Integration role:
+  - This file is the ABI boundary between C/C++ builtins / LLVM IR intrinsics and ARM backend lowering.
+  - Memory-effect annotations here directly affect optimization legality, especially for exclusives, barriers, structured loads/stores, GE/FPSCR state, and predicated MVE memory ops.
+  - The NEON/MVE helper classes standardize large instruction families so backend and IR stay aligned on operand shapes.
+- Risks:
+  - Several blocks still say `TODO: Add applicable default attributes`; those intrinsics are more fragile for optimization and effect modeling.
+  - Some intrinsics intentionally omit `IntrNoMem` because they touch flags or architectural state (`GE` bits, `FPSCR`, exclusives, barriers); misclassifying them would enable wrong-code.
+  - MVE and NEON overload sets are dense and easy to misuse: immediate flags like signed/unsigned, saturate, round, top-half, exchange, subtract are encoded as plain `i32` parameters, so callers must know exact conventions.
+  - Table lookup/load-store families return tuples or use many overloaded vectors; backend/frontend mismatches would be subtle.
+- Study notes:
+  - Read by feature cluster, not linearly: scalar ARM, NEON, crypto, MVE, CDE are mostly separate sublanguages.
+  - The comments around NEON shifts and MVE reduction flags are high-value: they document semantic differences from normal LLVM ops and explain why dedicated intrinsics exist.
+  - When tracing one intrinsic, first identify whether it is a simple `def`, a helper-class instance, or a multiclass expansion; that determines how many variants exist.
+
+## `sources/llvm-project/llvm/include/llvm/IR/IntrinsicsBPF.td`
+- Purpose: Defines `llvm.bpf.*` intrinsics for packet access, BTF/CO-RE style type preservation, passthrough/compare helpers, and synthesized GEP+load/store operations.
+- Important symbols:
+  - `let TargetPrefix = "bpf"` scopes names.
+  - Packet-load builtins: `int_bpf_load_byte`, `int_bpf_load_half`, `int_bpf_load_word`.
+  - Metadata/preservation intrinsics: `int_bpf_preserve_field_info`, `int_bpf_btf_type_id`, `int_bpf_preserve_type_info`, `int_bpf_preserve_enum_value`.
+  - Generic helpers: `int_bpf_passthrough`, `int_bpf_compare`.
+  - `int_bpf_getelementptr_and_load` / `..._store` are the most structurally rich: they accept GEP base pointer plus encoded load/store modifiers and `llvm_vararg_ty` indices.
+- Dependencies/configuration:
+  - Uses `ClangBuiltin` links for all frontend-visible entry points.
+  - Immediate constraints are important: preserve-field uses `ImmArg<1>`, while the GEP+mem intrinsics require volatility, atomic order, syncscope, alignment, and inbounds flags to be compile-time constants.
+  - Memory/effect annotations are selective: packet loads are `IntrReadMem`; preservation helpers are `IntrNoMem`; synthesized GEP+load/store add `IntrNoCallback`, `IntrNoFree`, `IntrWillReturn`, `NoCapture`.
+- Integration role:
+  - Encodes BPF-specific semantic hooks that normal LLVM IR cannot preserve cleanly, especially BTF/type-relocation information and verifier-sensitive memory access patterns.
+  - The GEP+load/store intrinsics look designed to carry structured addressing plus memory-operation metadata through optimization as a single opaque operation.
+- Risks:
+  - The GEP+load/store intrinsics are easy to misuse because many semantics are packed into small immediate integers; wrong atomic-order/syncscope/alignment encoding would silently distort lowering.
+  - `llvm_any_ty` / `llvm_anyint_ty` overloading increases flexibility but makes caller-side type selection part of correctness.
+  - Preservation intrinsics are marked `IntrNoMem`, so their meaning is informational; dropping or mis-lowering them would hurt debug/BTF/CO-RE behavior rather than ordinary computation.
+- Study notes:
+  - The file is small but semantically dense; the two GEP intrinsics and the BTF-preservation group are the main pieces worth tracing into users and lowering.
+  - Compare the attribute sets: they reveal which intrinsics are intended as true memory operations versus metadata carriers.
+
+## `sources/llvm-project/llvm/include/llvm/IR/IntrinsicsDirectX.td`
+- Purpose: Defines `llvm.dx.*` intrinsics for DirectX/DXIL-style shader semantics: thread/group IDs, resource handle construction and access, texture sampling, wave operations, math helpers, barriers, and shader IO.
+- Important structure:
+  - `let TargetPrefix = "dx"` scopes names.
+  - Resource subsystem dominates the file: handle creation (`...handlefrombinding`, `...handlefromimplicitbinding`), pointer extraction, typed/raw buffer loads/stores, cbuffer row loads, dimension queries, sampling/gather/load-level/LOD ops, and handle casts.
+  - Math/shader ops include `dot*`, `fdot/sdot/udot`, clamp/saturate, lerp, normalize, rsqrt, derivatives, bit scans, conversions, and packed dot-add forms.
+  - Wave/quad intrinsics are marked `IntrConvergent` where lane/wave semantics matter (`wave_*`, `quad_*`, barriers).
+  - Many scalar/vector-friendly ops use `IntrTriviallyScalarizable`.
+- Dependencies/configuration:
+  - Heavy use of `llvm_any_ty`, `llvm_anyfloat_ty`, `llvm_anyint_ty`, `LLVMMatchType`, and scalar/vector-width helpers to represent DXIL’s overloaded resource and math model.
+  - Comments explicitly document special ABI-like contracts, e.g. `dx.resource.load.cbufferrow_*` must total 128 bits in return size.
+  - Opaque DirectX resource handles are represented via `llvm_any_ty`, with comments noting `target("dx.")` handle types and a cast intrinsic bridging handle representations.
+- Integration role:
+  - This file is the IR schema for DirectX-specific semantics that ordinary LLVM instructions cannot express, especially resource access and wave-synchronous behavior.
+  - Attribute choices here are central to legal optimization: `IntrReadMem`/`IntrWriteMem` on resource ops, `IntrConvergent` on wave/barrier/input-output operations, and no-memory math intrinsics for HLSL-style builtins.
+- Risks:
+  - Overloaded `llvm_any_ty` resource signatures are powerful but weakly self-documenting; correctness depends on callers pairing the right handle kinds with the right intrinsic families.
+  - Convergent ops must not be duplicated/reordered like pure math; missing or wrong `IntrConvergent` would be dangerous.
+  - Some barrier and discard-style intrinsics have minimal attribute sets, so downstream passes must already understand their special control/memory implications.
+  - Multi-result intrinsics (`load_typedbuffer`, `load_rawbuffer`, cbuffer row loads, `splitdouble`) require care when tracing generated IR.
+- Study notes:
+  - Best read in groups: resource handles/access, texture sampling, wave ops, scalar/vector math, barriers, shader IO.
+  - The comments near handle creation and cbuffer loads are the clearest guides to intended ABI/lowering contracts.
+
+## `sources/llvm-project/llvm/include/llvm/IR/IntrinsicsHexagon.td`
+- Purpose: Defines `llvm.hexagon.*` intrinsics for Hexagon scalar and HVX operations, including circular/bit-reversed memory access, locked load/store, vector memcpy/set, custom load/store forms, HVX predicated memory ops, multiply helpers, profiling hook, and additional target-specific defs via an included dependency file.
+- Important structure:
+  - `let TargetPrefix = "hexagon"` establishes naming; base helper classes are `Hexagon_Intrinsic` for GCC/Clang builtin-backed defs and `Hexagon_NonGCC_Intrinsic` for LLVM-only forms.
+  - A set of memory-pattern helper classes (`Hexagon_mem_*`) factor common pointer/value/immediate signatures for circular and bit-reversed access intrinsics.
+  - Circular addressing and bit-reversed families are split between builtin-shaped defs and “custom” non-GCC forms that return updated pointers or loaded values as tuples.
+  - HVX support includes predicated vector loads/stores, pointer-update variants, no-op predicate casts, and “full-precision multiplication” intrinsics returning low/high vector parts together.
+  - `include "llvm/IR/IntrinsicsHexagonDep.td"` indicates substantial additional target coverage is delegated elsewhere.
+- Dependencies/configuration:
+  - Uses the same LLVM TableGen intrinsic framework, with frequent `ClangBuiltin`, `ImmArg`, `NoCapture`, `WriteOnly`, `ReadOnly`, and memory-effect annotations.
+  - Locked loads/stores intentionally avoid `DefaultAttrsIntrinsic`; the comment says they are modeled as read/write to block accidental reordering.
+  - Deprecated masked vector stores remain defined for compatibility, with comments steering users toward instruction-name-matching intrinsics instead.
+- Integration role:
+  - Encodes frontend builtin mappings and backend-visible IR hooks for Hexagon addressing modes and HVX operations that do not map cleanly to generic LLVM instructions.
+  - Tuple-returning intrinsics are especially important for address-update patterns and composite multiply results that backend is expected to lower appropriately.
+- Risks:
+  - Memory-effect precision is critical: circular, locked, gather/scatter, and vector store intrinsics can be misoptimized if attributes are wrong.
+  - The API surface mixes builtin-backed, LLVM-only, deprecated, and included definitions; tracing usage requires checking whether an intrinsic is canonical or kept for compatibility.
+  - Some families differ only by suffixes like `_ai/_pi/_ppu`, `_128B`, `pred/npred`, `nt`; semantic differences are compactly encoded and easy to confuse.
+  - The included `IntrinsicsHexagonDep.td` means this file alone is incomplete for full target coverage.
+- Study notes:
+  - Start with the helper classes; most later defs are concise instantiations of those templates.
+  - Comments are useful for the few non-obvious semantic cases: locked memory ordering, frontend-handled builtin arguments, deprecated masked stores, and HVX multiply rationale.

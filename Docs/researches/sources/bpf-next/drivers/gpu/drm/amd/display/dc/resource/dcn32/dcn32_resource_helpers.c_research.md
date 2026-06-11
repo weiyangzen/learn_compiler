@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/gpu/drm/amd/display/dc/resource/dcn32/dcn32_resource_helpers.c
+
+Source group: `group-001444-c2c816c6fc65`
+Grouped report: `Docs/researches/groups/group-001444-c2c816c6fc65_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/amd/display/dc/resource/dcn32/dcn32_resource_helpers.c`
+- Purpose: shared DCN3.2 policy helpers for MALL sizing, SubVP pipe manipulation, DET allocation, FPO/FAMS admission, ODM policy export, and minimum clock overrides.
+- Important symbols/config: `dcn32_helper_calculate_mall_bytes_for_cursor`, `dcn32_helper_calculate_num_ways_for_subvp`, `dcn32_merge_pipes_for_subvp`, `dcn32_determine_det_override`, `dcn32_set_det_allocations`, `dcn32_can_support_mclk_switch_using_fw_based_vblank_stretch`, `dcn32_subvp_drr_admissable`, `dcn32_subvp_vblank_admissable`, and `dcn32_update_dml_pipes_odm_policy_based_on_context`. Policy constants include `MAX_STRETCHED_V_BLANK`, `MIN_SUBVP_DCFCLK_KHZ`, `DCN3_2_MALL_MBLK_SIZE_BYTES`, and an implicit 18 DET-segment budget.
+- Dependencies: relies on shared DC state/resource utilities such as `dc_state_get_pipe_subvp_type`, `dc_state_get_stream_subvp_type`, `resource_is_pipe_type`, `resource_get_odm_slice_count`, `dcn20_release_dsc`, and DML state in `context->bw_ctx`. It also reads many `dc->debug` knobs.
+- Integration role: these helpers feed bandwidth validation and DML pipe preparation from variant resource pools. They translate state-level topology into DML inputs and enforce product policy around SubVP, DRR, VBlank switching, cursor residency in MALL, and FPO eligibility.
+- Risks: several hardcoded product heuristics are embedded directly in code: 1080p special cases, `<120 Hz` gating, `16384` cursor-buffer threshold, `2000 us` margins, and equal-split DET math. Integer division can strand DET capacity. `dcn32_merge_pipes_for_subvp` mutates pipe topology destructively and zeroes resources, so callers must ensure no later code still expects split/ODM state. `dcn32_is_center_timing` only compares vertical-derived dimensions, which is worth double-checking if true center-scaling detection should also inspect horizontal fields.
+- Study notes: follow the call chain from `validate_bandwidth` / `populate_dml_pipes` into these helpers. The FPO decision path is especially stateful: DMUB capability, bandwidth output flags, panel caps, plane presence, VRR/flicker policy, and active-margin calculations all participate.

@@ -1,0 +1,55 @@
+## `sources/bpf-next/drivers/media/v4l2-core/v4l2-compat-ioctl32.c`
+- Purpose: compat layer for 32-bit userspace on 64-bit kernels. It translates V4L2 ioctl numbers and marshals 32-bit ABI structs into native kernel `v4l2_*` structs, then copies results back.
+- Important symbols: `v4l2_compat_translate_cmd()`, `v4l2_compat_get_user()`, `v4l2_compat_put_user()`, `v4l2_compat_get_array_args()`, `v4l2_compat_put_array_args()`, `v4l2_compat_ioctl32()`. Struct shims include `v4l2_window32`, `v4l2_format32`, `v4l2_create_buffers32`, `v4l2_buffer32`, `v4l2_ext_control32`, `v4l2_event32`, `v4l2_edid32`.
+- Dependencies: Linux compat helpers (`compat_ptr`, `copy_from_user`, `copy_to_user`, `get_user`, `put_user`), V4L2 core headers, `video_devdata()`, `file_to_v4l2_fh()`, control lookup via `v4l2_ctrl_find()`, and driver ioctl ops for pointer-control detection.
+- Integration role: sits on the `.compat_ioctl` path used by `v4l2-dev.c`; it preserves userspace ABI for legacy 32-bit apps and handles special cases like multiplanar buffers, ext controls payload pointers, EDID pointers, and x86/time32-specific layout differences.
+- Risks: ABI correctness is fragile. Pointer fields are intentionally nulled or preserved depending on command semantics; mistakes here silently corrupt userspace interactions. `ctrl_is_pointer()` depends on live control metadata or `vidioc_query_ext_ctrl`, so stale or incomplete driver control definitions would break ext-control copying.
+- Study notes: follow the dispatch chain `v4l2_compat_ioctl32` -> translated cmd -> per-struct get/put helpers -> array helpers for planes/ext controls. The file documents which ioctls need translation and why.
+
+## `sources/bpf-next/drivers/media/v4l2-core/v4l2-ctrls-api.c`
+- Purpose: userspace-facing V4L2 controls API implementation for `VIDIOC_G/S/TRY_EXT_CTRLS`, legacy `G/S_CTRL`, control queries, menu queries, control-event subscription, and poll support.
+- Important symbols: `prepare_ext_ctrls()`, `v4l2_g_ext_ctrls_common()`, `try_set_ext_ctrls_common()`, `v4l2_g_ctrl()`, `v4l2_s_ctrl()`, `v4l2_query_ext_ctrl()`, `v4l2_querymenu()`, `v4l2_ctrl_subscribe_event()`, `v4l2_ctrl_poll()`. Helper type `struct v4l2_ctrl_helper` encodes cluster traversal state.
+- Dependencies: private helpers from `v4l2-ctrls-priv.h`, especially `find_ref_lock()`, `cur_to_new()`, `new_to_req()`, `try_or_set_cluster()`, request-specific wrappers in `v4l2-ctrls-request.c`, plus V4L2 event and device infrastructure.
+- Integration role: this is the main policy layer above the core control engine. It validates request shape, groups clustered controls, handles `which` selectors (current/default/request/min/max), copies payloads to/from userspace, and reports partial-failure position through `error_idx`.
+- Risks: clustering behavior is subtle. `error_idx` semantics are best-effort rather than fully atomic, and pointer/dynamic-array controls can return `-ENOSPC`, `-EFAULT`, or `-ENOMEM` based on payload sizing and allocation state. Request-valued reads and volatile controls have special paths that are easy to misread.
+- Study notes: read in order: userspace copy helpers (`ptr_to_user`, `user_to_new`) -> `prepare_ext_ctrls()` cluster bookkeeping -> `v4l2_g_ext_ctrls_common()` and `try_set_ext_ctrls_common()`. Legacy `G/S_CTRL` is deliberately limited to scalar integer-like controls.
+
+## `sources/bpf-next/drivers/media/v4l2-core/v4l2-ctrls-core.c`
+- Purpose: core implementation of the V4L2 control framework: control object creation, type-specific init/validate/log logic, clustering/auto-clustering, request/current/new value copying, event emission, handler lifecycle, and control lookup.
+- Important symbols: `v4l2_ctrl_type_op_*`, `std_validate_compound()`, codec-specific validators (`validate_vp9_*`, `validate_av1_*`), `new_to_cur()`, `cur_to_new()`, `new_to_req()`, `req_to_new()`, `try_or_set_cluster()`, `v4l2_ctrl_new*()`, `v4l2_ctrl_handler_init_class()`, `v4l2_ctrl_handler_free()`, `find_ref()`, `handler_new_ref()`, `v4l2_ctrl_cluster()`, `v4l2_ctrl_auto_cluster()`.
+- Dependencies: `v4l2-ctrls-priv.h`, event framework, fwnode helpers, kernel allocation APIs, and many uAPI control structs from `media/v4l2-ctrls.h`. This file provides most internals consumed by `v4l2-ctrls-api.c` and `v4l2-ctrls-request.c`.
+- Integration role: owns control state transitions. It defines how controls are allocated, how scalar/compound/dynamic-array payloads are stored, when `try_ctrl`/`s_ctrl` ops run, how events and notifications propagate, and how request snapshots are materialized.
+- Risks: this code mixes ABI policy, payload memory management, and driver callback orchestration. Dynamic-array resizing, request-array allocation, and `memcmp`-based equality for compound types depend on zeroing unused fields; validation helpers explicitly normalize fields to avoid false change detection. Cluster behavior around auto/manual transitions and volatile values is a common pitfall.
+- Study notes: the most important paths are `v4l2_ctrl_new()` for object layout, `v4l2_ctrl_type_op_validate()` for generic validation, and `try_or_set_cluster()` for actual apply semantics. The AV1/VP9/H264/HEVC validators encode uAPI contract checks directly.
+
+## `sources/bpf-next/drivers/media/v4l2-core/v4l2-ctrls-defs.c`
+- Purpose: static control metadata registry. It maps control IDs to menu strings, integer menus, human-readable names, default type/range/flag settings, and special control-class behavior.
+- Important symbols: `v4l2_ctrl_get_menu()`, `v4l2_ctrl_get_int_menu()`, `v4l2_ctrl_get_name()`, `v4l2_ctrl_fill()`.
+- Dependencies: V4L2 control ID/type definitions from `media/v4l2-ctrls.h`. No private control-framework internals are used here.
+- Integration role: feeds control creation in `v4l2-ctrls-core.c`. `v4l2_ctrl_new_std*()` and `v4l2_ctrl_new_custom()` rely on this file to infer default names, types, ranges, and flags for standard controls.
+- Risks: this is effectively part of the uAPI contract. Wrong menu ordering, wrong names, or wrong default flags/ranges would leak directly to userspace and alter framework behavior. The large `switch` tables require maintenance discipline when new control IDs are added.
+- Study notes: `v4l2_ctrl_fill()` is the key entry point; it first decides control type, then applies extra flags/read-only/write-only/slider/update semantics. Menu tables and names are plain data but are ABI-relevant from userspace’s perspective.
+
+## `sources/bpf-next/drivers/media/v4l2-core/v4l2-ctrls-priv.h`
+- Purpose: private internal header shared across the V4L2 controls implementation files.
+- Important symbols: debug macro `dprintk`, driver-op helpers `has_op`/`call_op`, state helpers `is_cur_manual()`, `is_new_manual()`, `user_flags()`, and prototypes for core/API/request cross-file functions.
+- Dependencies: expects `struct video_device`, `struct v4l2_ctrl`, `struct v4l2_ctrl_ref`, request/media types, and `pr_fmt()` to be defined by includers.
+- Integration role: this header is the glue between `v4l2-ctrls-core.c`, `v4l2-ctrls-api.c`, and `v4l2-ctrls-request.c`; it centralizes cross-module internals that are not exposed in public headers.
+- Risks: macro-heavy API means semantic coupling is implicit. `call_op(master, op)` silently returns 0 when an op is absent, so callers depend on optional-op semantics rather than explicit checks.
+- Study notes: the header is small but important; read it first to understand common idioms used throughout the controls code, especially manual/auto cluster state and exported internal helpers.
+
+## `sources/bpf-next/drivers/media/v4l2-core/v4l2-ctrls-request.c`
+- Purpose: Request API support for V4L2 controls. It clones handler state into per-request control handlers, binds them to `media_request` objects, applies queued request controls, and preserves completed-request values for later reads.
+- Important symbols: `v4l2_ctrl_handler_init_request()`, `v4l2_ctrl_request_hdl_find()`, `v4l2_g_ext_ctrls_request()`, `try_set_ext_ctrls_request()`, `v4l2_ctrl_request_complete()`, `v4l2_ctrl_request_setup()`, plus internal binding helpers and `req_ops`.
+- Dependencies: media request framework (`media_request_*`, `media_request_object_*`), core control internals from `v4l2-ctrls-priv.h`, and standard control handler allocation/free routines from `v4l2-ctrls-core.c`.
+- Integration role: extends the normal ext-controls path with request-scoped control snapshots. `v4l2-ctrls-api.c` delegates request-valued get/set operations here when `cs->which == V4L2_CTRL_WHICH_REQUEST_VAL`.
+- Risks: lifecycle management is the hard part. There are multiple handler instances per logical device, request states are strictly checked (`UPDATING`, `QUEUED`, `COMPLETE`), and allocation failures can surface later as missing completed-request control state. Locking spans both media request APIs and control handler locks.
+- Study notes: track the two phases separately: setup/update (`try_set_ext_ctrls_request`, `v4l2_ctrl_request_setup`) and completion/readback (`v4l2_ctrl_request_complete`, `v4l2_g_ext_ctrls_request`). The request handler is a clone of the main handler’s refs, not a separate control definition set.
+
+## `sources/bpf-next/drivers/media/v4l2-core/v4l2-dev.c`
+- Purpose: core V4L2 video-device registration and file-operations layer. It manages `/dev/video*`-style nodes, sysfs/debugfs exposure, ioctl availability bitmaps, open/release/read/write/mmap/poll dispatch, and media-controller registration for video nodes.
+- Important symbols: `video_device_alloc()`, `video_device_release()`, `video_devdata()`, priority helpers (`v4l2_prio_*`), file ops wrappers (`v4l2_open`, `v4l2_release`, `v4l2_ioctl`, `v4l2_poll`, etc.), `determine_valid_ioctls()`, `__video_register_device()`, `video_unregister_device()`, pipeline helpers under `CONFIG_MEDIA_CONTROLLER`.
+- Dependencies: V4L2 device/event/ioctl headers, compat path via `.compat_ioctl = v4l2_compat_ioctl32`, media-controller APIs, sysfs/class/cdev infrastructure, and driver-provided `video_device`/`v4l2_file_operations`/`v4l2_ioctl_ops`.
+- Integration role: this is the public device-node entry point. Drivers register `video_device` instances here; userspace calls enter through these wrappers and are forwarded to driver ops after registration checks, debugging hooks, and request-queue serialization on release.
+- Risks: registration/unregistration is concurrency-sensitive. Global arrays/bitmaps (`video_devices`, `devnode_nums`) are protected by `videodev_lock`; open/release races with unregister are explicitly handled via `V4L2_FL_REGISTERED` and device refcounts. `determine_valid_ioctls()` is capability- and topology-dependent, so wrong `device_caps` or missing ops can expose or hide ioctls incorrectly.
+- Study notes: the main flow is `__video_register_device()` setup -> `v4l2_fops` dispatch at runtime -> `video_unregister_device()` teardown. `determine_valid_ioctls()` is worth reading carefully because it encodes how generic ioctl routing decides what a driver supports.

@@ -1,0 +1,103 @@
+## `sources/llvm-project/llvm/lib/MC/MCParser/MasmParser.cpp`
+- Purpose: concrete MASM-flavored `MCAsmParser` for `llvm-ml`, covering token lexing, MASM expression parsing, text/integer macro expansion, conditional assembly, `STRUCT`/`UNION` layout and initialization, data directives, include handling, and MS inline-asm rewriting.
+- Important symbols:
+  - `MasmParser`: owns lexer state, directive/builtin maps, macro stacks, conditional state, struct/type tables, and inline-asm rewrite collection.
+  - `MacroInstantiation`, `ParseStatementInfo`: track nested macro execution and per-statement parse/match state.
+  - `StructInfo`, `FieldInfo`, `FieldInitializer`: internal model for MASM aggregate types and default/explicit initializers.
+  - `Variable`: MASM variables/text macros with redefinition policy.
+  - `DirectiveKindMap`, `BuiltinSymbolMap`, `BuiltinFunctionMap`: central dispatch for MASM directives and built-ins like `@date`, `@time`, `@line`, `@catstr`.
+- Dependencies/integration:
+  - Sits directly on LLVM MC abstractions: `MCAsmParser`, `AsmLexer`, `MCExpr`, `MCStreamer`, `MCContext`, `MCTargetAsmParser`, `MCSymbolCOFF`, `MCAsmParserExtension`.
+  - Constructor hard-selects a platform parser via `createCOFFMasmParser()` and fatally rejects non-COFF object formats, so this implementation is explicitly COFF-oriented.
+  - `parseStatement` is the main integration point: it arbitrates between extension directives, target directives, generic MASM directives, macros, user-defined types, and target instruction parsing/matching.
+  - `parseMSInlineAsm` converts parsed MASM inline asm into rewritten GNU-style asm plus operand/clobber metadata for frontend consumption.
+- Notable behavior/configuration:
+  - Default assembler dialect is Intel (`AssemblerDialect = 1U`), unless overridden.
+  - `setParsingMSInlineAsm` flips lexer integer rules to MASM-compatible binary/hex forms.
+  - `checkForValidSection` auto-initializes sections for ordinary assembly but not in MS inline asm mode.
+  - `STRUCT` handling preserves alignment/offset rules, supports nested anonymous substructures, `ORG`, `ALIGN`, `EVEN`, and typed field lookup via `KnownType`/`Structs`.
+- Risks visible in this snippet:
+  - `FieldInitializer` manually manages a tagged union; both assignment operators destroy the old member when types differ but then assign into the new arm without placement-constructing it first. That is undefined-behavior territory.
+  - Move constructor/assignment copy payloads instead of moving them, which is safe only if the union state handling is otherwise correct and is inefficient regardless.
+  - `parseScalarInstList` calls `parseScalarInitializer` but ignores its boolean result, so parse failures can be silently dropped.
+  - `emitIntegralValues` calls `emitIntValue` in a loop and ignores its return value, so emission errors may be lost.
+  - `parseStructInitializer` appears to increment `AngleBracketDepth` twice for `<...>` initializers: once in `parseOptionalAngleBracketOpen()` and again locally, which can desynchronize expression termination around `>`.
+- Study notes:
+  - The file mixes lexical macro expansion and parser-driven directive handling; tracing `Lex()`, `expandMacros()`, `handleMacroEntry/Exit`, and `parseStatement()` is the fastest way to understand control flow.
+  - Type/member lookup is split between textual symbol handling (`parsePrimaryExpr`) and struct metadata helpers (`lookUpField`, `lookUpType`); field references can collapse to offsets or propagate type info.
+  - MASM “text items” are their own sub-language (`parseTextItem`) and are reused across `textequ`, conditional directives, macro exits, and built-in macro functions.
+
+## `sources/llvm-project/llvm/lib/MC/MCParser/WasmAsmParser.cpp`
+- Purpose: WebAssembly object-format parser extension for generic assembler directives; this is explicitly for wasm object sections/symbol attributes, not instruction parsing.
+- Important symbols:
+  - `WasmAsmParser`: `MCAsmParserExtension` registering handlers for `.text`, `.data`, `.section`, `.size`, `.type`, `.ident`, and visibility/binding directives.
+  - `parseSectionDirective`, `parseSectionFlags`, `parseGroup`: parse wasm-specific section syntax, flags, passive segments, and comdat grouping.
+  - `parseDirectiveType`: maps `.type foo,@function|@global|@object` onto `MCSymbolWasm` type tags.
+- Dependencies/integration:
+  - Uses `MCSectionWasm`, `MCSymbolWasm`, `MCObjectFileInfo`, and `BinaryFormat/Wasm` flag constants.
+  - Installs handlers through `MCAsmParser::addDirectiveHandler`, so generic parser dispatch reaches this extension from the main assembler parser.
+  - Section creation goes through `MCContext::getWasmSection(...)`, then `MCStreamer::switchSection(...)`.
+- Notable behavior/configuration:
+  - `.data` actively switches to the target’s data section; `.text` is currently a no-op.
+  - `.section` infers `SectionKind` from the section name prefix and parses flags string characters: `p` passive, `G` group, `T` TLS, `S` strings, `R` retain.
+  - Passive mode is validated to data sections only.
+  - `.size` ignores function symbol sizes and emits ELF-style size info only for non-functions.
+- Risks/study notes:
+  - `.text` being a FIXME no-op means behavior relies on surrounding assembler defaults.
+  - `parseSectionFlags` uses `-1U` as an invalid sentinel in a `uint32_t`; callers handle it, but the API is intentionally non-type-safe.
+  - `.type` assumes the current section is a `MCSectionWasm` when checking comdat grouping for functions.
+  - Good entry point: `Initialize()` shows exactly which directives wasm overrides from the generic parser.
+
+## `sources/llvm-project/llvm/lib/MC/MCParser/XCOFFAsmParser.cpp`
+- Purpose: XCOFF parser extension scaffold; currently only registers `.csect`.
+- Important symbols:
+  - `XCOFFAsmParser`: minimal `MCAsmParserExtension`.
+  - `ParseDirectiveCSect`: sole directive handler.
+- Dependencies/integration:
+  - Hooks into the generic assembler via `addDirectiveHandler(".csect")`.
+  - Includes `BinaryFormat/XCOFF.h` and MC parser interfaces, but visible logic is not yet implemented.
+- Risks/study notes:
+  - `.csect` immediately calls `report_fatal_error("XCOFFAsmParser directive not yet supported!")`; any use is a hard failure, not a recoverable parse error.
+  - This file is effectively a placeholder, so downstream XCOFF support must currently come from elsewhere or remain incomplete.
+
+## `sources/llvm-project/llvm/lib/MC/MCPseudoProbe.cpp`
+- Purpose: emits and decodes pseudo-probe metadata used for profiling/inline context reconstruction, including per-function probe groups, inline trees, sentinel probes for split functions, and descriptor tables mapping GUIDs to function names/hashes.
+- Important symbols:
+  - `MCPseudoProbe::emit`: encodes one probe as ULEB/SLEB fields plus either address delta or sentinel GUID.
+  - `MCPseudoProbeInlineTree::addPseudoProbe` / `emit`: organizes probes by inline path and serializes nested inlinee groups.
+  - `MCPseudoProbeSections::emit` and `MCPseudoProbeTable::emit`: drive final section emission, sorted by section ordinal and mapped through `MCObjectFileInfo`.
+  - `MCPseudoProbeDecoder`: low-level decoder with `readUnencodedNumber`, `readUnsignedNumber`, `readSignedNumber`, `buildGUID2FuncDescMap`, `countRecords`, and `buildAddress2ProbeMap`.
+- Dependencies/integration:
+  - Uses `MCObjectStreamer`, `MCAssembler`, `MCContext`, `MCExpr`, `MCSymbol`, `MCObjectFileInfo`, plus `IR/PseudoProbe.h` definitions and LEB128/endian utilities.
+  - Emission relies on symbol diffs (`buildSymbolDiff`) and fragment-level LEB relocations when deltas are not absolute.
+  - Decoding builds both GUID metadata and an address-indexed probe map for later lookup/printing.
+- Notable behavior/configuration:
+  - Probe records pack type, attributes, and “address delta vs absolute/sentinel” into a single byte.
+  - Top-level groups may synthesize a sentinel probe when a split function body needs to point back to its real function GUID.
+  - Descriptor decoding preserves mmapped string storage when requested; otherwise it copies names into an allocator.
+  - Duplicate GUIDs with mismatching hashes only produce warnings, not hard errors.
+- Risks/study notes:
+  - Decoder error reporting is intentionally weak here: truncated/malformed input generally returns default `std::error_code()` with little context.
+  - `buildAddress2ProbeMap<true>` returns `bool` but the caller uses it as an integer increment for top-level child indexing; valid but subtle.
+  - Address decoding has compatibility heuristics (`EncodingIsAddrBased`) that switch interpretation based on first observed records, so mixed or malformed encodings are easy to misread.
+  - Best study path: follow `MCPseudoProbeSections::emit` for write-side format, then `countRecords` and `buildAddress2ProbeMap` for the exact read-side mirror.
+
+## `sources/llvm-project/llvm/lib/MC/MCRegisterInfo.cpp`
+- Purpose: core register metadata helpers for aliasing, subregister lookup, DWARF/SEH/CodeView register-number translation, overlap testing, and artificial register-unit detection.
+- Important symbols:
+  - `MCRegAliasIteratorImpl`: internal iterator walking regunits -> roots -> superregs to enumerate aliases.
+  - `getCachedAliasesOf`: memoizes deduplicated aliases per register and appends the register itself as a sentinel/cache marker.
+  - `getMatchingSuperReg`, `getSubReg`, `getSubRegIndex`: subregister/superregister navigation using target-generated tables.
+  - `getDwarfRegNum`, `getLLVMRegNum`, `getDwarfRegNumFromDwarfEHRegNum`, `getSEHRegNum`, `getCodeViewRegNum`: debug/unwind numbering bridges.
+  - `regsOverlap`, `isArtificialRegUnit`: structural queries over regunits.
+- Dependencies/integration:
+  - Works on top of target-populated register tables and iterator abstractions from `MCRegisterInfo.h`.
+  - Consumed broadly by assemblers, debuggers, unwind emitters, and any code needing physical-register relationship queries.
+- Notable behavior/configuration:
+  - Alias cache sorting/uniquing is mandatory because `MCRegAliasIteratorImpl` explicitly does not guarantee order or uniqueness.
+  - DWARF lookups use sorted `DwarfLLVMRegPair` tables plus `lower_bound`.
+  - CodeView mapping is treated as mandatory when queried: missing table or unknown register causes `report_fatal_error`.
+- Risks/study notes:
+  - `getCachedAliasesOf` uses “self at end” as a sentinel, so consumers must know whether to include or ignore it.
+  - `regsOverlap` assumes regunit iterators are ordered and comparable; correctness depends on table invariants.
+  - `getCodeViewRegNum` is a hard-fail API, unlike the optional-return style used for LLVM/DWARF reverse mapping.

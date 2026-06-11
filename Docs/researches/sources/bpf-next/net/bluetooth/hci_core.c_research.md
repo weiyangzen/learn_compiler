@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/net/bluetooth/hci_core.c
+
+Source group: `group-004031-b2fce453845f`
+Grouped report: `Docs/researches/groups/group-004031-b2fce453845f_research.md`
+
+## `sources/bpf-next/net/bluetooth/hci_core.c`
+- Purpose: device-level HCI core for BlueZ. It manages `struct hci_dev` lifecycle, command/workqueue execution, packet RX/TX, inquiry/discovery cache, key databases, advertising instance state, suspend/resume, rfkill, and global device/callback registries.
+- Important symbols: global registries `hci_dev_list` and `hci_cb_list`; lifecycle paths `hci_alloc_dev_priv`, `hci_register_dev`, `hci_unregister_dev`, `hci_release_dev`, `hci_dev_open/close/reset`; discovery cache helpers `hci_discovery_*`, `hci_inquiry_cache_*`; key stores `hci_find/add/remove_{link_key,ltk,irk}` plus blocked-key filtering; LE connection parameter helpers `hci_conn_params_*`; packet I/O `hci_recv_frame`, `hci_send_cmd`, `__hci_cmd_send`, `hci_send_acl`, `hci_send_sco`, `hci_send_iso`; scheduler/workers `hci_tx_work`, `hci_rx_work`, `hci_cmd_work`, `hci_sched_*`.
+- Configuration/defaults: `hci_alloc_dev_priv` seeds almost every controller default visible here, including BR/EDR packet types, LE intervals/windows, key-size limits, sniff settings, default PHYs, advertising limits, RPA timeout, connection info ages, and workqueue/timer initialization. This file is the main source of default controller policy before vendor init/customization.
+- Dependencies: Linux workqueues, SRCU/RCU, rfkill, debugfs/sysfs glue, skb queues, and upper protocol entry points like `l2cap_recv_acldata`, `sco_recv_scodata`, `iso_recv`. It also depends on mgmt/event helpers, Microsoft monitor offload support, suspend notifiers, and codec bookkeeping.
+- Integration role: `hci_core.c` is the central multiplexer between drivers and the Bluetooth stack. Drivers push frames in via `hci_recv_frame`; upper layers queue commands/data here; `hci_conn.c` relies on its connection hash, command sync engine, and device defaults.
+- Risks: there are several interacting synchronization domains: `hdev->lock`, `req_lock`, SRCU, RCU, ordered workqueues, delayed timers, and atomic command credit accounting. Reset/unregister flows explicitly drain or disable work to avoid requeue races, which signals how fragile the command pipeline can be if extended incorrectly. Key lookup helpers also do policy filtering for blocked keys, so callers must not assume a stored key is always usable.
+- Study notes: the TX scheduler is fairness-based and link-type-specific, not a simple FIFO. ACL/LE use per-channel priority and quote calculation, SCO/ISO use per-connection queues, and timeout recovery escalates to disconnect/reset behavior when credits stall.

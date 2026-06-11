@@ -1,0 +1,128 @@
+## `sources/bpf-next/drivers/net/wireless/ath/ath10k/wmi.h`
+- Purpose: primary ath10k host/firmware ABI header for WMI. It defines wire-format commands, events, feature bitmaps, per-firmware-version ID spaces, packed structs, helper conversion routines, and the driver-facing function prototypes used to build/send/parse WMI messages.
+- Important symbols:
+  - `struct wmi_cmd_hdr`, `WMI_CMD_HDR_*`: common command header layout.
+  - `enum wmi_service` plus `enum wmi_10x_service`, `enum wmi_main_service`, `enum wmi_10_4_service`: advertised firmware capabilities for different firmware families.
+  - `wmi_service_name()`, `WMI_SERVICE_IS_ENABLED`, `WMI_EXT_SERVICE_IS_ENABLED`, `wmi_*_svc_map()`: capability bitmap decoding and normalization into the driver’s canonical service map.
+  - Large command/event ID enums: `enum wmi_cmd_id`, `enum wmi_event_id`, `enum wmi_10x_cmd_id`, `enum wmi_10_2_cmd_id`, `enum wmi_10_4_cmd_id` and matching event enums. These are the core ABI contract points.
+  - Resource/init structs: `wmi_service_ready_event`, `wmi_ready_event`, `wmi_resource_config*`, `wmi_init_cmd*`, `wmi_host_mem_chunks`.
+  - Operational payloads: scan (`wmi_start_scan_*`, `wmi_scan_event`), management RX/TX, PHY error/radar, pdev/vdev/peer config, stats structs, WOWLAN enums/limits, TDLS, PNO, TPC, spectral.
+  - Public helpers/prototypes at the end: attach/connect/send APIs, event handlers, serializer/deserializer helpers, and stats formatting hooks.
+- Dependencies/configuration:
+  - Includes `linux/types.h` and `linux/ieee80211.h`.
+  - Relies heavily on Linux endian types (`__le32`, `__be32`) and packed-layout rules.
+  - Comments explicitly require WMI structs to use only `u32` fields on the wire, no C bitfields, and host-side correctness/validation responsibility.
+- Integration role:
+  - Acts as the stable boundary between ath10k core/mac/wmi code and multiple firmware branches (`main`, `10.x`, `10.2`, `10.4`).
+  - `wow.c` depends on its WOW constants (`WOW_*`, `WOW_MIN_PATTERN_SIZE`, `WMI_SERVICE_WOW`, `struct wmi_pno_scan_req`, string helpers).
+  - The function prototypes show this header is not passive documentation; it defines the full WMI subsystem surface used by runtime code.
+- Risks:
+  - Very high ABI fragility: nearly every struct is `__packed` and endian-sensitive.
+  - Cross-version duplication is easy to drift; the file already warns that new `enum wmi_service` entries must also be added to `wmi_service_name()`.
+  - Service mapping logic is subtle, especially `WMI_EXT_SERVICE_IS_ENABLED`, which compensates for firmware using only part of each bitmap word.
+  - Several host-side “arg” structs use native `bool`/host pointers and are not wire format; mixing them up with WMI payload structs would be a bug.
+- Study notes:
+  - Read in layers: service discovery/init, ID spaces, common config structs, then feature areas like scan/stats/WOW.
+  - Track firmware-family-specific variants carefully; many concepts exist in multiple incompatible layouts.
+  - The bottom-of-file prototypes are a good map of which structures are actually serialized or parsed by the driver.
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath10k/wow.c`
+- Purpose: ath10k WoWLAN suspend/resume implementation. It programs firmware wake events/patterns, handles scheduled net-detect (PNO/NLO), coordinates bus suspend/resume, and exposes mac80211 WOW callbacks.
+- Important symbols:
+  - `ath10k_wowlan_support`: exported capability template. Supports disconnect and magic-packet wake, plus packet pattern bounds from `wmi.h`.
+  - Cleanup/setup paths:
+    - `ath10k_wow_vif_cleanup()`, `ath10k_wow_cleanup()`: disable all wake events and delete all firmware patterns for each vdev.
+    - `ath10k_vif_wow_set_wakeups()`, `ath10k_wow_set_wakeups()`: enable event bits per vdev type and install user-supplied patterns.
+  - Packet translation:
+    - `ath10k_wow_convert_8023_to_80211()`: rewrites cfg80211 Ethernet-pattern matching into native 802.11 + RFC1042 layout when firmware RX decap mode is native Wi-Fi.
+  - PNO/NLO handling:
+    - `ath10k_wmi_pno_check()`: validates and fills `struct wmi_pno_scan_req` from `cfg80211_sched_scan_request`.
+    - `ath10k_vif_wow_clean_nlo()`, `ath10k_wow_nlo_cleanup()`: disable net-detect on resume.
+  - Power sequencing:
+    - `ath10k_wow_enable()`: sends WMI wow-enable and waits on `ar->target_suspend`.
+    - `ath10k_wow_wakeup()`: sends host wake indication and waits on `ar->wow.wakeup_completed`.
+    - `ath10k_wow_op_suspend()`, `ath10k_wow_op_resume()`, `ath10k_wow_op_set_wakeup()`, `ath10k_wow_init()`: mac80211/driver entry points.
+- Dependencies/configuration:
+  - Includes `mac.h`, `hif.h`, `core.h`, `debug.h`, `wmi.h`, `wmi-ops.h`, plus `<net/mac80211.h>`.
+  - Assumes PM support and firmware feature bit `ATH10K_FW_FEATURE_WOWLAN_SUPPORT`.
+  - Requires WMI services `WMI_SERVICE_WOW`, and optionally `WMI_SERVICE_NLO`.
+  - Uses `ar->conf_mutex`, completion objects, vdev list traversal, and `ar->wmi.rx_decap_mode`.
+- Integration role:
+  - Bridges cfg80211/mac80211 WOW semantics to ath10k WMI firmware commands.
+  - Couples firmware wake programming with HIF-level suspend/resume (`ath10k_hif_suspend()` / `ath10k_hif_resume()`).
+  - Publishes final capability data into `ar->hw->wiphy->wowlan` during `ath10k_wow_init()`.
+- Risks:
+  - `ath10k_vif_wow_set_wakeups()` does not check the return value of `ath10k_wmi_wow_config_pno()` after `ath10k_wmi_pno_check()` succeeds, so PNO programming failure can be silent while the NLO wake bit is still enabled.
+  - `ar->nlo_enabled` is device-global state while cleanup/programming is performed per-vif; that coupling may matter if multiple STA vdevs exist.
+  - Pattern translation is offset- and length-sensitive; mistakes would cause firmware pattern mismatches rather than obvious crashes.
+  - Suspend/resume error handling is asymmetric: suspend collapses failures to `1`, while resume may force device restart based on `ar->state`.
+- Study notes:
+  - The main execution path is `ath10k_wow_op_suspend()` -> cleanup -> set wakeups -> drain TX -> firmware wow enable -> HIF suspend, then inverse on resume.
+  - Native-WiFi decap mode changes the user-visible pattern limits via `WOW_MAX_REDUCE`; that is the reason `ath10k_wow_init()` adjusts `pattern_max_len` and `max_pkt_offset`.
+  - The event selection logic is vdev-type-specific: AP/IBSS primarily wake on management activity; STA adds disconnect, magic packet, and optional net-detect.
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath10k/wow.h`
+- Purpose: small PM-facing header for ath10k WoWLAN state and public entry points.
+- Important symbols:
+  - `struct ath10k_wow`: stores `max_num_patterns`, a `wakeup_completed` completion, and the mutable `wiphy_wowlan_support` exported to cfg80211.
+  - Under `CONFIG_PM`: declarations for `ath10k_wow_init()`, `ath10k_wow_op_suspend()`, `ath10k_wow_op_resume()`, `ath10k_wow_op_set_wakeup()`.
+  - Without `CONFIG_PM`: only `ath10k_wow_init()` is stubbed to `0`.
+- Dependencies/configuration:
+  - Compile-time behavior is gated by `CONFIG_PM`.
+  - Depends on upstream types like `struct completion`, `struct wiphy_wowlan_support`, `struct ieee80211_hw`, and `struct ath10k` being available from including headers.
+- Integration role:
+  - Exposes the interface implemented by `wow.c` to the rest of ath10k/mac80211 glue.
+  - Carries the driver-owned WOW state that `wow.c` updates during init/suspend/resume.
+- Risks:
+  - Only `ath10k_wow_init()` has a non-PM stub here; other callers must already be PM-guarded elsewhere.
+  - The struct is minimal, so most WOW state lives outside it (`ar->target_suspend`, `ar->nlo_enabled`, firmware service map), which means reasoning about WOW behavior requires cross-file context.
+- Study notes:
+  - Treat this as the public contract for `wow.c`, not as a self-contained subsystem description.
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath11k/Kconfig`
+- Purpose: kernel configuration entry points for ath11k core, bus backends, and optional debug/feature modules.
+- Important configuration:
+  - `ATH11K`: root tristate for Qualcomm 802.11ax support; depends on `MAC80211 && HAS_DMA`, selects `ATH_COMMON` and `QCOM_QMI_HELPERS`.
+  - Bus variants:
+    - `ATH11K_AHB`: depends on `ATH11K` and `REMOTEPROC`.
+    - `ATH11K_PCI`: depends on `ATH11K && PCI`, selects `MHI_BUS`, `QRTR`, `QRTR_MHI`, and `PCI_PWRCTRL_PWRSEQ` when available.
+  - Optional features:
+    - `ATH11K_DEBUG`, `ATH11K_DEBUGFS`, `ATH11K_TRACING`
+    - `ATH11K_SPECTRAL` and `ATH11K_CFR`, both gated through `ATH11K_DEBUGFS` and `RELAY`.
+- Dependencies/integration:
+  - This file controls which compilation units in the Makefile become reachable.
+  - `ATH11K_PCI` explicitly ties the driver to Qualcomm/MHI control-path infrastructure.
+  - `ATH11K_DEBUGFS` is the feature gate for several user-visible diagnostics.
+- Risks:
+  - Feature visibility is layered: enabling spectral/CFR requires debugfs first, which can be easy to miss in minimal configs.
+  - Bus support is split, so build/test matrices need to cover AHB and PCI separately.
+- Study notes:
+  - Read this together with the Makefile: Kconfig expresses user-facing policy; Makefile shows exact object inclusion.
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath11k/Makefile`
+- Purpose: object composition for ath11k core and its optional feature/bus modules.
+- Important symbols/configuration:
+  - Core module: `obj-$(CONFIG_ATH11K) += ath11k.o`.
+  - Base object list in `ath11k-y` includes core datapath/control-plane pieces such as `core.o`, `wmi.o`, `mac.o`, `qmi.o`, `dp*.o`, `fw.o`, `p2p.o`, plus hardware/bus-adjacent files like `pcic.o`.
+  - Feature-gated additions:
+    - `ATH11K_DEBUGFS` -> `debugfs*.o`
+    - `NL80211_TESTMODE` -> `testmode.o`
+    - `ATH11K_TRACING` -> `trace.o`
+    - `THERMAL` -> `thermal.o`
+    - `ATH11K_SPECTRAL` -> `spectral.o`
+    - `PM` -> `wow.o`
+    - `DEV_COREDUMP` -> `coredump.o`
+    - `ATH11K_CFR` -> `cfr.o`
+  - Separate bus modules:
+    - `ath11k_ahb.o` from `ahb.o`
+    - `ath11k_pci.o` from `mhi.o pci.o`
+  - Special build flag: `CFLAGS_trace.o := -I$(src)` for tracing include discovery.
+- Dependencies/integration:
+  - Mirrors the Kconfig feature matrix directly.
+  - Shows `wow.o` as PM-conditional for ath11k, aligning with the ath10k WOW organization seen elsewhere.
+  - Splitting `ath11k`, `ath11k_ahb`, and `ath11k_pci` indicates a shared core plus transport-specific frontends.
+- Risks:
+  - The base `ath11k-y` set is large and tightly coupled; object ordering changes can expose hidden link dependencies.
+  - `pcic.o` being part of the base core while PCI also has a separate module suggests bus abstractions are not fully isolated.
+- Study notes:
+  - This is the quickest file for seeing subsystem boundaries: control (`wmi.o`, `htc.o`, `qmi.o`), datapath (`dp*.o`), feature add-ons (`spectral.o`, `cfr.o`, `wow.o`), and bus wrappers (`ahb.o`, `pci.o`, `mhi.o`).

@@ -1,0 +1,63 @@
+## `sources/binutils-gdb/opcodes/mips16-opc.c`
+- Purpose: defines MIPS16 operand decoding and the full `mips16_opcodes[]` table used by GNU opcodes for MIPS16/MIPS16e/MIPS16e2 assembly/disassembly matching.
+- Important symbols: `decode_mips16_operand(char type, bool extended_p)` maps operand letters to `mips_operand` descriptors via macros from included headers; small register map tables (`reg_0_map`, `reg_29_map`, `reg_31_map`, `reg_m16_map`, `reg32r_map`) implement compressed-register encodings; `mips16_opcodes[]` carries mnemonic, operand string, match/mask, side-effect flags, ISA membership, ASE membership, and exclusions; `bfd_mips16_num_opcodes` exports table size.
+- Configuration and encoding model: operand letters have different meanings depending on `extended_p`, so `EXTEND` changes immediate widths and PC-relative forms; shorthand flag macros (`WR_*`, `RD_*`, `SH`, `UBR`, `CBR`, `E2`, `E2MT`, ISA tags) compress a very dense ABI/decoder table.
+- Dependencies and integration: depends on `opcode/mips.h` and `mips-formats.h` for operand-constructor macros, opcode structs, instruction flags, macro-op constants like `M_BEQ`, `M_DIV_3`, and ASE/ISA enums; this file is effectively data plus one operand decoder entrypoint consumed by the MIPS opcode layer.
+- Risks: table order matters for aliases and fallback entries (`asmacro`, `extend` explicitly placed last); operand-character semantics are non-obvious and split between normal/extended paths; many entries are macros (`INSN_MACRO`) rather than encodable instructions, so users of the table must distinguish real encodings from assembler pseudos.
+- Study notes: useful anchors are the operand-letter switch, the flag macro block, then opcode clusters for branches/jumps, loads/stores, MIPS16e additions, MT ASE additions, and final catch-all entries.
+
+## `sources/binutils-gdb/opcodes/mmix-dis.c`
+- Purpose: implements MMIX disassembly, from raw 32-bit instruction fetch through opcode lookup, operand formatting, branch metadata, and symbolic register naming.
+- Important symbols: `struct mmix_dis_info` caches register and special-register names; `initialize_mmix_dis_info` populates names from a `*REG*` BFD section or falls back to `$0`..`$255`; `get_opcode(unsigned long insn)` selects a `mmix_opcode` entry and enforces operand-class-specific constraints; `print_insn_mmix` is the disassembler entrypoint.
+- Dependencies and integration: relies on `opcode/mmix.h` for `mmix_opcode`, `mmix_spec_regs`, operand/type enums, and opcode tables; uses `disassemble_info` callbacks (`read_memory_func`, `fprintf_func`, `print_address_func`, `memory_error_func`) and BFD symbol/section APIs to resolve register names from object metadata.
+- Behavior details: caches first-match opcode candidates by top byte for speed; uses `bfd_getb32`, so MMIX instruction bytes are treated as big-endian in memory display; fills `disassemble_info` fields like `insn_type`, `target`, `data_size`, and `display_endian` so callers get branch/data-reference metadata.
+- Risks: `get_opcode` correctness depends on `mmix_opcodes[]` grouping more-specific variants before less-specific ones; invalid enum cases abort via `BAD_CASE`; private data allocation is never freed here and is expected to follow binutils disassembler lifetime conventions.
+- Study notes: read this alongside `mmix-opc.c`; operand rendering is driven almost entirely by `opcodep->operands`, while branch/dataflow classification is driven by `opcodep->type`.
+
+## `sources/binutils-gdb/opcodes/mmix-opc.c`
+- Purpose: declares MMIX special-register names and the canonical `mmix_opcodes[]` opcode table shared by assembler/disassembler logic.
+- Important symbols: `mmix_spec_regs[]` maps special-register numbers to architectural names like `rJ`, `rA`, `rBB`; macros `O(m)` and `Z(m)` generate match/lose masks for opcodes with all 8 bits significant or only bits 7..1 significant; `mmix_opcodes[]` stores mnemonic, match/lose masks, operand-class enum, and instruction type enum.
+- Configuration and encoding model: operand classes (`OP(regs)`, `OP(regaddr)`, `OP(sync)`, etc.) abstract how lower bytes are interpreted; type aliases (`N`, `B`, `C`, `MB`, `MW`, `MT`, `MO`, `M`, `J`, `P`) classify control-flow and memory-reference behavior.
+- Dependencies and integration: depends on `opcode/mmix.h` for structs, enums, constants like `GO_INSN_BYTE`, `SETL_INSN_BYTE`, `SWYM_INSN_BYTE`; uses `symcat.h` for `XCONCAT2`.
+- Risks: ordering is semantically important, explicitly noted for groups that can all match one instruction; synonym entries such as `lda` after `addu` and `set` as a specialized `or` form rely on ordering so disassembly prefers the intended mnemonic.
+- Study notes: this is the source of truth for both `get_opcode` constraint walking and register-name lookup in `mmix-dis.c`; the pseudo-op rows at the end are assembler-facing and not normal machine instructions.
+
+## `sources/binutils-gdb/opcodes/moxie-dis.c`
+- Purpose: implements the Moxie disassembler for the architecture’s three 16-bit instruction forms, including extension-word/immediate fetches for longer encodings.
+- Important symbols: `OP_A`, `OP_B`, and `INST2OFFSET` decode register and PC-relative fields; `reg_names[16]` provides textual register names; `print_insn_moxie` dispatches by top instruction bits into Form 1, Form 2, or Form 3 and formats operands based on `moxie_opc_info_t.itype`.
+- Dependencies and integration: depends on `opcode/moxie.h` for `moxie_form1_opc_info`, `moxie_form2_opc_info`, `moxie_form3_opc_info`, and operand type constants; integrates through `disassemble_info` callbacks and BFD endian helpers (`bfd_getb16/l16`, `bfd_getb32/l32`).
+- Behavior details: base instruction length is 2 bytes, extended immediates grow to 4 or 6 total bytes depending on format; endian handling is runtime-selected from `info->endian`; PC-relative branches print resolved target addresses via `print_address_func`.
+- Risks: table-driven decode assumes opcode tables are complete and consistent; unknown encodings print `"bad"` for reserved opcode slots, but unexpected `itype` values abort; static globals `fpr` and `stream` make the implementation non-reentrant/thread-hostile.
+- Study notes: the core design is simple: bit-pattern class selection here, mnemonic/type definitions in `moxie-opc.c`.
+
+## `sources/binutils-gdb/opcodes/moxie-opc.c`
+- Purpose: defines the Moxie opcode metadata tables for all three instruction forms.
+- Important symbols: `moxie_form1_opc_info[128]`, `moxie_form2_opc_info[4]`, and `moxie_form3_opc_info[16]` map opcode numbers to `itype` and mnemonic strings; the header comment documents the three instruction bit layouts.
+- Configuration and encoding model: Form 1 is the broadest class with optional 32-bit or 16-bit extension words depending on `itype`; Form 2 is compact register-plus-8-bit-immediate; Form 3 is 10-bit PC-relative branching.
+- Dependencies and integration: depends on `opcode/moxie.h` for `moxie_opc_info_t` and `MOXIE_F*`/`MOXIE_BAD` enums; these tables are read directly by `moxie-dis.c` and presumably the assembler side in the same architecture support.
+- Risks: large swaths of form-1 space are explicitly reserved as `"bad"`, so consumers must not assume dense valid coverage; semantic meaning is split between this table and the disassembler’s formatting logic.
+- Study notes: the table is highly readable and is the quickest way to enumerate supported Moxie mnemonics and which operand formatter each uses.
+
+## `sources/binutils-gdb/opcodes/msp430-decode.c`
+- Purpose: generated MSP430/MSP430X decoder that converts an instruction stream into a structured `MSP430_Opcode_Decoded` object with operand kinds, sizes, flags, repeat metadata, and syntax template.
+- Important symbols: `LocalData` carries decode state and byte-fetch callback; `getbyte_swapped` performs word-wise byte swapping because the chip is little-endian but the decoder logic is written in 16-bit big-endian terms; helper routines `immediate`, `encode_ad`, `encode_as`, `encode_rep_zc`, `dopc_to_id`, `sopc_to_id` build structured operands and opcode IDs; `msp430_decode_opcode` is the public entrypoint.
+- Configuration and encoding model: macros like `DR`, `SM`, `SA`, `AS`, `ADX`, `BW`, `ABW`, `F_VNZC` compact operand/flag construction; extension-word handling is explicit via the `post_extension_word` label and `al_bit`, `srxt_bits`, `dsxt_bits`, enabling MSP430X 20-bit addressing and repeat/zero-carry controls.
+- Dependencies and integration: uses `opcode/msp430-decode.h` for `MSP430_Opcode_Decoded` and operand/id enums, `bfd.h`, `opintl.h`, and `opcodes_error_handler`; the giant switch body is generated from `msp430-decode.opc` and should not be hand-edited.
+- Risks: this is generator output with heavy label/goto reuse, so manual debugging is harder; correctness depends on subtle PC-relative formulas using `ld->pc`, `ld->op_ptr`, and extension bits; unsupported extension patterns fall back to `UNSUPPORTED()` instead of richer diagnostics.
+- Study notes: the file is best read in layers: helper macros/functions first, then operand addressing rules, then the generated semantic cases. The extension-word case around `0x18` is the key MSP430X pivot.
+
+## `sources/binutils-gdb/opcodes/msp430-dis.c`
+- Purpose: hand-written MSP430 disassembler that formats instructions textually, including classic MSP430 and MSP430X extension-word variants, comments, and some cycle-count annotations.
+- Important symbols: low-level readers `msp430dis_read_two_bytes`, `msp430dis_opcode_unsigned`, `msp430dis_opcode_signed`; operand printers `print_as2_reg_name`, `print_as3_reg_name`; major decoders `msp430_nooperands`, `msp430_singleoperand`, `msp430_doubleoperand`, `msp430_branchinstr`, `msp430x_calla_instr`; `print_insn_msp430` is the entrypoint.
+- Dependencies and integration: depends on `opcode/msp430.h` for `msp430_opcodes`, masks like `BYTE_OPERATION`, and MSP430 opcode metadata; uses `disassemble_info` and BFD helpers; unlike `msp430-decode.c`, this path builds strings directly rather than returning a structured decode object.
+- Behavior details: recognizes extension words (`0x1800` mask), interrupt-vector region special-casing, emulated instructions, CALLA/PUSHM/POPM/MOVA/MSP430X forms, and repeat counts from extension words; prints comments for addressing interpretations (`PC rel.`, absolute, constant-generator cases) and warns on reserved/illegal combinations.
+- Risks: logic is intricate and partly duplicated with the generated decoder, creating drift risk; there are many special cases keyed on exact opcodes or operand combinations; comments/cycle values are sometimes marked `FIXME`, so consumers should not treat timing annotations as authoritative.
+- Study notes: this file is valuable for display policy and legacy compatibility, while `msp430-decode.c` is better for normalized semantics. Comparing both exposes where textual disassembly rules diverge from raw decode structure.
+
+## `sources/binutils-gdb/opcodes/mt-asm.c`
+- Purpose: generated CGEN-based assembler frontend for the `mt` target, covering operand parsing, syntax matching, regex construction, and instruction selection/insertion.
+- Important symbols: custom operand parsers `parse_loopsize`, `parse_imm16`, `parse_dup`, `parse_ball`, `parse_xmode`, `parse_rc`, `parse_cbrb`, `parse_rbbc`, `parse_type`; dispatcher `mt_cgen_parse_operand`; syntax parser `parse_insn_normal`; regex builder `mt_cgen_build_insn_regex`; assembler entrypoint `mt_cgen_assemble_insn`; initialization hook `mt_cgen_init_asm`.
+- Configuration and encoding model: uses CGEN descriptors/types (`CGEN_CPU_DESC`, `CGEN_FIELDS`, `CGEN_INSN`, `CGEN_SYNTAX`) and reloc codes like `BFD_RELOC_MT_PCINSN8`, `BFD_RELOC_16_PCREL`, `BFD_RELOC_HI16`, `BFD_RELOC_LO16`; `parse_imm16` explicitly supports `%hi16`/`%lo16` relocation operators and signed-vs-unsigned literal handling.
+- Dependencies and integration: tied to generated `mt-desc.h`/`mt-opc.h` plus generic CGEN libraries and regex support (`xregex.h`, `libiberty.h`, `safe-ctype.h`); the actual encoding step is delegated through `CGEN_INSERT_FN`.
+- Risks: generated code mixes target-specific custom parsing with generic CGEN flow, so edits should go back to the generator input; parser behavior depends on instruction regexes and opcode hash ordering; some diagnostics are generic unless `CGEN_VERBOSE_ASSEMBLER_ERRORS` is enabled.
+- Study notes: the file’s real target-specific content is concentrated near the top in the custom parse helpers. The rest is standard CGEN plumbing: regex prefilter, syntax walk, operand parse, then encode-and-select.

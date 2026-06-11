@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/net/can/m_can/m_can.c
+
+Source group: `group-002357-5457e27aad08`
+Grouped report: `Docs/researches/groups/group-002357-5457e27aad08_research.md`
+
+## `sources/bpf-next/drivers/net/can/m_can/m_can.c`
+Purpose: shared Bosch M_CAN controller implementation covering register definitions, MRAM layout, mode/bittiming setup, Rx/Tx paths, NAPI/IRQ/hrtimer handling, ethtool coalescing/WoL, lifecycle, suspend/resume, and class registration APIs exported to glue drivers. Important symbols include `enum m_can_reg`, CCCR/IR/PSR/MRAM macros, `m_can_ops` dispatch through `m_can_read()/write()`, `m_can_chip_config()`, `m_can_interrupt_handler()`, `m_can_tx_handler()`, `m_can_class_allocate_dev()/register()/suspend()/resume()`, and version-specific bittiming tables; dependencies span SocketCAN, rx-offload, NAPI, hrtimer, PM runtime, reset/clk/phy/pinctrl, and transport-specific `m_can_ops`. Integration role: this is the reusable engine that PCI/platform/SPI wrappers instantiate, with explicit branches for peripheral vs non-peripheral transports and M_CAN IP revisions 3.0/3.1/3.2/3.3. Risks: CCCR write sequencing is delicate, MRAM configuration must match hardware exactly, interrupt coalescing/timer behavior differs by transport, TX echo/message-marker accounting is subtle, and error handling mixes version-specific interrupt semantics. Study note: follow `m_can_class_register()` → `m_can_dev_setup()` → `m_can_open()/m_can_start()` first, then the interrupt path and the peripheral TX workqueue path.

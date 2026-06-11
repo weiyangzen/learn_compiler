@@ -1,0 +1,85 @@
+## `sources/bpf-next/drivers/gpu/drm/omapdrm/dss/dispc.c`
+- Purpose: main OMAP DSS DISPC driver implementation. It owns register programming for display managers and overlay planes, SoC feature tables, runtime PM save/restore, IRQ hookup, FIFO/scaler/gamma setup, and platform/component binding.
+- Important symbols/configuration:
+  - `struct dispc_features` is the core SoC capability table: register field layouts, scaling callbacks, overlay caps, supported pixel formats, FIFO sizing units, and many hardware quirks (`gfx_fifo_workaround`, `has_writeback`, `has_gamma_i734_bug`, etc.).
+  - `struct dispc_device` is the live driver state: MMIO base, cached register context, gamma tables, FIFO assignments/sizes, IRQ handler indirection, PM-visible `is_enabled`, and optional `syscon_pol` regmap hook.
+  - `mgr_desc[]` maps each manager/channel to IRQ bits, gamma register layout, and per-manager control field descriptors; much manager code is table-driven through `mgr_fld_read/write`.
+  - Per-SoC feature tables (`omap24xx_dispc_feats`, `omap44xx_dispc_feats`, `omap54xx_dispc_feats`, etc.) select scaling algorithm, register field widths, supported formats, manager/overlay counts, and quirks.
+- Dependencies:
+  - Uses `dispc.h` for register addresses/offset calculators and `dispc_coefs.c` via `dispc_ovl_get_scale_coef()`.
+  - Relies heavily on DSS/OMAP abstractions from `omapdss.h`/`dss.h`: clock-source lookup, PLL access, manager helpers, debugfs, device ownership, overlay info types.
+  - Consumes DRM pixel-format/color metadata (`drm_fourcc.h`, `drm_blend.h`) and Linux PM, regmap, DMA, OF/component infrastructure.
+- Integration role:
+  - Overlay path: `dispc_ovl_setup()` computes scaling/decimation, address offsets, CSC, rotation, z-order, FIFO thresholds, and writes plane registers.
+  - Manager path: `dispc_mgr_*` programs timings, divisors, CPR/transparency/default color, enable/go sequencing, and gamma tables.
+  - Lifecycle path: `dispc_bind()` selects feature table from compatible/SoC match, maps registers, initializes gamma/FIFOs, enables runtime PM; suspend/resume save/restore register context and rerun silicon workarounds.
+  - ABI/tooling relevance: register programming is encoded explicitly in bitfield writes, so this file is the effective HW programming contract for OMAP DISPC.
+- Risks:
+  - Many `BUG()` / `BUG_ON()` paths on invalid plane/channel/format assumptions; malformed callers can crash the kernel instead of returning errors.
+  - Scaling and rotation logic is highly SoC-specific and uses heuristic/errata-driven limits; changes risk underflow/sync-lost issues rather than obvious failures.
+  - Context restore order is critical (`CONTROL`/`IRQENABLE` restored last); subtle reorderings can create spurious IRQs or broken outputs after PM resume.
+  - FIFO/gamma errata workarounds mutate hardware state in non-obvious ways, especially the OMAP5 i734 workaround that temporarily drives a fake frame.
+- Study notes:
+  - Read in layers: feature detection/helpers, context save/restore, overlay setup/scaling path, manager timing/clock path, then bind/PM.
+  - The main data-driven design is `dispc->feat` plus `mgr_desc[]`; understanding those tables explains most conditional behavior.
+  - The scaling path centers on `dispc_ovl_calc_scaling*()`, `dispc_ovl_set_scaling*()`, and `calc_offset()`, which combine bandwidth, format, rotation, and interlace rules.
+
+## `sources/bpf-next/drivers/gpu/drm/omapdrm/dss/dispc.h`
+- Purpose: register map header for DISPC. It names common registers and computes per-manager/per-overlay register addresses and offsets across OMAP generations.
+- Important symbols/configuration:
+  - Fixed common register defines such as `DISPC_CONTROL`, `DISPC_CONFIG`, `DISPC_DIVISOR`, gamma-table registers, and MFLAG/global-buffer registers.
+  - `struct dispc_coef` defines the packed FIR coefficient layout consumed by scaler programming.
+  - Inline address calculators like `DISPC_DEFAULT_COLOR(channel)`, `DISPC_OVL_BASE(plane)`, `DISPC_FIR_COEF_H_OFFSET(plane, i)`, `DISPC_BA0_UV_OFFSET(plane)` encode the per-plane/channel register topology.
+- Dependencies:
+  - Depends on `enum omap_channel` and `enum omap_plane_id` from included DSS headers.
+  - Exported `dispc_ovl_get_scale_coef()` is implemented in `dispc_coefs.c`.
+- Integration role:
+  - `dispc.c` uses these macros everywhere for MMIO access, register dumps, context save/restore, and feature-specific register selection.
+  - This header effectively abstracts the hardware register layout differences so higher-level code can stay mostly table-driven.
+- Risks:
+  - Many invalid combinations hard-fail with `BUG()`, so callers must not ask for unsupported channel/plane register addresses.
+  - Offset definitions are hardware-ABI critical; a wrong constant silently misprograms the engine.
+  - Some macros reflect nonuniform layouts across planes, especially UV/scaler/writeback registers; easy place for off-by-generation mistakes.
+- Study notes:
+  - The file is best read as a register atlas: common block, manager-specific accessors, then overlay base/offset accessors.
+  - Compare with `dispc_dump_regs()` and context-save loops in `dispc.c` to see which offsets are actually live on each SoC path.
+
+## `sources/bpf-next/drivers/gpu/drm/omapdrm/dss/dispc_coefs.c`
+- Purpose: static scaler FIR coefficient tables and lookup routine for DISPC horizontal/vertical resampling.
+- Important symbols/configuration:
+  - Families `coef3_M*` and `coef5_M*` provide 3-tap and 5-tap coefficient sets, each with 8 phases of `struct dispc_coef`.
+  - `dispc_ovl_get_scale_coef(int inc, int five_taps)` maps increment ratio buckets (`inc / 128`) to an appropriate coefficient family.
+- Dependencies:
+  - Uses `struct dispc_coef` from `dispc.h`.
+  - Consumed by `dispc_ovl_set_scale_coef()` in `dispc.c` when programming FIR coefficient registers.
+- Integration role:
+  - Supplies the static numeric tuning behind DISPC scaling quality; this is the source of the actual resampling kernel programmed into hardware.
+  - Special cases for aggressive upscaling choose non-M8 tables to reduce blockiness/outlines.
+- Risks:
+  - Returning `NULL` for an unsupported increment causes `dispc.c` to log an error and skip coefficient programming; callers depend on the ratio mapping staying aligned with scaler capability logic.
+  - The tables are magic-number heavy and hardware-tuned; accidental edits would degrade image quality or scaling correctness without obvious compile-time signals.
+- Study notes:
+  - Treat this as data plus one selector function, not general image-processing code.
+  - The meaningful logic is the bucket table in `dispc_ovl_get_scale_coef()`; the coefficient arrays are opaque calibration constants.
+
+## `sources/bpf-next/drivers/gpu/drm/omapdrm/dss/dpi.c`
+- Purpose: DPI output/bridge driver for OMAP DSS. It chooses a clock source, computes PLL/DISPC divisors for requested pixel clocks, configures the LCD manager, and exposes a DRM bridge/output.
+- Important symbols/configuration:
+  - `struct dpi_data` holds platform/DSS context, chosen PLL/clock source, manager config, current pixel clock, data line width, and embedded `omap_dss_device` plus `drm_bridge`.
+  - Clock calculation context `struct dpi_clk_calc_ctx` carries requested clock bounds and computed PLL/DISPC divider results.
+  - `dpi_get_clk_src*()` hardcodes preferred clock-source routing by DSS model and channel.
+  - DRM bridge ops implement attach/mode validation/fixup/mode_set/enable/disable.
+- Dependencies:
+  - Uses DSS clock/PLL APIs (`dss_pll_*`, `dss_div_calc`, `dss_select_lcd_clk_source`, `dss_mgr_*`, `dispc_runtime_get/put`).
+  - Uses OF graph parsing for endpoint `data-lines`, regulator API for legacy `vdds_dsi`, and DRM bridge framework for integration.
+- Integration role:
+  - `dpi_init_port()` creates one DPI output per DT port, assigns a fixed DISPC channel based on SoC/model, and registers it with OMAP DSS plus DRM bridge plumbing.
+  - Enable path powers the optional regulator, runtime-resumes DISPC, selects source, enables PLL if present, computes/programs clocks, configures LCD manager, then enables the display manager.
+  - Mode validation/fixup depends on actual achievable clocking rather than only nominal mode constraints.
+- Risks:
+  - Channel selection is explicitly hardcoded and noted as a temporary simplification; new routing topologies may not fit.
+  - Clock search has multiple heuristics and SoC-specific source preferences; mistakes show up as mode rejection or subtly wrong adjusted clocks.
+  - Bridge enable unwinds multiple resources manually; failure-path regressions could leak PLL/regulator/power state.
+- Study notes:
+  - The core logic is the clock search chain: requested pixel clock -> PLL or DSS FCK candidate -> DISPC dividers -> manager config.
+  - Read bridge ops together with `dpi_set_mode()` and `dpi_config_lcd_manager()` to see the exact handoff between DRM, DSS clocks, and DISPC manager programming.

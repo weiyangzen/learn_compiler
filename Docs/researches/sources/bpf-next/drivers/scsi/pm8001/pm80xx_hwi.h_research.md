@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/scsi/pm8001/pm80xx_hwi.h
+
+Source group: `group-003252-f03181126f4e`
+Grouped report: `Docs/researches/groups/group-003252-f03181126f4e_research.md`
+
+## `sources/bpf-next/drivers/scsi/pm8001/pm80xx_hwi.h`
+- Purpose: ABI/header companion for `pm80xx_hwi.c`. It defines firmware opcodes, status/error codes, scratchpad/register bits, table offsets, packed request/response layouts, PHY/event constants, and controller configuration page formats for SPCv-class hardware.
+- Important symbols/configuration: inbound/outbound opcode namespaces (`OPC_INB_*`, `OPC_OUB_*`) drive the request/dispatch logic; `IO_*` status codes are the completion/event contract decoded in `pm80xx_hwi.c`; `MSGU_*`, `MAIN_*`, `GST_*`, `PSPA_*`, `IB_*`, `OB_*`, `SPC_REG_*`, and `MEMBASE_II_SHIFT_REGISTER` describe the MMIO/register map; `SCRATCH_PAD*` and `MSGU_SCRATCHPAD1_*` macros define firmware-ready/fatal/encryption state parsing; packed structs such as `ssp_ini_io_start_req`, `sata_start_req`, `smp_req`, `hw_event_resp`, `set_ctrl_cfg_req`, and `kek_mgmt_req` are the wire-format payloads.
+- Dependencies: includes `<linux/types.h>` and `<scsi/libsas.h>`, and it relies on kernel endianness configuration (`__LITTLE_ENDIAN_BITFIELD` / `__BIG_ENDIAN_BITFIELD`) for `sas_identify_frame_local`. The packed structs are consumed directly by MMIO/DMA firmware interfaces, so layout stability matters.
+- Integration role: this header is the firmware contract for the pm80xx backend. The `.c` file builds commands and parses completions almost entirely through these constants and structs; any opcode, field width, or offset drift would break controller communication.
+- Risks: this file is highly layout-sensitive. Packed structs, mixed `u32`/`__le32`, and bitfield/endian variants make it easy to introduce silent ABI breaks. Several comments note removed/reserved opcodes, so reusing numeric holes would be dangerous. There is at least one suspicious malformed macro name, `IO_XFR_ERROR_DEK_INDEX_OUT_OF_BOUNDS0x2046`, which appears to be missing a separating value and would not define the intended symbol. Duplicate macro definitions and legacy comments also suggest maintenance drift.
+- Study notes: treat this as the firmware reference sheet. When reading the `.c` file, map every opcode/status/register access back here. The request/response structs around SSP/SATA/SMP and the scratchpad/register macros are the highest-value parts.

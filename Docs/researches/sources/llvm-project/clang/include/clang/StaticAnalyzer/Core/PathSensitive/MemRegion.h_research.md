@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/clang/include/clang/StaticAnalyzer/Core/PathSensitive/MemRegion.h
+
+Source group: `group-004816-ec8260c3fce2`
+Grouped report: `Docs/researches/groups/group-004816-ec8260c3fce2_research.md`
+
+## `sources/llvm-project/clang/include/clang/StaticAnalyzer/Core/PathSensitive/MemRegion.h`
+Purpose: defines the static analyzer’s memory-region hierarchy and the `MemRegionManager` factory that uniquifies regions via `llvm::FoldingSet`. Important symbols/configuration: `MemRegion::Kind` is generated from `Regions.def`; key abstractions are `MemSpaceRegion`, `SubRegion`, typed/code/decl/value subtrees, `RegionOffset`/`RegionRawOffset`, and `RegionAndSymbolInvalidationTraits`. Dependencies: tight coupling to Clang AST types, `ProgramStateRef`, `SVal`/`SymExpr`, `AnalysisDeclContext`, and LLVM allocators/ADT containers. Integration role: this is the core address-space model used by `Store`, `ProgramState`, `SValBuilder`, invalidation, region printing, and C++/ObjC object modeling. Risks: enum ordering and `classof()` range checks depend on `Regions.def`; many invariants are assertion-only; several APIs are explicitly deprecated (`getRawMemorySpace*`); `ParamVarRegion` vs `NonParamVarRegion` semantics are intentionally inconsistent per comments. Study notes: focus on region families (`VarRegion`, `ElementRegion`, `SymbolicRegion`, base/derived object regions), memory-space deduction through state, and how manager factory methods encode identity by constructor args plus super-region.

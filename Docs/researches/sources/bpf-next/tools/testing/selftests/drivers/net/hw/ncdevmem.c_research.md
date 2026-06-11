@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/tools/testing/selftests/drivers/net/hw/ncdevmem.c
+
+Source group: `group-004610-d1991a32906b`
+Grouped report: `Docs/researches/groups/group-004610-d1991a32906b_research.md`
+
+## `sources/bpf-next/tools/testing/selftests/drivers/net/hw/ncdevmem.c`
+Purpose: a substantial C helper implementing both standalone devmem-TCP validation and client/server data transfer using dmabuf-backed zero-copy RX/TX, plus control-path tests for queue binding and header-split requirements. Important symbols include the `memory_provider` abstraction (currently `udmabuf_*`), YNL-based helpers for rings/channels and `netdev_bind_{rx,tx}`, flow steering/RSS setup, `do_server()` parsing `SCM_DEVMEM_*` control messages with `MSG_SOCK_DEVMEM`, `do_client()` sending `SCM_DEVMEM_DMABUF` with `MSG_ZEROCOPY`, and `run_devmem_tests()` negative/positive API checks. Dependencies are kernel headers for dma-buf/netdev/ethtool, generated `netdev-user.h` and `ethtool-user.h`, libynl, `ethtool` shell commands, `/dev/udmabuf`, memfd, and socket zerocopy/devmem support; integration role is both a selftest binary and a stress/validation tool used by Python wrappers. Risks/study notes: heavy reliance on experimental kernel ABIs, many global configuration variables, asynchronous cleanup and queue steering correctness checks, plus some rough edges like unchecked ioctl sync return values, fixed-size shell command buffers, and direct stderr parsing-oriented behavior.

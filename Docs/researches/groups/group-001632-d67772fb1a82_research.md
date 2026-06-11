@@ -1,0 +1,63 @@
+## `sources/bpf-next/drivers/gpu/drm/drm_gem.c`
+- Purpose: core DRM GEM implementation for object lifetime, userspace handle/name management, fake mmap offsets, shmem-backed page acquisition, generic mmap/vmap helpers, reservation locking, and GEM LRU support.
+- Important symbols/configuration: `drm_gem_init()`, `drm_gem_object_init()`, `drm_gem_private_object_init()`, handle path (`drm_gem_handle_create[_tail]()`, `drm_gem_handle_delete()`), mmap path (`drm_gem_create_mmap_offset[_size]()`, `drm_gem_mmap_obj()`, `drm_gem_mmap()`), page helpers (`drm_gem_get_pages()`, `drm_gem_put_pages()`), sync helpers (`drm_gem_dma_resv_wait()`, `drm_gem_lock_reservations()`), and LRU helpers (`drm_gem_lru_*`). `CONFIG_TRANSPARENT_HUGEPAGE` adds `drm_gem_huge_mnt_create()` for a dedicated huge tmpfs mount.
+- Dependencies: Linux shmem/tmpfs, `dma_resv`, `dma-buf`, DRM VMA offset manager, `idr`, folio APIs, `vm_area_struct`, and driver-provided `drm_gem_object_funcs`.
+- Integration role: this is the common substrate most GEM backends use. Helpers here are called by DMA/shmem/TTM/VRAM helpers, by framebuffer helpers for handle lookup, and by driver ioctls for open/flink/close/change-handle.
+- Risks: heavy lock/refcount coupling around `object_name_lock`, `table_lock`, VMA permissions, and dma-buf export cycles; incorrect handle or mmap offset teardown can leak references or expose stale mappings. Page helpers assume page-aligned sizes and shmem-backed objects; misuse on private-only objects is explicitly invalid.
+- Study notes: pay attention to the two reference domains: object refcount vs handle count. `drm_gem_mmap_obj()` takes an extra object ref for VMA lifetime. The LRU scan path temporarily moves entries to a side LRU to reduce contention while shrink callbacks run unlocked.
+
+## `sources/bpf-next/drivers/gpu/drm/drm_gem_atomic_helper.c`
+- Purpose: atomic KMS helpers for GEM-backed framebuffers, mainly implicit fence propagation and shadow-plane state/mapping lifecycle.
+- Important symbols/configuration: `drm_gem_plane_helper_prepare_fb()` collects per-plane reservation fences and chains them into `state->fence`; shadow-plane helpers include duplicate/destroy/reset functions plus `drm_gem_begin_shadow_fb_access()` / `drm_gem_end_shadow_fb_access()`. Simple-KMS wrappers forward to the same logic.
+- Dependencies: atomic helpers, `dma_fence`/`dma_fence_chain`, framebuffer GEM helpers (`drm_gem_fb_get_obj()`, `drm_gem_fb_vmap()`), shadow-plane state types, and simple display pipe helpers.
+- Integration role: drivers with GEM-backed planes can use this as their `prepare_fb` implementation; shadow-buffered drivers rely on it to create CPU mappings before commit-tail callbacks, avoiding `dma_buf_vmap()` in locking-forbidden contexts.
+- Risks: explicit fencing semantics are intentionally privileged over implicit fencing when `state->fence` already exists; drivers expecting both may mis-synchronize. Shadow mappings are not copied across duplicate-state, so prepare/cleanup hooks must be paired correctly during atomic commits.
+- Study notes: the fence logic switches usage from `DMA_RESV_USAGE_WRITE` to `DMA_RESV_USAGE_KERNEL` when an explicit fence is already attached. That detail explains how the helper avoids defeating explicit-sync workflows.
+
+## `sources/bpf-next/drivers/gpu/drm/drm_gem_dma_helper.c`
+- Purpose: GEM backend for DMA-contiguous or IOMMU-contiguous buffers, including allocation, mmap, PRIME import, sg-table export, and dumb-buffer creation.
+- Important symbols/configuration: internal allocator `__drm_gem_dma_create()`, public `drm_gem_dma_create()`, `drm_gem_dma_free()`, dumb-buffer helpers, `drm_gem_dma_get_sg_table()`, PRIME import helpers, `drm_gem_dma_vmap()`, and `drm_gem_dma_mmap()`. Default object funcs are bundled in `drm_gem_dma_default_funcs`.
+- Dependencies: DMA API (`dma_alloc_wc`, `dma_alloc_noncoherent`, `dma_mmap_wc`, `dma_get_sgtable`), GEM core object init/mmap-offset helpers, PRIME/dma-buf import/export, and DRM dumb-buffer helpers.
+- Integration role: intended for drivers whose hardware wants a contiguous DMA view. It supplies ready-made `drm_gem_object_funcs` behavior and PRIME import policies, including a variant that guarantees a kernel virtual mapping.
+- Risks: imported buffers must be effectively contiguous (`drm_prime_get_contiguous_size()` check); otherwise import fails. mmap behavior differs for noncoherent mappings, and freeing must match the original allocation path exactly. `drm_gem_dma_mmap()` depends on prior generic GEM mmap setup and manually drops the VMA-held ref on failure.
+- Study notes: “contiguous” here means contiguous for the device’s DMA address space, not necessarily physical contiguity when an IOMMU is involved. Private objects skip shmem backing and default to write-combine behavior for dma-buf mappings.
+
+## `sources/bpf-next/drivers/gpu/drm/drm_gem_framebuffer_helper.c`
+- Purpose: helper layer for plain `drm_framebuffer` objects backed by `drm_gem_object`, including creation/validation, handle creation, CPU-access helpers, vmap helpers, and AFBC size validation.
+- Important symbols/configuration: `drm_gem_fb_get_obj()`, `drm_gem_fb_init_with_funcs()`, `drm_gem_fb_create[_with_funcs|_with_dirty]()`, `drm_gem_fb_vmap()` / `vunmap()`, `drm_gem_fb_begin_cpu_access()` / `end_cpu_access()`, and `drm_gem_fb_afbc_init()`. Default framebuffer funcs include plain destroy/create-handle and an optional `dirty` callback via `drm_atomic_helper_dirtyfb`.
+- Dependencies: DRM format info/mode helpers, GEM object lookup/put, modeset helper validation, dma-buf CPU-access APIs for imported buffers, and AFBC format modifier constants.
+- Integration role: common ADDFB2 path for drivers that do not subclass framebuffer heavily; also used by atomic/shadow helpers to map framebuffer planes into kernel space.
+- Risks: size validation is generic and only checks minimum plane span from pitch/offset/plane geometry, so driver-specific alignment/modifier requirements must be enforced before or around these helpers. Imported dma-buf CPU access must be correctly bracketed or cache coherency may break.
+- Study notes: AFBC validation computes encoded buffer size from modifier block size and layout flags, not from simple linear pitch rules. `drm_gem_fb_vmap()` returns both raw mappings and offset-adjusted data pointers, which matters for nonzero plane offsets.
+
+## `sources/bpf-next/drivers/gpu/drm/drm_gem_shmem_helper.c`
+- Purpose: GEM backend for pageable shmem-backed objects, with pinning, vmap/vunmap, sg-table creation, mmap fault handling, PRIME import, madvise/purge, and dumb-buffer creation.
+- Important symbols/configuration: init/create/release/free (`drm_gem_shmem_init()`, `create()`, `release()`, `free()`), page lifecycle (`drm_gem_shmem_get_pages_locked()`, `put_pages_locked()`, `pin[_locked]()`, `unpin[_locked]()`), mapping (`vmap[_locked]()`, `vunmap[_locked]()`, `mmap()`), purge/advice (`drm_gem_shmem_madvise_locked()`, `purge_locked()`), sg-table path (`drm_gem_shmem_get_pages_sgt()`), and VM ops `drm_gem_shmem_vm_ops`.
+- Dependencies: GEM core shmem object init, shmem page helpers from `drm_gem.c`, dma-buf/PRIME, `vmap`, DMA mapping APIs, x86 cache attribute changes (`set_pages_array_wc/wb`) when `CONFIG_X86`, and KUnit-only wrapper exports.
+- Integration role: standard backend for simple GEM drivers using anonymous pageable memory; exposes both driver-facing sg-table access and userspace mmap faulting with PFN insertion.
+- Risks: multiple refcount domains (`pages_use_count`, `pages_pin_count`, `vmap_use_count`) must stay balanced; purge destroys mmap offset and truncates shmem backing, so callers must respect `madv` state. Imported objects follow different map/unmap rules than native shmem objects.
+- Study notes: native mmap pins page backing before userspace faults and uses custom fault handlers to insert PFNs, including PMD-sized mappings where supported. The helper deliberately changes shmem GFP mask away from movable memory because these pages may stay pinned for long periods.
+
+## `sources/bpf-next/drivers/gpu/drm/drm_gem_ttm_helper.c`
+- Purpose: thin adapter layer between GEM and TTM-backed objects for debug printing, vmap/vunmap, mmap, and dumb-buffer mmap-offset retrieval.
+- Important symbols/configuration: `drm_gem_ttm_print_info()`, `drm_gem_ttm_vmap()`, `drm_gem_ttm_vunmap()`, `drm_gem_ttm_mmap()`, and `drm_gem_ttm_dumb_map_offset()`.
+- Dependencies: TTM buffer objects/resources, placement flags, `ttm_bo_vmap()`, `ttm_bo_mmap_obj()`, and GEM lookup/VMA node helpers.
+- Integration role: reusable callbacks for any GEM object whose storage/lifetime is owned by TTM; also reused by the VRAM helper for mmap and print-info behavior.
+- Risks: `drm_gem_ttm_mmap()` intentionally drops the GEM ref after successful TTM mmap because TTM has separate object lifetime accounting; mixing GEM and TTM ref assumptions incorrectly could double-count or leak references.
+- Study notes: this file is intentionally small; the interesting part is the contract boundary between GEM’s VMA/object model and TTM’s memory-placement machinery.
+
+## `sources/bpf-next/drivers/gpu/drm/drm_gem_vram_helper.c`
+- Purpose: full GEM backend and memory manager for dedicated VRAM, built on TTM, with dumb-buffer support, framebuffer plane pinning, debugfs, and managed `drm_vram_mm` device integration.
+- Important symbols/configuration: object lifecycle (`drm_gem_vram_create()`, `put()`, `offset()`, `vmap()`/`vunmap()`), placement setup via `drm_gem_vram_placement()`, dumb-buffer helper `drm_gem_vram_fill_create_dumb()`, plane hooks `drm_gem_vram_plane_helper_prepare_fb()` / `cleanup_fb()`, managed init `drmm_vram_helper_init()`, mode validation `drm_vram_helper_mode_valid()`, and TTM device funcs in `bo_driver`.
+- Dependencies: GEM core, framebuffer and atomic GEM helpers, TTM range manager/device/TT objects, debugfs, managed DRM actions, and PRIME/TTM mmap helpers.
+- Integration role: for simple framebuffer-style drivers with dedicated VRAM. It installs `dev->vram_mm`, creates GEM objects that can live in VRAM or system memory, and pins scanout buffers into VRAM during plane updates.
+- Risks: vmap lifetime is decoupled from actual unmap; helper delays `ttm_bo_vunmap()` until move/evict notification, so callers must not assume `vunmap()` tears mappings down immediately. Mode validation only approximates memory feasibility by limiting a framebuffer to half of total VRAM for atomic replacement.
+- Study notes: the object free path flows through TTM destruction, then calls back into GEM cleanup. `drm_gem_vram_offset()` is only valid for pinned VRAM placements, and the helper warns if asked for a system-memory placement.
+
+## `sources/bpf-next/drivers/gpu/drm/drm_gpusvm.c`
+- Purpose: core GPU shared virtual memory infrastructure for DRM, managing MMU interval notifiers, GPU SVM ranges, HMM page faulting, DMA mapping of CPU/devmem pages, eviction, and invalidation-safe teardown.
+- Important symbols/configuration: init/fini (`drm_gpusvm_init()`, `fini()`), interval-tree lookup (`drm_gpusvm_notifier_find()`, `drm_gpusvm_range_find()`), range creation/removal (`drm_gpusvm_range_find_or_insert()`, `range_remove()`), page acquisition (`drm_gpusvm_get_pages()`, `range_get_pages()`), invalidation helpers (`range_unmap_pages()`, `range_set_unmapped()`), state inspection (`drm_gpusvm_scan_mm()`, `range_pages_valid()`, `has_mapping()`), and eviction (`range_evict()`). `drm_gpusvm_notifier_invalidate()` is the generic MMU notifier hook.
+- Dependencies: HMM/mmu interval notifier APIs, interval trees/RB trees, DMA mapping, device-private/coherent page handling, `drm_pagemap`, and driver-supplied `drm_gpusvm_ops` callbacks for notifier/range allocation and invalidation.
+- Integration role: provides the shared MM side of GPU page-fault-driven SVM. Drivers are expected to layer their own fault handler, garbage collector, invalidation response, migration policy, and outer lock around these primitives.
+- Risks: correctness depends on strict locking protocol between driver lock and `notifier_lock`; stale HMM sequences, partial unmaps, and mixed system/device page sets are all explicitly handled but easy to misuse. DMA mappings are performed under notifier lock to avoid mapping freed pages; incorrect invalidate paths can break the IOMMU security model.
+- Study notes: range sizing is dynamic and constrained by VMA boundaries, notifier granularity, driver chunk sizes, and optional “check CPU pages present” heuristics. The code treats device memory and system memory uniformly at the API level by encoding mapped segments into `drm_pagemap_addr` entries with per-segment order and interconnect provenance.

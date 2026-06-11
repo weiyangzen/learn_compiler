@@ -1,0 +1,17 @@
+## `sources/libabigail/tests/data/test-diff-suppr/test45-abi.xml`
+
+This chunk is a partial ABI corpus XML file used by libabigail tests, specifically under `test-diff-suppr`. The visible content describes exported Linux kernel ABI declarations, types, layouts, and ELF symbol bindings for multiple compilation units. It is not source logic itself; it is serialized ABI metadata consumed by ABI diff/suppression tooling.
+
+Important visible configuration: all shown `<abi-instr>` entries use `version='1.0'`, `address-size='64'`, and mostly `language='LANG_C89'`. The file encodes source paths, line/column locations, type IDs, bit sizes, data-member offsets, visibility, binding, mangled names, and `elf-symbol-id`s.
+
+Key visible exported functions include kernel module APIs such as `find_symbol`, `find_module`, `ref_module`, `module_refcount`, `__symbol_put`, `symbol_put_addr`, `__module_text_address`, `__module_get`, `try_module_get`, `__symbol_get`, `__module_address`, and `module_layout`; kallsyms APIs such as `kallsyms_lookup_name`, `kallsyms_on_each_symbol`, `sprint_symbol`, and `sprint_symbol_no_offset`; compat APIs such as `compat_get_timeval`, `compat_put_timeval`, `compat_get_timespec`, `compat_put_timespec`, `get_compat_sigset`, and `compat_alloc_user_space`; cgroup APIs and globals such as `cgrp_dfl_root`, subsystem static keys, `cgroup_path_ns`, `task_cgroup_path`, `css_next_descendant_pre`, `cgroup_get_from_path`, and `cgroup_get_from_fd`; plus `stop_machine`.
+
+The largest visible section is `kernel/audit.c`, which pulls in extensive dependent ABI type graphs from networking, BPF, netlink, ethtool, neighbour, XDP, and UAPI headers. Important ABI-sensitive structures include `audit_buffer`, `net_device`, `net_device_ops`, `net_device_stats`, `ifreq`, `sockaddr`, `neigh_parms`, `neighbour`, `neigh_table`, `netlink_ext_ack`, `netlink_callback`, `bpf_prog`, `bpf_prog_aux`, `bpf_attr`, `bpf_map`, `bpf_map_ops`, `bpf_insn`, `ethtool_ops`, and many UAPI ethtool/netlink/BPF structs and enums.
+
+Dependencies are represented through `type-id-*` references rather than textual includes. The chunk demonstrates deep ABI dependency expansion: one exported or referenced kernel declaration can pull in large layout descriptions from headers like `include/linux/netdevice.h`, `include/linux/bpf.h`, `include/uapi/linux/bpf.h`, `include/uapi/linux/ethtool.h`, and `include/net/neighbour.h`.
+
+Integration role: this file likely serves as fixed test input for ABI comparison and suppression behavior. The exact type IDs, symbol IDs, member offsets, bit sizes, anonymous union/struct names, and source locations are test data; changes to generation logic or suppression matching may alter expected diffs.
+
+Risks: edits are high-risk unless generated intentionally, because small textual changes can affect ABI diff expectations. Anonymous structs/unions, bitfields, flexible or infinite arrays, declaration-only structs, and reused offsets from unions are especially sensitive. The chunk also begins and ends mid-document, so no conclusions should be drawn about XML completeness or total symbol coverage from this view alone.
+
+Study notes: read this as a graph of ABI facts, not as executable kernel code. Track `type-id` references to understand parameter and member types. For ABI testing, focus on stable identifiers visible to libabigail: exported function signatures, global variables, struct sizes, member offsets, enum values, pointer sizes, and ELF symbol IDs.

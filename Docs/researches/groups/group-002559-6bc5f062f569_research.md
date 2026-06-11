@@ -1,0 +1,304 @@
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_accel/ktls_tx.c`
+- Purpose: TX-side kTLS offload implementation for mlx5e. It allocates per-socket offload context/TIS objects, manages a recycling pool, posts TLS parameter WQEs, and handles out-of-order/resync dump traffic.
+- Important symbols:
+  - `struct mlx5e_ktls_offload_context_tx`: per-TX TLS state (`expected_seq`, `tisn`, `ctx_post_pending`, crypto info, DEK, stats).
+  - `mlx5e_ktls_get_stop_room()`: computes SQ stop-room budget for worst-case TLS TX programming and resync dump WQEs.
+  - Pool API: `mlx5e_tls_tx_pool_*`, `pool_pop()`, `pool_push()`, `create_work()`, `destroy_work()`.
+  - Context attach/detach: `mlx5e_set_ktls_tx_priv_ctx()`, `mlx5e_get_ktls_tx_priv_ctx()`, `mlx5e_ktls_add_tx()`, `mlx5e_ktls_del_tx()`.
+  - WQE posting: `post_static_params()`, `post_progress_params()`, `mlx5e_ktls_tx_post_param_wqes()`, `tx_post_resync_dump()`.
+  - Resync path: `tx_sync_info_get()`, `mlx5e_ktls_tx_handle_ooo()`, `mlx5e_ktls_tx_handle_resync_dump_comp()`.
+- Dependencies:
+  - Linux TLS core (`tls_get_ctx`, `tls_offload_ctx_tx`, record tracking helpers).
+  - mlx5 command/WQE APIs (`mlx5_core_create_tis`, async callbacks, DMA mapping, SQ/WQ helpers).
+  - `ktls_txrx.h`/`ktls_utils.h` builders and WQE-size macros.
+  - Crypto DEK pool via `mlx5_ktls_create_key()` / `mlx5_ktls_destroy_key()`.
+- Integration role: sits on the TX fast path. `mlx5e_ktls_handle_tx_skb()` decides whether to post context/resync WQEs before the packet WQE and sets `state->tls_tisn` so the normal TX path can stamp the right TIS into the packet WQE.
+- Risks:
+  - Async cleanup is intentionally fire-and-forget in places (`mlx5e_tls_priv_tx_cleanup()` does not inspect destroy submission failure); failed command submission could leak context memory or TIS state.
+  - Pool refill/free work depends on thresholds and background workqueue timing; empty-pool fallback becomes synchronous and can affect latency.
+  - Resync logic is sensitive to TLS record lifetime and page ref accounting; the code comments call out dropped retransmits after record ACK as expected behavior.
+  - Only AES-GCM-128/256 are handled; unsupported ciphers hard-fail.
+- Study notes:
+  - `ctx_post_pending` means “first packet after context install must program device TLS params”.
+  - Resync uses DUMP WQEs to replay prior plaintext fragments up to the needed record boundary, then advances `expected_seq`.
+  - Debugfs only exposes TX pool size, so pool behavior is otherwise visible mainly through SW stats.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_accel/ktls_txrx.c`
+- Purpose: shared WQE builder code for kTLS TX/RX static/progress parameter programming.
+- Important symbols:
+  - `fill_static_params()`: copies salt and record sequence into device TLS static context and sets TLS 1.2 / AES-GCM metadata.
+  - `mlx5e_ktls_build_static_params()`: emits UMR-based static-params WQE for TIS/TIR.
+  - `fill_progress_params()` and `mlx5e_ktls_build_progress_params()`: emit progress-tracker WQE with next record TCP sequence and auth/tracker state.
+- Dependencies:
+  - `union mlx5e_crypto_info` from `ktls_utils.h`.
+  - TLS cipher structs from `<net/tls.h>`.
+  - mlx5 IFC field macros (`MLX5_SET`, `MLX5_ADDR_OF`) and opmods/constants.
+- Integration role: this file is the ABI-facing serializer from Linux TLS state into mlx5 hardware TLS WQE layout; TX and RX code call these builders instead of open-coding device fields.
+- Risks:
+  - Hardcoded to TLS 1.2 AES-GCM; unsupported cipher types only warn and return, leaving caller responsible for handling incomplete programming.
+  - Static parameter build mutates no state itself; caller must maintain record-number updates before invoking it.
+- Study notes:
+  - Direction selects TIS vs TIR opmods; the underlying WQE shapes are shared.
+  - `resync_tcp_sn` is embedded in static params, while `next_record_tcp_sn` is carried by progress params.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_accel/ktls_txrx.h`
+- Purpose: public kTLS TX/RX interface for the mlx5e datapath, with feature-gated stubs when `CONFIG_MLX5_EN_TLS` is off.
+- Important symbols:
+  - `struct mlx5e_accel_tx_tls_state { u32 tls_tisn; }`: minimal TX-side per-packet state propagated into normal WQE build.
+  - TX/RX hook declarations: `mlx5e_ktls_handle_tx_skb()`, `mlx5e_ktls_handle_rx_skb()`.
+  - Completion/resync helpers: `mlx5e_ktls_handle_ctx_completion()`, `mlx5e_ktls_handle_get_psv_completion()`, `mlx5e_ktls_tx_handle_resync_dump_comp()`.
+  - Inline helpers:
+    - `mlx5e_ktls_tx_try_handle_resync_dump_comp()`: recognizes DUMP completions via `wi->resync_dump_frag_page`.
+    - `mlx5e_ktls_handle_tx_wqe()`: writes `tis_tir_num` into a packet WQE control segment.
+- Dependencies:
+  - `en.h`, `en/txrx.h`, Linux TLS headers.
+  - Queue/CQE/WQE info structs from the mlx5e datapath.
+- Integration role: this is the glue header consumed by generic TX/RX code paths so they can optionally hand control to TLS offload logic without pervasive `#ifdef`s.
+- Risks:
+  - Stub behavior is intentionally silent when TLS is disabled; callers must not assume hooks did anything unless config/capability checks succeeded elsewhere.
+- Study notes:
+  - The header exposes only the minimum fast-path contract; most state lives privately in `ktls_tx.c`/RX code.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_accel/ktls_utils.h`
+- Purpose: shared kTLS helper declarations, WQE struct layouts, and fetch/size macros used by TX and RX code.
+- Important symbols:
+  - Progress/auth state enums for device TLS tracker programming.
+  - `union mlx5e_crypto_info`: overlays generic TLS info with AES-GCM-128/256 layouts.
+  - WQE wrapper structs:
+    - `mlx5e_set_tls_static_params_wqe`
+    - `mlx5e_set_tls_progress_params_wqe`
+    - `mlx5e_get_tls_progress_params_wqe`
+  - Size/fetch macros: `MLX5E_TLS_SET_STATIC_PARAMS_WQEBBS`, `MLX5E_TLS_FETCH_*`.
+  - Lifecycle APIs: `mlx5e_ktls_add_tx/del_tx`, `mlx5e_ktls_add_rx/del_rx`, `mlx5e_ktls_rx_resync()`.
+- Dependencies:
+  - Linux TLS core types.
+  - mlx5e core WQE fetch helpers and mlx5 hardware segment structs via `en.h`.
+- Integration role: centralizes the driver’s ABI assumptions about TLS WQE sizes/layouts so fast-path code can reserve room and fetch typed WQEs safely.
+- Risks:
+  - `MLX5E_TLS_FETCH_DUMP_WQE()` depends on `struct mlx5e_dump_wqe`, which is defined in `ktls_tx.c`; inclusion order and visibility matter.
+- Study notes:
+  - The fetch macros encode concrete binary layout assumptions; these are the places to inspect first when studying HW/driver contract changes.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_accel/macsec.c`
+- Purpose: MACsec offload control plane for mlx5e. It manages MACsec objects, encryption keys, flow-steering rules, ASO state for EPN/replay protection, per-device/per-SC/per-SA bookkeeping, and notifier-driven async EPN updates.
+- Important symbols:
+  - Core state:
+    - `struct mlx5e_macsec`: top-level instance with device list, `sc_xarray`, ASO state, notifier, workqueue.
+    - `struct mlx5e_macsec_device`: per-MACsec-netdev context with TX SAs and RX SC list.
+    - `struct mlx5e_macsec_rx_sc` / `struct mlx5e_macsec_sa`: receive secure channel and secure association tracking.
+  - Object lifecycle: `mlx5e_macsec_create_object()`, `mlx5e_macsec_destroy_object()`, `mlx5e_macsec_modify_obj()`.
+  - SA/SC/SecY ops: `mlx5e_macsec_add_*`, `upd_*`, `del_*` wired into `macsec_offload_ops`.
+  - ASO plumbing: `mlx5e_macsec_aso_init()`, `macsec_aso_query()`, `macsec_aso_set_arm_event()`.
+  - Async object-change handling: `macsec_obj_change_event()`, `macsec_async_event()`, `macsec_epn_update()`.
+- Dependencies:
+  - Linux MACsec stack (`struct macsec_context`, `macsec_ops`, metadata dst, SecY/SA/SC structs).
+  - mlx5 crypto/key APIs, ASO library, general-object command interface, flow steering (`mlx5_macsec_fs_*`), xarray, notifier infrastructure.
+- Integration role:
+  - Hooks into `netdev->macsec_ops`, so Linux MACsec control operations create/destroy mlx5 offload objects and steering rules.
+  - RX datapath later uses `ft_metadata` and `sc_xarray` to recover the right `metadata_dst`.
+- Risks:
+  - Concurrency is nontrivial: device/SC/SA lists are mutex-protected for control plane but also traversed under RCU in datapath and notifier work.
+  - Many update paths tear down and recreate steering rules; partial failures can leave active/inactive flags diverging from rule presence until the next operation.
+  - EPN handling depends on async object-change events and subsequent ASO query/modify cycles; missed events would stale `epn_msb/overlap`.
+  - `mlx5e_macsec_offload_handle_rx_skb()` dereferences `xa_load()` result without a null guard before `->rx_sc`.
+- Study notes:
+  - Extended packet number support is split between object fields (`epn_msb`, `overlap`) and ASO mode parameter/event arm state.
+  - `sc_xarray` is the RX datapath lookup table keyed by flow-steering metadata id, not by SCI directly.
+  - TX offload is rule-based by encoding SA identity into flow steering; RX offload additionally attaches `metadata_dst`.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_accel/macsec.h`
+- Purpose: MACsec offload public header with feature-gated exports and light datapath helpers.
+- Important symbols:
+  - Control-plane exports: `mlx5e_macsec_build_netdev()`, `mlx5e_macsec_init()`, `mlx5e_macsec_cleanup()`.
+  - TX datapath hooks: `mlx5e_macsec_handle_tx_skb()`, `mlx5e_macsec_tx_build_eseg()`.
+  - Inline helpers:
+    - `mlx5e_macsec_skb_is_offload()`: checks `METADATA_MACSEC`.
+    - `mlx5e_macsec_is_rx_flow()`: decodes MACsec metadata marker from CQE.
+- Dependencies:
+  - `CONFIG_MLX5_MACSEC`, Linux MACsec/metadata headers, `lib/macsec_fs.h`.
+- Integration role: lets generic mlx5e TX/RX code recognize MACsec-marked skbs and CQEs and invoke the control/data path helpers only when built/configured.
+- Risks:
+  - The stubbed-out `#else` path returns “offload disabled” rather than surfacing unsupported use; callers must already have a fallback path.
+- Study notes:
+  - RX uses CQE metadata marking, TX uses skb metadata destination tagging.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_accel/macsec_stats.c`
+- Purpose: ethtool stats-group adapter for MACsec hardware/flow-steering counters.
+- Important symbols:
+  - `mlx5e_macsec_hw_stats_desc[]`: maps `struct mlx5_macsec_stats` fields to ethtool strings.
+  - `MLX5E_DECLARE_STATS_GRP_OP_*` implementations:
+    - `num_stats`: returns MACsec counter count only if `priv->macsec` exists and the device supports MACsec.
+    - `fill_strs`: exposes stat names.
+    - `fill_stats`: refreshes MACsec FS stats and copies them to ethtool output.
+- Dependencies:
+  - mlx5e stats-group macros.
+  - `priv->mdev->macsec_fs` accessors.
+- Integration role: surfaces MACsec offload traffic/drop counters to userspace via standard ethtool stats plumbing.
+- Risks:
+  - `update_stats` is empty; this group relies on `fill_stats` doing the refresh, so callers must follow the normal stats collection sequence.
+- Study notes:
+  - This file is only presentation glue; real counter ownership lives in MACsec FS code.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_accel/psp.c`
+- Purpose: PSP offload control plane and flow-steering setup. It initializes RX/TX PSP flow tables and counters, exposes a `psp_dev_ops` implementation, manages encryption keys, and registers/unregisters the netdev with the PSP stack.
+- Important symbols:
+  - Flow-steering state:
+    - `struct mlx5e_psp_fs`, `struct mlx5e_psp_tx`, `struct mlx5e_accel_fs_psp`, `struct mlx5e_accel_fs_psp_prot`, `struct mlx5e_psp_rx_err`.
+  - RX steering creation:
+    - `accel_psp_fs_rx_err_create_ft()`, `accel_psp_fs_rx_create_ft()`, `accel_psp_fs_rx_ft_get()/put()`.
+    - Error FT copies hardware `psp_syndrome` into metadata reg B and counts/drop-classifies failures.
+  - TX steering creation: `accel_psp_fs_tx_create_ft_table()` and refcounted `*_ft_get/put()`.
+  - PSP device ops: `mlx5e_psp_set_config()`, `mlx5e_psp_rx_spi_alloc()`, `mlx5e_psp_assoc_add()/del()`, `mlx5e_psp_key_rotate()`, `mlx5e_psp_get_stats()`.
+  - Device lifecycle: `mlx5e_psp_init()`, `mlx5e_psp_cleanup()`, `mlx5e_psp_register()`, `mlx5e_psp_unregister()`.
+- Dependencies:
+  - Linux PSP stack (`net/psp.h`, `linux/psp.h`, `struct psp_dev_ops`).
+  - mlx5 flow-steering, counters, crypto keys, command interface (`PSP_GEN_SPI`, `PSP_ROTATE_KEY`).
+  - `psp.h` for capability gating and stats container.
+- Integration role:
+  - Builds the hardware steering context that lets datapath PSP WQEs/CQEs work.
+  - Registers a `psp_dev` so the kernel PSP stack can request SPIs, add TX keys, rotate keys, and query stats through mlx5.
+- Risks:
+  - `mlx5e_psp_set_config()` is a placeholder returning success without programming hardware.
+  - RX/TX FT lifetime is refcounted; mismatched init/cleanup calls will leak tables or tear them down too early.
+  - RX metadata protocol is tightly encoded: bits 31:30 marker, 29:23 syndrome, 22:0 object id/handle assumptions appear across files.
+- Study notes:
+  - RX path is split into a main decrypt FT and a follow-on error FT so success traffic can forward to the normal TTC destination while failures are counted/dropped.
+  - `mlx5e_psp_generate_key_spi()` returns both generated SPI and receive key material from firmware.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_accel/psp.h`
+- Purpose: PSP feature-gated public header exposing stats/state structs and lifecycle hooks.
+- Important symbols:
+  - `struct mlx5e_psp_stats`: RX/TX and error counters consumed by stats reporting.
+  - `struct mlx5e_psp`: top-level PSP state (`psp_dev`, caps, FS pointer, `tx_key_cnt`, `tx_drop`).
+  - `mlx5_is_psp_device()`: capability probe requiring generic PSP support plus AES-GCM-128 encrypt/decrypt caps.
+  - RX/TX flow-table init/cleanup hooks and device registration hooks.
+- Dependencies:
+  - `CONFIG_MLX5_EN_PSP`, `net/psp/types.h`, `en.h`.
+- Integration role: central header shared by control-plane init code and datapath code to recognize PSP-capable devices and access common state.
+- Risks:
+  - Capability helper is strict and excludes partial-capability devices even if some operations might be usable.
+- Study notes:
+  - `tx_key_cnt`/`tx_drop` are the visible software accounting fields; most packet counters come from flow counters in `psp.c`.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_accel/psp_rxtx.c`
+- Purpose: PSP datapath helpers for TX encapsulation/state setup and RX completion handling.
+- Important symbols:
+  - `mlx5e_psp_set_swp()`: programs checksum/switch-parser offsets and inner protocol hints for transport/tunnel variants.
+  - `mlx5e_psp_set_state()`: extracts `psp_assoc` from skb and fills `mlx5e_accel_tx_psp_state`.
+  - `mlx5e_psp_handle_tx_skb()`: invokes `psp_dev_encapsulate()`, handles failure drops, and adjusts GSO TCP checksum state.
+  - `mlx5e_psp_tx_build_eseg()` / `mlx5e_psp_handle_tx_wqe()`: stamp key metadata and trailer-inline length into TX WQE segments.
+  - `mlx5e_psp_offload_handle_rx_skb()`: validates metadata syndrome, calls `psp_dev_rcv()`, marks skb decrypted, or drops.
+- Dependencies:
+  - Linux PSP stack helpers (`psp_skb_get_assoc_rcu`, `psp_dev_encapsulate`, `psp_dev_rcv`).
+  - skb inner/outer header helpers, IP/TCP/UDP checksum helpers.
+  - `psp_rxtx.h` metadata and state definitions.
+- Integration role: this is the packet-path bridge between generic skb state and the PSP control-plane/flow-steering configuration created in `psp.c`.
+- Risks:
+  - TX builder contains a documented workaround that forcibly zeros SWP offsets for PSP LSO on ConnectX-7; this is hardware-specific and easy to regress.
+  - RX returns `false` after successful decrypt handling and `true` on drop, so callers must honor this inverted “consumed” convention correctly.
+  - `mlx5e_psp_set_swp()` branches on encapsulation format and only partially populates fields for unsupported inner layouts.
+- Study notes:
+  - PSP offload stores key identity in `flow_table_metadata` and trailer insertion flags in `eseg->trailer`.
+  - GSO path recomputes inner TCP pseudo-header checksum after encapsulation changes packet layout.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_accel/psp_rxtx.h`
+- Purpose: PSP datapath header defining metadata bit layout, per-packet TX state, and feature-gated helper APIs.
+- Important symbols:
+  - Metadata macros:
+    - `MLX5_PSP_METADATA_MARKER()`
+    - `MLX5_PSP_METADATA_SYNDROME()`
+    - `MLX5_PSP_METADATA_HANDLE()`
+  - `struct mlx5e_accel_tx_psp_state`: trailer length, key id, SPI, inner protocol, version.
+  - Inline helpers:
+    - `mlx5e_psp_is_offload_state()`
+    - `mlx5e_psp_is_offload()`
+    - `mlx5e_psp_txwqe_build_eseg_csum()`: sets outer/inner checksum flags based on PSP state.
+    - `mlx5e_psp_tx_ids_len()`
+    - `mlx5e_psp_is_rx_flow()`
+- Dependencies:
+  - `CONFIG_MLX5_EN_PSP`, Linux PSP/XFRM headers, mlx5e TX/RX types.
+- Integration role: consumed by the generic TX WQE builder and RX CQE classifier to decide whether PSP-specific metadata/checksum/trailer handling is needed.
+- Risks:
+  - Metadata field packing is a hard binary contract with `psp.c` flow steering and CQE consumers; bit-layout changes must stay synchronized.
+- Study notes:
+  - The checksum helper distinguishes “inner_ipproto present” from plain transport-mode handling, which matters for tunnel-over-transport PSP packets.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_arfs.c`
+- Purpose: accelerated RFS implementation for mlx5e. It creates per-protocol flow tables, manages per-flow steering rules, and redirects matching flows to chosen RX queues based on `ndo_rx_flow_steer`.
+- Important symbols:
+  - State:
+    - `struct mlx5e_arfs_tables`: four protocol tables, hash buckets, workqueue, enable bit.
+    - `struct arfs_rule`: flow key tuple, current RXQ, filter id, work item, installed rule.
+  - Table lifecycle: `mlx5e_arfs_create_tables()`, `mlx5e_arfs_destroy_tables()`, `mlx5e_arfs_enable()`, `mlx5e_arfs_disable()`.
+  - Rule lifecycle: `arfs_alloc_rule()`, `arfs_add_rule()`, `arfs_modify_rule_rq()`, `arfs_may_expire_flow()`, `arfs_del_rules()`.
+  - Fast entrypoint: `mlx5e_rx_flow_steer()`.
+- Dependencies:
+  - mlx5 TTC/flow-steering APIs.
+  - Linux RPS/aRFS (`rps_may_expire_flow`, `skb_flow_dissect_flow_keys`).
+  - mlx5e RX resource lookup for TIR numbers.
+- Integration role: plugs into `ndo_rx_flow_steer` semantics and steers selected TCP/UDP IPv4/IPv6 flows to direct TIRs while default traffic still lands on TTC/RSS destinations.
+- Risks:
+  - Hash bucket selection uses only ports, so different IP tuples with same ports collide into the same hlist and rely on tuple compare.
+  - Workqueue-based install/modify means the returned filter id can precede hardware rule installation.
+  - State transitions depend on `MLX5E_ARFS_STATE_ENABLED`; callers during disable get `-EPERM`.
+- Study notes:
+  - Each aRFS table has a catch-all default rule that forwards back to the normal TIR for that traffic type.
+  - Expiration is quota-limited (`MLX5E_ARFS_EXPIRY_QUOTA`) to amortize cleanup cost.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_common.c`
+- Purpose: shared mlx5e “global resource” management for a device: PD, transport domain, mkey, BFREG doorbells, TIS arrays, and DEK private context.
+- Important symbols:
+  - `mlx5e_create_mkey()`: creates a PA-mode mkey with relaxed ordering when supported.
+  - `mlx5e_create_tis()` / `mlx5e_destroy_tis()`: transport interface helpers with LAG affinity handling.
+  - `mlx5e_create_mdev_resources()` / `mlx5e_destroy_mdev_resources()`: top-level resource allocation/teardown.
+  - TIR refresh helpers: `mlx5e_modify_tirs_lb()`, `mlx5e_refresh_tirs()`.
+- Dependencies:
+  - Devlink generic param `num_doorbells`.
+  - mlx5 core resource allocators, BFREG API, crypto DEK init/cleanup, TIR builder/modify API.
+- Integration role: this file initializes the hardware objects that many higher layers depend on, including TLS/MACsec/PSP code that reuses PD/TD/mkey or DEK infrastructure.
+- Risks:
+  - Partial BFREG allocation is accepted; callers get fewer doorbells than requested and must tolerate `res->num_bfregs < requested`.
+  - TIS allocation rollback is index-sensitive and easy to break if loop structure changes.
+  - `mlx5e_refresh_tirs()` is skipped on devices with `tis_tir_td_order`; behavior differs by capability.
+- Study notes:
+  - `mdev->mlx5e_res` is the shared anchor for cross-netdev hardware state on the NIC.
+  - This is the place to inspect when an accelerator feature needs PD/TD/mkey provenance.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_dcbnl.c`
+- Purpose: DCB/ETS/PFC/DCBX userspace control implementation for mlx5e, including IEEE and CEE interfaces, DSCP trust/app mapping, port buffer management, and inline-mode interactions.
+- Important symbols:
+  - IEEE ops: `mlx5e_dcbnl_ieee_getets/setets`, `getpfc/setpfc`, `getmaxrate/setmaxrate`, `setapp/delapp`.
+  - CEE compatibility ops: `setall`, `getstate`, `getpermhwaddr`, `set/getpgtccfgtx`, `set/getpfccfg`, etc.
+  - Trust/DSCP helpers: `mlx5e_set_trust_state()`, `mlx5e_set_dscp2prio()`, `mlx5e_trust_initialize()`.
+  - Initialization: `mlx5e_dcbnl_build_netdev()`, `mlx5e_dcbnl_initialize()`, `mlx5e_dcbnl_init_app()`, `mlx5e_dcbnl_delete_app()`.
+- Dependencies:
+  - mlx5 port QoS/DCBX/buffer registers and helper routines.
+  - netdev DCBNL ops, IEEE/CEE structs, device capability queries.
+  - `mlx5e_safe_switch_params()` to reconfigure channels when trust-state changes require different TX inline mode.
+- Integration role:
+  - Exposes `netdev->dcbnl_ops`.
+  - Couples user-facing QoS configuration with device HW programming and, for trust state, with mlx5e channel parameter recalculation.
+- Risks:
+  - Some trust-state changes trigger full parameter switching/reset behavior; DCB changes are not purely register writes.
+  - ETS zero-bandwidth handling is special-cased by remapping groups and synthesized bandwidth values; reporting and programming semantics differ intentionally.
+  - DSCP app programming assumes DSCP-trust mode and keeps an internal `dscp_app_cnt` shadow state that must stay aligned with hardware.
+- Study notes:
+  - `MLX5_DSCP_SUPPORTED()` requires multiple qcam capabilities, not just one top-level flag.
+  - This file is heavy on policy translation: userspace-visible DCB abstractions are normalized into the device’s group/bandwidth model.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_dim.c`
+- Purpose: adaptive interrupt moderation (DIM) enable/disable and work handling for mlx5e RX and TX queues.
+- Important symbols:
+  - `mlx5e_complete_dim_work()`: writes moderation values to CQ and returns DIM state to `DIM_START_MEASURE`.
+  - `mlx5e_rx_dim_work()` / `mlx5e_tx_dim_work()`: fetch current RX/TX moderation profiles and apply them.
+  - `mlx5e_dim_enable()` / `mlx5e_dim_disable()`: allocate/cancel DIM state and configure CQ period mode.
+  - `mlx5e_dim_rx_change()` / `mlx5e_dim_tx_change()`: toggle DIM on queues and set/clear queue state bits.
+- Dependencies:
+  - Generic DIM library (`struct dim`, `net_dim_get_*_moderation`).
+  - mlx5 CQ modification helpers and queue/channel state bits.
+- Integration role: small adapter layer between generic DIM logic and mlx5e queue/CQ objects. Higher-level channel reconfiguration code calls these toggles.
+- Risks:
+  - Disable path uses `synchronize_net()` after clearing queue state bits; callers must expect a grace-period cost.
+  - Enabling DIM changes CQ period mode immediately before adaptive tuning starts; failures there abort setup.
+- Study notes:
+  - `dim->priv` is bound directly to the owning queue object (`mlx5e_rq` or `mlx5e_txqsq`), so work handlers are thin wrappers around generic moderation selection.

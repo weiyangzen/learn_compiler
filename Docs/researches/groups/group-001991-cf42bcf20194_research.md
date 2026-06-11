@@ -1,0 +1,54 @@
+## `sources/bpf-next/drivers/infiniband/hw/irdma/ctrl.c`
+- Purpose: central shared-control implementation for the IRDMA driver. It initializes and programs hardware-facing objects (VSI, PD, QP, SRQ, CQ, CEQ, AEQ, CQP), builds CQP/QP WQEs, manages HMC/FPM resource layout, handles stats collection, and translates async/error events into QP state transitions and terminate traffic.
+- Important symbols/configuration:
+  - QoS/VSI flow: `irdma_set_qos_info`, `irdma_change_l2params`, `irdma_sc_suspend_resume_qps`, `irdma_qp_add_qos`, `irdma_qp_rem_qos`.
+  - Object init/create/modify/destroy: `irdma_sc_qp_init/create/modify/destroy`, `irdma_sc_srq_*`, `irdma_sc_cq_*`, `irdma_sc_ceq_*`, `irdma_sc_aeq_*`, `irdma_sc_cqp_*`.
+  - Host-context encoders: `irdma_sc_qp_setctx`, `irdma_sc_qp_setctx_roce_gen_2`, `irdma_sc_qp_setctx_roce_gen_3`; these pack protocol state into fixed offsets using `FIELD_PREP`.
+  - Resource/HMC planning: `irdma_sc_init_iw_hmc`, `irdma_cfg_fpm_val`, `irdma_sc_parse_fpm_query_buf`, `irdma_sc_parse_fpm_commit_buf`, `cfg_fpm_value_gen_3`.
+  - Completion/event handling: `irdma_sc_ccq_get_cqe_info`, `irdma_sc_get_next_aeqe`, `irdma_sc_cqp_def_cmpl_ae_handler`, `irdma_sc_cqp_cleanup_handler`.
+  - Error/terminate path: `irdma_bld_terminate_hdr`, `irdma_terminate_connection`, `irdma_terminate_received`.
+  - Stats: `irdma_vsi_stats_init/free`, `irdma_sc_gather_stats`, `sc_vsi_update_stats`, `irdma_update_stats`.
+- Dependencies visible here:
+  - Local headers: `osdep.h`, `hmc.h`, `defs.h`, `type.h`, `ws.h`, `protos.h`.
+  - Linux primitives: list APIs, mutex/spinlock/atomic ops, `dma_alloc_coherent`, `readl/writel`, `dma_wmb/dma_rmb`, `ether_addr_to_u64`, `FIELD_PREP/FIELD_GET`.
+  - Many external driver entry points are assumed from other files: `irdma_uk_*`, `irdma_ws_*`, `irdma_cqp_*`, `irdma_term_*`, hardware init helpers, multicast/AH helpers, vchannel helpers.
+- Integration role:
+  - This is the control-plane bridge between software state and firmware/hardware command queues.
+  - It owns the exact binary layout of many WQEs and host contexts, so it is ABI-sensitive to firmware generations (`IRDMA_GEN_1/2/3/4` checks are everywhere).
+  - `irdma_exec_cqp_cmd` is the dispatcher from generic command objects (`cqp_cmds_info`) to specific CQP builders; `irdma_process_cqp_cmd`/`irdma_process_bh` provide backlog scheduling around ring capacity.
+- Risks:
+  - Very high bitfield/offset sensitivity: most functions manually write 64-bit fields at hard-coded byte offsets; a wrong mask or generation branch would silently corrupt firmware commands.
+  - Concurrency is subtle: CQP rings, deferred/out-of-order completions, QoS QP lists, and CCQ/AEQ consumers rely on spinlocks/mutexes plus polarity toggling.
+  - Generation skew risk: RoCE/iWARP context encoders and FPM/HMC planners diverge substantially between GEN1/2 and GEN3+.
+  - Error handling is mixed: some paths poll registers, some poll CCQ, some defer completion; callers need to match the right completion model.
+  - Resource-sizing loops in `irdma_cfg_fpm_val` and GEN3 local-memory fitting logic can degrade resources aggressively; behavior depends on firmware-reported limits.
+- Study notes:
+  - Start with the CQP lifecycle: `irdma_sc_cqp_init` -> `irdma_sc_cqp_create` -> `irdma_sc_cqp_get_next_send_wqe_idx`/`irdma_sc_cqp_post_sq` -> `irdma_sc_ccq_get_cqe_info`.
+  - Then trace one object family end-to-end, e.g. QP: init, context packing, create/modify/destroy, flush, suspend/resume, terminate handling.
+  - For hardware resource understanding, pair `irdma_sc_parse_fpm_query_buf` with `irdma_sc_cfg_iw_fpm`; those define how firmware-advertised capacity becomes committed HMC layout.
+  - The terminate/error logic is protocol-specific and worth reading with the constants from `defs.h`; it reconstructs DDP/RDMA/MPA context from captured packet bytes.
+
+## `sources/bpf-next/drivers/infiniband/hw/irdma/defs.h`
+- Purpose: hardware/software contract header for IRDMA. It defines protocol constants, object limits, queue/ring rules, CQP/QP/CQ/AEQ/CEQ bitfields, opcode numbers, alignment values, and small endian access helpers.
+- Important symbols/configuration:
+  - Global capability/constants: `IRDMA_MAX_USER_PRIORITY`, `IRDMA_MAX_STATS_COUNT`, MTU limits, queue size limits, page sizes, feature bits such as `IRDMA_FEATURE_ATOMIC_OPS`, `IRDMA_FEATURE_SRQ`.
+  - State/opcode enums: `enum irdma_protocol_used`, QP state constants, `enum irdma_cqp_op_type`, `IRDMA_CQP_OP_*`, `IRDMAQP_OP_*`.
+  - Bitfield definitions used to pack WQEs and contexts: `IRDMA_CQPSQ_*`, `IRDMAQPC_*`, `IRDMAQPSQ_*`, `IRDMA_AEQE_*`, `IRDMA_CQ_*`, `IRDMA_QUERY_FPM_*`.
+  - Ring-management macros: `IRDMA_RING_INIT`, `IRDMA_RING_MOVE_HEAD`, `IRDMA_RING_MOVE_TAIL`, fullness/free-space checks, SQ-specific reserved-space variants.
+  - Access helpers: `set_64bit_val`, `get_64bit_val`, `set_32bit_val`, `get_32bit_val`.
+- Dependencies visible here:
+  - Relies on Linux kernel bit helpers and endian helpers (`GENMASK_ULL`, `BIT_ULL`, `cpu_to_le64`, `le64_to_cpu`, etc.), though those come from included kernel headers elsewhere.
+  - The `FLD_LS_*`/`FLD_RS_*` macros depend on per-device `hw_shifts[]` and `hw_masks[]`, so actual field encoding is partly runtime-configured.
+- Integration role:
+  - `ctrl.c` uses this header almost everywhere; it is the source of truth for all byte offsets, field masks, queue capacities, and generation-specific encodings.
+  - It is effectively the driver’s binary ABI description for firmware command formats and completion/event decoding.
+- Risks:
+  - Macro density is high, and many names differ only slightly; misuse would be hard to detect.
+  - Some opcodes intentionally alias, e.g. `IRDMA_CQP_OP_GEN_AE` shares the same numeric value as `IRDMA_CQP_OP_FLUSH_WQES`; call sites must differentiate by field usage, not opcode alone.
+  - `IRDMA_CQP_OP_UPLOAD_CONTEXT` is defined twice with the same value; harmless to preprocessing, but easy to miss during maintenance.
+  - Ring macros encode reserved-space policy in preprocessor logic (`IRDMA_SQ_RING_FULL_ERR` reserves 257 quanta), so queue accounting bugs can arise if callers assume generic ring semantics.
+  - Generation-specific IRD encodings (`*_GEN3` vs legacy) require callers to pick the correct mapping logic.
+- Study notes:
+  - Read this header as a map for `ctrl.c`: when you see `set_64bit_val(..., 24, hdr)`, the meaning comes from these mask definitions.
+  - Focus first on opcode enums, ring macros, AEQ/CQ decode fields, and `IRDMAQPC_*` context fields; those drive most control flow.
+  - The `FLD_LS_*`/`FLD_RS_*` macros show that not all fields are fixed compile-time masks; some are indexed through device tables, which matters for portability across hardware revisions.

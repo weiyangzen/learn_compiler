@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/llvm/include/llvm/ProfileData/SampleProf.h
+
+Source group: `group-006229-45868fe3e6c1`
+Grouped report: `Docs/researches/groups/group-006229-45868fe3e6c1_research.md`
+
+## `sources/llvm-project/llvm/include/llvm/ProfileData/SampleProf.h`
+Defines the core sample-profile data model and wire-format constants for LLVM sample PGO: error codes, magic/version, extensible binary section metadata, location/callsite records, context representation, and the recursive `FunctionSamples` tree. Important symbols are `sampleprof_error`, `SampleProfileFormat`, `SecType`/`SecHdrTableEntry`, `LineLocation`, `SampleRecord`, `SampleContext`, `FunctionSamples`, `SampleProfileMap`, `ProfileConverter`, and `ProfileSymbolList`; the file also centralizes format knobs such as `SPVersion() == 103`, suffix canonicalization, MD5/name-table handling, and global static flags like `ProfileIsCS`, `UseMD5`, and `HasUniqSuffix`. Dependencies are broad (`IR/Function`, `GlobalValue`, debug locations, `FunctionId`, `HashKeyMap`, allocators); integration-wise this header is the contract shared by readers, writers, loaders, remappers, and profile transformers. Risks/study notes: many behaviors are assertion-guarded rather than error-returned (`verifySecFlag`, context invariants), profile state is partly global/static so cross-reader interactions matter, `SampleContext` stores `ArrayRef`-backed context frames so backing storage lifetime is critical, and merging silently saturates counters except for returned `counter_overflow`/`hash_mismatch`.

@@ -1,0 +1,11 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/vcn/vcn_4_0_0_sh_mask.h`
+
+This chunk is the start of an AMDGPU VCN 4.0.0 register bitfield header. It defines preprocessor constants for register field shifts and masks, with the visible address block labeled `uvd0_uvddec`. There are no functions or data structures here; the file is a hardware register contract consumed by C code that performs MMIO/register read-modify-write operations.
+
+Important symbols follow the generated pattern `REGISTER__FIELD__SHIFT` and `REGISTER__FIELD_MASK`. Visible register groups include `UVD_TOP_CTRL`, `UVD_CGC_GATE`, `UVD_CGC_CTRL`, many `*_SUVD_CGC_GATE` variants, many `*_SUVD_CGC_GATE2` variants, and the beginning of `*_SUVD_CGC_CTRL` variants. The CGC naming indicates clock-gating configuration: gate bits, gate2 extension bits, and control/mode bits. Visible fields cover VCN/UVD blocks such as `SYS`, `UDEC`, `MPEG2`, `RBC`, `LMI_MC`, `VCPU`, `MMSCH`, plus SUVD/media sub-blocks such as `SRE`, `SIT`, `SMP`, `SCM`, `SDB`, `ENT`, `IME`, `EFC`, `SAOE`, `MPBE0/1`, `MPC1`, and codec-specific fields for `H264`, `HEVC`, `VP9`, and `AV1`.
+
+The header has only an include guard, `_vcn_4_0_0_SH_MASK_HEADER`, and no visible `#include` dependencies. Its integration role is to provide symbolic bit positions and masks for other AMDGPU VCN 4.0.0 register-address headers or driver implementation files. These constants are ABI/binary-tooling relevant in the hardware sense: changing them changes which hardware bits driver code reads or writes.
+
+Risks are mostly maintenance and correctness risks. The file appears generated and highly repetitive, so manual edits can easily introduce mismatched shift/mask pairs. Masks like `0x80000000L` touch the high bit and should be treated carefully in expressions involving signedness or type promotion. Since this is chunk 1 of 4 and ends mid-`SCM_SUVD_CGC_CTRL`, the full register surface and closing guard are not visible here.
+
+Study notes: read each register group as a 32-bit bitfield map. Use `*_SHIFT` to position values and `*_MASK` to isolate or clear fields. The repeated SUVD groups share identical layouts across multiple hardware sub-block prefixes, while `GATE2` adds newer/extended blocks such as AV1, MPBE, CDEFE, and SIT_NXT fields.

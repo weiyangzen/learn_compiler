@@ -1,0 +1,13 @@
+# Research: sources/mold/third-party/blake3/c/blake3_avx512_x86-64_unix.S
+
+Source group: `group-007385-55e3c6aa9014`
+Grouped report: `Docs/researches/groups/group-007385-55e3c6aa9014_research.md`
+
+## `sources/mold/third-party/blake3/c/blake3_avx512_x86-64_unix.S`
+- Purpose: hand-written AVX-512 x86-64 assembly for BLAKE3 on Unix-like targets. It exports `blake3_hash_many_avx512`, `blake3_compress_in_place_avx512`, `blake3_compress_xof_avx512`, and `blake3_xof_many_avx512`, plus underscored aliases for ABI/linker compatibility.
+- Configuration and platform glue: the file emits `.note.GNU-stack` on ELF/Linux, conditionally includes CET support via `_CET_ENDBR`, switches section syntax for `__APPLE__`, and keeps constants in `.rodata`/`.static_data`. This is the Unix-specific ABI wrapper around the same core vectorized compression logic.
+- Important symbols: `INDEX0/INDEX1` drive lane permutation during message transpose; `ADD0/ADD1/ADD16` advance per-lane counters; `BLAKE3_BLOCK_LEN` and `BLAKE3_IV*` provide algorithm constants. `k1`/`k2`/`k3`/`k4` masks are used for partial-lane updates and tail handling.
+- Core implementation shape: `blake3_hash_many_avx512` processes 16 inputs at once in ZMM registers, then falls back to 8/4/2/1-lane tails using YMM/XMM code paths. The large bodies are the fully unrolled BLAKE3 round schedule: load/transposed message words, mix with IV/counter/block-len/flags, rotate with `vprord`, then transpose back before storing output. `blake3_xof_many_avx512` follows the same multi-lane pattern for XOF output generation, with a single-item fast path before the vectorized bulk path.
+- Dependencies and integration role: this code depends on callers supplying the exact argument layout expected by the C/assembly interface: arrays of input pointers, chaining value/state words, block counts, flags, counters, and output buffers. It is a low-level performance backend for the bundled third-party BLAKE3 implementation, not a standalone algorithm definition.
+- Risks: correctness is tightly coupled to calling convention details, stack-slot offsets, and mask semantics; any signature drift in the C side would silently break it. The file is extremely duplicated across 16/8/4/2/1-lane paths, so fixes must be mirrored carefully. It assumes AVX-512-capable hardware/OS state support; misuse outside guarded dispatch would fault.
+- Study notes: focus first on the public entrypoints and the constant table, then trace one path only, preferably `blake3_compress_in_place_avx512`, because it shows the scalarized round function without the heavy lane transpose machinery. After that, read `hash_many` as “transpose inputs -> run same rounds in parallel -> transpose outputs back”.

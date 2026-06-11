@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/tools/testing/selftests/seccomp/seccomp_bpf.c
+
+Source group: `group-004667-dc6403455824`
+Grouped report: `Docs/researches/groups/group-004667-dc6403455824_research.md`
+
+## `sources/bpf-next/tools/testing/selftests/seccomp/seccomp_bpf.c`
+Purpose: comprehensive kselftest coverage for seccomp strict mode, filter mode, return-action semantics, ptrace interaction, TSYNC, user notifications, addfd, wait-killable receive, metadata, and uprobe/syscall corner cases. Important symbols: many compatibility `#ifndef` fallbacks for seccomp/prctl/ioctl constants and syscall numbers, `seccomp()` wrapper, `syscall_arg()` endian-aware argument offsets, large fixture families (`TRAP`, `precedence`, `TRACE_*`, `TSYNC`, `UPROBE`), and arch-specific ptrace register macros (`SYSCALL_NUM[_SET]`, `ARCH_GETREGS`, `ARCH_SETREGS`). Dependencies/integration: relies on `kselftest_harness.h`, `clone3_selftests.h`, ptrace, capabilities, clone3, perf/uprobes, `/proc`, seccomp ioctls, and many arch-specific ABI details. Risks: extremely environment-sensitive; behavior varies by kernel config, privileges, arch register model, libc version, and optional features, so many tests skip or degrade; the file also encodes ABI assumptions directly, making it a maintenance hotspot when seccomp or ptrace interfaces evolve. Study notes: read it in clusters rather than linearly: core mode tests, action precedence/errno/trap, ptrace rewrite path, TSYNC thread-tree behavior, user notification protocol, and SGX-like uprobe exclusions.

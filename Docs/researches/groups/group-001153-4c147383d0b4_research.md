@@ -1,0 +1,46 @@
+## `sources/bpf-next/drivers/clk/qcom/gcc-sm8550.c`
+- Purpose: Qualcomm GCC driver for SM8550. It declares the clock tree, reset lines, and GDSCs for major subsystems, then exposes them through the common QCOM clock-controller probe path.
+- Important symbols/configuration:
+  - Root PLLs: `gcc_gpll0`, `gcc_gpll4`, `gcc_gpll7`, `gcc_gpll9`, plus `gcc_gpll0_out_even` post-divider.
+  - Parent selection is encoded through `gcc_parent_map_*` and `gcc_parent_data_*`; many RCGs reuse the same maps.
+  - Rate generators: `clk_rcg2` instances for GP clocks, PCIe aux/phy-reconfig, PDM, many QUPV3 I2C/UART wrapper clocks, SDCC, UFS, USB.
+  - Branch gates: large set of `clk_branch` nodes for bus/peripheral consumers; these are the leaf clocks registered in `gcc_sm8550_clocks[]`.
+  - Power/reset: `gcc_sm8550_resets[]`, `gcc_sm8550_gdscs[]`, `gcc_dfs_clocks[]`, and `gcc_sm8550_desc`.
+  - Probe quirks: registers DFS clocks, forces UFS ICE-core memory on via `regmap_update_bits()`, marks several camera/display/GPU/video clocks always-on, and clears sleep-vote register `0x52024`.
+- Dependencies:
+  - Linux common clock framework and Qualcomm helpers from `clk-alpha-pll.h`, `clk-branch.h`, `clk-rcg.h`, `clk-regmap*.h`, `gdsc.h`, `reset.h`.
+  - DT ABI comes from `dt-bindings/clock/qcom,sm8550-gcc.h`; clock array indices must match those IDs.
+  - Runtime integration depends on `qcom_cc_map()`, `qcom_cc_register_rcg_dfs()`, `qcom_cc_really_probe()`, `qcom_branch_set_clk_en()`, and regmap I/O.
+- Integration role: this file is mostly declarative data describing SM8550 GCC register layout. The final arrays/descriptors are the contract consumed by the generic Qualcomm clock controller core.
+- Risks:
+  - Extremely offset-heavy; wrong register or bit definitions silently misclock hardware.
+  - Large repetition across QUPV3 and branch clocks makes copy/paste mistakes likely.
+  - Several critical behaviors are hard-coded in probe with raw addresses rather than named symbols.
+  - Fractional `F(...)` entries and mixed parent maps require careful review against hardware tables.
+- Study notes:
+  - Read it in layers: PLL roots -> parent maps -> `clk_rcg2` sources -> branch gates -> registration arrays -> probe.
+  - QUPV3 wrapper clocks dominate the file and are also the DFS-managed clocks.
+  - PCIe/UFS/USB paths show the standard Qualcomm pattern of source clock + branch gate + GDSC + reset block.
+
+## `sources/bpf-next/drivers/clk/qcom/gcc-sm8650.c`
+- Purpose: SM8650 successor of the same Qualcomm GCC driver pattern, with a broader clock topology and some always-on/AO clock domains split from the main GCC domain.
+- Important symbols/configuration:
+  - Root PLLs include both regular and AO variants: `gcc_gpll0/_ao`, `gcc_gpll1/_ao`, `gcc_gpll3/_ao`, `gcc_gpll4/_ao`, `gcc_gpll6/_ao`, plus `gcc_gpll7`, `gcc_gpll9`, and even post-dividers for both `gpll0` domains.
+  - Additional fabric compared with SM8550: QUPV3 wrap1 QSPI ref clock, QUPV3 wrap2 IBI control clocks, QUPV3 wrap3 core/QSPI path, extra wrapper-3 reset/branch entries.
+  - `gcc_sm8650_clocks[]` exports both normal and AO PLL IDs, so the DT binding surface is larger.
+  - Probe performs DFS registration, sets common always-on clocks, forces memory core on for both `gcc_ufs_phy_ice_core_clk` and `gcc_ufs_phy_axi_clk` via `qcom_branch_set_force_mem_core()`, then clears sleep-vote register `0x52150`.
+  - GDSC control registers differ from SM8550 (`collapse_ctrl = 0x5214c` for PCIe domains), and USB GDSCs use `PWRSTS_RET_ON` instead of `PWRSTS_OFF_ON`.
+- Dependencies:
+  - Same Qualcomm clock-controller infrastructure as SM8550, plus `<linux/mod_devicetable.h>`.
+  - DT ABI is `dt-bindings/clock/qcom,sm8650-gcc.h`; comment explicitly notes enum order must match DT clock order.
+  - Uses the same generic registration path: `qcom_cc_map()`, `qcom_cc_register_rcg_dfs()`, `qcom_cc_really_probe()`, regmap helpers, and branch helpers.
+- Integration role: platform-specific register/clock topology description plugged into the shared QCOM CC framework; this file extends the model to more wrappers and AO-managed roots without changing the overall integration style.
+- Risks:
+  - AO and non-AO PLL duplication increases chance of binding/index mixups or wrong power-domain assumptions.
+  - QUPV3 wrap2/wrap3 introduce more specialized clocks (`IBI`, `QSPI`, divider-based serial sources) with different source semantics than plain `clk_rcg2`.
+  - Probe relies on hard-coded keepalive and sleep-vote addresses again.
+  - Reset/clock/GDSC arrays must stay consistent with DT binding IDs and hardware manuals; any drift is hard to detect statically.
+- Study notes:
+  - Compare against `gcc-sm8550.c` to isolate real hardware changes: AO PLL domain, wrapper 3, IBI/QSPI clocks, and altered probe/GDSC behavior.
+  - This file mixes three leaf-source styles: `clk_rcg2`, PHY muxes, and read-only divider clocks used as exported sources.
+  - The registration pattern is identical to SM8550, so most review effort should go into the new offsets, new clock IDs, and AO-domain additions.

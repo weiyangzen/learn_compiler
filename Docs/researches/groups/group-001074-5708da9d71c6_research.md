@@ -1,0 +1,171 @@
+## `sources/bpf-next/drivers/bluetooth/btrtl.c`
+- Purpose: Realtek Bluetooth support layer shared by transports. It identifies the controller, loads matching firmware/config blobs, parses Realtek patch formats, downloads firmware over HCI vendor commands, exposes UART config parsing, and sets Realtek-specific HCI quirks/coredump metadata.
+- Important symbols/config:
+  - `ic_id_table[]`: central chip match table keyed by `lmp_subver`/`hci_rev`/`hci_ver`/`hci_bus`/optional `chip_type`, plus firmware/config filenames and capability flags.
+  - `struct btrtl_device_info`: runtime state for one controller, including selected `ic_info`, ROM version, firmware/config buffers, parsed subsections, project/key IDs, and `drop_fw` retry state.
+  - Firmware parsing paths: legacy EPATCH via `rtlbt_parse_firmware()`, v2 section/subsection format via `rtlbt_parse_firmware_v2()` and `btrtl_parse_section()`.
+  - Download path: `rtl_download_firmware()` fragments data into `RTL_FRAG_LEN` chunks and sends vendor opcode `0xfc20`.
+  - Setup entry points exported to other drivers: `btrtl_initialize()`, `btrtl_download_firmware()`, `btrtl_set_quirks()`, `btrtl_setup_realtek()`, `btrtl_shutdown_realtek()`, `btrtl_get_uart_settings()`.
+- Dependencies/integration:
+  - Heavy use of HCI core sync command helpers like `__hci_cmd_sync()`, `__hci_cmd_send()`, quirk setters, and devcoredump helpers.
+  - Uses firmware loader API for `rtl_bt/*.bin`.
+  - Integrates with transport drivers through exported symbols; `btusb.c` is the visible consumer here.
+  - Shares private per-device state with transport via `struct btrealtek_data` from `btrtl.h`.
+- Risks:
+  - Firmware parsing is format-sensitive and pointer-heavy; malformed lengths/signatures/project IDs can fail setup or hit error paths.
+  - Matching logic is table-driven and brittle: wrong `ic_id_table` entry or missing match silently changes firmware selection or skips upload.
+  - `drop_fw` retry sends vendor opcode `0xfc66` then re-probes version; that state machine is easy to misread during debugging.
+  - UART config parser assumes vendor config layout and only looks for offset `0xc`.
+- Study notes:
+  - Read control flow in order: `btrtl_initialize()` -> `rtl_load_file()` -> `btrtl_download_firmware()` -> `btrtl_set_quirks()`.
+  - For Realtek USB bring-up in this subset, pair this file with `btusb_setup_realtek()` in `btusb.c`.
+  - The `project_id` mapping in `rtlbt_parse_firmware()` is the bridge between patch metadata and chip-family-specific quirks.
+
+## `sources/bpf-next/drivers/bluetooth/btrtl.h`
+- Purpose: Shared Realtek Bluetooth declarations for transport drivers and `btrtl.c`.
+- Important symbols/config:
+  - Transport/firmware constants: `RTL_FRAG_LEN`, logging macros, vendor event/patch/config header structs, `rtl_vendor_cmd`, `rtl_iovec`, and Realtek dump/flag state.
+  - `struct btrealtek_data`: per-HCI private transport-side storage containing flag bitmap plus `rtl_dump_info` for coredumps.
+  - Flag helpers: `btrealtek_set_flag()`, `btrealtek_get_flag()`, `btrealtek_test_flag()`.
+  - Public API under `CONFIG_BT_RTL`: init/free/download/quirk/shutdown/UART-setting helpers plus `btrtl_set_driver_name()`.
+  - Stubbed inline fallbacks when `CONFIG_BT_RTL` is off return `-EOPNOTSUPP`/`-ENOENT`.
+- Dependencies/integration:
+  - Expects inclusion inside Bluetooth drivers with access to `struct hci_dev`, `list_head`, bitmap ops, and HCI private data.
+  - `btusb.c` uses the exported API and allocates `sizeof(struct btrealtek_data)` as HCI private storage for Realtek devices.
+- Risks:
+  - Binary layout matters: many structs are `__packed` and correspond to on-wire/on-firmware formats.
+  - API behavior changes at compile time with `CONFIG_BT_RTL`; callers must tolerate stubbed no-op/error implementations.
+- Study notes:
+  - This header defines the ABI contract between transport drivers and the shared Realtek firmware loader.
+  - The private flag `REALTEK_ALT6_CONTINUOUS_TX_CHIP` feeds directly into USB SCO altsetting behavior in `btusb.c`.
+
+## `sources/bpf-next/drivers/bluetooth/btsdio.c`
+- Purpose: Generic SDIO Bluetooth HCI transport driver for SDIO class A/B devices.
+- Important symbols/config:
+  - `btsdio_table[]`: matches generic SDIO Bluetooth classes.
+  - `struct btsdio_data`: minimal transport state with `hdev`, `sdio_func`, TX workqueue item, and TX skb queue.
+  - Register definitions like `REG_RDAT`, `REG_TDAT`, `REG_PC_RRT`, `REG_INTRD`, `REG_MD_SET` model the SDIO device register protocol.
+  - RX/TX paths:
+    - `btsdio_tx_packet()` prepends a 4-byte Type-A length/type header and writes via `sdio_writesb()`.
+    - `btsdio_rx_packet()` reads the same framing, validates type, then forwards to `hci_recv_frame()`.
+- Dependencies/integration:
+  - Uses SDIO core host claiming/IRQ APIs and standard HCI device registration.
+  - `btsdio_probe()` allocates an `hci_dev`, wires `open/close/flush/send`, and registers it with the Bluetooth core.
+- Risks:
+  - RX length validation is minimal but critical: malformed `hdr[0..2]` can reject packets with `-EILSEQ`.
+  - TX retry behavior is simple: failed send requeues head skb in worker and increments `err_tx`.
+  - Broadcom non-removable SDIO devices are explicitly ignored because they use UART for Bluetooth; missing that quirk would bind the wrong transport.
+- Study notes:
+  - This is a straightforward transport-only driver with no firmware loading path in the visible code.
+  - Core lifecycle is `probe -> hci_register_dev -> open/IRQ -> rx/tx worker -> remove`.
+
+## `sources/bpf-next/drivers/bluetooth/btusb.c`
+- Purpose: Main generic USB Bluetooth transport driver plus a large vendor-quirk layer for Intel, Broadcom, Realtek, MediaTek, Qualcomm, Marvell, CSR, and others.
+- Important symbols/config:
+  - Device matching is split across `btusb_table[]` and `quirks_table[]`; `driver_info` bitflags drive behavior (`BTUSB_REALTEK`, `BTUSB_QCA_WCN6855`, `BTUSB_INTEL_COMBINED`, etc.).
+  - `struct btusb_data`: central runtime state for URBs, endpoint descriptors, anchors, RX fragment reassembly, TX deferral, autosuspend, altsetting control, GPIO reset, optional vendor hooks, and QCA dump metadata.
+  - Core transport paths:
+    - RX: `btusb_recv_intr/bulk/isoc()`, fragment reassembly via `hci_skb_expect`, completion handlers resubmit URBs.
+    - TX: `alloc_ctrl_urb()`, `alloc_bulk_urb()`, `alloc_isoc_urb()`, `submit_or_queue_tx_urb()`.
+    - SCO altsetting management: `btusb_work()`, `btusb_switch_alt_setting()`, `__set_isoc_interface()`, `btusb_find_altsetting()`.
+  - PM/debug/config:
+    - Module params `disable_scofix`, `force_scofix`, `enable_autosuspend`, `enable_poll_sync`, `reset`.
+    - Debugfs `force_poll_sync`.
+    - Driver-specific HCI commands via `btusb_hci_drv`.
+- Dependencies/integration:
+  - Directly depends on transport-agnostic vendor helpers from `btintel.h`, `btbcm.h`, `btrtl.h`, `btmtk.h`.
+  - Registers HCI callbacks differently per vendor in `btusb_probe()`: setup/reset/shutdown/set_bdaddr/recv path overrides.
+  - Realtek path delegates firmware/quirks to `btrtl_setup_realtek()` and `btrtl_shutdown_realtek()`.
+  - Uses USB PM, GPIO, firmware loader, devcoredump, DMI, OF IRQ/GPIO, and HCI driver-command infrastructure.
+- Risks:
+  - High concurrency complexity: multiple anchors, workqueues, suspend/resume state bits, and fragmented RX state can interact badly if changed carelessly.
+  - Device matching is table-driven and vast; adding IDs/flags incorrectly can route a device into the wrong vendor stack.
+  - Vendor-specific dump parsing is subtle:
+    - Realtek: vendor event subcode `0x34`.
+    - QCA: dump packets may arrive on event or ACL endpoints and are sequence-tracked.
+  - USB altsetting logic for SCO/WBS is performance-sensitive and device-specific; flags like `BTUSB_ALT6_CONTINUOUS_TX` and `BTUSB_USE_ALT3_FOR_WBS` materially change packet scheduling.
+- Study notes:
+  - For code reading, start with `btusb_probe()`, then trace vendor-specific branches into `open`, `setup_on_usb`, RX/TX callbacks, and PM hooks.
+  - The visible subset already contains three layers: generic USB HCI transport, vendor firmware/setup/reset policies, and platform quirks.
+  - Pair Realtek-specific branches here with `btrtl.c`; pair Intel/QCA/MTK branches with their helper headers only as far as visible calls permit.
+
+## `sources/bpf-next/drivers/bluetooth/dtl1_cs.c`
+- Purpose: PCMCIA serial-style Bluetooth driver for Nokia DTL-1/DTL-4 and related cards using a Nokia-specific framing protocol over UART registers.
+- Important symbols/config:
+  - `struct dtl1_info`: card state, HCI device, spinlock, TX/RX state, and socket resources.
+  - Framing: `struct nsh` is a 4-byte Nokia Specific Header with `type`, `zero`, and `len`; RX state machine alternates `RECV_WAIT_NSH` and `RECV_WAIT_DATA`.
+  - TX state bits `XMIT_SENDING`, `XMIT_WAKEUP`, `XMIT_WAITING` gate FIFO writes and wakeups.
+  - `dtl1_interrupt()` handles UART IIR causes, dispatching RX/TX and RI-latch wake behavior.
+- Dependencies/integration:
+  - Uses PCMCIA config/IRQ/device APIs plus direct UART port I/O (`inb/outb` with `UART_*` regs).
+  - Registers an `hci_dev` on `HCI_PCCARD` bus with basic `open/close/flush/send`.
+  - `dtl1_config()` performs PCMCIA window selection, IRQ request, device enable, then `dtl1_open()`.
+- Risks:
+  - Manual UART register and FIFO handling is legacy and timing-sensitive.
+  - RX parser trusts `nsh->len` after collecting the header; malformed length could stress skb sizing/state logic.
+  - TX completion depends on modem status/RI latch and FIFO-empty interrupts; difficult to debug if hardware behavior differs.
+  - Uses raw `printk()` in `dtl1_control()` rather than structured Bluetooth logging.
+- Study notes:
+  - The protocol remaps Nokia packet types: control `0x80`, HCI command/ACL/SCO variants `0x81..0x84`.
+  - The 2-second post-UART-init delay in `dtl1_open()` is part of the bring-up contract visible here.
+
+## `sources/bpf-next/drivers/bluetooth/hci_ag6xx.c`
+- Purpose: HCI UART protocol driver for Intel AG6xx devices, including manufacturing-mode firmware patching from Intel `.bddata` and `.pbn` files.
+- Important symbols/config:
+  - `struct ag6xx_data`: RX skb plus TX queue.
+  - `struct pbn_entry`: on-file patch entry format `{ addr, plen, data[] }`.
+  - H4 integration: `ag6xx_recv_pkts[]`, `ag6xx_recv()`, `ag6xx_enqueue()/dequeue()`.
+  - Firmware write helper `intel_mem_write()` sends vendor opcode `0xfc8e` in max 247-byte fragments.
+  - `ag6xx_setup()` drives full initialization: enter manufacturing mode, read/check Intel version, optionally apply bddata, optionally apply PBN patch list until sentinel address `0xffffffff`, then exit manufacturing mode with reset.
+- Dependencies/integration:
+  - Built on `hci_uart` and Intel helper API from `btintel.h` (`btintel_enter_mfg`, `btintel_read_version`, `btintel_exit_mfg`, etc.).
+  - Uses firmware loader for Intel naming conventions derived from version fields.
+  - Registers as `HCI_UART_AG6XX` protocol via `hci_uart_register_proto()`.
+- Risks:
+  - Firmware filename construction is version-sensitive; unsupported `hw_platform`/`hw_variant` hard-fails.
+  - PBN parsing depends on trusted lengths and a terminator entry; malformed files can stop patching early.
+  - `patched` flag affects `btintel_exit_mfg()` behavior, so partial failures may matter operationally.
+- Study notes:
+  - This driver is more than framing: `setup()` is the core logic.
+  - Compare its UART transport logic with `hci_ath.c`/`hci_aml.c`; AG6xx is mostly standard H4 plus Intel-specific manufacturing commands.
+
+## `sources/bpf-next/drivers/bluetooth/hci_aml.c`
+- Purpose: Amlogic HCI UART/serdev driver that powers up the chip, switches baudrate, downloads split ICCM/DCCM firmware through private TCI commands, configures RF mode, resets the controller, and validates the BDADDR.
+- Important symbols/config:
+  - TCI/private opcodes: `AML_TCI_CMD_READ/WRITE/UPDATE_BAUDRATE/DOWNLOAD_BT_FW`, vendor opcode `AML_BT_HCI_VENDOR_CMD`.
+  - Chip register-style addresses like `AML_OP_UART_MODE`, `AML_OP_RAM_POWER_CTR`, `AML_OP_RF_CFG`, ICCM/DCCM RAM bases.
+  - `struct aml_serdev`: serdev-side hardware resources (`enable` GPIO, regulator, LPO clock, firmware name, SoC-specific offsets).
+  - `struct aml_device_data`: per-compatible ICCM/DCCM offsets and `is_coex` RF choice.
+  - `aml_setup()` sequence: power on -> baudrate update -> firmware download -> RF config -> chip start -> FW version dump -> HCI reset -> BDADDR check.
+- Dependencies/integration:
+  - Uses serdev + `hci_uart` protocol registration and OF match data.
+  - Pulls device resources from firmware properties: `firmware-name`, `vddio`, clock, `enable` GPIO.
+  - H4 receive path uses `h4_recv_buf()` and standard `hci_recv_frame()`.
+- Risks:
+  - Firmware format is custom: header `struct aml_fw_len` followed by ICCM/DCCM blobs with device-specific offsets; bad offsets or lengths will misplace downloads.
+  - `aml_send_tci_cmd()` expects an `HCI_EV_CMD_COMPLETE` with a matching private response header; protocol mismatch breaks setup.
+  - Power sequencing is explicit and mandatory; failures after power-on rely on later close/shutdown for cleanup.
+  - `AML_TCI_CMD_UPDATE_BAUDRATE` and `AML_TCI_CMD_HARDWARE_RESET` share `0xFEF2` in the visible code, worth double-checking during deeper review.
+- Study notes:
+  - The visible OF match table only distinguishes `w155s2` and `w265s2` by ICCM offset.
+  - `AML_BDADDR_DEFAULT` is treated as invalid and maps to `HCI_QUIRK_INVALID_BDADDR`.
+
+## `sources/bpf-next/drivers/bluetooth/hci_ath.c`
+- Purpose: Atheros AR300x HCI UART protocol driver extending H4 with simple power-management-aware transmit wakeup behavior.
+- Important symbols/config:
+  - `struct ath_struct`: owns `hci_uart`, current sleep state, RX skb, TX queue, and work item.
+  - `ath_wakeup_ar3k()`: toggles RTS and checks CTS to wake the controller.
+  - `ath_hci_uart_work()`: deferred context-switch logic that wakes sleeping hardware before allowing TX.
+  - Vendor programming helpers: `ath_vendor_cmd()` and `ath_set_bdaddr()` using opcode `0xfc0b` with `struct ath_vendor_cmd`.
+  - TX path: `ath_enqueue()` prepends packet type, drops SCO packets entirely, tracks `HCI_OP_ATH_SLEEP` to update `cur_sleep`, and schedules wakeup work.
+- Dependencies/integration:
+  - Uses `hci_uart`, TTY modem control operations, and H4 receive parsing.
+  - Registers as `HCI_UART_ATH3K` protocol and exposes `set_bdaddr`.
+- Risks:
+  - Depends on proper hardware flow control; `ath_open()` rejects devices without it.
+  - TTY modem-control wake sequence is timing-sensitive and hardware-specific.
+  - Dropping SCO packets is intentional in visible code but easy to overlook when debugging audio issues.
+  - `ath_enqueue()` inspects raw HCI command payload to infer sleep state; command format assumptions are embedded.
+- Study notes:
+  - Compared with AG6xx/AML, this driver’s custom logic is mostly around TX wakeup and one vendor command family, not firmware download.
+  - `HCI_UART_SENDING` is deliberately cleared only after wakeup work runs, so TX scheduling depends on that async work item.

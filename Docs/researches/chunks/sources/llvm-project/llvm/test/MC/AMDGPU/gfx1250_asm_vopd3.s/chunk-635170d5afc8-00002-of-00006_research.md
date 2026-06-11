@@ -1,0 +1,11 @@
+## `sources/llvm-project/llvm/test/MC/AMDGPU/gfx1250_asm_vopd3.s`
+
+This chunk is a generated-style LLVM MC assembler test for AMDGPU `gfx1250` VOPD3 dual-issue instructions. It validates that many `v_dual_* :: v_dual_*` instruction pairings assemble to exact 12-byte encodings under `GFX1250`, while the same source lines are rejected under a `W64-ERR` check with `error: instruction requires wavesize=32`.
+
+Important visible symbols are instruction mnemonics and operands rather than functions/classes. The chunk heavily exercises combinations involving `v_dual_min_num_f32`, `v_dual_mov_b32`, `v_dual_mul_dx9_zero_f32`, `v_dual_mul_f32`, `v_dual_sub_f32`, `v_dual_subrev_f32`, `v_dual_add_f32`, `v_dual_add_nc_u32`, `v_dual_cndmask_b32`, `v_dual_fmac_f32`, `v_dual_lshlrev_b32`, `v_dual_max_num_f32`, `v_dual_fma_f32`, and `v_dual_bitop2_b32`. Operand coverage includes VGPRs such as `v1`, `v2`, `v3`, `v4`, `v7`, `v255`; SGPR/special operands such as `s1`, `s105`, `ttmp15`, `m0`, `vcc_lo`, `vcc_hi`, `exec_lo`, `exec_hi`, `src_scc`; inline constants like `0.5` and `-1`; and `bitop3` literals in decimal/hex forms.
+
+The test depends on LLVM’s MC/FileCheck convention: source instructions are followed by `// GFX1250:` expected disassembly plus `encoding: [...]`, and `// W64-ERR:` diagnostics using `:[[@LINE-2]]` to bind errors to the preceding instruction. Its integration role is regression coverage for AMDGPU assembler parsing, operand encoding, VOPD3 pairing legality, special source encoding, immediate normalization, and wavesize gating.
+
+Key risks are brittleness and generator drift. Exact byte encodings mean any intended encoding-table change requires synchronized test updates. The repeated `W64-ERR` line references are sensitive to inserted lines. Because this is a partial chunk, file-level run lines, target feature flags, and generator provenance are not visible here, and the chunk begins/ends mid-file.
+
+Study notes: read each block as a matrix test. The left instruction’s opcode appears to drive one encoding field, the right instruction another, while operands probe boundary values like `v255`, high SGPRs, special registers, inline constants, and extra operands such as `vcc_lo` or `bitop3`. The consistent wavesize error strongly indicates these dual encodings are valid only for wave32 mode in this test context.

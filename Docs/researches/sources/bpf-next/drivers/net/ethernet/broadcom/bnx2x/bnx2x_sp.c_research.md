@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/net/ethernet/broadcom/bnx2x/bnx2x_sp.c
+
+Source group: `group-002410-b1d4d8350575`
+Grouped report: `Docs/researches/groups/group-002410-b1d4d8350575_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/broadcom/bnx2x/bnx2x_sp.c`
+Purpose: implements the driver slow-path “verbs” for bnx2x: queued MAC/VLAN/VLAN+MAC classification updates, RX mode programming, multicast programming, RSS updates, queue state transitions, function state transitions, and credit/CAM bookkeeping. Most paths build firmware ramrod payloads in DMA memory and submit them through `bnx2x_sp_post()`.
+
+Important symbols/configuration: `bnx2x_exe_queue_*()` is the generic deferred execution queue used by VLAN/MAC objects; `bnx2x_raw_obj` wrappers provide shared pending-bit/wait semantics; `bnx2x_config_vlan_mac()`, `bnx2x_config_mcast()`, `bnx2x_config_rx_mode()`, `bnx2x_config_rss()`, `bnx2x_queue_state_change()`, and `bnx2x_func_state_change()` are the main entrypoints. Chip generation branches are pervasive: E1/E1H use older `mac_configuration_cmd` or direct storm/NIG writes, while E2+ use `*_RULES` ramrods and larger batching (`CLASSIFY_RULES_COUNT`, multicast bin programming). Credit handling is centralized in `bnx2x_credit_pool_*()` and object init helpers such as `bnx2x_init_mac_obj()`/`bnx2x_init_mcast_obj()` wire per-generation callbacks.
+
+Dependencies/integration role: depends on kernel list/lock/atomic primitives, memory barriers, CRC32C for multicast bin hashing, device register write helpers (`REG_WR`, `REG_WR_DMAE`), and many HSI/firmware structs and constants from `bnx2x.h`/`bnx2x_cmn.h`. This file is the bridge between higher-level driver requests and firmware/NIG/TSTORM programming, while also maintaining software shadow registries so restore/delete/move flows can be derived without rereading hardware.
+
+Risks: concurrency is subtle throughout, especially the homegrown head reader/writer protocol around `vlan_mac_obj->head`, the dual `exe_queue`/`pending_comp` lists, and the dependence on explicit `mb()/wmb()/smp_mb__*()` ordering. Error unwinding is nontrivial because credit counters, CAM offsets, registry lists, and pending bits must stay aligned with firmware outcomes. A visible code smell is `bnx2x_set_rx_mode_e2()` referencing `bnx2x_fcoe(bp, cl_id)` with `cl_id` not declared in this function body; another is `bnx2x_func_send_switch_update()` assigning `sd_vlan_force_pri_flg` twice, which looks easy to misread as flag/value confusion. Study notes: trace each object in three layers: validate/optimize/queue, payload construction, then completion path; also compare E1/E1H/E2 implementations because the same API masks materially different hardware programming models.

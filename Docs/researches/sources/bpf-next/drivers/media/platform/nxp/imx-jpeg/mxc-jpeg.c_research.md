@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/media/platform/nxp/imx-jpeg/mxc-jpeg.c
+
+Source group: `group-002192-356d584e3a95`
+Grouped report: `Docs/researches/groups/group-002192-356d584e3a95_research.md`
+
+## `sources/bpf-next/drivers/media/platform/nxp/imx-jpeg/mxc-jpeg.c`
+- **Purpose:** Main V4L2 mem2mem driver for i.MX8 JPEG encode/decode. It handles format tables, JPEG header parsing, source-change events, descriptor allocation/configuration, slot management, V4L2 controls/events/commands, PM-domain attachment, IRQ completion, and queue scheduling.
+- **Important symbols/config:** `mxc_formats[]` is the central format capability table, including 8-bit and 12-bit raw formats plus JPEG; large static marker arrays build synthetic config streams for encoder setup and decoder default-DHT injection; `mxc_jpeg_parse()` uses `v4l2_jpeg_parse_header()` to derive capture format/resolution; `mxc_jpeg_config_dec_desc()` / `mxc_jpeg_config_enc_desc()` build hardware descriptors; `mxc_jpeg_m2m_ops` and `mxc_jpeg_qops` drive mem2mem execution.
+- **Dependencies:** Relies on `mxc-jpeg-hw.*`, `mxc-jpeg.h`, V4L2 JPEG helper/parser APIs, V4L2 mem2mem, vb2 dma-contig, runtime PM, optional SRAM `gen_pool`, DT-selected mode (`nxp,imx8qxp-jpgdec` vs `...-jpgenc`), and optional multi-domain PM attachment.
+- **Integration role:** Converts queued JPEG/raw buffers into hardware jobs. Decode mode is stateful around parsed headers and `V4L2_EVENT_SOURCE_CHANGE`; encode mode supports two hardware generations via `enc_cfg_ops` chosen from wrapper version.
+- **Risks:** Many subtle state machines exist: delayed timeout cancellation, per-job slot ownership, EOS/draining semantics, source-change halting of decode scheduling, and dynamic capture-format restriction after header parse. Decode path may patch invalid JPEG component IDs in-place in the source buffer. Descriptor/config-stream allocation is global to the device’s single `slot_data`, so concurrency support is intentionally limited despite multiple opens. There is a suspicious type mismatch in `struct mxc_jpeg_slot_data`: `cfg_dec_size` is declared `dma_addr_t` but used as a byte size.
+- **Study notes:** Best reading order is `mxc_jpeg_probe()` -> `mxc_jpeg_open()` -> queue ops -> `mxc_jpeg_device_run()` -> IRQ handler. For decode behavior, focus on `mxc_jpeg_parse()`, `mxc_jpeg_source_change()`, and `mxc_jpeg_dec_irq()`. For encode behavior, compare manual v0 config (`enter_config_mode` / `exit_config_mode`) against descriptor-based v1 setup.

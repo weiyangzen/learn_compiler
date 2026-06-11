@@ -1,0 +1,62 @@
+## `sources/bpf-next/mm/memcontrol.c`
+- Purpose: core memory-cgroup controller implementation. This file wires `memory_cgrp_subsys` into cgroup lifecycle, charges/uncharges page and kernel memory, maintains per-memcg/per-node stats, enforces `memory.high`/`memory.max`/swap limits, exposes cgroupfs files, and coordinates reclaim/OOM behavior.
+- Important symbols/configuration:
+  - Global state: `memory_cgrp_subsys`, `root_mem_cgroup`, per-CPU `int_active_memcg`, boot params `cgroup_memory_nosocket`, `cgroup_memory_nokmem`, `cgroup_memory_nobpf`.
+  - Object accounting: `struct obj_cgroup`, `obj_cgroup_alloc/release`, `current_obj_cgroup()`, slab hooks `__memcg_slab_post_alloc_hook()` / `__memcg_slab_free_hook()`, page kmem hooks `__memcg_kmem_charge_page()` / `__memcg_kmem_uncharge_page()`.
+  - Stats: `memcg_node_stat_items[]`, `memcg_stat_items[]`, `memcg_vm_event_stat[]`, `memcg_rstat_updated()`, `mem_cgroup_flush_stats()`, `mem_cgroup_css_rstat_flush()`, `memory_stat_format()`.
+  - Charge/reclaim paths: `try_charge_memcg()`, `reclaim_high()`, `__mem_cgroup_handle_over_high()`, `mem_cgroup_oom()`, `mem_cgroup_out_of_memory()`.
+  - Lifecycle: `mem_cgroup_css_alloc/online/offline/released/free/reset`, `mem_cgroup_alloc()`, `mem_cgroup_free()`, `mem_cgroup_init()`.
+  - User-visible knobs: `memory_files[]`, plus `swap_files[]` and `zswap_files[]` under `CONFIG_SWAP`/`CONFIG_ZSWAP`.
+- Dependencies/integration:
+  - Deeply coupled to cgroup core (`css_*`, `cgroup_file_notify`, `cftype`), page counters, reclaim/vmscan, swap accounting, folio/LRU/lruvec state, vmpressure/psi, socket accounting, writeback (`CONFIG_CGROUP_WRITEBACK`), zswap, hugetlb, and memcg v1 compatibility helpers (`memcontrol-v1.h`).
+  - Acts as the integration hub between page/folio ownership (`folio->memcg_data`, objcg), per-node reclaim structures, and cgroupfs ABI.
+- Risks:
+  - Heavy concurrency: RCU, per-CPU stocks, local locks, delayed work, refcounts, and cgroup offlining/reparenting all interact; bugs here would likely surface as leaks, stale accounting, or use-after-free.
+  - v1/v2 split is pervasive (`CONFIG_MEMCG_V1`, `cgroup_subsys_on_dfl()`), so behavior depends strongly on hierarchy mode.
+  - Stats are intentionally approximate between flushes; readers only get precise values after explicit/forced flushes.
+  - High-limit throttling and OOM handling are subtle and may trade strictness for forward progress.
+- Study notes:
+  - Read around `try_charge_memcg()`, `__mem_cgroup_handle_over_high()`, and the slab/object stock helpers to understand the fast path.
+  - `memory_files[]` is the clearest map of the cgroup v2 ABI implemented here.
+  - The file is a good reference for Linux’s modern folio-based memcg accounting plus legacy compatibility shims.
+
+## `sources/bpf-next/mm/memfd.c`
+- Purpose: implements `memfd_create`, memfd sealing, seal enforcement for `mmap`, and folio allocation support for memfd pinning, shared between tmpfs-backed memfd and hugetlb-backed memfd.
+- Important symbols/configuration:
+  - Pin detection: `memfd_folio_has_extra_refs()`, `memfd_tag_pins()`, `memfd_wait_for_pins()`. Uses `MEMFD_TAG_PINNED` by reusing `PAGECACHE_TAG_TOWRITE`.
+  - Allocation: `memfd_alloc_folio()` allocates from hugetlbfs or falls back to `shmem_read_folio()`.
+  - Seals: `memfd_file_seals_ptr()`, `memfd_add_seals()`, `memfd_get_seals()`, `memfd_fcntl()`, `F_ALL_SEALS`.
+  - Exec/noexec policy: `check_sysctl_memfd_noexec()`, `sanitize_flags()`, `memfd_check_seals_mmap()`, `check_write_seal()`.
+  - File creation: `memfd_alloc_file()` and `SYSCALL_DEFINE2(memfd_create, ...)`.
+- Dependencies/integration:
+  - Tied to shmem and hugetlbfs inode-private seal storage, VFS inode locking, xarray page cache scanning, GUP/pinning (`memfd_alloc_folio()` is called from GUP side per comment), LSM init via `security_inode_init_security_anon()`, and pid-namespace sysctl policy for `vm.memfd_noexec`.
+  - `memfd_create` returns anonymous files with standardized mode/flags and optional sealing/exec restrictions.
+- Risks:
+  - `F_SEAL_WRITE` relies on draining/waiting for extra folio refs; long-lived pins can force `-EBUSY`.
+  - Tag reuse is deliberate but non-obvious; correctness depends on tmpfs/hugetlbfs never meaningfully using that tag.
+  - `SEAL_EXEC` auto-implies stronger write/grow/shrink restrictions, so callers may get more seals than requested.
+  - `sanitize_flags()` plus sysctl policy can silently add `MFD_EXEC`/`MFD_NOEXEC_SEAL` or reject userspace combinations.
+- Study notes:
+  - The important control flow is `memfd_create -> sanitize_flags -> alloc_name -> memfd_alloc_file`.
+  - For sealing semantics, `memfd_add_seals()` and `memfd_check_seals_mmap()` are the main enforcement points.
+  - Hugetlb memfd handling is explicit in both allocation and seal storage paths.
+
+## `sources/bpf-next/mm/memfd_luo.c`
+- Purpose: adds Live Update Orchestrator preservation/retrieval for shmem-backed memfd across kexec. It serializes file metadata plus pinned folio locations, preserves backing memory via KHO/LUO APIs, and reconstructs a memfd in the next kernel.
+- Important symbols/configuration:
+  - Preserve path: `memfd_luo_preserve()`, `memfd_luo_preserve_folios()`, `memfd_luo_freeze()`, `memfd_luo_unpreserve()`.
+  - Retrieve path: `memfd_luo_retrieve()`, `memfd_luo_retrieve_folios()`, `memfd_luo_finish()`, `memfd_luo_discard_folios()`.
+  - Registration: `memfd_luo_file_ops`, `memfd_luo_handler`, `memfd_luo_init()` via `late_initcall`.
+  - Matching/filtering: `memfd_luo_can_preserve()` only accepts anonymous shmem files (`shmem_file(file) && !inode->i_nlink`), excluding hugetlb memfd in practice.
+- Dependencies/integration:
+  - Depends on liveupdate/KHO preservation APIs (`kho_preserve_folio`, `kho_preserve_vmalloc`, `kho_restore_folio`, etc.), shmem freeze/accounting/page-cache insertion helpers, `memfd_pin_folios()`, and memcg charging on restore via `mem_cgroup_charge()`.
+  - Integrates as a `liveupdate_file_handler`, keyed by inode address from `memfd_luo_get_id()`.
+- Risks:
+  - The code intentionally allocates/pins folios for holes, so sparse memfds may expand during preservation and consume unexpected memory.
+  - Restore is multi-step and partially destructive; errors after some folios are inserted leave cleanup to normal file lifetime for already-added folios.
+  - The module comment says seals are not preserved, but the implementation serializes `ser->seals` and reapplies them in `memfd_luo_retrieve()`. That visible code/doc mismatch is a review hotspot.
+  - Dirtying all preserved folios avoids data loss after restore but makes previously clean folios less reclaim-friendly.
+- Study notes:
+  - The preserve/retrieve pairing is straightforward: serialize `struct memfd_luo_ser`, preserve folios by PFN, then recreate a new memfd and repopulate shmem page cache.
+  - The shmem-only restriction is enforced by `memfd_luo_can_preserve()`, not just the top-of-file documentation.
+  - `memfd_luo_retrieve_folios()` is the key place where restored physical folios are reattached to normal MM state.

@@ -1,0 +1,15 @@
+# Research: sources/llvm-project/clang/lib/Frontend/CompilerInvocation.cpp
+
+Source group: `group-004916-d5e2e5872ad4`
+Grouped report: `Docs/researches/groups/group-004916-d5e2e5872ad4_research.md`
+
+## `sources/llvm-project/clang/lib/Frontend/CompilerInvocation.cpp`
+- Purpose: central `-cc1` argument marshalling layer for Clang frontend state. It parses command-line args into `CompilerInvocation`/option structs, regenerates canonical args, applies post-parse fixups, computes module context hashes, and builds VFS overlays.
+- Important symbols: `CompilerInvocationBase` owns shared option objects; `CowCompilerInvocation` uses copy-on-write via `ensureOwned`; `CreateFromArgsImpl` is the main parse pipeline; `generateCC1CommandLine` is the inverse emitter; `FixupInvocation` enforces cross-option invariants; `RoundTrip` validates parse/generate determinism.
+- Option machinery: many `Parse*Args`/`Generate*Args` pairs use tblgen-driven macros from `clang/Options/Options.inc` plus helper normalizers/denormalizers such as `normalizeSimpleEnum`, `normalizeStringIntegral`, `makeBooleanOptionNormalizer`, and `PARSE_OPTION_WITH_MARSHALLING` / `GENERATE_OPTION_WITH_MARSHALLING`.
+- Key configuration areas covered here: analyzer options, diagnostics, frontend action selection, header search, API notes, pointer authentication, language standards/features, codegen/debug/LTO/sanitizer settings, preprocessor behavior, dependency output, target versions, and VFS overlays.
+- Dependencies: tightly coupled to Clang option/data structs (`LangOptions`, `CodeGenOptions`, `FrontendOptions`, etc.), LLVM option parsing (`llvm::opt`), target/triple handling, sanitizer/XRay/ptrauth helpers, analyzer option defs, and YAML VFS loading.
+- Integration role: this is effectively the boundary between textual driver/`-cc1` flags and the in-memory compiler configuration consumed by the rest of frontend, serialization, backend, module building, diagnostics, and dependency generation code.
+- Notable behaviors: `ParseLangArgs` and `ParseCodeGenArgs` contain many target/language-specific validity checks; `FixupInvocation` synchronizes related structs after parsing; `computeContextHash` defines module/PCH cache identity by hashing selected option subsets; `visitPaths` exposes filesystem-bearing fields for path rewriting/canonicalization passes.
+- Risks: very high semantic density and many duplicated parse/generate defaults mean drift is easy; ordering matters in the parse pipeline; round-trip correctness depends on every option’s generator being complete; compatibility/hash choices can accidentally invalidate or reuse modules incorrectly; several validations are target/language specific and easy to miss when adding new flags.
+- Study notes: read this as a set of strata: shared ownership model, generic marshalling helpers, per-subsystem parse/generate functions, whole-invocation orchestration, then hashing/path/VFS utilities. The most important extension points are new option definitions in `Options.td` plus any required handwritten parse/generate/fixup logic here.

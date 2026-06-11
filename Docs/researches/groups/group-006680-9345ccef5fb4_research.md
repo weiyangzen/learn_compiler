@@ -1,0 +1,129 @@
+## `sources/llvm-project/llvm/lib/Transforms/Scalar/LowerMatrixIntrinsics.cpp`
+- Purpose: lowers LLVM matrix intrinsics into explicit vector IR, with optional transpose optimization, dot-product specialization, and fused/tiled matmul lowering.
+- Important symbols/configuration:
+  - `ShapeInfo` tracks matrix dimensions plus implicit layout-dependent stride/vector count.
+  - `MatrixTy` is the internal lowered form: a matrix as a set of row/column vectors plus `OpInfoTy` cost counters.
+  - `LowerMatrixIntrinsics` owns shape propagation (`ShapeMap`), lowered caches (`Inst2ColumnMatrix`), deferred erasure (`ToRemove`), and all lowering/fusion logic.
+  - Hidden pass options materially change behavior: `fuse-matrix`, `fuse-matrix-tile-size`, `fuse-matrix-loops-threshold`, `force-fuse-matrix`, `matrix-allow-contract`, `matrix-default-layout`, `matrix-split-matmul-remainder-over-threshold`, `verify-matrix-shapes`, `matrix-print-after-transpose-opt`.
+- Dependencies/integration:
+  - Heavily depends on LLVM IR utilities, `PatternMatch`, `MatrixBuilder`, `TargetTransformInfo`, `AliasAnalysis`, `LoopInfo`, `DominatorTree`, `OptimizationRemarkEmitter`, and loop/block utilities.
+  - Runs as a function pass via `LowerMatrixIntrinsicsPass::run`; “minimal” mode omits DT/AA/LI/ORE-dependent optimizations.
+  - Emits optimization remarks through `RemarkGenerator`, including linearized matrix-expression summaries and operation counts.
+- Core flow:
+  - Seed shapes from matrix intrinsics, then forward/backward propagate shape information across shape-preserving instructions, loads/stores, and PHIs.
+  - Optionally rewrite transpose trees (`sinkTranspose`, `liftTranspose`) before lowering.
+  - Try specialized lowering first: dot products, fused matmul chains, SIMD tiling, loop-based tiling, alias-safe operand copying, lifetime-end adjustment.
+  - Lower remaining shaped instructions elementwise/vectorwise, cache results, flatten only for users without shape-aware lowering, then erase old IR.
+- Risks:
+  - Many paths assume constant shape operands (`cast<ConstantInt>`); malformed or unexpected IR will assert rather than degrade gracefully.
+  - `ShapeMap` maintenance is delicate; comments explicitly warn that RAUW/erase must go through helper methods.
+  - Fusion/tiling mutates CFG, lifetimes, and dominance information; alias/lifetime reasoning is complex and easy to regress.
+  - Layout handling is global and still column-major biased; several routines/asserts only support column-major fusion paths.
+- Study notes:
+  - Start with `Visit()`, then read `propagateShapeForward/backward`, `finalizeLowering`, `LowerMultiply`, `emitMatrixMultiply`, and `LowerMatrixMultiplyFused`.
+  - For diagnostics/observability, `RemarkGenerator` and `OpInfoTy` show what the pass considers “cost.”
+
+## `sources/llvm-project/llvm/lib/Transforms/Scalar/LowerWidenableCondition.cpp`
+- Purpose: replaces `llvm.experimental.widenable.condition` calls with constant `true`.
+- Important symbols/configuration:
+  - `lowerWidenableCondition(Function &F)` does the whole transform.
+  - Uses `Intrinsic::getDeclarationIfExists()` to cheaply skip functions/modules without the intrinsic.
+- Dependencies/integration:
+  - Minimal dependencies: IR intrinsics, calls, small vectors.
+  - Function pass entry is `LowerWidenableConditionPass::run`; preserves nothing on change, everything otherwise.
+- Behavior:
+  - Collects only widenable-condition calls belonging to the current function.
+  - Replaces all uses with `i1 true`, then erases the calls.
+- Risks:
+  - No CFG or analysis repair needed, but this intentionally discards widenability semantics for later passes; it should run only when that is desired.
+- Study notes:
+  - This is a canonical late-lowering cleanup pass, not a profitability-driven optimization.
+
+## `sources/llvm-project/llvm/lib/Transforms/Scalar/MakeGuardsExplicit.cpp`
+- Purpose: converts `llvm.experimental.guard` intrinsics into explicit widenable branches to a deopt block.
+- Important symbols/configuration:
+  - `turnToExplicitForm()` delegates the actual CFG rewrite to `makeGuardControlFlowExplicit(...)` and then erases the original guard call.
+  - `explicifyGuards(Function &F)` finds guard calls and materializes/updates the deopt intrinsic declaration.
+- Dependencies/integration:
+  - Depends on guard-specific helpers from `Analysis/GuardUtils.h` and `Transforms/Utils/GuardUtils.h`.
+  - Uses `isGuard()` for detection and `isWidenableBranch()` for a postcondition assert.
+  - Pass entry is `MakeGuardsExplicitPass::run`; preserves nothing on change.
+- Behavior:
+  - Scans the full function for guard intrinsics.
+  - Ensures the module has `llvm.experimental.deoptimize` with the function return type and matching calling convention.
+  - Rewrites each guard into an explicit branch form that retains widenability through `llvm.experimental.widenable.condition`.
+- Risks:
+  - This is a CFG-transforming pass with correctness delegated to helper utilities; the local file mainly orchestrates and asserts invariants.
+- Study notes:
+  - Useful to read alongside the guard utility helpers, since most semantics live there rather than in this file.
+
+## `sources/llvm-project/llvm/lib/Transforms/Scalar/MemCpyOptimizer.cpp`
+- Purpose: performs a broad set of memcpy/memmove/memset/store/load optimizations, including folding store sequences to memset, forwarding memcpy sources, call-slot optimization, stack-move optimization, byval/readonly argument forwarding, and memmove-to-memcpy conversion.
+- Important symbols/configuration:
+  - Hidden flag `enable-memcpyopt-without-libcalls` allows some transforms even when libcalls are unavailable.
+  - `MemsetRange` and `MemsetRanges` model mergeable byte ranges for store/memset-to-memset inference.
+  - `MemCpyOptPass` methods split responsibility by pattern: `processStore`, `processMemSet`, `processMemCpy`, `processMemMove`, `processByValArgument`, `processImmutArgument`, plus helpers like `performCallSlotOptzn`, `performStackMoveOptzn`, `processMemCpyMemCpyDependence`, `performMemCpyToMemSetOptzn`.
+  - Statistics track each optimization class.
+- Dependencies/integration:
+  - Deeply integrated with `AliasAnalysis`, `MemorySSA`/`MemorySSAUpdater`, `AssumptionCache`, `DominatorTree`, `PostDominatorTree`, `TargetLibraryInfo`, `ValueTracking`, capture tracking, and local simplification utilities.
+  - Pass iterates to a fixpoint in `runImpl`, preserving CFG analyses and `MemorySSAAnalysis` on change.
+- Core behavior:
+  - Rewrites load+store pairs into memcpy/memmove when legal, including hoisting stores upward if needed (`moveUp`).
+  - Merges adjacent bytewise stores/memsets into inferred memset calls using range tracking and a profitability heuristic.
+  - For memcpy, looks through clobbers with MSSA and AA to forward sources, shrink or remove preceding memsets, convert to memset if source was memset/constant, or eliminate copies of undef contents.
+  - Optimizes stack-to-stack moves by proving two allocas can be merged and then replacing one alloca with the other, removing lifetime markers and conservative AA metadata.
+  - Rewrites byval and immutable pointer arguments to point directly at memcpy sources when alignment, size, mod/ref, and capture conditions hold.
+- Risks:
+  - Correctness depends on subtle alias, capture, unwind-visibility, lifetime, and dominance reasoning; many transforms have long precondition chains.
+  - MemorySSA maintenance is manual throughout; bad updates would silently corrupt later reasoning.
+  - Some transforms intentionally drop alias/TBAA metadata after stack-slot merging, trading precision for safety.
+  - Libcall availability gates some rewrites; behavior differs across targets/pipelines.
+- Study notes:
+  - Read in this order: `iterateOnFunction`, `processStore/processMemCpy/processMemMove`, then the large helpers `performCallSlotOptzn` and `performStackMoveOptzn`.
+  - The file is a good example of how modern LLVM scalar transforms combine AA with MemorySSA rather than relying on local scans alone.
+
+## `sources/llvm-project/llvm/lib/Transforms/Scalar/MergeICmps.cpp`
+- Purpose: merges chains of integer equality/inequality comparisons over contiguous memory into larger compares, typically via `memcmp`, to reduce branches and code size.
+- Important symbols/configuration:
+  - `BCEAtom` represents a load from a constant offset relative to a base.
+  - `BaseIdentifier` gives deterministic base ordering so sorts are stable across runs.
+  - `BCECmp`, `BCECmpBlock`, and `BCECmpChain` model a phi-fed comparison chain and its mergeable groups.
+  - Uses profile-weight repair unless `ProfcheckDisableMetadataFixes` is set externally.
+- Dependencies/integration:
+  - Depends on AA, TLI, TTI, dominator updates, load analysis, libcall builders, and block utilities.
+  - Runs only if `TTI.enableMemCmpExpansion(...)` is true and `memcmp` is emittable for the target/module.
+  - Uses `DomTreeUpdater` to build replacement blocks and delete old chain blocks.
+- Core behavior:
+  - Recognizes a specific CFG shape: a PHI block fed by a chain of compare blocks where each block exits to the PHI on failure.
+  - Extracts load+GEP operands, requires simple loads in address space 0, unconditional dereferenceability, and limited uses.
+  - Sorts comparisons by base/offset, groups contiguous ranges, and replaces each group with either one cloned `icmp` or a `memcmp(...) == 0`.
+  - Rewires predecessors to the new chain and deletes the old blocks.
+- Risks:
+  - Pattern matcher is intentionally conservative; extra side work in compare blocks usually aborts the whole chain unless the initial block can be split safely.
+  - Requires exact CFG/PHI structure and non-address-taken blocks.
+  - Reordering unmerged comparisons is avoided to prevent poison/semantic issues.
+- Study notes:
+  - Focus on `processPhi`, `visitCmpBlock`, `mergeBlocks`, and `mergeComparisons`.
+  - The pass is more about CFG recognition and safe block reconstruction than about raw compare folding.
+
+## `sources/llvm-project/llvm/lib/Transforms/Scalar/MergedLoadStoreMotion.cpp`
+- Purpose: merges equivalent stores across the two arms of a diamond CFG and sinks them to the join block; comments note load hoisting is no longer implemented here.
+- Important symbols/configuration:
+  - `MergedLoadStoreMotion` is the implementation class; `SplitFooterBB` controls whether it may split the merge block when it has extra predecessors.
+  - `MagicCompileTimeControl` bounds pairwise search work (`Size0 * Size1` style).
+  - Key helpers: `isDiamondHead`, `getDiamondTail`, `canSinkFromBlock`, `isStoreSinkBarrierInRange`, `canSinkStoresAndGEPs`, `sinkStoresAndGEPs`, `mergeStores`.
+- Dependencies/integration:
+  - Relies mainly on `AliasAnalysis`, CFG/block utilities, and local metadata-combine helpers.
+  - Pass entry `MergedLoadStoreMotionPass::run` preserves all analyses if unchanged; otherwise preserves CFG analyses only when footer splitting is disabled.
+- Core behavior:
+  - Finds simple “diamond” control flow: conditional header, two single-predecessor/single-successor arms, common tail.
+  - Searches reverse through one arm for simple stores and tries to find a must-alias matching store in the other arm.
+  - Ensures no throwing/modref barrier appears after either store before the branch.
+  - Replaces the pair with one sunk store in the join block, creating a PHI for differing stored values and optionally cloning a shared GEP when pointer operands are structurally identical but distinct.
+- Risks:
+  - Only handles simple stores and narrow diamond shapes; no generalized region handling.
+  - Pointer-expression support is limited to identical one-use GEPs.
+  - Metadata/flags are merged conservatively; type mismatches are handled with bit/pointer casts, which is correct only under the checked castability conditions.
+- Study notes:
+  - The pass is small but highly shape-driven; read `mergeStores` first, then the legality helpers.
+  - The “NOTE” in the header is current implementation guidance: store sinking remains, load hoisting does not.

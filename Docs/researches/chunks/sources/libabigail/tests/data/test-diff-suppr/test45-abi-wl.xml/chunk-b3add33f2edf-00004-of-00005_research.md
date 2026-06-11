@@ -1,0 +1,11 @@
+## `sources/libabigail/tests/data/test-diff-suppr/test45-abi-wl.xml`
+
+This chunk is generated ABI XML test data, not hand-written implementation code. It records Linux/arm64 kernel type metadata for libabigail’s ABI comparison/suppression tests: declarations, typedefs, enums, unions, anonymous structs, pointer types, qualified types, bit sizes, member offsets, source file paths, and line/column provenance.
+
+Important visible type areas include perf and tracing structures (`perf_sample_data`, `perf_raw_record`, `perf_branch_entry`, `trace_event_call`, `trace_event_class`, `trace_iterator`, `ftrace_ops`), arm64 architecture state (`arch_hw_breakpoint`, `pt_regs`, `thread_struct`, `cpu_context`, `ptrauth_keys`, module PLT types), VFS/filesystem contracts (`file_lock`, `super_operations`, `address_space_operations`, `fown_struct`, `iattr`, `kstat`), quota/writeback/shrinker state (`dquot`, `quota_info`, `dquot_operations`, `quotactl_ops`, `writeback_control`, `shrinker`), and memory/RCU infrastructure (`srcu_struct`, `srcu_data`, `dev_pagemap`, `swap_info_struct`, list-LRU types).
+
+Dependencies are represented through `type-id-*` references, so this chunk depends on earlier/later XML sections for many base types and function signatures. It also embeds source provenance from Linux headers such as `include/linux/perf_event.h`, `include/linux/fs.h`, `include/linux/trace_events.h`, `arch/arm64/include/asm/*`, and UAPI headers.
+
+Its integration role is as a large ABI corpus fixture for libabigail tests. The type graph lets the test suite verify how ABI differences and suppressions behave across deeply nested kernel data structures, anonymous unions, bitfields, function pointer tables, and architecture-specific layouts.
+
+Risks: this chunk is not valid standalone XML and many referenced IDs are unresolved in the visible excerpt. Manual edits are fragile because member offsets, sizes, anonymous type numbering, and `type-id` links must remain consistent. Bitfield layout and arm64-specific structures are especially ABI-sensitive. Study this as serialized ABI state: focus on `size-in-bits`, `layout-offset-in-bits`, `type-id` edges, and provenance attributes rather than runtime behavior.

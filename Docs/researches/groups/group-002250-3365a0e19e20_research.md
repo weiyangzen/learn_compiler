@@ -1,0 +1,147 @@
+## `sources/bpf-next/drivers/media/usb/dvb-usb/cxusb-analog.c`
+- Purpose: Medion MD95700 analog-side V4L2 implementation layered on the `cxusb` USB bridge. It exposes video/radio devices, manages vb2 capture buffers, parses BT.656-like isochronous video payloads from USB URBs, and coordinates tuner / decoder subdevices.
+- Important symbols:
+  - vb2 lifecycle: `cxusb_medion_v_queue_setup`, `cxusb_medion_v_buf_init`, `cxusb_medion_v_start_streaming`, `cxusb_medion_v_stop_streaming`, `cxusub_medion_v_buf_queue`, `cxdev_video_qops`.
+  - URB pipeline: `cxusb_medion_v_complete`, `cxusb_medion_v_complete_work`, `cxusb_medion_v_complete_handle_urb`, `cxusb_medion_urbs_free`.
+  - Aux buffer / frame assembly: `cxusb_auxbuf_*`, `cxusb_medion_v_process_auxbuf`, `cxusb_medion_copy_field`, `cxusb_medion_cf_ref_code` and helpers. These implement incremental parsing of BT.656 control words and field stitching into UYVY frames.
+  - V4L2 ops: `cxusb_video_ioctl`, `cxusb_radio_ioctl`, `cxusb_video_fops`, `cxusb_radio_fops`.
+  - Device registration: `cxusb_medion_register_analog_*`, `cxusb_medion_unregister_analog`, `cxusb_medion_analog_init`.
+- Configuration / behavior:
+  - Capture format is fixed to `V4L2_PIX_FMT_UYVY`; `bytesperline = width * 2`.
+  - Default size starts at `320x240`; actual dimensions are negotiated through the `cx25840` subdev via `pad.set_fmt`.
+  - Queue uses `vb2_vmalloc_memops`, `min_queued_buffers = 6`, and supports `MMAP`, `USERPTR`, `READ`, `DMABUF`.
+  - Field order depends on analog standard: PAL/625 => `V4L2_FIELD_SEQ_TB`, NTSC/525 => `V4L2_FIELD_SEQ_BT`.
+  - Inputs are hardcoded: TV tuner, Composite, S-Video, with corresponding `cx25840` routing values.
+- Dependencies visible here:
+  - USB/DVB core via `struct dvb_usb_device`, `cxusb_ctrl_msg`, `CMD_STREAMING_ON/OFF`.
+  - V4L2 subdevices: `cx25840`, `tuner`, `tda9887` through `v4l2_subdev_call`.
+  - vb2/v4l2 framework, workqueues, URB APIs, and BT.656-related constants from `cxusb.h`.
+- Integration role:
+  - Acts as the analog companion to `cxusb.c` Medion mode-switching logic.
+  - Assumes `cxusb_medion_get/put` enforce analog/digital exclusivity before open/close and streaming.
+  - Converts USB isochronous packets into userspace-visible V4L2 capture buffers and coordinates tuner/radio controls through subdevices.
+- Risks / caveats:
+  - The BT.656 parser is stateful and buffer-overwrite tolerant, but recovery is heuristic: auxbuf overwrite forces frame reset and may drop partial frames.
+  - `cxusb_medion_v_complete_work` unlocks around URB kill via stop-streaming path; correctness depends on consistent lock discipline with `videodev->lock`.
+  - Many features are explicitly incomplete: audio, radio completion, VBI, controls.
+  - Error handling is often warn-and-continue, especially for subdev setup and init paths.
+  - Analog init hardcodes tuner/I2C assumptions and Medion-specific pin config.
+- Study notes:
+  - Follow `cxusb_medion_v_process_auxbuf` first; it is the center of frame assembly.
+  - Then trace `cxusb_medion_copy_field` plus the `cf_*`/`cs_*` helpers to understand control-word parsing and field transitions.
+  - Registration/open/release paths show how analog mode is attached to the broader hybrid device lifecycle.
+
+## `sources/bpf-next/drivers/media/usb/dvb-usb/cxusb.c`
+- Purpose: Main DVB-USB driver for multiple Conexant-reference and Bluebird-family devices, including the Medion hybrid analog/digital unit. It handles USB control messaging, bridge-level I2C/GPIO/power/streaming operations, frontend/tuner attachment, firmware quirks, remote control polling, and per-device property tables.
+- Important symbols:
+  - Core transport: `cxusb_ctrl_msg`, `cxusb_i2c_xfer`, `cxusb_i2c_algo`.
+  - GPIO/power/streaming helpers: `cxusb_gpio_tuner`, `cxusb_bluebird_gpio_rw`, `cxusb_power_ctrl`, `cxusb_streaming_ctrl`, and device-specific variants (`aver`, `nano2`, `d680_dmb`).
+  - Medion hybrid coordination: `cxusb_medion_get`, `cxusb_medion_put`, `cxusb_medion_set_mode`, `cxusb_medion_fe_ts_bus_ctrl`, `cxusb_medion_priv_init/destroy`.
+  - Frontend/tuner attach routines: `cxusb_*_frontend_attach`, `cxusb_*_tuner_attach`.
+  - Probe/disconnect: `cxusb_probe`, `cxusb_disconnect`.
+  - Massive configuration surface: `cxusb_*_properties` tables and `cxusb_table[]`.
+- Configuration / behavior:
+  - `module_param(debug, ...)` exposes bitmask debug control via `dvb_usb_cxusb_debug`.
+  - Control commands are device-specific bridge opcodes defined in `cxusb.h`; most operations route through `cxusb_ctrl_msg`.
+  - Medion power-off is blocked while analog mode is active; digital streaming acquire/release is reference-counted through `cxusb_medion_get/put`.
+  - Multiple device tables specify firmware requirements, endpoint numbers, streaming mode, RC protocol, and attach callbacks.
+- Dependencies visible here:
+  - DVB-USB core, USB stack, Linux I2C, RC core.
+  - Many frontend/tuner drivers: `cx22702`, `lgdt330x`, `mt352`, `zl10353`, `xc2028`, `mxl5005s`, `max2165`, `dib7000p`, `dib0070`, `lgs8gxx`, `atbm8830`, `si2168`, `si2157`.
+  - `cxusb-analog.c` via Medion analog registration/init APIs declared in `cxusb.h`.
+- Integration role:
+  - This is the bridge/orchestration layer for the whole `cxusb` family.
+  - It binds USB IDs to `dvb_usb_device_properties`, mediates between generic DVB-USB infrastructure and board-specific frontend/tuner setups, and coordinates hybrid Medion analog/digital mode switching.
+  - For Medion, `probe` temporarily powers and switches to analog mode to register V4L2 devices, then returns to digital and releases INIT state.
+- Risks / caveats:
+  - `dvbdev->priv` is treated both as `struct cxusb_state *` and `struct cxusb_medion_dev *`; this is safe only because `state` is documented as first member in `cxusb_medion_dev`.
+  - Many device behaviors are hardcoded from reverse engineering or board-specific quirks; unsupported variants may fail silently or require GPIO/firmware differences.
+  - `cxusb_i2c_xfer` interleaves Medion tuner GPIO switching with I2C traffic; timing-sensitive devices may depend on this exact sequencing.
+  - Some control helpers ignore return values from `cxusb_ctrl_msg` and keep going.
+- Study notes:
+  - Start with `cxusb_probe` and the `cxusb_*_properties` tables to understand device dispatch.
+  - For Medion, read `cxusb_medion_get/put` and `cxusb_medion_set_mode` together with `cxusb-analog.c`.
+  - For non-Medion devices, the per-device `frontend_attach` + `tuner_attach` functions are the useful map of hardware composition.
+
+## `sources/bpf-next/drivers/media/usb/dvb-usb/cxusb.h`
+- Purpose: Shared definitions for the `cxusb` driver family, including bridge commands, BT.656 parsing constants, debug flags, and private state structures for both generic and Medion-hybrid operation.
+- Important symbols:
+  - USB bridge commands: `CMD_I2C_WRITE`, `CMD_I2C_READ`, `CMD_GPIO_WRITE`, `CMD_POWER_ON/OFF`, `CMD_STREAMING_ON/OFF`, `CMD_ANALOG`, `CMD_DIGITAL`, etc.
+  - Video transport sizing: `CXUSB_VIDEO_URBS`, `CXUSB_VIDEO_URB_MAX_SIZE`, `CXUSB_VIDEO_PKT_SIZE`, `CXUSB_VIDEO_MAX_FRAME_*`.
+  - BT.656 markers: `CXUSB_BT656_PREAMBLE`, field/VBI/SAV/EAV masks and values.
+  - State structs:
+    - `struct cxusb_state`: generic bridge-private state, I2C clients, shared control buffer, GPIO state.
+    - `struct cxusb_medion_dev`: extends `cxusb_state` with Medion open-mode tracking and, under `CONFIG_DVB_USB_CXUSB_ANALOG`, all V4L2/video capture state.
+    - `struct cxusb_bt656_params`, `struct cxusb_medion_auxbuf`, `struct cxusb_medion_vbuffer`.
+  - APIs exported across compilation units: `cxusb_ctrl_msg`, `cxusb_medion_*`.
+- Configuration / behavior:
+  - Analog support is compile-time optional under `CONFIG_DVB_USB_CXUSB_ANALOG`; stubs are provided otherwise.
+  - `cxusb_vprintk` gates Medion/V4L2 debug logging through `dvb_usb_cxusb_debug`.
+- Dependencies visible here:
+  - Linux USB, I2C, completion, workqueue, mutex/list.
+  - V4L2/vb2 framework types.
+  - `dvb-usb.h` for core device/adapter definitions.
+- Integration role:
+  - Defines the ABI contract between `cxusb.c` and `cxusb-analog.c`.
+  - The “state must be first member” layout in `struct cxusb_medion_dev` is critical because generic code casts `priv` as `struct cxusb_state *`.
+- Risks / caveats:
+  - Several arrays in `struct cxusb_state` are sized to 3 but indexed by GPIO constants elsewhere; safety relies on command usage staying within expected small enum space.
+  - The compile-time analog stubs return success for `register` but error for `analog_init`; callers must tolerate that configuration split.
+- Study notes:
+  - This header explains most magic numbers used in both `.c` files.
+  - The struct layout and `CONFIG_DVB_USB_CXUSB_ANALOG` split are the two design details worth remembering before reading implementation.
+
+## `sources/bpf-next/drivers/media/usb/dvb-usb/dib0700.h`
+- Purpose: Public header for the DiB0700 USB bridge driver, declaring request opcodes, bridge-private state, and exported bridge helpers used by other DiB0700-based drivers.
+- Important symbols:
+  - Control requests: `REQUEST_SET_USB_XFER_LEN`, `REQUEST_I2C_READ/WRITE`, `REQUEST_SET_GPIO`, `REQUEST_ENABLE_VIDEO`, `REQUEST_SET_I2C_PARAM`, `REQUEST_GET_VERSION`, etc.
+  - `struct dib0700_state`: firmware/version state, RC state, buffer sizing, cached callbacks, I2C client pointers, scratch buffer.
+  - Exported functions: `dib0700_get_version`, `dib0700_set_gpio`, `dib0700_ctrl_clock`, `dib0700_ctrl_rd`, `dib0700_download_firmware`, `dib0700_rc_setup`, `dib0700_streaming_ctrl`, `dib0700_identify_state`, `dib0700_change_protocol`, `dib0700_set_i2c_speed`.
+  - Exported globals: `dib0700_i2c_algo`, `dib0700_device_count`, `dib0700_devices[]`, `dib0700_usb_id_table[]`.
+- Configuration / behavior:
+  - `REQUEST_ENABLE_VIDEO` comment documents the packed command format for streaming enable + mode/channel selection, which is central to `dib0700_streaming_ctrl`.
+  - Debug macros map `dvb_usb_dib0700_debug` bits to `deb_info/fw/fwdata/data`.
+- Dependencies visible here:
+  - `dvb-usb.h` and `dib07x0.h`.
+  - Linux I2C types and DVB frontend structures through included headers.
+- Integration role:
+  - Header-only contract for `dib0700_core.c` and any device files that need bridge operations or state layout.
+- Risks / caveats:
+  - `struct dib0700_state.buf[255]` is the core staging buffer for multiple control/I2C paths; callers and implementations must respect this fixed limit.
+  - Request comments encode protocol semantics that are easy to miss if only reading call sites.
+- Study notes:
+  - Useful as a protocol map before reading `dib0700_core.c`.
+  - The request IDs and `dib0700_state` fields are the key items; the rest is primarily exported surface.
+
+## `sources/bpf-next/drivers/media/usb/dvb-usb/dib0700_core.c`
+- Purpose: Core implementation of the DiB0700 USB bridge driver: USB control read/write, firmware download/jump, old/new firmware I2C transports, GPIO/clock/I2C-speed programming, streaming control, remote-control setup, and generic probe/disconnect.
+- Important symbols:
+  - Version/control primitives: `dib0700_get_version`, `dib0700_ctrl_wr`, `dib0700_ctrl_rd`.
+  - Bridge configuration: `dib0700_set_gpio`, `dib0700_set_usb_xfer_len`, `dib0700_set_clock`, `dib0700_set_i2c_speed`, `dib0700_ctrl_clock`.
+  - I2C backends: `dib0700_i2c_xfer_new`, `dib0700_i2c_xfer_legacy`, `dib0700_i2c_xfer`, `dib0700_i2c_algo`.
+  - Firmware path: `dib0700_jumpram`, `dib0700_download_firmware`.
+  - Streaming and RC: `dib0700_streaming_ctrl`, `dib0700_change_protocol`, `dib0700_rc_setup`, `dib0700_rc_urb_completion`.
+  - Device lifecycle: `dib0700_probe`, `dib0700_disconnect`, `dib0700_driver`.
+- Configuration / behavior:
+  - Module params:
+    - `debug` bitmask controls bridge logging.
+    - `nb_packet_buffer_size` controls bulk buffer sizing in TS packets; firmware download code propagates this into all registered device property tables.
+  - Firmware version gates behavior:
+    - `>= 0x10200` enables bulk-mode RC handling.
+    - `>= 0x10201` enables `REQUEST_SET_USB_XFER_LEN` and changes bulk buffer sizing rules.
+    - `fw_use_new_i2c_api` selects the newer I2C transport path.
+- Dependencies visible here:
+  - DVB-USB core, Linux USB control/bulk URB APIs, RC core, I2C framework.
+  - External globals `dib0700_devices`, `dib0700_usb_id_table`, `dib0700_device_count`.
+- Integration role:
+  - Shared bridge implementation for many DiB0700-based devices; device-specific files contribute only properties and frontend/tuner configuration, while this file supplies the transport/runtime substrate.
+  - `dib0700_probe` initializes per-device firmware knowledge and RC mode after generic `dvb_usb_device_init`.
+- Risks / caveats:
+  - `dib0700_download_firmware` mutates global `dib0700_devices[i].adapter[*].fe[0].stream.u.bulk.buffersize`; this is convenient but global/shared state, not per-device instance state.
+  - Locking differs across paths: some I2C sequences take both `i2c_mutex` and `usb_mutex`, while others take only one; callers must respect these assumptions.
+  - Legacy I2C read semantics depend on write+read pairing and firmware quirks.
+  - RC URB completion trusts firmware packet layout and silently resubmits even after malformed payloads.
+- Study notes:
+  - Read `dib0700_i2c_xfer_new` vs `dib0700_i2c_xfer_legacy` side by side; firmware evolution is a major design axis here.
+  - `dib0700_streaming_ctrl` is the clearest view of how channel/endpoint selection is encoded for this bridge.
+  - `dib0700_probe` shows the minimal runtime init sequence after generic DVB-USB attachment.

@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/clk/qcom/gcc-msm8917.c
+
+Source group: `group-001137-3d46b7ff406d`
+Grouped report: `Docs/researches/groups/group-001137-3d46b7ff406d_research.md`
+
+## `sources/bpf-next/drivers/clk/qcom/gcc-msm8917.c`
+- Purpose: Qualcomm GCC driver for a family of related SoCs (`msm8917`, `qm215`, `msm8937`, `msm8940`, `sdm439`), using one source file with shared clock topology plus per-variant clock-table overrides.
+- Important symbols/configuration: root clocks include alpha PLLs `gpll0/gpll3/gpll4` and legacy PLL/vote pair `gpll6_early/gpll6`; clock generators are `clk_rcg2` instances with many per-block `freq_tbl` tables; branches gate leaf clocks; power domains are described by multiple `gdsc` objects including split `venus`/`venus_core0` and separate OXILI GX/CX variants. Variant exports are packaged in `gcc_msm8917_clocks`, `gcc_msm8937_clocks`, `gcc_msm8940_clocks`, and matching `qcom_cc_desc` objects.
+- Dependencies: uses the same Qualcomm common clock stack as MSM8916 but adds alpha PLL support through `clk-alpha-pll.h`. DT integration is via `qcom,gcc-msm8917.h`, `of_device_get_match_data`, and the match table that selects a descriptor per compatible string.
+- Integration role: this file is both a clock provider and a variant adapter. The probe path picks a descriptor, conditionally mutates shared static clock definitions (`parent_map`, `freq_tbl`, PLL VCO limits/config), configures `gpll3_early` with `clk_alpha_pll_configure`, then hands control to `qcom_cc_really_probe`. It covers camera, display, GPU, BLSP1/BLSP2, crypto, SDCC, USB, venus, and debug/TCU/TBU clocks.
+- Risks: the variant override helpers mutate global static objects before registration (`msm8937_clock_override`, `sdm439_clock_override`, and the QM215 parent-map rewrite). That is compact, but it makes behavior stateful and assumes only one effective initialization path. There is also substantial duplication across variant clock arrays, so binding-index drift and “one variant changed, others forgotten” errors are a maintenance risk.
+- Study notes: the key difference from MSM8916 is not just more clocks but variant specialization. Focus on three layers: shared structural definitions, per-variant export arrays/descriptors, and probe-time overrides. For tooling/ABI, the important stable surface is the per-variant exported clock ID table plus the hard-coded register map; for performance/power behavior, the main levers are the alternative `freq_tbl` sets and GDSC layouts.

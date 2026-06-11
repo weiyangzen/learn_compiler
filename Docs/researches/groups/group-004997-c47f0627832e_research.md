@@ -1,0 +1,98 @@
+## `sources/llvm-project/clang/lib/StaticAnalyzer/Checkers/StdLibraryFunctionsChecker.cpp`
+- Purpose: path-sensitive modeling of standard-library calls using declarative summaries instead of body farms, with explicit branch control for return values, argument validity, and `errno` effects.
+- Core model:
+  - `Summary` = invalidation mode (`NoEvalCall` vs `EvalCallAsPure`) + per-call `SummaryCase`s + unconditional argument constraints.
+  - `SummaryCase` = constraint set + `ErrnoConstraintBase` policy + optional note.
+  - `ValueConstraint` hierarchy models preconditions/branch conditions:
+    - `RangeConstraint` for integral intervals.
+    - `ComparisonConstraint` for relations between arguments/return.
+    - `NullnessConstraint` / `BufferNullnessConstraint` for pointer validity.
+    - `BufferSizeConstraint` for dynamic extent vs required size.
+  - `Signature` matches `FunctionDecl`s by canonical types, with `Irrelevant` placeholders and special handling for `restrict` in non-C99 modes.
+- Important hooks and behavior:
+  - `checkPreCall` enforces argument constraints, emits `BT_InvalidArg` reports, and adds assumption notes.
+  - `checkPostCall` applies branch cases, splits states, and attaches case/`errno` notes.
+  - `evalCall` conjures return symbols for “pure” modeled functions to avoid normal invalidation.
+  - `initFunctionSummaries` lazily builds `FunctionSummaryMap` from AST/preprocessor-discovered types/macros and many hardcoded summaries.
+- Configuration/state:
+  - `DisplayLoadedSummaries`, `ModelPOSIX`, `ShouldAssumeControlledEnvironment`, `AddTestFunctions`.
+  - Registration exposes main checker and a tester variant that injects synthetic `__test_*` summaries.
+- Visible dependencies:
+  - `ErrnoModeling.h` for `errno` state transitions.
+  - Static Analyzer core (`CallEvent`, `CheckerContext`, `DynamicExtent`, constraint manager, bug reporting).
+  - AST/preprocessor lookup for types like `FILE`, `socklen_t`, macro values like `EOF` and `AT_FDCWD`.
+- Integration role:
+  - Central library-modeling table for C/POSIX APIs (`ctype`, I/O, files, sockets, pthreads, time, env, etc.).
+  - Bridges precondition checking, return-value constraints, and `errno` protocol so other analyzers can reason from summarized call effects.
+- Risks and limits visible in code:
+  - Large manual summary table is precision-sensitive and easy to drift from real libc/POSIX behavior.
+  - Several `FIXME`s acknowledge incomplete modeling (POSIX separation, `mmap` errno, `PATH_MAX`, `SEEK_*`, locale-specific behavior).
+  - Some behavior is intentionally unsound to suppress noise, e.g. `fileno` modeled as effectively non-failing.
+  - Multiple paths call `llvm_unreachable` on supposedly impossible states or unsupported descriptions, so malformed summaries/helpers can hard-fail.
+  - Fallback signatures using `Irrelevant` improve coverage but reduce type-specific validation.
+- Study notes:
+  - Read the file as a mini DSL implementation first, then the summary population table.
+  - `Ret` is a sentinel arg number for return-value constraints.
+  - `RangeConstraint::apply` works by excluding complementary ranges, not directly intersecting allowed ranges.
+  - Test-only summaries near the end are useful examples of every constraint flavor.
+
+## `sources/llvm-project/clang/lib/StaticAnalyzer/Checkers/StdVariantChecker.cpp`
+- Purpose: track the currently held alternative type of `std::variant` and report invalid `std::get` calls when the requested type/index does not match the stored one.
+- Core symbols:
+  - `REGISTER_MAP_WITH_PROGRAMSTATE(VariantHeldTypeMap, const MemRegion *, QualType)` stores per-region held type.
+  - Namespace helpers detect copy/move ctor/assignment calls and identify `std::variant`.
+  - `StdVariantChecker` uses `CallDescription`s for variant constructors, assignment, and `std::get`.
+- Main behavior:
+  - `evalCall` ignores system-header-originated calls, then:
+    - handles `std::get`,
+    - handles `std::variant` constructors/assignment.
+  - Default construction is special-cased: `handleDefaultConstructor` stores template argument `0` as the active type.
+  - Non-default construction/assignment delegates to `handleConstructorAndAssignment<VariantHeldTypeMap>` from `TaggedUnionModeling.h`.
+  - `checkRegionChanges` removes stale state with `removeInformationStoredForDeadInstances`.
+- `std::get` handling:
+  - Confirms argument is a `std::variant`.
+  - Looks up stored active type from program state.
+  - Extracts requested type either directly from `std::get<T>` or indirectly from `std::get<I>` by resolving the `I`th variant template argument.
+  - Compares canonical types; on mismatch emits `BadVariantType`.
+- Visible dependencies:
+  - `TaggedUnionModeling.h` supplies shared tagged-union modeling utilities.
+  - Static Analyzer call modeling, program state, bug reporting.
+  - AST template/type APIs for alias-unwrapping and template argument inspection.
+- Integration role:
+  - Specialized checker layered on generic tagged-union support, giving the analyzer concrete knowledge about `std::variant` state across object lifetime operations.
+- Risks and limits visible in code:
+  - Only default constructor and single-argument constructor/assignment paths are handled here; multi-argument construction is explicitly unmodeled.
+  - If region/type/template info is unavailable, the checker silently gives up rather than approximating.
+  - `std::get` diagnostics depend on having tracked region-backed state; temporary or opaque flows may be missed.
+  - No visible modeling here for exceptional states such as `valueless_by_exception`.
+- Study notes:
+  - The checker is small because most mutation logic is delegated to `TaggedUnionModeling.h`.
+  - Alias-unwrapping in `getTemplateArgsFromVariant` matters for `using` aliases of `std::variant`.
+  - The bug text is built from stored vs requested type names, with a small article helper for readability.
+
+## `sources/llvm-project/clang/lib/StaticAnalyzer/Checkers/StoreToImmutableChecker.cpp`
+- Purpose: report writes into immutable memory, covering global read-only storage and effectively `const` regions; the header comment ties this to CERT ENV30-C.
+- Core symbols:
+  - `StoreToImmutableChecker : Checker<check::Bind>` hooks assignment/bind events.
+  - `isEffectivelyConstRegion` classifies immutable targets:
+    - `GlobalImmutableSpaceRegion`,
+    - `TypedRegion` with const-qualified location/pointee type,
+    - `SymbolicRegion` with const-qualified pointee static type.
+  - `getInnermostConstRegion` walks super-regions to find enclosing immutable storage.
+  - `getInnermostEnclosingConstDeclRegion` finds a const-qualified declaration to anchor a note.
+- Main behavior:
+  - `checkBind` ignores non-region stores and declaration initializers (`AtDeclInit`).
+  - If the target is in immutable global storage or under a const region, it emits a non-fatal bug report.
+  - The report highlights the source range and, when possible, adds a note at the const declaration site.
+- Visible dependencies:
+  - Static Analyzer memory-region model (`MemRegion`, `TypedRegion`, `SymbolicRegion`, `DeclRegion`, `SubRegion`).
+  - Bug reporting and checker registration infrastructure.
+- Integration role:
+  - A focused memory-safety/style checker that relies on existing region typing rather than modeling specific APIs.
+- Risks and limits visible in code:
+  - Explicitly does not cover `AllocaRegion`; stack-allocated untyped memory is excluded by design.
+  - Const detection is type/region based, so precision depends on earlier region typing and desugaring.
+  - It suppresses declaration initialization writes, which avoids false positives but also means initialization-time misuse is out of scope here.
+- Study notes:
+  - The checker is simple but heavily dependent on region hierarchy traversal.
+  - Distinguish “global immutable space” from “const-qualified declared object”: the former changes the main warning text, the latter mainly drives note emission.

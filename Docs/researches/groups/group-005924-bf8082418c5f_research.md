@@ -1,0 +1,83 @@
+## `sources/llvm-project/clang/test/OpenMP/target_firstprivate_messages.cpp`
+- Purpose: semantic/diagnostic coverage for `#pragma omp target firstprivate(...)`, especially parse errors, invalid operands, incomplete/threadprivate types, allocator interactions, and uninitialized-use warnings.
+- Important symbols/configuration: `xxx` checks warning propagation into target regions; `S4`/`S5` and templates `S6`/`S7` probe member access forms like `a`, `this->a`, `s.a`, `T::a`; `foomain` and `main` enumerate malformed clauses and clause conflicts. `omp_*_alloc` declarations support `allocate(...)` diagnostics.
+- Dependencies: relies on Clang `-verify` expected diagnostics under both `-fopenmp` and `-fopenmp-simd`, plus `-Wuninitialized`.
+- Integration role: regression suite for SemaOpenMP handling of `firstprivate` on target constructs, including template instantiation notes and rule enforcement around mapping/allocator clauses.
+- Risks/study notes: many cases distinguish “current class data member” from arbitrary member expressions; non-trivially-copyable warnings on `S5` show target lowering concerns bleed into Sema; threadprivate rejection is tested for both global `h` and namespace alias `B::x`.
+
+## `sources/llvm-project/clang/test/OpenMP/target_firstprivate_pointer_codegen.cpp`
+- Purpose: codegen regression for pointer-valued `firstprivate` on `target`, specifically that map types include `OMP_MAP_LITERAL` so runtimes pass raw pointer values instead of doing present-table lookup.
+- Important symbols/configuration: seven small functions isolate explicit `firstprivate(ptr)`, `defaultmap(firstprivate:pointer)`, scalar defaultmap interactions, multiple pointers, `const` pointers, and pointer-to-pointer. FileCheck asserts maptype constants `288`, `800`, and documents the rejected old behavior `544`.
+- Dependencies: Clang OpenMP offload codegen to `powerpc64le-ibm-linux-gnu`, LLVM IR emission, PCH replay, and `FileCheck`.
+- Integration role: validates the contract between Clang’s map-type lowering and the OpenMP runtime ABI for pointer parameters.
+- Risks/study notes: comments are part of the test’s intent and explain that `800` here means `TARGET_PARAM | LITERAL | IS_PTR`; `test3_defaultmap_scalar_double` comment claims map type `800` for `double`, so worth reading as a regression target rather than a generic rule summary.
+
+## `sources/llvm-project/clang/test/OpenMP/target_globals_codegen.cpp`
+- Purpose: smoke test that target-device compilation emits expected OpenMP runtime/debug globals under several `-fopenmp-*` target flags.
+- Important symbols/configuration: only one function `foo()` with an empty `#pragma omp target` body; the real payload is the RUN matrix covering `-fopenmp-target-debug`, oversubscription assumptions, no-thread-state, no-nested-parallelism, and `-nogpulib`.
+- Dependencies: host bitcode must be emitted first, then reused via `-fopenmp-host-ir-file-path` during NVPTX device compilation. Checks are intentionally generic (`{{.*}}`) and auto-generated prefix lists are marked unused.
+- Integration role: ensures backend/device compilation paths remain stable even when the source has minimal OpenMP content.
+- Risks/study notes: this file is about driver/codegen plumbing, not source semantics; because the checks are intentionally broad, failures likely indicate missing globals or pipeline breakage rather than wrong source lowering details.
+
+## `sources/llvm-project/clang/test/OpenMP/target_has_device_addr_ast_print.cpp`
+- Purpose: AST-print regression for `has_device_addr`, ensuring printed clauses preserve canonical member/reference expressions and template instantiations.
+- Important symbols/configuration: `SA::func`, `tmain<T>`, `main`, and `SomeKernel::apply` cover pointers, references, arrays, struct arrays, const arrays, array sections, and member accesses rewritten as `this->...`. `CHECK` blocks verify exact pretty-printed output.
+- Dependencies: `-ast-print`, `-verify`, `-fopenmp`/`-fopenmp-simd`, and PCH replay.
+- Integration role: validates parser + semantic representation + pretty-printer consistency for OpenMP 5.1 `has_device_addr`.
+- Risks/study notes: `SomeKernel::apply` intentionally uses `has_device_addr(devPtr)` on a scalar member and checks `device(targetDev)` printing alongside it; array section printing (`da[1:3]`) is also part of the contract.
+
+## `sources/llvm-project/clang/test/OpenMP/target_has_device_addr_codegen.cpp`
+- Purpose: large IR regression for lowering `target has_device_addr(...)` in normal OpenMP mode and in `-fopenmp-simd` mode.
+- Important symbols/configuration: source-side probes mirror the AST file (`SA`, `tmain<T>`, `main`, `SomeKernel::apply<32>`), but FileCheck inspects generated host offload argument arrays, `.offload_sizes/.offload_maptypes`, `__tgt_target_kernel` calls, fallback outlined functions, and member-offset handling inside class methods.
+- Dependencies: OpenMP 5.1, target offload codegen to `powerpc64le-ibm-linux-gnu`, autogenerated IR checks, and dual-mode validation (`CK1` vs `SIMD-ONLY0`).
+- Integration role: proves `has_device_addr` arguments are passed as device addresses without ordinary mapping semantics, and that host fallback still executes the same outlined bodies.
+- Risks/study notes: the SIMD-only path is materially different: no offload runtime calls, only local execution of outlined bodies. The `SomeKernel` case is especially ABI-relevant because it computes member offsets/sizes rather than passing standalone locals.
+
+## `sources/llvm-project/clang/test/OpenMP/target_has_device_addr_codegen_01.cpp`
+- Purpose: focused codegen test for richer `has_device_addr` operands: scalars, references, pointer sections, fixed arrays, VLA sections, and member fields inside a class.
+- Important symbols/configuration: `S::foo()` uses `has_device_addr(a, ref, ptr[0:4], arr[:a])`; `main()` adds a VLA `vla[(int)a]` and `vla[0]`. FileCheck verifies stack save/restore for the VLA, offload argument packing, and outlined kernels mutating the pointed-to storage.
+- Dependencies: OpenMP 5.1, `-Wno-vla`, offload codegen plus SIMD-only local lowering, autogenerated IR assertions.
+- Integration role: regression coverage for array-section lowering in `has_device_addr`, especially when section sizes depend on runtime values or object layout.
+- Risks/study notes: this file is sensitive to address/size computation details. In `S::foo`, the generated size array is derived from pointer arithmetic between fields, so layout changes in lowering could break ABI expectations even if source semantics stay the same.
+
+## `sources/llvm-project/clang/test/OpenMP/target_has_device_addr_messages.cpp`
+- Purpose: parser and semantic diagnostics for `target has_device_addr`, including clause syntax, allowed operand categories, and conflicts with mapping/data-sharing clauses.
+- Important symbols/configuration: `SA::func`, template `tfoo`, and `foo` cover good cases (`i`, `j`, `k`, arrays, aggregates, const data) and bad cases such as undeclared identifiers, incomplete syntax, `map(ps)` with `has_device_addr(ps)`, `firstprivate/private` conflicts, and invalid/infer-unable sections like `ps[:]` or unknown-bound arrays.
+- Dependencies: `-verify`, `-ferror-limit 200`, `-Wuninitialized`, OpenMP default version and OpenMP 6.0, under both full and simd modes.
+- Integration role: Sema regression suite for the clause’s legality matrix, especially duplicate data-environment markings.
+- Risks/study notes: the tests treat aggregates like `S4`, `S5`, and `S6 h[10]` as accepted operands; the main failure modes are not type category but conflicting mapping ownership and section-shape inference.
+
+## `sources/llvm-project/clang/test/OpenMP/target_if_messages.cpp`
+- Purpose: diagnostic coverage for `if` clauses on `target`, including base syntax, expression validity, OpenMP 4.5+/5.x directive-name modifiers, and duplicate-clause rules.
+- Important symbols/configuration: `xxx` checks uninitialized condition warnings; template `tmain` and `main` enumerate malformed `if`, extra tokens, ternary expressions, assignment-like syntax errors, and modifier forms such as `if(target : argc)` and illegal `if(for:argc)`.
+- Dependencies: `-verify`, `-Wuninitialized`, both `-fopenmp` and `-fopenmp-simd`, with explicit OpenMP 4.5 runs plus default-version runs.
+- Integration role: guards the parser/Sema boundary for `target if(...)` before codegen is involved.
+- Risks/study notes: duplicate handling is version-sensitive in spirit but this file only asserts visible diagnostics; the tests explicitly distinguish “more than one if clause” from “no more if clause is allowed” once a directive-name modifier is present.
+
+## `sources/llvm-project/clang/test/OpenMP/target_in_reduction_codegen.cpp`
+- Purpose: IR regression for `target in_reduction` nested inside `taskgroup task_reduction` and `parallel`, including scalar, array, VLA, and class-type reductions.
+- Important symbols/configuration: class `S` supplies nontrivial ctor/copy/dtor and `operator+`, forcing reduction init/fini/combine helpers. `main` creates outer `task_reduction(+ : a, b, argc)` and inner `task_reduction(- : c, d)`; the `target in_reduction(+ : a)` loop uses `d[a]`.
+- Dependencies: OpenMP C++ codegen on x86_64 Darwin, PCH replay, VLA support, and many runtime entry points such as `__kmpc_taskgroup`, `__kmpc_taskred_init`, `__kmpc_omp_task_alloc`, `__kmpc_task_reduction_get_th_data`.
+- Integration role: validates ABI glue between Clang-generated target tasks and libomp task-reduction runtime structures.
+- Risks/study notes: this is one of the more ABI-heavy tests in the subset. Study the generated `.red_init`, `.red_comb`, and `.omp_task_entry.` helpers: they show how reduction storage is allocated, combined, and threaded into the target outlined function.
+
+## `sources/llvm-project/clang/test/OpenMP/target_incompatible_architecture_messages.cpp`
+- Purpose: negative driver/frontend test for host/target pointer-size incompatibility in OpenMP offload.
+- Important symbols/configuration: trivial `test()` with `#pragma omp target`; the value is the RUN matrix covering incompatible host/target triples like `powerpc64le` host with `nvptx` target and `x86_64` host with `i386` target.
+- Dependencies: `not %clang_cc1 ... 2>&1 | FileCheck` and the specific diagnostic text `pointer size is incompatible with host`.
+- Integration role: protects early target-selection validation before meaningful codegen begins.
+- Risks/study notes: source is intentionally minimal; any failure here likely comes from option/triple validation code, not OpenMP semantic analysis.
+
+## `sources/llvm-project/clang/test/OpenMP/target_indirect_codegen.cpp`
+- Purpose: codegen test for `#pragma omp declare target ... indirect` and indirect function-pointer calls inside target regions across AMDGCN and SPIR-V devices.
+- Important symbols/configuration: functions `foo`, `bar`, `baz`, `unused`, `disabled`; global function-pointer carriers `indirect_baz`, `indirect_bar`, `indirect_foo`, `indirect_array`, and structs holding function pointers. `main` maps these and invokes them inside a target region.
+- Dependencies: dual host/device compilation with host IR handoff, OpenMP 5.1, visibility control, `FileCheck` prefixes `HOST`, `DEVICE`, `SPIRV`, and device helper `__llvm_omp_indirect_call_lookup`.
+- Integration role: verifies that indirect-call-capable declare-target entries are emitted into offload tables and resolved on device through the runtime lookup mechanism rather than direct calls from mapped function pointers.
+- Risks/study notes: `indirect(false)` on `disabled` and the unused `unused()` case show selection boundaries; the test also checks metadata/offloading-entry emission, so it spans both symbol registration and call lowering.
+
+## `sources/llvm-project/clang/test/OpenMP/target_is_device_ptr_ast_print.cpp`
+- Purpose: AST-print regression for `is_device_ptr`, parallel to the `has_device_addr` printer test but for the older/different clause spelling.
+- Important symbols/configuration: `SA::func`, template `tmain<T>`, and `main` cover pointers, references, arrays, struct arrays, and const arrays; checks ensure canonical printing like `this->k`, `this->rg`, and template specializations for `int` and `int *`.
+- Dependencies: `-ast-print`, `-verify`, `-fopenmp`/`-fopenmp-simd`, and PCH replay.
+- Integration role: keeps clause parsing/AST storage/pretty-printing stable for `is_device_ptr`, which is closely related to but distinct from `has_device_addr`.
+- Risks/study notes: no diagnostics are expected here, so the file is primarily about print fidelity. Comparing it with the `has_device_addr` AST test is useful for understanding which clause-specific semantics are absent at the printer level.

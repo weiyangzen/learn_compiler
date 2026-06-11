@@ -1,0 +1,274 @@
+## `sources/binutils-gdb/gdb/record-full.c`
+- Purpose: implements GDB’s `record-full` execution log target and the paired `record-core` replay target. It records per-instruction register/memory deltas during live execution, replays them forward/backward for reverse debugging, and can serialize/restore the log via an ELF core file section.
+- Core data model:
+  - `record_full_entry` is the log node type, tagged by `enum record_full_type` into `record_full_reg`, `record_full_mem`, or `record_full_end`.
+  - `record_full_first` is the list anchor; `record_full_list` is dual-purpose: tail while recording, replay cursor while replaying.
+  - `record_full_arch_list_head/tail` stage the current instruction’s deltas before appending to the main log.
+  - `record_full_insn_num`, `record_full_insn_count`, `record_full_insn_max_num`, `record_full_stop_at_limit` control buffer accounting and eviction policy.
+- Important symbols/configuration:
+  - `RECORD_FULL_IS_REPLAY` treats “cursor not at tail” or global reverse execution as replay mode.
+  - `DEFAULT_RECORD_FULL_INSN_MAX_NUM` defaults log size to 200000 instructions.
+  - `record_full_memory_query` is exported and intended for arch hooks when memory recording is impossible.
+  - `record_full_gdb_operation_disable` suppresses self-recording during internal GDB operations; `record_full_gdb_operation_disable_set()` provides scoped RAII use.
+- Main record path:
+  - `record_full_message` calls `gdbarch_process_record` / `gdbarch_process_record_signal` to let the architecture describe the current instruction’s touched registers/memory.
+  - `record_full_arch_list_add_reg`, `_add_mem`, `_add_end` populate staged entries.
+  - On success, the staged list is appended; when full, `record_full_list_release_first` evicts the oldest instruction.
+- Main replay path:
+  - `record_full_wait_1` switches between live-record stepping and replay emulation.
+  - `record_full_exec_insn` swaps saved/live register contents and saved/live memory contents, allowing repeated forward/backward application of the same delta nodes.
+  - Replay stop conditions include step completion, breakpoints, hardware watchpoints, recorded signals, beginning/end of history, and SIGINT.
+- Target integration:
+  - `record_full_base_target` centralizes record-target behavior common to live and core-backed replay: `wait`, `close`, `async`, reverse-exec support, bookmarks, save/restore, delete-log, goto APIs.
+  - `record_full_target` wraps a live execution target and overrides resume/store/xfer/breakpoint plumbing.
+  - `record_full_core_target` wraps a core file, exposing replay-only execution and writable cached section/register state without a live inferior.
+- Breakpoint handling:
+  - `record_full_breakpoints` tracks software breakpoints inserted while record targets are active.
+  - During replay, breakpoints are tracked in GDB state only; they are not inserted into the underlying target.
+  - During recording, the code still inserts breakpoints beneath for simplicity and for software single-step support.
+- Save/restore format:
+  - `save_record` writes an ELF core with extra `precord` section containing `RECORD_FULL_FILE_MAGIC`, then serialized log entries.
+  - `record_full_restore` reads from a section named `"null0"` and reconstructs the linked list. That section-name mismatch is notable in the visible code.
+  - Endianness normalization uses `netorder32`/`netorder64`.
+- Dependencies:
+  - Heavy coupling to `target_ops`, `regcache`, `gdbarch` process-record hooks, breakpoint/watchpoint queries, core/BFD helpers, event-loop async handlers, CLI command registration, and inferior/thread state.
+- Risks:
+  - Global/static state means this implementation is effectively singleton-oriented and may be fragile with multiple inferiors/targets.
+  - Replay mutates inferior state by swapping saved/live bytes; correctness depends on strict cursor discipline and exception rollback paths.
+  - Core save/restore section names appear inconsistent (`precord` on write vs `null0` on read), which would break reload unless corrected elsewhere.
+  - Memory replay tolerates inaccessible memory by setting `mem_entry_not_accessible`; this preserves replay continuity but can silently degrade fidelity.
+  - `record_full_insn_count = count + 1` in restore deserves scrutiny; it implies next inserted instruction number semantics rather than direct highest-count semantics.
+- Study notes:
+  - Read this with `record.c` for command flow and `record-full.h` for arch-hook contract.
+  - The most important execution paths are `resume`, `record_full_wait_1`, `record_full_exec_insn`, `record_full_message`, `save_record`, and `record_full_restore`.
+
+## `sources/binutils-gdb/gdb/record-full.h`
+- Purpose: public interface for the full record/replay target and its architecture-facing helpers.
+- Important symbols:
+  - `record_full_memory_query`: global policy flag for querying when an instruction’s memory effects cannot be recorded.
+  - `enum record_result`: architecture hook return protocol shared with `gdbarch_process_record*`; distinguishes unsupported, failure, success, and “inferior stopped”.
+  - `record_full_arch_list_add_reg`, `_add_mem`, `_add_end`: helper APIs used by per-architecture process-record implementations to describe an instruction’s effects.
+  - `record_full_is_used`, `record_full_is_replaying`: target-state queries.
+  - `record_full_gdb_operation_disable_set`: scoped suppression of log recording around internal writes.
+- Dependencies:
+  - Depends on `regcache`, `CORE_ADDR`, and `scoped_restore_tmpl`.
+  - Its APIs are consumed by architecture-specific process-record hooks and by other record infrastructure.
+- Integration role: this is the narrow contract between generic record-full machinery and architecture-specific instruction decoders.
+- Risks:
+  - Interface exposes mutable globals rather than per-target state.
+  - `record_full_is_used` returns `int` rather than `bool`, reflecting older style.
+- Study notes: pair this with the `record_full_message` call site in `record-full.c` to understand how arch hooks build one instruction’s delta list.
+
+## `sources/binutils-gdb/gdb/record.c`
+- Purpose: common record/replay control layer shared across recording backends. It owns CLI commands, shared helpers, stop/unpush lifecycle, and history-print command parsing.
+- Important symbols/configuration:
+  - `record_debug`: global debug switch used across record code.
+  - Command list roots: `record_cmdlist`, `set_record_cmdlist`, `show_record_cmdlist`, `info_record_cmdlist`.
+  - `find_record_target`, `require_record_target`, `record_preopen`, `record_start`, `record_stop` implement backend-neutral start/stop dispatch.
+  - `record_check_stopped_by_breakpoint` converts breakpoint tables into `target_stop_reason`.
+- CLI integration:
+  - Adds `record`, `record save`, `record delete`, `record stop`, `record goto {begin,end,N}`, `record instruction-history`, and `record function-call-history`.
+  - History commands parse modifiers (`/m`, `/s`, `/r`, `/b`, `/f`, `/p`, `/a` for instruction history; `/l`, `/i`, `/c`, `/a` for call history) and ranges/context.
+  - `instruction-history-size` and `function-call-history-size` are validated to stay within `INT_MAX` despite unsigned command storage.
+- Dependencies:
+  - Uses generic `target_*record*` hooks exposed by record-capable targets, CLI infrastructure, breakpoint queries, disassembly flags, interpreter notifications, and inferior selection change notifications.
+- Integration role: this file is the user-visible façade; concrete backends like `record-full` plug into its command lists and generic target hooks.
+- Risks:
+  - The parsing code is hand-written and stateful; modifier/range edge cases live here.
+  - Command dispatch relies on exact strings executed via `execute_command_to_string`, so alias/command-name changes can ripple.
+- Study notes:
+  - For backend behavior, follow `target_*` virtual calls from these command handlers into `record-full.c` or `record-btrace` elsewhere.
+  - `record_delete` is a semantic boundary: it truncates future replay history and returns the user to recording from the current state.
+
+## `sources/binutils-gdb/gdb/record.h`
+- Purpose: shared declarations for record/replay subsystems.
+- Important symbols:
+  - `record_method` enum distinguishes no recording, full recording, and branch trace recording.
+  - `record_print_flag` / `record_print_flags` define formatting features for higher-level history printing.
+  - Exposes command-list globals so backends can register subcommands beneath `record` and `set/show record`.
+  - Declares lifecycle helpers (`record_disconnect`, `record_detach`, `record_mourn_inferior`, `record_kill`), common queries (`find_record_target`), and start/stop entrypoints.
+- Dependencies:
+  - Pulls in waitstatus definitions and enum-flags support.
+  - References target, inferior, command, and frame-unwinder types without defining backend logic.
+- Integration role: contract layer between `record.c`, concrete record targets, and callers elsewhere in GDB.
+- Risks:
+  - Small API surface but still relies on global command lists and process-wide state.
+- Study notes: this header is mostly organizational; the actionable behavior is in `record.c` and backend implementations.
+
+## `sources/binutils-gdb/gdb/regcache-dump.c`
+- Purpose: maintenance/debugging utilities for printing register-cache structure and contents in several views.
+- Important classes:
+  - `register_dump_regcache`: dumps live regcache raw or cooked values.
+  - `register_dump_reg_buffer`: dumps a placeholder register buffer when no live thread/registers exist.
+  - `register_dump_none`: prints metadata only.
+  - `register_dump_remote`: adds remote protocol register number / `g` packet offset / expedited status.
+  - `register_dump_groups`: lists each register’s group memberships.
+- Key flow:
+  - `regcache_print` selects architecture, output stream, and dump strategy based on `enum regcache_dump_what`.
+  - Maintenance commands are thin wrappers: `registers`, `raw-registers`, `cooked-registers`, `register-groups`, `remote-registers`.
+- Dependencies:
+  - Depends on `register_dump` base class from `regcache.h`, `regcache` accessors, remote-protocol helpers, register groups, UI output abstractions, and inferior/target state.
+- Integration role: diagnostics only; no core runtime semantics, but useful for validating architecture register layouts and remote mappings.
+- Risks:
+  - Output is only as correct as `gdbarch` metadata and current regcache status.
+  - For pseudo-register handling, raw dumps intentionally print `<cooked>` placeholders rather than synthesizing raw content.
+- Study notes: useful companion to `regcache.c` and `reggroups.c` when understanding actual register tables at runtime.
+
+## `sources/binutils-gdb/gdb/regcache.c`
+- Purpose: implements GDB’s register cache system, including per-architecture register layout descriptors, read/write semantics for raw and cooked registers, regset transfer, cache invalidation, and self-tests.
+- Core data model:
+  - `regcache_descr` is per-`gdbarch` metadata cached via `registry<gdbarch>`: register count, sizes, offsets, and types.
+  - `reg_buffer` owns byte storage and per-register `register_status`.
+  - `readable_regcache` adds read APIs; `detached_regcache` is read-only/no-target-update; `regcache` is the live read-write cache tied to a target/inferior.
+  - Global `regcaches` maps `(process_stratum_target*, pid, ptid, arch)` to `regcache` instances.
+- Important behavior:
+  - `register_type` and `register_size` are optimized lookups into `regcache_descr`.
+  - `raw_update` lazily fetches unknown raw registers from the target.
+  - `cooked_read` either direct-reads raw registers, uses cached pseudo values, or delegates to `gdbarch_pseudo_register_read(_value)`.
+  - `raw_write`/`cooked_write` are write-through: they update target state immediately and invalidate on failure.
+  - `read_part`/`write_part` implement partial-register operations via read-modify-write.
+  - `save`/`restore` support detached snapshots gated by `save_reggroup` / `restore_reggroup`.
+- Cache/invalidation management:
+  - `get_thread_arch_regcache` creates one regcache per `(inferior-for-target-calls, ptid, arch)`.
+  - `get_thread_regcache` caches current `(target, ptid, arch)` selection in globals for fast lookup.
+  - `registers_changed_ptid` selectively drops caches by all targets, target, pid, or ptid and also clears current-thread/frame caches.
+  - Observer hooks connect target changes and thread-ptid changes to cache invalidation/update.
+- Regset support:
+  - `transfer_regset`, `transfer_regset_register`, `regcache_supply_regset`, `regcache_collect_regset`, `regcache_map_supplies` bridge byte buffers and structured registers using `regcache_map_entry`.
+  - Handles truncated or padded slot sizes carefully to avoid overflow and preserve zero extension semantics.
+- PC helpers:
+  - `regcache_read_pc` / `_protected` / `regcache_write_pc` abstract architecture-specific PC access and frame-cache invalidation.
+- Self-tests:
+  - Validate cache creation/removal, selective invalidation, zero-length compare, cooked read/write semantics across architectures, and PTID update behavior.
+- Dependencies:
+  - Deeply tied to `gdbarch`, target register fetch/store hooks, inferior/thread switching, frame cache, reggroups, regsets, observer system, and selftest infrastructure.
+- Integration role: foundational state-management layer used by record/replay, remote targets, core-file handling, register printing, and architecture pseudo-register code.
+- Risks:
+  - Global cache maps and current-thread globals make lifetime/selection correctness critical.
+  - Pseudo-register behavior varies by architecture and can pull in frame or memory state unexpectedly.
+  - Write-through design means user writes are immediate; there is no dirty/commit staging.
+  - `register_type()->length()` is assumed to reflect storage size, which couples ABI type metadata to transport/storage layout.
+- Study notes:
+  - Start with `regcache_descr`, then `reg_buffer`, then `regcache::raw_update/raw_write/cooked_read/cooked_write`.
+  - `record-full` depends heavily on `register_size`, `get_thread_regcache`, `regcache_read_pc`, and `cooked_read/cooked_write`.
+
+## `sources/binutils-gdb/gdb/regcache.h`
+- Purpose: public declarations for register-cache types, helper APIs, regset mapping, and register-dump support.
+- Important symbols:
+  - Top-level accessors: `get_thread_regcache`, `get_thread_arch_regcache`, `register_type`, `register_size`.
+  - Integer helpers: `regcache_raw_*`, `regcache_cooked_*`, `regcache_write_pc`.
+  - `regcache_map_entry` and `REGCACHE_MAP_SKIP` define how external register-set buffers map onto register numbers.
+  - `cached_reg_t` is a simple `(num, data)` pair.
+- Class structure:
+  - `reg_buffer`: owns storage/status and implements raw supply/collect operations.
+  - `readable_regcache`: adds raw/cooked read APIs and value construction.
+  - `detached_regcache`: read-only concrete buffer.
+  - `regcache`: live write-through cache with regset transfer, partial writes, ptid binding.
+  - `readonly_detached_regcache`: snapshot cache populated from a cooked-read callback.
+  - `register_dump`: base class for formatted register table emitters.
+- Dependencies:
+  - Uses `array_view`, common regcache abstractions from `gdbsupport`, `function_view`, and target/inferior/thread forward declarations.
+- Integration role: shared contract for most register consumers in GDB, including record/replay, target backends, regset loaders, and maintenance diagnostics.
+- Risks:
+  - API exposes both raw and cooked layers; misuse can bypass pseudo-register semantics or frame invalidation.
+  - Lifetime of `ptid` and `inferior *m_inf_for_target_calls` is critical for `regcache`.
+- Study notes: this header is dense but maps closely to `regcache.c`; the raw/cooked split is the key conceptual boundary.
+
+## `sources/binutils-gdb/gdb/regformats/regdat.sh`
+- Purpose: shell generator that converts textual register protocol description files into C source initializing `target_desc` register layouts.
+- Key flow:
+  - `do_read` parses input lines split on `:` while preserving empty fields around `::`.
+  - Recognized directives: `name`, `xmltarget`, `xmlarch`, `xmlosabi`, `expedite`, `feature`, `osabi`; anything else is treated as a register-size/type entry.
+  - Emits `init_registers_${name}` that builds a `target_desc`, creates registers with `tdesc_create_reg`, sets XML target metadata, expedited register list, and OSABI.
+- Important outputs/configuration:
+  - Writes to `new-$3` then atomically `mv`s to `$3`.
+  - Greps `$2` to derive `GDB_OSABI_*` enum constant from an OSABI table.
+  - The generated code includes `regdef.h` and `tdesc.h`.
+- Dependencies:
+  - Requires POSIX shell, `sed`, `expr`, `grep`, `mv`, readable input definition file, and an OSABI mapping file.
+  - Output assumes GDB target-description runtime helpers exist.
+- Integration role: build-time codegen for remote protocol / target-description register metadata.
+- Risks:
+  - Shell parsing is brittle; whitespace, comments, and malformed `:` usage can break generation.
+  - Generated copyright banner is stale (`2001-2013`) relative to surrounding sources.
+  - `osabi_enum` extraction depends on the exact formatting of `$2`.
+- Study notes: useful when tracing where architecture-specific `init_registers_*` sources come from; not runtime logic.
+
+## `sources/binutils-gdb/gdb/regformats/regdef.h`
+- Purpose: small data definition for register protocol entries used by generated register-description code.
+- Important symbols:
+  - `gdb::reg` holds `name`, `offset`, and `size`, all expressed in bits.
+  - Two constructors support pad/anonymous entries (`name=""`) or named entries.
+  - Equality operators compare name, offset, and size.
+- Dependencies:
+  - Uses `streq`; otherwise minimal.
+- Integration role: likely shared with generated or target-description code describing on-the-wire register layouts.
+- Risks:
+  - Comment says name is `NULL` for pad entries, but constructor initializes it to empty string; visible code favors empty string semantics.
+  - Bit-based offsets/sizes require callers to maintain byte-aligned invariants externally.
+- Study notes: this is a simple POD-style helper, not the live register cache.
+
+## `sources/binutils-gdb/gdb/reggroups.c`
+- Purpose: implements register-group registration and default group membership logic.
+- Core model:
+  - `reggroups` container is stored per `gdbarch` via `registry<gdbarch>`.
+  - Constructor preloads default groups: `general`, `float`, `system`, `vector`, `all`, `save`, `restore`.
+- Important symbols:
+  - `reggroup_new` and `reggroup_gdbarch_new` allocate group objects on heap or gdbarch obstack.
+  - `reggroup_add` appends a group to an architecture with duplicate-name assertion.
+  - `gdbarch_reggroups` returns the registered vector.
+  - `default_register_reggroup_p` classifies a register based on name presence, vector/float type, and whether it is raw.
+  - `reggroup_find` performs name lookup.
+- CLI integration:
+  - `maintenance print reggroups` emits a table of group names and whether they are `user` or `internal`.
+- Dependencies:
+  - Uses `register_type` from regcache, gdbarch register metadata, `registry`, CLI/UI output, and obstack allocation helpers.
+- Integration role: group metadata drives register save/restore selection and user-facing register listings.
+- Risks:
+  - `system_reggroup` is predeclared but not selected by `default_register_reggroup_p`; membership must come from architecture-specific overrides if needed.
+  - Group uniqueness is enforced only by name assertion.
+- Study notes: this file explains why `save_reggroup` / `restore_reggroup` in regcache are raw-register-oriented by default.
+
+## `sources/binutils-gdb/gdb/reggroups.h`
+- Purpose: declarations for register-group types and APIs.
+- Important symbols:
+  - `enum reggroup_type` distinguishes `USER_REGGROUP` from `INTERNAL_REGGROUP`.
+  - `struct reggroup` is a small immutable name/type holder.
+  - Exports default group singletons and APIs to allocate, add, list, find, and test default membership.
+- Dependencies:
+  - Minimal; relies on `std::vector` through returned references and `gdbarch` forward declaration.
+- Integration role: public contract used by architectures, regcache snapshotting, and diagnostics.
+- Risks:
+  - `reggroup` does not own its name; caller lifetime matters unless allocated via gdbarch obstack helper.
+- Study notes: combine with `reggroups.c` to understand group storage and default semantics.
+
+## `sources/binutils-gdb/gdb/registry.h`
+- Purpose: generic attachment mechanism that lets modules associate typed auxiliary data with container objects without those containers knowing module-specific details.
+- Core design:
+  - `registry<T>` stores a vector of `void *` fields per object.
+  - Static per-registry-type registration table maps key indices to cleanup callbacks.
+  - `registry_accessor<T>` defaults to reading `obj->registry_fields`, but can be specialized when storage is elsewhere.
+  - Nested `registry<T>::key<DATA,Deleter>` gives type-safe `get`, `set`, `emplace`, `try_emplace`, and `clear`.
+- Important behavior:
+  - New keys are allocated globally per `T` and permanently extend all `registry<T>` instances’ field vectors by index.
+  - `clear_registry` walks all stored fields and invokes registered cleanup callbacks.
+- Dependencies:
+  - Uses templates, `std::vector`, `std::default_delete`, `std::enable_if`, and move/forwarding utilities.
+- Integration role: foundational infrastructure used in this subset by `regcache_descr_handle` and `reggroups_data` to attach per-`gdbarch` state.
+- Risks:
+  - `set` overwrites without destroying prior data; callers must use `clear` if replacement ownership matters.
+  - Because key registration is global/static per `T`, key creation order affects index layout permanently for the process lifetime.
+- Study notes: key to understanding how GDB avoids hard dependencies between modules while still caching per-object state.
+
+## `sources/binutils-gdb/gdb/regset.h`
+- Purpose: declares the `regset` abstraction for transferring groups of registers between byte buffers and `regcache`.
+- Important symbols:
+  - Function pointer types `supply_regset_ftype` and `collect_regset_ftype`.
+  - `struct regset` contains opaque `regmap`, supply/collect callbacks, and `flags`.
+  - `REGSET_VARIABLE_SIZE` indicates that larger-than-expected core-file regset sections are acceptable.
+- Dependencies:
+  - Minimal forward declarations of `gdbarch` and `regcache`.
+- Integration role: used by target/core-file code to map platform-specific note sections or register blocks into GDB’s register cache.
+- Risks:
+  - `regmap` is untyped (`const void *`), so producers/consumers must agree exactly on layout convention.
+- Study notes: actual generic transfer logic is in `regcache.c`; this header only defines the contract.

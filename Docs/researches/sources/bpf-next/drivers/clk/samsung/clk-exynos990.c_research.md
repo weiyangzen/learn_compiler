@@ -1,0 +1,14 @@
+# Research: sources/bpf-next/drivers/clk/samsung/clk-exynos990.c
+
+Source group: `group-001177-994c61caff85`
+Grouped report: `Docs/researches/groups/group-001177-994c61caff85_research.md`
+
+## `sources/bpf-next/drivers/clk/samsung/clk-exynos990.c`
+- Purpose: Common Clock Framework driver for Exynos990 CMU blocks. It models one root domain (`CMU_TOP`) plus subordinate domains (`CMU_HSI0`, `CMU_PERIC0`, `CMU_PERIC1`, `CMU_PERIS`) using Samsung clock descriptors and registers them from DT.
+- Important symbols/configuration: `CLKS_NR_*` must track the dt-binding clock ID enums; each domain is described by a `struct samsung_cmu_info` with `pll_clks`, `mux_clks`, `div_clks`, `fixed_factor_clks`, `gate_clks`, `clk_regs`, and optional `.clk_name`. `CMU_TOP` is the only domain with PLLs here (`top_pll_clks` using `pll_0717x/0718x/0732x`), large mux parent tables (`PNAME(...)`), shared divider tree, and fixed factors for PCIe/OTP/USBDP debug outputs.
+- Dependencies: Linux CCF headers, OF/platform plumbing, `dt-bindings/clock/samsung,exynos990.h`, and Samsung internal helpers from `clk.h`, `clk-exynos-arm64.h`, `clk-pll.h`. All registration goes through `exynos_arm64_register_cmu()`.
+- Integration role: `exynos990_cmu_top_init()` and `exynos990_cmu_peris_init()` are early `CLK_OF_DECLARE()` hooks because TOP feeds other early domains and PERIS feeds MCT. `CMU_HSI0`, `CMU_PERIC0`, and `CMU_PERIC1` are matched later by the `platform_driver` via `exynos990_cmu_of_match`.
+- Clock topology notes: `CMU_TOP` builds a large shared-source graph: PLL -> top mux -> shared dividers -> subsystem mux/gate/div clocks for CPU clusters, DPU, NPU, HSI, MIF, peripheral buses, etc. Subdomains mostly expose “user” muxes that switch between `oscclk` and a top-derived `dout_cmu_*` feed, then gate individual IP clocks.
+- Domain-specific notes: `CMU_HSI0` is USB/DP oriented and marks `CLK_GOUT_HSI0_LHM_AXI_P_HSI0_CLK` and `CLK_GOUT_HSI0_LHS_ACEL_D_HSI0_CLK` critical. `CMU_PERIC0/1` primarily fan out bus/IP clocks to UART/USI/I2C/I3C-facing gates. `CMU_PERIS` adds a second mux for GIC/MCT-facing timing and gates watchdog, TMU, OTP, and system-register clocks.
+- Risks: this file is heavily manual and name-driven. The stated mangling rules plus hundreds of register/ID/name triplets make copy/paste mismatches easy. Parent arrays often contain repeated `oscclk` placeholders and varying selector widths, so off-by-one errors would be hard to spot. `clk_regs` also includes several `QCH_CON_*` offsets in PERIS without matching clock descriptors in visible code, so register coverage and actual modeled clocks are not one-to-one.
+- Study notes: trace one path end-to-end when reading, e.g. `fout_shared2_pll -> mout_pll_shared2 -> dout_cmu_shared2_div2 -> mout_cmu_hsi0_usb31drd -> gout_cmu_hsi0_usb31drd -> dout_cmu_hsi0_usb31drd -> mout_hsi0_usb31drd_user -> gout_hsi0_usb31drd_usb31drd_ref_clk_40`. That pattern repeats across the file.

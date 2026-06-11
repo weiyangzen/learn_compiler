@@ -1,0 +1,32 @@
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/meteorlake/frontend.json`
+**Purpose:** Declarative PMU event table for Meteor Lake front-end behavior in `perf`, covering both `cpu_core` and `cpu_atom` units. It encodes fetch, decode, branch-resteer, icache, IDQ, DSB/MITE, and frontend-retirement attribution events.
+
+**Important symbols/configuration:** Each object is an event descriptor keyed by `EventName`, `EventCode`, `UMask`, `Counter`, and `Unit`; optional knobs such as `CounterMask`, `EdgeDetect`, `Invert`, `MSRIndex`, and `MSRValue` refine programming. The dense families here are `BACLEARS.*`, `DECODE.*`, `DSB2MITE_SWITCHES.*`, `FRONTEND_RETIRED.*`, `ICACHE*`, `IDQ.*`, `IDQ_BUBBLES.*`, `IDQ_UOPS_NOT_DELIVERED.*`, and `MS_DECODED.*`. `FRONTEND_RETIRED.*` on `cpu_core` is notable because many entries reuse `EventCode 0xc6`/`UMask 0x3` and differentiate semantics via `MSRIndex 0x3F7` + distinct `MSRValue`s; the `LATENCY_GE_*` variants encode thresholds in that MSR value. Some names are explicit aliases (`IDQ_BUBBLES.CYCLES_0_UOPS_DELIV.CORE` vs `IDQ_UOPS_NOT_DELIVERED.CYCLES_0_UOPS_DELIV.CORE`).
+
+**Dependencies/integration role:** This file is data, not logic; `perf`’s PMU-events machinery will parse it and program hardware counters from these fields. It also serves as the source vocabulary for higher-level topdown/frontend metrics, so exact `EventName`/`Unit` strings matter for downstream metric formulas and user-facing event selection.
+
+**Risks:** Several `EventName`s exist in both `cpu_core` and `cpu_atom` namespaces with different encodings and sometimes different semantics (`BACLEARS.ANY`, `FRONTEND_RETIRED.ITLB_MISS`, `MACHINE_CLEARS` in the sibling file). Consumers must key by `Unit`, not name alone. Alias pairs can double-count conceptually if tooling treats them as independent. Sparse or missing `PublicDescription` fields mean operational meaning sometimes lives only in naming. Thresholded and MSR-filtered events are especially fragile because the visible event code is insufficient without the matching MSR payload.
+
+**Study notes:** Read this as a schema-driven catalog of front-end observability: `IDQ*` describes delivery bandwidth, `ICACHE*`/`ITLB` cover fetch latency, `BACLEARS` and `UNKNOWN_BRANCH` capture resteers, and `FRONTEND_RETIRED.*` shifts from cycle counting to retired-instruction attribution.
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/meteorlake/memory.json`
+**Purpose:** Memory-side PMU event table for Meteor Lake, spanning cache-miss stall attribution, retired-load latency sampling, misalignment/page-split detection, machine clears, and offcore-response filtering.
+
+**Important symbols/configuration:** Core schema is the same, but this file heavily uses special hardware programming fields. `MEM_TRANS_RETIRED.LOAD_LATENCY_GT_*` entries require `Data_LA: "1"` plus `MSRIndex 0x3F6`/threshold `MSRValue`; they are PEBS-style sampled latency triggers, not plain architectural counts. `OCR.*` entries use offcore-response MSRs `0x1a6,0x1a7` with large filter bitmasks in `MSRValue`, and some `cpu_core` variants use `EventCode "0x2A,0x2B"` while `cpu_atom` uses `0xB7`. Other major families are `CYCLE_ACTIVITY.*`, `MEMORY_ACTIVITY.*`, `LD_HEAD.*`, `MISALIGN_MEM_REF.*`, `OFFCORE_REQUESTS.*`, and `OFFCORE_REQUESTS_OUTSTANDING.*`.
+
+**Dependencies/integration role:** These descriptors feed `perf`’s memory-bound analysis and any tooling that relies on precise load/store sampling or offcore-response classification. They are likely referenced by metric formulas via exact event names, especially for topdown memory-latency and L1/L2/L3/DRAM-bound breakdowns.
+
+**Risks:** Name collisions across units recur here too (`MACHINE_CLEARS.MEMORY_ORDERING`, `OCR.DEMAND_DATA_RD.*`, `OCR.DEMAND_RFO.L3_MISS`). Offcore events are opaque without decoding the MSR filter masks, so maintenance mistakes are hard to spot by inspection. The latency-triggered `MEM_TRANS_RETIRED.*` events are random-sampled thresholds, so they should not be interpreted like exhaustive counts. Counter restrictions are meaningful: load-latency events only allow counters `1..7`, while `STORE_SAMPLE` is pinned to counter `0`.
+
+**Study notes:** The file naturally splits into three mechanisms: stall counters (`CYCLE_ACTIVITY`, `MEMORY_ACTIVITY`, `LD_HEAD`), sampled latency triggers (`MEM_TRANS_RETIRED.*`), and offcore filters (`OCR.*`, `OFFCORE_REQUESTS*`). That separation is useful when tracing how `perf` combines raw events into “memory bound” narratives.
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/meteorlake/metricgroups.json`
+**Purpose:** Flat metadata map from metric-group names to human-readable descriptions for Meteor Lake `perf` metrics. It defines grouping taxonomy, not PMU programming.
+
+**Important symbols/configuration:** Keys are the substance here. The file mixes broad product-style buckets (`Frontend`, `Backend`, `MemoryBound`, `CacheMisses`), topdown levels (`TopdownL1`..`TopdownL6`, `tma_L1_group`..`tma_L6_group`), detailed TMA contribution groups (`tma_frontend_bound_group`, `tma_l3_bound_group`, `tma_machine_clears_group`, etc.), and issue tags (`tma_issueBM`, `tma_issueFB`, `tma_issueTLB`, ...). Most values are placeholder provenance strings pointing back to a “Top-down Microarchitecture Analysis Metrics spreadsheet”; only a subset give precise semantics such as “Metrics for top-down breakdown at level N”.
+
+**Dependencies/integration role:** This is a naming/organization layer consumed by metric definitions and reporting code so metrics can be filtered, grouped, or surfaced under stable category labels. The keys behave like an external interface: metrics elsewhere can attach themselves to these group IDs.
+
+**Risks:** There is visible duplication and inconsistent naming style (`MachineClears` vs `Machine_Clears`, `MemoryBW` vs `Memory_BW`, `Ret` vs `Retire`, `TopdownL1` vs `tma_L1_group`). That suggests compatibility pressure: removing or renaming keys could break metric references or user workflows even if the descriptions are redundant. Because most values are generic placeholders, meaning is effectively carried by the key string alone.
+
+**Study notes:** Treat this file as taxonomy, not documentation. The useful signal is the set of supported group identifiers and their aliasing patterns, especially the coexistence of legacy-looking names and `tma_*` names for the same conceptual topdown hierarchy.

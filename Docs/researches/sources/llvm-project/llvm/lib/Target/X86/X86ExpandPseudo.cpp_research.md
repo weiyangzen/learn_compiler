@@ -1,0 +1,13 @@
+# Research: sources/llvm-project/llvm/lib/Target/X86/X86ExpandPseudo.cpp
+
+Source group: `group-006615-7c974b242812`
+Grouped report: `Docs/researches/groups/group-006615-7c974b242812_research.md`
+
+## `sources/llvm-project/llvm/lib/Target/X86/X86ExpandPseudo.cpp`
+- Purpose: late `MachineFunction` pass that expands X86 pseudo instructions into concrete machine ops once virtual regs are gone (`getRequiredProperties().setNoVRegs()`), including tail-call pseudos, EH/RET forms, AMX pseudos, mask-pair loads/stores, ObjC runtime call markers, and a target-independent `ICALL_BRANCH_FUNNEL`.
+- Core structure: `X86ExpandPseudoImpl` owns subtarget helpers (`STI`, `TII`, `TRI`, `X86FI`, `X86FL`) and runs in two phases: `expandPseudosWhichAffectControlFlow()` first, then per-block `expandMBB()` calling `expandMI()`. There is both legacy PM and new PM plumbing; legacy declares CFG preserved plus loop/dominator preservation.
+- Control-flow-sensitive expansion: `expandVastartSaveXmmRegs()` rewrites `VASTART_SAVE_XMM_REGS` into new blocks guarding XMM spills with `%al` on SysV, using `LivePhysRegs` to seed live-ins and moving tail instructions/successors into a new tail block. `expandICallBranchFunnel()` rewrites a funnel pseudo into a binary-ish compare/jump tree using RIP-relative `LEA64r`, `CMP64rr`, `JCC_1`, and `TAILJMPd64`.
+- ABI/calling details: `expandCALL_RVMARKER()` emits the original call, a marker move from `%rax` to `%rdi` or `%rcx` depending on Windows vs non-Windows, then a runtime `CALL64pcrel32`; Darwin wraps the sequence in a bundle. Tail-call cases adjust SP via `X86FrameLowering::{mergeSPAdd,emitSPUpdate}`, preserve implicit ops/CFI/additional call info, and handle Win64 unwind constraints.
+- AMX/mask handling: several tile pseudos are converted by descriptor mutation plus operand removal/retieing rather than full rebuilds; `MASKPAIR16LOAD/STORE` split one logical spill into two `KMOVW*` operations and create split `MachineMemOperand`s.
+- Risks/edge cases visible here: expansion mutates CFG and memrefs directly; correctness depends on operand indexing conventions such as `X86::AddrNumOperands`; several assertions encode ABI/layout assumptions (`Offset >= 0`, conditional tail call no stack adjust, mask displacement non-wrapping, Win64 conditional tail-call unwind restriction). The `_ND` memory-immediate rewrites are specifically guarding 15-byte EVEX length overflow by decomposing into load+reg-op.
+- Study notes: this file is a good map of “late legalization” in the X86 backend. Track how it preserves debug locs, implicit operands, memoperands, bundles, and additional call metadata when replacing pseudos.

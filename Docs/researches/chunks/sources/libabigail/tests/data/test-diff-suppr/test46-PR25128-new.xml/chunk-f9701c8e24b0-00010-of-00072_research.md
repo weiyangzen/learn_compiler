@@ -1,0 +1,13 @@
+## `sources/libabigail/tests/data/test-diff-suppr/test46-PR25128-new.xml`
+
+This chunk is part of a large libabigail ABIXML test fixture, apparently the “new” ABI side for `test46-PR25128`. It models a 64-bit `LANG_C89` Android/common-mainline ARM64 Linux kernel ABI, with generated `type-id-*` references, source file paths, line/column metadata, ELF symbol IDs, struct layout sizes, member offsets, anonymous unions/structs, function types, variables, and exported functions.
+
+Important visible ABI symbols include `init_task`, `fpsimd_context_busy`, `kernel_neon_begin`, `kernel_neon_end`, `__stack_chk_guard`, and `pm_power_off`. The `abi-instr` entries visible here cover kernel sources such as `init/init_task.c`, `arch/arm64/kernel/fpsimd.c`, `arch/arm64/kernel/process.c`, and the start of `arch/arm64/kernel/ptrace.c`.
+
+The bulk of the chunk is ABI type graph data: pointer and const-qualified type definitions, many `function-type` declarations, arrays, forward declarations, enums, typedefs, and concrete layout-bearing declarations. Notable concrete/kernel types visible include `user_regset_view`, `user_regset`, `cgroup_namespace`, `cgroup_subsys_state`, `cgroup`, `cgroup_root`, `cgroup_subsys`, `cftype`, `psi_group`, `kthread_worker`, `kthread_work`, `bpf_cgroup`, `bio`, `gendisk`, `hd_struct`, `device`, `device_type`, `dev_pm_ops`, `bus_type`, `device_driver`, and `dev_pm_info`.
+
+Dependencies are encoded through ABIXML `type-id` references rather than source includes. Many referenced IDs are defined outside this chunk, so this fragment cannot be interpreted independently. The source provenance points heavily into Linux kernel headers under `/ws/android/kernel/aosp/common-mainline/common/include/...`, especially cgroup, device, PM, BPF, block, regset, mm, fs, dcache, and workqueue headers.
+
+Integration-wise, this file is test data for libabigail’s ABI comparison and suppression machinery. The exact type IDs, offsets, sizes, symbol names, and file/line metadata are the behavior under test; manual edits are high risk unless regenerated or intentionally minimized. Anonymous structs/unions, bitfield-like offsets, infinite arrays, declaration-only structs, and cross-chunk type references are especially fragile.
+
+Study notes: treat this as generated ABI IR, not hand-authored XML. Useful inspection targets are exported `function-decl`/`var-decl` entries, concrete `class-decl` layout changes, and anonymous union/member offset differences. Because this chunk starts mid-token and ends mid-declaration, XML well-formedness and full semantic context must be checked against the complete file, not this excerpt alone.

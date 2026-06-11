@@ -1,0 +1,120 @@
+## `sources/bpf-next/drivers/net/wireless/mediatek/mt76/mt7996/init.c`
+- Purpose: device/PHY bring-up for the mt7996 family. It wires mac80211/cfg80211 capabilities into `wiphy`, initializes thermal/HWMON/LED hooks, derives PHY tx power and HE/EHT capabilities, allocates/registers extra PHYs, and sets up hardware reorder offload (RRO), reset helpers, and overall device registration/unregistration.
+- Important symbols/configuration:
+  - Interface topology: `if_limits_global`, `if_comb_global`, `if_comb_global_7992`, `if_limits`, `if_comb` define global-radio and per-radio interface constraints; `iftypes_ext_capa` advertises AP/STA ext caps plus MLO/EML fields.
+  - Thermal/HWMON: `mt7996_thermal_temp_show/store`, `mt7996_thermal_ops`, `mt7996_thermal_init()` expose sensor values and cooling-device control; store path clamps temperatures to `40C..130C` and enforces a 10C gap between `temp1_crit` and `temp1_max`.
+  - LED control: `mt7996_led_set_config()`, `mt7996_led_set_blink()`, `mt7996_led_set_brightness()` program MT LED registers directly.
+  - Tx power/capabilities: `__mt7996_init_txpower()`, `mt7996_init_txpower()`, `mt7996_set_stream_vht_txbf_caps()`, `mt7996_init_he_caps()`, `mt7996_init_eht_caps()`, `mt7996_set_stream_he_eht_caps()`.
+  - Wiphy/radio setup: `mt7996_init_wiphy()`, `mt7996_init_wiphy_band()` populate queue limits, feature bits, band caps, antenna masks, and per-radio frequency ranges.
+  - Core hw bring-up: `mt7996_mac_init()`, `mt7996_txbf_init()`, `mt7996_init_hardware()`, `mt7996_register_device()`.
+  - RRO/WED/NPU: `mt7996_rro_hw_init[_v3]()`, `mt7996_wed_rro_init/free/work()`, `mt7996_rro_msdu_page_map_free()` manage DMA-coherent rings/pages and HW register programming for reorder offload.
+  - Recovery support: `mt7996_wfsys_reset()` and `mt7996_init_work()`.
+- Dependencies:
+  - Heavy coupling to `mt76` core helpers (`mt76_wr/rmw/poll`, `mt76_register_device`, queue/radio allocators, WED/NPU helpers).
+  - MCU path is central: thermal, txbf, EEPROM, RRO, beacon/radar support, fixed-rate table, and reset-related programming all delegate to `mt7996_mcu_*`.
+  - Uses cfg80211/mac80211 structs/macros extensively for iface combinations, HE/EHT/VHT capabilities, DFS state, and wiphy feature exposure.
+  - Thermal/HWMON support is conditional on `CONFIG_HWMON`; mesh and WED features are similarly gated by config.
+- Integration role:
+  - This file is the main bridge from raw silicon variant discovery and DMA/RRO memory setup to a registered `ieee80211_hw`.
+  - `mt7996_register_device()` is the top-level entry: initialize hardware, init/register bands/extra PHYs, start NPU/RRO, register mac80211 device, init thermal/debugfs/coredump, queue deferred `init_work`.
+  - `mt7996_unregister_device()` unwinds that stack in reverse order.
+- Risks:
+  - RRO allocation/setup has many branches by chip generation, WED presence, NPU presence, and `hwrro_mode`; mismatched free/init paths are an obvious maintenance hazard.
+  - Capability advertisement is partly synthesized from EEPROM/chainmask/current chandef; any mismatch between advertised caps and MCU/firmware support would become a runtime interoperability bug.
+  - PHY registration shares TX queues in some chip/topology cases; that is efficient but easy to break if band/HIF assumptions drift.
+  - Thermal sysfs writes update software thresholds first, then push to firmware; failures after the local state change can temporarily desync SW/FW policy.
+- Study notes:
+  - Read top-down as: static capability tables -> thermal/LED helpers -> txpower/cap generation -> wiphy init -> MAC/RRO/hardware init -> device register/unregister.
+  - The chip split is mainly `is_mt7996()/is_mt7992()/is_mt7990()`; track those branches because they explain most “why is this register path different?” questions.
+  - For RRO, pair this file with RX processing in `mac.c`; this file allocates/programs the offload structures that `mac.c` later consumes.
+
+## `sources/bpf-next/drivers/net/wireless/mediatek/mt76/mt7996/mac.c`
+- Purpose: MAC datapath and runtime control. It parses RX descriptors, builds TX descriptors/TXPs, handles TX completion/TXS, maintains per-station airtime and signal stats, runs reset/recovery flows, performs periodic watchdog/stat collection, drives DFS/TWT logic, and processes RRO-delivered frames.
+- Important symbols/configuration:
+  - RX path:
+    - `mt7996_rx_check()` filters non-data packet types before full processing.
+    - `mt7996_queue_rx_skb()` dispatches TX free, RX event, TXS, firmware-monitor, and normal packets.
+    - `mt7996_mac_fill_rx()` is the core RX descriptor parser; it handles checksum offload flags, decryption metadata, header translation, A-MSDU/A-MPDU state, radiotap decoding, and aggregation metadata.
+    - `mt7996_reverse_frag0_hdr_trans()` reconstructs 802.11 headers for mesh fragment cases where hardware only produced 802.3.
+    - `mt7996_mac_fill_rx_rate()` decodes PHY mode/MCS/NSS/GI/BW into `mt76_rx_status`.
+  - TX path:
+    - `mt7996_mac_write_txwi_8023()`, `mt7996_mac_write_txwi_80211()`, `mt7996_mac_write_txwi()` populate hardware TX descriptors.
+    - `mt7996_tx_prepare_skb()` consumes a token, fixes special MLO EAPOL addressing in software, builds TXWI/TXP, and prepares DMA buffers.
+    - `mt7996_mac_tx_free()` and `mt7996_mac_add_txs[_skb]()` process completion and per-frame TX status feedback.
+  - Station bookkeeping: `mt7996_mac_sta_poll()` refreshes airtime counters and ACK RSSI from WTBL; `mt7996_mac_sta_rc_work()` forwards RC changes to firmware.
+  - RRO datapath: `mt7996_rro_rx_process()` reconstructs RX frames from reorder-offload address/session state and RX tokens; page-cache helpers manage its page map/cache.
+  - Recovery/reset:
+    - `mt7996_mac_restart()`, `mt7996_mac_full_reset()`, `mt7996_mac_reset_work()`, `mt7996_reset()`, `mt7996_mac_dump_work()`.
+    - `mt7996_wait_reset_state()` synchronizes with firmware-reported SER states.
+  - Periodic/telemetry: `mt7996_mac_work()`, `mt7996_mac_update_stats()`, `mt7996_mac_reset_counters()`, `mt7996_update_channel()`, `mt7996_mac_update_beacons()`.
+  - DFS/TWT: `mt7996_dfs_*` helpers manage radar detector state; `mt7996_mac_add_twt_setup()` and `mt7996_mac_twt_teardown_flow()` implement negotiated TWT scheduling/bookkeeping.
+- Dependencies:
+  - Depends on register/descriptor layouts from `mt7996.h`/`mac.h` and `mt76_connac3_mac` conventions.
+  - MCU helpers are invoked for BA/TWT/DFS/recovery/beacon/rate control; the file mixes local descriptor work with FW-driven policy.
+  - mac80211 integration is deep: `ieee80211_sta_register_airtime`, TX status APIs, aggregation APIs, active-interface iteration, and station/VIF link objects are all used directly.
+  - WED/NPU branches affect RX/TX completion, PPE, RRO, forward-path handling, and reset flows.
+- Integration role:
+  - This is the runtime “engine room” after init: packets and recovery events mostly flow through here.
+  - RX and TX helper functions are the counterparts to queue callbacks and `ieee80211_ops` methods implemented in `main.c`.
+  - The reset path reconnects MCU, DMA, WED/NPU, beacon state, and per-PHY watchdog scheduling after faults.
+- Risks:
+  - Descriptor parsing is dense and branch-heavy; malformed bounds or wrong group-presence assumptions could corrupt skb state.
+  - MLO handling is subtle: WCID/link remapping, EAPOL software address translation, and aggregation state being stored on the primary link all create cross-link invariants.
+  - RRO processing combines shared page caches, RX token recycling, DMA sync, and hardware signatures; bugs here are likely memory-lifetime or double-free style failures.
+  - Recovery code disables NAPI/workers/queues and replays hardware init; ordering regressions could cause deadlock or partial reinit.
+  - TWT scheduling uses a simple sorted list and local slotting rules; correctness depends on firmware accepting the same timing assumptions.
+- Study notes:
+  - Best reading order: RX parse path -> TX descriptor path -> TX free/TXS -> reset/recovery -> RRO -> DFS/TWT.
+  - Track the distinction between “normal RX skb path” and “RRO-indicated reconstructed path”; they converge at `mt7996_queue_rx_skb()`.
+  - When following stats, separate WTBL-derived per-station counters from MIB register snapshots and TXS-derived rate stats.
+
+## `sources/bpf-next/drivers/net/wireless/mediatek/mt76/mt7996/mac.h`
+- Purpose: small MAC-specific header extending shared `mt76_connac3_mac` definitions with DFS radar-pattern structures.
+- Important symbols/configuration:
+  - `struct mt7996_dfs_pulse`: software-friendly radar pulse limits such as width, power, and PRI ranges.
+  - `struct mt7996_dfs_pattern`: packed layout for programmed DFS pattern parameters; fields look hardware/firmware-facing and size-sensitive.
+- Dependencies:
+  - Includes `../mt76_connac3_mac.h`, so it layers mt7996-specific DFS structures on top of common Connac3 MAC definitions.
+- Integration role:
+  - Serves as a compact ABI-style definition point for DFS pattern data shared with the rest of the driver.
+  - `__packed` on `mt7996_dfs_pattern` indicates layout stability matters for register/firmware exchange.
+- Risks:
+  - The header contains only layout, so the main risk is silent breakage from field reordering/type changes; `__packed` reduces padding ambiguity but raises alignment sensitivity.
+- Study notes:
+  - Treat `mt7996_dfs_pattern` as a binary contract object, not a normal in-memory convenience struct.
+  - The lack of helpers here means the actual usage/programming logic is elsewhere; this file is mainly for shape/reference.
+
+## `sources/bpf-next/drivers/net/wireless/mediatek/mt76/mt7996/main.c`
+- Purpose: mac80211-facing control plane. It implements most `ieee80211_ops` methods for interface/lifecycle/key/station/link/channel management, plus top-level PHY run/stop behavior, TSF operations, bitrate/antenna configuration, ethtool stats, radar background control, and forward-path offload setup.
+- Important symbols/configuration:
+  - PHY lifecycle: `mt7996_run()` enables NF sampling, RTS threshold, radio, channel RX path, thermal throttling/protection, starts watchdog work, and resets counters once. `mt7996_start()` mainly enables header translation and optional CP support; `mt7996_stop_phy()` disables a running PHY. `mt7996_stop()` is empty in this subset.
+  - Interface/link allocation:
+    - `get_free_idx()`, `get_omac_idx()`, `get_own_mld_idx()` choose hardware BSSID/OMAC/MLD indices.
+    - `mt7996_vif_link_add()`, `mt7996_vif_link_remove()`, `mt7996_vif_link_destroy()`, `mt7996_change_vif_links()` manage per-link firmware objects, masks, WCIDs, and key replay for MLD/non-MLD VIFs.
+  - Key handling: `mt7996_set_key()` validates supported ciphers and fans out across links; `mt7996_set_hw_key()` handles BIGTK/BIP special cases and invokes `mt7996_mcu_add_key()`.
+  - Station/link lifecycle:
+    - `mt7996_mac_sta_init_link()`, `mt7996_mac_sta_add/remove/change_links()`, `mt7996_mac_sta_event()`, `mt7996_sta_state()`.
+    - Tracks default/secondary MLO links, per-link WCIDs, and firmware STA records.
+  - Channel/BSS control:
+    - `mt7996_set_channel()`, `mt7996_link_info_changed()`, `mt7996_vif_cfg_changed()`, `mt7996_channel_switch_beacon()`, `mt7996_post_channel_switch()`.
+    - Handles beacon programming, rates tables, protection/slottime, OBSS/BSS color, TX power, DFS init, and counters reset.
+  - TX entrypoint: `mt7996_tx()` selects link/WCID/PHY, rewrites MLD addresses for 802.11 frames, and delegates to `mt76_tx()`.
+  - Aggregation/stats/offload: `mt7996_ampdu_action()`, `mt7996_get_stats()`, `mt7996_sta_statistics()`, ethtool helpers, `mt7996_net_fill_forward_path()`.
+  - Time/config helpers: `__mt7996_get_tsf()`, `mt7996_get_tsf()`, `mt7996_set_tsf()`, `mt7996_offset_tsf()`, `mt7996_set_antenna()`, `mt7996_set_bitrate_mask()`, `mt7996_set_coverage_class()`, `mt7996_set_radar_background()`, `mt7996_set_eml_op_mode()`.
+  - Exported integration point: `const struct ieee80211_ops mt7996_ops`.
+- Dependencies:
+  - Sits directly on mac80211/cfg80211 APIs: VIF/station state machines, chanctx, TWT, MLO link objects, TSF, ethtool, forward-path, and filtering callbacks.
+  - Uses `mt76` for generic queue/channel/VIF/WCID primitives and `mt7996_mcu_*` for nearly all firmware-backed operations.
+  - Relies on data structures initialized in `init.c` and runtime helpers in `mac.c`.
+- Integration role:
+  - This is the public driver surface mac80211 calls into. It translates framework events into mt7996/firmware actions and updates shared driver bookkeeping.
+  - The file binds the whole driver together through `mt7996_ops`; understanding the ops table is the fastest way to map external events to internal paths.
+- Risks:
+  - MLO link management is the most fragile area: indices, masks, default/secondary link selection, offchannel link handling, and per-link key/STA/VIF teardown must stay consistent.
+  - `mt7996_stop()` being empty means teardown responsibility is distributed elsewhere; any new start-time behavior must be checked for matching cleanup.
+  - Key handling mutates firmware BSS/key state and sometimes beacons; BIGTK/BIP corner cases are security-sensitive.
+  - Address rewriting in `mt7996_tx()` and special EAPOL handling in the TX-prep path create multiple places where MLD address semantics can drift.
+- Study notes:
+  - Read from the bottom `mt7996_ops` table upward to anchor each callback.
+  - Separate concerns mentally into: PHY start/stop, VIF/link management, STA/link management, channel/BSS changes, and misc control/stat APIs.
+  - The file often updates software masks/bookkeeping immediately around MCU calls; when tracing bugs, verify both the local mask mutation and the firmware command path.

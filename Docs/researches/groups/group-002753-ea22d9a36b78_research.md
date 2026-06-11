@@ -1,0 +1,78 @@
+## `sources/bpf-next/drivers/net/wireless/ath/ath9k/ar5008_phy.c`
+- Purpose: implements PHY/RF control for the AR5008/AR9001/AR9002 family, especially channel programming, INI application, external-radio bank programming, ANI tuning, spur mitigation, radar/NF handling, and rate-to-power mapping.
+- Important symbols:
+  - Static bank tables `ar5416Bank0/1/2/3/7` plus `bank0...bank7` wrappers feed analog register programming.
+  - `ar5008_write_bank6()` writes cached Bank6 analog data from `ah->analogBank6Data`.
+  - `ar5008_hw_phy_modify_rx_buffer()` is the bit-“swizzle” helper for patching packed analog-bank fields.
+  - `ar5008_hw_set_channel()` computes synthesizer fields from channel center frequency, handles Japan CCK special case at 2484 MHz, updates `AR_PHY(0x37)`, and records `ah->curchan`.
+  - `ar5008_hw_spur_mitigate()` and `ar5008_hw_cmn_spur_mitigate()` translate EEPROM spur data into timing/mask register programming.
+  - `ar5008_hw_set_rf_regs()` loads EEPROM-derived OB/DB values into Bank6 and writes RF banks for pre-AR9280 external-radio parts.
+  - `ar5008_hw_process_ini()` is the main reset-time programming path: mode/common arrays, gain tables, per-chip overrides, channel regs, chain masks, txpower, RF regs.
+  - `ar5008_hw_ani_control_new()` updates OFDM weak-signal detection, firstep, and spur-immunity registers from `ah->ani`.
+  - `ar5008_hw_attach_phy_ops()` wires these functions into `ath_hw_private_ops` and seeds NF/radar defaults.
+- Dependencies: relies on `hw.h`, `hw-ops.h`, `ar9002_phy.h`, register/macros like `REG_WRITE`, `REG_RMW_FIELD`, `AR_SREV_*`, channel predicates like `IS_CHAN_HT40`, EEPROM callbacks via `ah->eep_ops`, and INI arrays prepared elsewhere.
+- Integration role: this is the family-generic PHY layer used by `ar9002_hw_attach_ops()`. Later AR9002-specific PHY code can extend it, but this file establishes the baseline reset/tune/calibration hooks.
+- Risks:
+  - Extremely revision-sensitive flow; wrong `AR_SREV_*` branch can program the wrong register tables or skip required analog-bank work.
+  - Heavy use of magic bit positions and hard-coded register addresses makes maintenance error-prone.
+  - `ar5008_hw_cmn_spur_mitigate()` contains dense manual mask packing; the `mask_m[48]` term in the `AR_PHY_BIN_MASK_2` composition looks visually irregular and deserves scrutiny when debugging spur masking.
+  - Several routines assume valid `ini*` arrays and EEPROM callbacks were prepared earlier.
+- Study notes: follow the reset path in order: `process_ini()` -> `override_ini()` -> `set_channel_regs()` -> `set_rf_regs()` -> `init_bb()`. For external radios, Bank6 caching/swizzling is the key mechanism.
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath9k/ar9001_initvals.h`
+- Purpose: data-only register initialization tables for AR9001-era parts, mainly 9100 and 9160 variants.
+- Important symbols:
+  - `ar5416Modes_9100` / `ar5416Modes_9160`: per-mode register tables with columns for `5G_HT20`, `5G_HT40`, `2G_HT40`, `2G_HT20`.
+  - `ar5416Common_9100` / `ar5416Common_9160`: mode-independent baseline register programming.
+  - `ar5416Bank6TPC_9100`: Bank6 transmit-power-control values, split by 5 GHz vs 2 GHz.
+  - `ar5416Addac_9100`, `ar5416Addac_9160`, `ar5416Addac_9160_1_1`: ADDAC serial programming sequences, including a rev-specific 9160 1.1 variant.
+- Dependencies: consumed through `INIT_INI_ARRAY()` by hardware init code; row/column layout must match `struct ar5416IniArray` accessors like `INI_RA()`.
+- Integration role: these tables are the configuration payload selected by `ar9002_hw_init_mode_regs()` for AR9100/AR9160 chips, then written by `ar5008_hw_process_ini()` and related RF setup paths.
+- Risks:
+  - Pure magic-number content: correctness depends entirely on row order, column meaning, and register semantics staying aligned with driver logic.
+  - Duplicate-looking address rows are intentional for serial/packed programming; they are easy to “simplify” incorrectly.
+  - `ar5416Addac_9160` vs `ar5416Addac_9160_1_1` shows revision-specific fragility.
+- Study notes: treat this file as firmware-like data, not algorithmic code. The main thing to learn is which tables correspond to which silicon revision and which mode index each column serves.
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath9k/ar9002_calib.c`
+- Purpose: implements AR9002-family calibration lifecycle: initial AGC/offset calibration, periodic IQ/ADC calibrations, PA calibration, carrier-leakage calibration, noise-floor scheduling, and on-line temperature compensation.
+- Important symbols:
+  - `enum ar9002_cal_types` defines `ADC_GAIN_CAL`, `ADC_DC_CAL`, `IQ_MISMATCH_CAL`.
+  - `ar9002_hw_setup_calibration()` programs `AR_PHY_CALMODE` and kicks `AR_PHY_TIMING_CTRL4_DO_CAL`.
+  - `ar9002_hw_per_calibration()` manages sample collection, timeout handling, post-processing, and state transitions (`CAL_RUNNING`, `CAL_WAITING`, `CAL_DONE`).
+  - Collect/postprocess pairs:
+    - IQ: `ar9002_hw_iqcal_collect()` / `ar9002_hw_iqcalibrate()`
+    - ADC gain: `ar9002_hw_adc_gaincal_collect()` / `ar9002_hw_adc_gaincal_calibrate()`
+    - ADC DC: `ar9002_hw_adc_dccal_collect()` / `ar9002_hw_adc_dccal_calibrate()`
+  - PA/calibration helpers: `ar9271_hw_pa_cal()`, `ar9285_hw_pa_cal()`, `ar9002_hw_pa_cal()`.
+  - Carrier leakage helpers: `ar9285_hw_cl_cal()` and `ar9285_hw_clc()`.
+  - OLC temperature compensation: `ar9287_hw_olc_temp_compensation()` and `ar9280_hw_olc_temp_compensation()`.
+  - `ar9002_hw_init_cal()` sets up the calibration list and initial hardware state; `ar9002_hw_calibrate()` is the periodic runtime entrypoint.
+  - Static `ath9k_percal_data` descriptors choose single-sample vs multi-sample behavior by chip generation.
+- Dependencies: uses `ath_hw`, `ath9k_channel`, `ath9k_cal_list`, per-chip macros from `ar9002_phy.h`, EEPROM getters like `EEP_TEMPSENSE_SLOPE` and `EEP_TXGAIN_TYPE`, and generic helpers such as `ath9k_hw_wait`, `ath9k_hw_loadnf`, `ath9k_hw_start_nfcal`, `ath9k_hw_reset_calibration`.
+- Integration role: `ar9002_hw_attach_calib_ops()` installs family-specific calibration hooks into both `priv_ops` and `ops->calibrate`; reset/init code calls `init_cal_settings` and `init_cal`, then periodic maintenance calls `calibrate`.
+- Risks:
+  - Calibration state is interleaved with NF calibration and “longcal” scheduling; missed flag transitions can stall or starve later calibrations.
+  - Math is register/raw-count based with truncation and bit masking; zero divisors are partially guarded but still silicon-sensitive.
+  - PA calibration rewrites many analog registers temporarily and depends on restoring original values correctly.
+  - Timeout path resets to `CAL_WAITING`, so noisy environments can cause repeated retries instead of hard failure.
+- Study notes: understand the queue model first: supported cals are inserted into a circular list, each calibration collects samples over time, then post-processes and marks a bit in `CalValid`.
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath9k/ar9002_hw.c`
+- Purpose: top-level hardware-family attach/init code for AR5008/AR9001/AR9002, selecting the right init tables, gain tables, PCIe power-save programming, radio revision probing, and family ops wiring.
+- Important symbols:
+  - `ar9002_hw_init_mode_regs()` selects `iniModes`, `iniCommon`, `iniAddac`, `iniBB_RfGain`, and optional `iniModesFastClock`/CCK FIR arrays based on chip revision.
+  - `ar9280_20_hw_init_rxgain_ini()`, `ar9280_20_hw_init_txgain_ini()`, `ar9271_hw_init_txgain_ini()`, and `ar9002_hw_init_mode_gain_regs()` choose EEPROM-dependent Rx/Tx gain tables.
+  - `ar9002_hw_configpcipowersave()` programs PCIe SerDes and workaround bits for ASPM/L1/D3 handling.
+  - `ar9002_hw_get_radiorev()` and `ar9002_hw_rf_claim()` probe and validate the analog radio revision.
+  - `ar9002_hw_enable_async_fifo()` enables async FIFO only on later AR9287.
+  - `ar9002_hw_init_hang_checks()` sets hang-detection flags by chip family.
+  - `ar9002_hw_attach_ops()` is the integration hub: init tables, PHY ops, calibration ops, MAC ops.
+  - `ar9002_hw_load_ani_reg()` applies ANI-related INI values for AR9271, preserving non-target bits in `AR_PHY_CCK_DETECT`.
+- Dependencies: includes the initval headers (`ar5008_initvals.h`, `ar9001_initvals.h`, `ar9002_initvals.h`), EEPROM callbacks, revision macros, and attach functions from other ath9k modules such as `ar5008_hw_attach_phy_ops()`, `ar9002_hw_attach_phy_ops()`, `ar9002_hw_attach_calib_ops()`, `ar9002_hw_attach_mac_ops()`.
+- Integration role: this file is the family bootstrap layer. It decides which static tables and feature hooks the rest of ath9k will use for a specific chip revision.
+- Risks:
+  - Table selection is revision-dense and cross-file; a wrong `AR_SREV_*` predicate can silently load incompatible register payloads.
+  - `iniAddac` is copied and mutated for some chips, so later code must treat it as mutable per-device state.
+  - PCIe workaround programming mixes default policy with config overrides and revision quirks; regression risk is high around suspend/resume and ASPM.
+- Study notes: the main architectural split is “data selection here, register execution elsewhere.” This file picks the correct init arrays; `ar5008_phy.c` and friends actually consume them during reset/tuning.

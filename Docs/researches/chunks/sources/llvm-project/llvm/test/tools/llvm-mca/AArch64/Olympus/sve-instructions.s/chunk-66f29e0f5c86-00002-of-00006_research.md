@@ -1,0 +1,13 @@
+## `sources/llvm-project/llvm/test/tools/llvm-mca/AArch64/Olympus/sve-instructions.s`
+
+This chunk is part of a large LLVM `llvm-mca` regression test for AArch64 SVE instructions on the `Olympus` scheduling model. The visible content is mostly `FileCheck` expectations: exact instruction-info rows, resource declarations, aggregate resource pressure, and the start of per-instruction resource-pressure output.
+
+Important visible configuration is the `CHECK`/`CHECK-NEXT` stream. The instruction rows validate `llvm-mca` output columns such as micro-op count, latency, reciprocal throughput, memory/store marker `*`, and unmodeled/side-effect marker `U`. Covered mnemonics in this slice include many SVE integer, predicate, crypto, narrowing/widening, saturating, reduction, compare, while-loop predicate, and store forms: examples include `rdffr`, `sdiv`, `sdot`, `sq*`, `st1*`, `st2*`-`st4*`, `while*`, `uaddv`, `udiv`, `uq*`, `zip*`, and others.
+
+The resource model section names the Olympus execution resources expected by the test: `OlympusUnitB`, `D`, `F`, `L`, `M0`, `M1`, `S`, `SA`, `V0`-`V3`, and `V45`. The aggregate resource pressure row records heavy pressure on vector resources, especially `V0`/`V3`, and notable load/store pressure on `L`, `M0`, `M1`, and `SA`. The per-instruction resource-pressure table begins again from early instructions such as `abs`, `add`, `and`, `asr`, `bf*`, and compare forms, showing this chunk crosses from the instruction summary into the detailed resource breakdown.
+
+Dependencies are LLVM’s test runner/FileCheck infrastructure, `llvm-mca`, the AArch64 assembler/disassembler path, SVE instruction definitions, and the Olympus scheduling model. The file’s integration role is to pin expected scheduling behavior so changes to AArch64 SVE modeling, instruction lowering/printing, or `llvm-mca` output formatting cause visible test failures.
+
+Risks: this is a very brittle golden-output test because exact spacing, ordering, resource names, and numeric throughput/pressure values are asserted. The chunk starts mid-line (`K-NEXT`), so the full file context is unavailable here. Maintenance cost is high: legitimate model changes require broad updates, and failures may be noisy because many unrelated instructions are checked in one monolithic sequence.
+
+Study notes: read the resource table before individual rows; it maps numeric columns like `[8]` or `[12.1]` to Olympus units. Compare similar instruction families together, especially signed/unsigned pairs (`s*`/`u*`) and saturating forms (`sq*`/`uq*`), since the test often expects identical resource usage across variants. Store and first-fault-register operations are useful edge cases because they carry `*` and/or `U` markers in addition to normal timing data.

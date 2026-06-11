@@ -1,0 +1,15 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dpcs/dpcs_3_1_4_sh_mask.h`
+
+This chunk is a generated-style AMD GPU DRM register bitfield header. It provides C preprocessor constants for DPCS 3.1.4 register fields: each visible field generally has a `__SHIFT` macro and a matching `_MASK` macro for extracting or composing register values.
+
+Important symbol families visible here include `DPCSSYS_CR0_RAWAONLANE2_*`, `DPCSSYS_CR0_RAWAONLANE3_*`, generic `DPCSSYS_CR0_RAWAONLANEX_*`, supervisor/common `DPCSSYS_CR0_SUPX_*`, and generic lane ASIC/power-control `DPCSSYS_CR0_LANEX_*`. The chunk starts mid-register in lane 2 DCC calibration definitions, then covers many lane 3 RX/TX, adaptation, DFE, signal-detect, DCC, MPLL, and firmware configuration fields. It later defines shared lane-X equivalents and supervisor PLL/reference-clock/RTUNE/analog override fields.
+
+Notable configuration areas include RX adaptation values (`RX_ADPT_ATT`, `RX_ADPT_VGA`, `RX_ADPT_CTLE`, `RX_ADPT_DFE_TAP*`), fast calibration skip/enable flags (`FAST_FLAGS`, `FAST_FLAGS_2`), TX/RX override controls, signal-detect calibration/filtering, MPLLA/MPLLB divider/HDMI/SSC/fractional-N fields, RTUNE timing/status/set-value fields, and TX p-state power-control fields. Most masks are 16-bit wide and use an `L` suffix, suggesting register field manipulation through integer constants rather than typed accessors.
+
+Dependencies are only the C preprocessor and downstream code that knows the register addresses and read/write helpers. This file does not define functions, types, storage, or register offsets in the visible chunk; it supplies bit layout metadata for other AMDGPU/DAL/DC code to use.
+
+Integration role: these macros are ABI/binary-tooling-relevant because they encode hardware register layouts. Consumers can program PHY, PLL, lane power, calibration, and override state by shifting values with `__SHIFT` and masking with `_MASK`. Generic `LANEX`/`RAWAONLANEX` macros appear intended for code paths that operate over arbitrary lanes, while numbered lane macros target specific hardware lanes.
+
+Risks: the file is highly mechanical and fragile to manual edits. Reserved-bit masks must be preserved during read-modify-write operations. Some field names contain hardware/generated spellings such as `TRESH`, `ORVD`, and `SIGDEF`; these should not be “corrected” casually because external generated tables or driver code may depend on exact names. Split fields such as SSC peak/stepsize high and low parts require careful recomposition. The chunk ends mid-definition after `TX_PSTATE_P0S`, so later fields are unavailable here.
+
+Study notes: treat this as a register map, not logic. To understand behavior, group macros by prefix, then by register comment line, then verify that each field’s mask matches its shift and width. For usage research, search downstream code for the full register prefix or a distinctive field such as `FAST_RX_SIGDET_CAL_MASK`, `MPLLA_FRACN_DEN_MASK`, or `TX_P0S_ANA_REFGEN_EN_MASK`.

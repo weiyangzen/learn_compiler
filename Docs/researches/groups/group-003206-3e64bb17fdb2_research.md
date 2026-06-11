@@ -1,0 +1,48 @@
+## `sources/bpf-next/drivers/scsi/hisi_sas/hisi_sas_v3_hw.c`
+- Purpose: hardware-specific PCI driver backend for the Hisilicon SAS v3 controller. It defines MMIO register layout, queue/ITCT/IOST programming, SSP/SMP/ATA command building, interrupt handling, reset/PM flows, and extensive debugfs/BIST support.
+- Important symbols/configuration:
+  - Register/bitfield macros dominate the file and encode the device ABI: global regs, per-PHY regs, AXI/RAS regs, DMA queue headers, completion headers, and ITCT layout.
+  - Module params: `intr_conv` toggles interrupt convergence, `prot_mask` overrides host DIF/DIX protection capability exposure, `experimental_iopoll_q_cnt` reserves completion queues for poll mode.
+  - Core HW hooks are published through `static const struct hisi_sas_hw hisi_sas_v3_hw`; SCSI integration is through `sht_v3_hw`; PCI binding is `sas_v3_pci_driver`.
+  - Visible per-command wire formats: `hisi_sas_protect_iu_v3_hw`, `hisi_sas_complete_v3_hdr`, `hisi_sas_err_record_v3`.
+- Dependencies and integration role:
+  - Sits below libsas/SCSI midlayer and above PCI/MMIO/ACPI. It calls many shared helpers from `hisi_sas.h` and the SAS/SCSI core: device discovery, slot lifecycle, SATA completion, task abort, runtime PM, blk-mq queue mapping, and host registration.
+  - ACPI is part of reset/init: `_RST` is required for hardware reset, and a DSM GUID is invoked for error-handling-related firmware coordination.
+  - Probe path is: PCI enable/map/DMA setup -> `hisi_sas_shost_alloc_pci()` -> IRQ vector allocation -> `scsi_add_host()`/`sas_register_ha()` -> `hw_init_v3_hw()`/`interrupt_init_v3_hw()` -> scan/debugfs/PM enable.
+- Key execution paths:
+  - Init/programming: `init_reg_v3_hw()` sets queue DMA addresses, PHY defaults, interrupt masks, RAS/LED registers, and revision-specific tuning.
+  - I/O preparation: `prep_ssp_v3_hw()`, `prep_smp_v3_hw()`, `prep_ata_v3_hw()`, `prep_abort_v3_hw()` build hardware headers and scatter-gather tables.
+  - Submission/completion: `start_delivery_v3_hw()` advances DQ write pointers; `complete_v3_hw()` drains CQ entries and dispatches to `slot_complete_v3_hw()`.
+  - Error handling: PHY/channel interrupts, fatal AXI/ECC interrupts, `soft_reset_v3_hw()`, FLR handlers, and suspend/resume helpers.
+- Risks:
+  - Heavy use of hard-coded magic register values and revision checks (`pdev->revision < 0x30`, `== 0x20`, `< 0x21`) makes behavior highly silicon-specific and fragile.
+  - Reset and ITCT-clear completion are interrupt-coupled: `clear_itct_v3_hw()` waits on completion signaled from `fatal_axi_int_v3_hw()`, so masking/ordering bugs could deadlock cleanup.
+  - Completion/error handling mixes transport-specific interpretation, abort escalation, and task finalization; races with abort, reset, or port removal are explicitly guarded but still complex.
+  - Debugfs snapshot/BIST/FIFO paths can stop PHYs, block requests, or alter SERDES settings; they are powerful but operationally risky.
+- Study notes:
+  - Read in layers: `hisi_sas_v3_probe()` -> `hw_init_v3_hw()`/`init_reg_v3_hw()` -> command prep functions -> `complete_v3_hw()`/`slot_complete_v3_hw()` -> fatal IRQ/reset/PM paths.
+  - The register macros are the real hardware contract; the rest of the file is mostly structured around programming those fields correctly.
+  - For NCQ/SATA error behavior, focus on `is_ncq_err_v3_hw()`, `slot_err_v3_hw()`, and the special disk-error branch in `complete_v3_hw()`.
+
+## `sources/bpf-next/drivers/scsi/hosts.c`
+- Purpose: SCSI core host lifecycle implementation. This file allocates `Scsi_Host` objects, publishes/removes them from device model and sysfs, manages state transitions, runtime PM setup, tag-set/workqueue lifetime, and host-wide command iteration helpers.
+- Important symbols/configuration:
+  - Module param `eh_deadline` feeds `shost_eh_deadline`, which is converted to jiffies in `scsi_host_alloc()` when the template has `eh_host_reset_handler`.
+  - `shost_class` defines the `scsi_host` class; `host_index_ida` allocates stable host numbers.
+  - Central lifecycle functions: `scsi_host_alloc()`, `scsi_add_host_with_dma()`, `scsi_remove_host()`, `scsi_host_get()`, `scsi_host_put()`.
+  - State machine entry point is `scsi_host_set_state()`, enforcing legal transitions across `SHOST_CREATED/RUNNING/RECOVERY/CANCEL/...`.
+- Dependencies and integration role:
+  - This is midlayer infrastructure used by low-level drivers such as the Hisilicon driver above.
+  - It ties together block-mq (`scsi_mq_setup_tags()`, busy iterators), runtime PM, sysfs/device core, procfs registration, transport templates, and the SCSI error-handler thread/workqueues.
+- Key execution paths:
+  - Allocation path: `scsi_host_alloc()` initializes defaults, IDs, device objects, EH thread, TMF workqueue, proc dir, and copies key limits from the host template.
+  - Publish path: `scsi_add_host_with_dma()` validates queue settings, sets DMA limits, creates tags, enables runtime PM, adds the generic/class devices, optional workqueue, sysfs, pseudo device, and proc entries, then moves state to `SHOST_RUNNING`.
+  - Removal path: `scsi_remove_host()` freezes scanning, transitions state toward cancel/delete, flushes TMF work, forgets devices, drops tag-set refs, unregisters devices, and tears down proc/sysfs exposure.
+- Risks:
+  - State management is strict; illegal transitions return `-EINVAL` and log an error, so driver ordering mistakes surface here.
+  - `scsi_remove_host()` assumes callers have coordinated with ongoing I/O and recovery enough to permit tag-set draining and device teardown.
+  - Workqueue use is optional; `scsi_queue_work()`/`scsi_flush_work()` explicitly warn and dump stack if a driver uses them without `create_work_queue`.
+- Study notes:
+  - For driver integration, the critical pair is `scsi_host_alloc()` plus `scsi_add_host_with_dma()` on bring-up, and `scsi_remove_host()` plus `scsi_host_put()` on teardown.
+  - Host-wide command walkers are here: `scsi_host_busy()`, `scsi_host_complete_all_commands()`, and `scsi_host_busy_iter()`.
+  - This file is the canonical source for `Scsi_Host` ownership and device-model lifetime rules; many low-level driver patterns depend on these guarantees.

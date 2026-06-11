@@ -1,0 +1,13 @@
+# Research: sources/binutils-gdb/bfd/coff-rs6000.c
+
+Source group: `group-000090-a411aaf03cbb`
+Grouped report: `Docs/researches/groups/group-000090-a411aaf03cbb_research.md`
+
+## `sources/binutils-gdb/bfd/coff-rs6000.c`
+
+- **Purpose:** BFD backend for IBM RS/6000 XCOFF objects and archives. It glues generic `coffcode.h` machinery to XCOFF-specific symbol/aux/reloc formats, archive layouts, loader-section records, and target registration for `aixcoff-rs6000` and `xcoff-powermac`.
+- **Key configuration/macros:** `RS6000COFF_C`, `SELECT_RELOC`, `COFF_DEFAULT_SECTION_ALIGNMENT_POWER`, `COFF_LONG_FILENAMES`, `NO_COFF_SYMBOLS`, `NO_COFF_RELOCS`, and many `coff_*` macro bindings that redirect generic COFF hooks to XCOFF implementations. `AIX_CORE` conditionally swaps in core-file support.
+- **Important symbols:** `_bfd_xcoff_mkobject` initializes `xcoff_tdata`; `_bfd_xcoff_copy_private_bfd_data` propagates XCOFF-private header/TOC metadata; `_bfd_xcoff_swap_sym_in/out` and `_bfd_xcoff_swap_aux_in/out` serialize COFF/XCOFF symbol records; `xcoff_howto_table`, `xcoff_rtype2howto`, `_bfd_xcoff_reloc_type_lookup`, and `_bfd_xcoff_relocate_section` define and apply relocation semantics. Branch/TOC/TLS handling is split across `xcoff_reloc_type_*` helpers and custom overflow checkers.
+- **Archive support:** This file fully owns XCOFF archive parsing/writing, including old and “big” formats. `member_layout`/`archive_iterator` compute padded member placement; `_bfd_xcoff_archive_p`, `_bfd_xcoff_read_ar_hdr`, `_bfd_xcoff_openr_next_archived_file`, and `_bfd_xcoff_slurp_armap` parse archive headers and symbol tables; `xcoff_write_armap_*` and `xcoff_write_archive_contents_*` regenerate archives. `add_range` is a malformed-archive defense against overlapping/self-looping members.
+- **Integration role:** Supplies `bfd_xcoff_backend_data` and the final `bfd_target` vectors. Also exposes XCOFF loader swapping (`xcoff_swap_ldhdr_*`, `xcoff_swap_ldsym_*`, `xcoff_swap_ldrel_*`), rtinit generation (`xcoff_generate_rtinit`), DWARF-to-XCOFF section-name mapping (`xcoff_dwsect_names`), and stub/glink code templates consumed by the linker/binder path.
+- **Risks / study notes:** The code is highly stateful and format-sensitive: old vs big archives, 32- vs 64-bit semantics, TOC-relative adjustments, branch stub insertion, and TLS class validation all interact. Many paths do manual field packing and offset arithmetic; correctness depends on exact XCOFF ABI encodings (`r_size`, storage classes, csect `smclas`, archive decimal fields). `_bfd_xcoff_relocate_section` copies and mutates per-reloc `howto` state, so it is the main place to study relocation behavior without assuming the generic COFF defaults are sufficient.

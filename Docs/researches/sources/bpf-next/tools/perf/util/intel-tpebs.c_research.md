@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/tools/perf/util/intel-tpebs.c
+
+Source group: `group-004555-805eeb81e261`
+Grouped report: `Docs/researches/groups/group-004555-805eeb81e261_research.md`
+
+## `sources/bpf-next/tools/perf/util/intel-tpebs.c`
+Implements TPEBS retirement-latency collection by spawning a secondary `perf record` process, reading its samples asynchronously, and folding observed `sample->weight3` values back into `evsel` counts/stat output. Main state is global: `tpebs_results` list of `struct tpebs_retire_lat`, child-process handles, control/ack pipes, and a mutex guarding cross-thread/process coordination. Dependencies include perf session parsing, `run-command`, stats accumulation, evlist/evsel metadata, workload PID filtering, and perf record `--control=fd:` protocol tags (`ENABLE`, `PING`, `STOP`, `ACK`). Integration role: `evsel__tpebs_open()` prepares event strings and launches recording, `__sample_reader()` processes the output stream, `evsel__tpebs_read()` converts collected latency stats into synthetic count values, and `evsel__tpebs_close()` tears everything down when the last event closes. Risks: global singleton design, lock handoff around blocking pipe I/O, dependence on event-name rewriting in `evsel__tpebs_event()`, and fragile lifetime coupling between evlists, reader thread, and child process. Study notes: trace the protocol path `open -> start perf record -> reader thread -> ping/read stats -> stop`; the workload/child filtering logic in `should_ignore_sample()` is key to understanding what data actually contributes.

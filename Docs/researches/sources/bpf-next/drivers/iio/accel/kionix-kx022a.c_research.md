@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/iio/accel/kionix-kx022a.c
+
+Source group: `group-001922-57509eda8274`
+Grouped report: `Docs/researches/groups/group-001922-57509eda8274_research.md`
+
+## `sources/bpf-next/drivers/iio/accel/kionix-kx022a.c`
+Main Kionix core for KX022A/KX132/KX134/KX132ACR/KX134ACR, implementing chip-specific regmap access tables, scale/ODR tables, direct reads, data-ready trigger mode, hardware FIFO mode, timestamp reconstruction, IRQ servicing, mount matrix exposure, and chip tables exported in namespace `IIO_KX022A`. Important symbols include the per-chip `regmap_config`s, `struct kx022a_chip_info`, `kx022a_probe_internal()`, FIFO helpers (`__kx022a_fifo_flush`, watermark programming, buffer enable/disable), trigger ops, and chip init/reset logic. Dependencies are heavy: regmap cache/range tables, IIO triggered-buffer APIs, regulators, fwnode IRQ naming (`INT1`/`INT2`), mount matrix helpers, and mutex-based sequencing around power-state changes. Integration role: transport wrappers create the regmap and choose a `chip_info`; the core validates/initializes the sensor, registers both direct-mode access and buffered/triggered capture, and exports chip descriptors for reuse. Risks/study notes: FIFO and data-ready trigger modes are explicitly mutually exclusive; timestamp reconstruction depends on prior IRQ timing or cached ODR ns; the code uses `guard(mutex)`/cleanup helpers, so state transitions are intentionally serialized; and the FIFO byte-count interpretation differs between KX022A and KX132 families.

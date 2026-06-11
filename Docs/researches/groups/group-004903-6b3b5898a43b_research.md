@@ -1,0 +1,124 @@
+## `sources/llvm-project/clang/lib/Driver/ToolChains/Darwin.cpp`
+- Purpose: main Darwin/Mach-O driver implementation for Clang. It translates driver args into assembler/linker/frontend jobs, resolves Apple deployment targets and SDK behavior, and encodes Darwin-specific runtime, sanitizer, ObjC, profiling, and toolchain defaults.
+- Important symbols/config:
+  - `darwin::Assembler::ConstructJob`, `darwin::Linker::ConstructJob`, `StaticLibTool`, `Lipo`, `Dsymutil`, `VerifyDebug` build concrete external tool invocations.
+  - `DarwinPlatform` is the core deployment-target resolver. It merges `-target`, `-mtargetos=`, `-m<os>-version-min`, env vars like `SDKROOT`/`*_DEPLOYMENT_TARGET`, inferred SDK metadata, and arch heuristics.
+  - `Darwin::AddDeploymentTarget`, `addMinVersionArgs`, `addPlatformVersionArgs` decide final OS/environment/version and linker flags.
+  - `DarwinClang::AddLinkRuntimeLibArgs`, `AddLinkARCArgs`, `addClangTargetOptions`, `addClangWarningOptions` encode Clang-default runtime/debug/ABI behavior.
+  - `MachO::TranslateArgs` and `darwin::setTripleTypeForMachOArchName` are compatibility layers translating legacy Darwin arch spellings into triples and frontend flags.
+- Dependencies visible here:
+  - Driver/core types: `Compilation`, `Driver`, `ToolChain`, `ArgList`, `Command`, `SanitizerArgs`.
+  - LLVM support/parsers: `Triple`, `VersionTuple`, ARM parsers, filesystem/path helpers, threading, profiling helpers (`InstrProf`, `MemProf`).
+  - Optional Xcode SDK discovery via `xcselect` when `CLANG_USE_XCSELECT` is enabled.
+- Integration role:
+  - Central bridge between generic Clang driver logic and Apple platform semantics.
+  - Decides sysroot/platform-prefix handling for DriverKit/XROS/Mac Catalyst/simulators.
+  - Emits linker/frontend flags that downstream ld64/lld/cc1/as/dsymutil/dwarfdump expect, including LTO object paths, `-platform_version`, ARC runtime force-loads, sanitizer libraries, profiling section alignment, and Darwin SDK version remapping.
+- Risks:
+  - Extremely stateful: `TargetInitialized`, cached `LinkerVersion`, mutable `SDKInfo`, and target-variant handling mean call order matters.
+  - Many version gates are hard-coded (`ld64` version thresholds, SDK thresholds, OS minimums). Easy place for regressions when Apple adds new platforms or bumps defaults.
+  - Several behaviors depend on inferred environment/SDK naming conventions; malformed SDKs or unusual sysroots can silently fall back to heuristics.
+  - There is compatibility debt around legacy argument translation and Mach-O arch aliases; comments explicitly note sync requirements with other driver logic/tests.
+- Study notes:
+  - Read in layers: tool job builders, deployment-target inference, runtime library selection, frontend target options.
+  - Mac Catalyst is special: triple OS may be iOS while native target/runtime behavior is macOS-like via `OSTargetVersion` vs `TargetVersion`.
+  - Watch for places where behavior diverges between ld64 and lld; profiling and codegen-data flags are emitted differently.
+
+## `sources/llvm-project/clang/lib/Driver/ToolChains/Darwin.h`
+- Purpose: declares the Darwin/Mach-O toolchain class hierarchy and the public/private extension points used by the driver implementation.
+- Important symbols/config:
+  - `tools::darwin::{MachOTool, Assembler, Linker, StaticLibTool, Lipo, Dsymutil, VerifyDebug}` declare Darwin-specific tool wrappers.
+  - `toolchains::MachO` is the non-Apple Mach-O base with runtime-link hooks, linker-version cache, tool builders, Mach-O arch naming, default PIC/unwind/runtime behavior.
+  - `AppleMachO` adds Apple SDK/sysroot/include/C++ stdlib/CUDA/HIP/SYCL integration.
+  - `Darwin` adds mutable target state: `TargetPlatform`, `TargetEnvironment`, `TargetVersion`, `OSTargetVersion`, `SDKInfo`, `TargetVariantTriple`.
+  - `DarwinClang` specializes Darwin for Clang defaults: sanitizer/runtime libs, ARC support, debug defaults, platform-prefix behavior.
+- Dependencies visible here:
+  - `DarwinSDKInfo`, `LangOptions`, lazy detector wrappers for CUDA/ROCm/SYCL, `XRayArgs`, `ToolChain`/`Tool`.
+- Integration role:
+  - Encodes the inheritance split between generic Mach-O behavior, Apple-specific sysroot/include behavior, and Darwin platform policy.
+  - Exposes overridable hooks used by the driver pipeline: system include discovery, runtime library selection, start object files, platform-version emission, target option injection.
+- Risks:
+  - The API exposes mutable target state on otherwise shared toolchain objects; misuse before `AddDeploymentTarget` or without `ensureTargetInitialized()` can produce invalid assumptions.
+  - Several helpers assert target initialization, so callers must respect sequencing.
+  - `MachO::isTargetIOSBased()` in this header returns `false`; the real behavior is expected through `Darwin`, so static dispatch/mis-casts would be hazardous.
+- Study notes:
+  - Use this header to understand which logic is intended to live in base Mach-O vs AppleMachO vs Darwin vs DarwinClang.
+  - `setTarget()` is the key state mutation point; Mac Catalyst handling is encoded directly there.
+
+## `sources/llvm-project/clang/lib/Driver/ToolChains/DragonFly.cpp`
+- Purpose: DragonFly BSD toolchain implementation for direct assembler/linker invocation on ELF targets.
+- Important symbols/config:
+  - `dragonfly::Assembler::ConstructJob` forwards assembler flags and adds `--32` for 32-bit builds on `pc64`.
+  - `dragonfly::Linker::ConstructJob` constructs ELF link lines with sysroot, dynamic linker, CRT objects, OpenMP/C++/Fortran runtimes, pthread/libc/libgcc selection, PIE/shared/static handling.
+  - `DragonFly` constructor seeds program/file search paths, notably `/usr/lib`, `/usr/lib/gcc80`, and driver-relative locations.
+  - `AddClangSystemIncludeArgs` and `addLibStdCxxIncludePaths` define builtin and system include roots.
+- Dependencies visible here:
+  - Generic driver helpers: `claimNoWarnArgs`, `AddLinkerInputs`, `addOpenMPRuntime`.
+  - Base class `Generic_ELF` from `Gnu.h`.
+  - LLVM path utilities and option parsing.
+- Integration role:
+  - Platform adapter from generic Clang driver phases to DragonFly base system tools and filesystem layout.
+  - Hardcodes DragonFly-specific startup files (`crt1.o`, `Scrt1.o`, `gcrt1.o`, `crtbegin*.o`, `crtn.o`) and dynamic loader path `/usr/libexec/ld-elf.so.2`.
+- Risks:
+  - Search paths and GCC runtime path are version-pinned to `gcc80`; toolchain drift on newer DragonFly installs could break headers/libs.
+  - Runtime library ordering is delicate, especially `libgcc`/`libgcc_pic`, profiling CRT, and Fortran dependencies.
+  - The code assumes base system `as`/`ld` semantics for `--32` and `elf_i386`.
+- Study notes:
+  - Compare with other BSD/GNU ELF toolchains to see what is DragonFly-specific versus inherited.
+  - The linker function is the main behavioral surface; include handling is minimal.
+
+## `sources/llvm-project/clang/lib/Driver/ToolChains/DragonFly.h`
+- Purpose: declaration surface for the DragonFly toolchain and its assembler/linker tool wrappers.
+- Important symbols/config:
+  - `tools::dragonfly::Assembler` and `Linker` are final tool classes with `ConstructJob` overrides.
+  - `toolchains::DragonFly` derives from `Generic_ELF`, overrides `IsMathErrnoDefault`, system include handling, libstdc++ include discovery, and tool builders.
+- Dependencies visible here:
+  - `Gnu.h` supplies the ELF/GNU toolchain base behavior.
+  - Standard Clang `Tool`/`ToolChain` APIs.
+- Integration role:
+  - Thin declaration layer: most platform behavior comes from `Generic_ELF`, with this class injecting DragonFly-specific include paths and tool implementations.
+- Risks:
+  - Minimal surface means platform-specific behavior is concentrated elsewhere; if `Generic_ELF` changes assumptions, DragonFly may inherit unintended behavior.
+- Study notes:
+  - Best read together with `DragonFly.cpp`; the header mostly shows which hooks are customized versus inherited.
+
+## `sources/llvm-project/clang/lib/Driver/ToolChains/Flang.cpp`
+- Purpose: implements the `flang` driver tool that converts Clang driver arguments into a `flang -fc1` frontend invocation, including language, target, optimization, debug, OpenMP/offload, PGO, and backend options.
+- Important symbols/config:
+  - `Flang::ConstructJob` is the central command builder. It selects action mode (`-E`, `-emit-llvm`, `-emit-obj`, etc.), adds triple/resource/module paths, forwards arguments, and emits the final `Command`.
+  - Helper families organize argument lowering: `addFortranDialectOptions`, `addPreprocessingOptions`, `addCodegenOptions`, `addDebugOptions`, `addTargetOptions`, `addOffloadOptions`, `addLTOOptions`, `addPicOptions`.
+  - Target-specialized handlers: `AddAArch64TargetArgs`, `AddAMDGPUTargetArgs`, `AddNVPTXTargetArgs`, `AddRISCVTargetArgs`, `AddPPCTargetArgs`, `AddLoongArch64TargetArgs`, `AddX86_64TargetArgs`.
+  - Static helpers: `shouldLoopVersion`, `addFloatingPointOptions`, `renderRemarksOptions`, `addPGOAndCoverageFlags`, plus Windows-specific `addVSDefines` and `processVSRuntimeLibrary`.
+- Dependencies visible here:
+  - Driver utilities from `CommonArgs.h`, option parsing, debug option helpers, RISCV/CUDA target parsers, host CPU detection.
+  - Offloading integration via `Compilation`, `JobAction`, OpenMP/CUDA/HIP toolchain helpers.
+  - Backend/frontend option protocols: `-mllvm`, `-mmlir`, `-target-cpu`, `-mvscale-*`, `-split-dwarf-*`, `-resource-dir`.
+- Integration role:
+  - This is the Flang frontend adapter within the shared Clang driver framework.
+  - It reuses Clang’s target/runtime/optimization parsing where possible, but explicitly filters or remaps options that are invalid, partially supported, or frontend-specific for Fortran.
+  - Handles mixed host/device workflows by embedding offload objects or passing host IR paths for device compilation.
+- Risks:
+  - Large option-normalization surface; unsupported/ignored compatibility flags can be easy to miss.
+  - Some target support is intentionally partial, e.g. NVPTX manual libdevice hookup, LoongArch ABI restriction, AIX split-DWARF rejection.
+  - There are multiple policy layers for FP semantics (`-Ofast`, `-ffast-math`, individual flags, complex arithmetic range), so precedence bugs are plausible.
+  - Module-path fallback for host/offload targets is explicitly a temporary workaround and can mix modules from different triples.
+- Study notes:
+  - Start with `ConstructJob`, then inspect helpers in the order they are called.
+  - The file shows where Flang relies on shared Clang driver machinery versus where it diverges for Fortran semantics.
+  - Pay attention to argument claiming/warnings; a lot of the logic exists for compatibility diagnostics, not just command emission.
+
+## `sources/llvm-project/clang/lib/Driver/ToolChains/Flang.h`
+- Purpose: declares the `tools::Flang` frontend tool and the helper methods used to lower driver arguments into `flang -fc1` arguments.
+- Important symbols/config:
+  - `Flang` inherits `Tool` and advertises `hasGoodDiagnostics`, integrated assembler/CPP support, and IR emission capability.
+  - Private helpers partition the option-lowering logic by concern: dialect, preprocessing, LTO, PIC, targets, offloading, codegen, and debug.
+  - Target-specific helper declarations mirror the per-architecture logic implemented in `Flang.cpp`.
+- Dependencies visible here:
+  - Driver primitives: `Action`, `Compilation`, `ToolChain`, `ArgList`.
+- Integration role:
+  - Clear contract point between generic driver scheduling and the Flang frontend command builder.
+  - The helper list documents the intended decomposition of the large `ConstructJob` implementation.
+- Risks:
+  - The class surface is narrow, so behavior is concentrated in one implementation file; changes can accumulate into a very large `ConstructJob` path.
+- Study notes:
+  - Use the header as a map for navigating `Flang.cpp`; the method names correspond closely to the major option families handled there.

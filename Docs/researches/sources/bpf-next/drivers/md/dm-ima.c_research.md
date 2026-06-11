@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/md/dm-ima.c
+
+Source group: `group-002078-d6086241b91a`
+Grouped report: `Docs/researches/groups/group-002078-d6086241b91a_research.md`
+
+## `sources/bpf-next/drivers/md/dm-ima.c`
+Purpose: collects and emits IMA measurements for DM device/table lifecycle events. Important symbols/config: helper allocators `dm_ima_alloc*`, separator escaping in `fix_separator_chars()`, and lifecycle entry points `dm_ima_measure_on_table_load`, `_device_resume`, `_device_remove`, `_table_clear`, `_device_rename`; buffer sizes come from `dm-ima.h`, and hashes use SHA-256. Dependencies: IMA (`ima_measure_critical_data`), DM core/table APIs, kernel SHA-256, device name/uuid copying, memory-allocation contexts with optional `memalloc_noio_save()`. Integration role: on table load it serializes per-target `STATUSTYPE_IMA` data into one or more measurement records and stores a SHA-256 digest plus device metadata in `md->ima.{active,inactive}_table`; later lifecycle events emit measurements referencing those stored hashes/metadata and may swap or clear active/inactive state. Risks: measurement is explicitly best-effort, with truncation handled by splitting records; buffer sizing and escaping are important because target status strings are concatenated into a simple key/value serialization; ownership transfer between active/inactive table pointers is subtle and easy to leak/double-free if modified. Study notes: the state machine around active vs inactive table metadata is as important as the measurement formatting itself.

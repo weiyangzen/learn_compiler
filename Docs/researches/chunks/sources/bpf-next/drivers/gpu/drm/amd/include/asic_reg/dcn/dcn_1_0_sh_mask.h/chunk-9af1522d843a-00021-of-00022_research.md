@@ -1,0 +1,21 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dcn/dcn_1_0_sh_mask.h` (chunk view)
+
+- **Purpose:** This chunk is a register bitfield-definition header for DCN 1.0 Azalia/HD-audio endpoint blocks. It exposes `__SHIFT` and `__MASK` macros for packing/unpacking hardware register fields, not executable logic.
+- **Visible scope:** The chunk starts in the tail of `AZF0ENDPOINT3` definitions, then shows mostly complete repeated register families for `AZF0ENDPOINT4`, `5`, `6`, and `7`; endpoint 7 is truncated at the end of the chunk.
+- **Important symbol pattern:** Every field is represented as paired macros like `FOO__BAR__SHIFT` and `FOO__BAR_MASK`. The naming encodes endpoint number, functional block, register name, and field name, so call sites can compose bitfields without hardcoded literals.
+- **Main register families in view:**
+  - Converter capability/control: `...CODEC_CONVERTER_PARAMETER_AUDIO_WIDGET_CAPABILITIES`, `...CONVERTER_FORMAT`, `...CHANNEL_STREAM_ID`, `...DIGITAL_CONVERTER`, `...STREAM_FORMATS`, `...SUPPORTED_SIZE_RATES`, `...STRIPE_CONTROL`, `...RAMP_RATE`.
+  - Timing/embedding: `...GTC_EMBEDDING`, `...GTC_COUNTER_DELTA`, `...DELTA_MIN`, `...DELTA_MAX`.
+  - Pin capability/control: `...PIN_PARAMETER_AUDIO_WIDGET_CAPABILITIES`, `...PIN_PARAMETER_CAPABILITIES`, `...UNSOLICITED_RESPONSE`, `...RESPONSE_PIN_SENSE`, `...WIDGET_CONTROL`.
+  - Sink/audio metadata: `...CHANNEL_SPEAKER`, `...AUDIO_DESCRIPTOR0..13`, `...SINK_INFO0..8`, `...RESPONSE_LIPSYNC`, `...RESPONSE_HBR`.
+  - Multichannel/channel mapping: `...MULTICHANNEL_ENABLE`, `...MULTICHANNEL_ENABLE2`, `...MULTICHANNEL_MODE`.
+  - IEC 60958 channel-status override: `...CODEC_CS_OVERRIDE_0..8`.
+  - Status/interrupt/control: `...HOT_PLUG_CONTROL`, `...FORMAT_CHANGED`, `...AUDIO_ENABLE_STATUS`, `...AUDIO_ENABLED_INT_STATUS`, `...AUDIO_DISABLED_INT_STATUS`, `...AUDIO_FORMAT_CHANGED_INT_STATUS`, `...DIGITAL_OUTPUT_STATUS`, `...LPIB`, `...LPIB_TIMER_SNAPSHOT`.
+- **Configuration details worth noting:**
+  - Audio format packing is explicit: channel count, bits/sample, sample base divisor/multiple/rate, stream type.
+  - HDMI/DP sink topology and capabilities are represented directly in speaker allocation, audio descriptor, HBR, and sink info registers.
+  - `MULTICHANNEL_ENABLE` uses paired-channel groupings (`01`, `23`, `45`, `67`), while `MULTICHANNEL_ENABLE2` breaks out odd channels (`1`, `3`, `5`, `7`), suggesting alternate channel-routing/state representation.
+  - `FORMAT_CHANGED`, unsolicited-response, and audio enabled/disabled status registers indicate this block participates in interrupt/event-driven link state handling.
+- **Dependencies and integration role:** This header depends on surrounding low-level register access code to supply register addresses and MMIO/indirect read-write helpers. Its integration role is to give DRM/AMD audio/display code compile-time constants for manipulating Azalia endpoint registers safely and consistently.
+- **Risks:** The content is extremely repetitive across endpoints, so wrong endpoint selection or mismatched copy/paste at call sites is a real maintenance hazard. Truncated/partial chunk visibility also means endpoint completeness cannot be verified here. Because fields are raw masks/shifts, incorrect caller sequencing or failure to clear masked bits before setting new values would silently program invalid hardware state.
+- **Study notes:** Read this as a hardware ABI map, not as business logic. Group macros by register family first, then compare one family across endpoints to see the template. Good anchor registers for understanding the interface are `...CONVERTER_FORMAT`, `...DIGITAL_CONVERTER`, `...CHANNEL_SPEAKER`, `...AUDIO_DESCRIPTOR*`, and `...FORMAT_CHANGED`.

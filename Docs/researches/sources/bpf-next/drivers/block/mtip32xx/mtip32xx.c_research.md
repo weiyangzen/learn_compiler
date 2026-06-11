@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/block/mtip32xx/mtip32xx.c
+
+Source group: `group-001066-bb99fcfbb4a4`
+Grouped report: `Docs/researches/groups/group-001066-bb99fcfbb4a4_research.md`
+
+## `sources/bpf-next/drivers/block/mtip32xx/mtip32xx.c`
+- Purpose: full PCIe block driver for Micron P320/P420-family SSDs, implemented as an AHCI-like SATA/NV cache controller with custom quirks, blk-mq request handling, ATA pass-through ioctls, power management, and debugfs/sysfs surfaces.
+- Important symbols/configuration: `mtip_pci_probe()`/`mtip_pci_remove()` own device lifetime; `mtip_hw_init()`/`mtip_hw_exit()` bring up MMIO, DMA areas, IRQ, port state; `mtip_block_initialize()` creates `blk_mq_tag_set`, disk, and service thread; `mtip_queue_rq()` and `mtip_hw_submit_io()` build NCQ FISes and PRD tables; `mtip_exec_internal_command()` serializes reserved/internal ATA commands; `mtip_handle_irq()` plus `mtip_workq_sdbfx()` complete commands; `mtip_handle_tfe()` is the main taskfile-error recovery path.
+- Dependencies: Linux PCI, blk-mq, ATA/AHCI register model, DMA mapping, kthread/workqueue, NUMA helpers, sysfs/debugfs, and register/flag/layout definitions from `mtip32xx.h`.
+- Integration role: this is the implementation body behind the header’s hardware structs and flags. It bridges probe-time PCI setup to runtime block I/O, internal ATA management commands (`IDENTIFY`, `READ LOG EXT`, SMART, security erase), interrupt demux, timeout recovery, and PM hooks.
+- Behavior highlights: one reserved tag (`MTIP_TAG_INTERNAL`) is used for internal commands; normal I/O is NCQ-tagged and retried (`MTIP_MAX_RETRIES`); paused I/O is staged in `cmds_to_issue` and later drained by `mtip_service_thread()`; rebuild state delays disk publication until `mtip_ftl_rebuild_poll()` finishes; device status is exposed via sysfs `status` and debugfs `flags`/`registers`.
+- Risks: concurrency is dense and stateful, especially around `port->flags`, `dd_flag`, IRQ worker accounting, service-thread wakeups, and command reissue during error handling; reset/error paths can complete, retry, or retire commands after broad hardware state changes; surprise-removal detection relies on config-space reads and many early exits; direct user ATA ioctls execute privileged hardware commands and are error-prone by design.
+- Study notes: trace the main happy path as `probe -> mtip_block_initialize -> blk-mq queue_rq -> interrupt completion`; then separately study the control path `ioctl/internal command -> quiesce -> reserved request -> legacy/D2H completion`; finally read `mtip_handle_tfe()` and `mtip_service_thread()` together, since most nontrivial behavior lives in their interaction.

@@ -1,0 +1,16 @@
+# Research: sources/llvm-project/clang/lib/Driver/ToolChains/CommonArgs.cpp
+
+Source group: `group-004902-506fa827bdf3`
+Grouped report: `Docs/researches/groups/group-004902-506fa827bdf3_research.md`
+
+## `sources/llvm-project/clang/lib/Driver/ToolChains/CommonArgs.cpp`
+- This is a large shared policy layer for Clang driver toolchains. It centralizes argument-to-backend/linker translation for frame pointers, CPU/feature selection, linker inputs, LTO, PIC/PIE, debug info, sanitizer/XRay runtimes, OpenMP/offload device libraries, code model, vectorization, and assorted diagnostics.
+- CPU/feature selection is split into reusable helpers: `getCPUName`, `handleTargetFeaturesGroup`, `unifyTargetFeatures`, and `getTargetFeatures`. These dispatch into arch-specific submodules (`Arch/AArch64.h`, `Arch/ARM.h`, `Arch/RISCV.h`, etc.) and normalize final `-target-feature` emissions.
+- Frame-pointer policy is unusually detailed. `getFramePointerKind` derives `CodeGenOptions::FramePointerKind` from target defaults plus flags like `-f(no-)omit-frame-pointer`, `-mframe-chain=`, `-m(no-)reserve-frame-pointer-reg`, and leaf-frame-pointer options. The comments encode the valid state matrix.
+- Link-time handling is a major integration role. `AddLinkerInputs`, `getLDMOption`, `addLinkerCompressDebugSectionsOption`, `addDTLTOOptions`, and especially `addLTOOptions` translate driver flags into gold/LLD/AIX-plugin arguments, including CPU, opt level, split DWARF, ThinLTO, matrix lowering, profile data, TLS, remark files, machine outliner, and assembler-derived options.
+- Runtime library injection is another core cluster: `addOpenMPRuntime`, `addSanitizerRuntimes`, `linkSanitizerRuntimeDeps`, `addXRayRuntime`, `AddRunTimeLibs`, `AddLibgcc`, and `AddUnwindLibrary`. These functions are sensitive to target OS, shared/static mode, runtime library choice, and command ordering.
+- PIC/debug/codegen policy is consolidated in `ParsePICArgs`, `getStaticPIE`, `ParseFunctionAlignment`, `addDebugInfoKind`, `getDwarfVersion`, `getDebugFissionKind`, `AddAssemblerKPIC`, `addMCModel`, `renderGlobalISelOptions`, and vectorization helpers. This file effectively defines the driver’s canonical interpretation of many user-visible flags.
+- Offload/device-library support is substantial: `AddStaticDeviceLibs`, `SDLSearch`, `GetSDLFromOffloadArchive`, `addOpenMPDeviceRTL`, `addOpenCLBuiltinsLib`, and offload compression helpers show how GPU/device bitcode or archives are discovered via `LIBRARY_PATH`, `-L`, bundled archives, and resource/toolchain paths.
+- Dependencies are broad: Clang driver/frontend/config headers, LLVM filesystem/process/path/program/threading/YAML support, many target parsers, and per-arch helper namespaces. This file is shared infrastructure rather than a single toolchain.
+- Risks: behavior is highly order-sensitive and target-specific; many helpers depend on environment variables, filesystem existence, tool availability, and subtle option precedence. Regressions here can fan out across all nontrivial driver invocations.
+- Study note: the highest-value reading path is `getCPUName`/`getTargetFeatures`, `ParsePICArgs`, `addLTOOptions`, `addSanitizerRuntimes`, and `AddStaticDeviceLibs`, since they expose most of the driver’s cross-platform policy surface.

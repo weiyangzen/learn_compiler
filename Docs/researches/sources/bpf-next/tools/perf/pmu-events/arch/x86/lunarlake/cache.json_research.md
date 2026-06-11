@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/tools/perf/pmu-events/arch/x86/lunarlake/cache.json
+
+Source group: `group-004506-79f88b557c56`
+Grouped report: `Docs/researches/groups/group-004506-79f88b557c56_research.md`
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/lunarlake/cache.json`
+- Purpose: Lunarlake cache/memory-side performance catalog spanning both `cpu_core` and `cpu_atom` PMUs. It mixes cache hierarchy, memory latency, offcore response, request queues, retired memory ops, and some topdown/frontend memory-stall views.
+- Important symbols/config: core cache families include `L1D_*`, `L2_LINES_{IN,OUT}.*`, `L2_RQSTS.*`, `L2_REQUEST.*`, `LONGEST_LAT_CACHE.*`, `OFFCORE_REQUESTS*`, `MEM_LOAD_RETIRED.*`, `MEM_INST_RETIRED.*`, `MEM_UOP(S)_RETIRED.*`, `OCR.*`, `SW_PREFETCH_ACCESS.*`, and `SQ_MISC.BUS_LOCK`. Atom-side counterparts often reuse event names with different `Unit`, counter ranges, and semantics. Advanced config fields include `MSRIndex`/`MSRValue` for `OCR.*` and latency-thresholded `MEM_UOPS_RETIRED.LOAD_LATENCY_GT_*`.
+- Dependencies: this file depends on perf supporting heterogeneous PMUs and optional metadata such as `Deprecated`, `CounterMask`, `Data_LA`, `MSRIndex`, and `MSRValue`. Several names are explicit aliases (`L2_REQUEST.ALL` vs `L2_RQSTS.ANY/REFERENCES`; `L2_REQUEST.MISS` vs `L2_RQSTS.MISS`), so downstream tools must avoid double-counting by name alone.
+- Integration role: this is a rich front-end to Lunarlake memory hierarchy analysis. It bridges core-private cache events, last-level/offcore traffic, response filtering, and retired-load/store attribution, giving perf enough metadata to present both simple aliases and low-level programmable offcore filters.
+- Risks: the biggest hazard is name collision across `cpu_core` and `cpu_atom`; identical `EventName` values can mean different PMU units and slightly different descriptions. Deprecated events remain present beside replacements. `OCR.*` events are especially ABI-sensitive because correctness depends on exact MSR programming, not just `EventCode/UMask`.
+- Study notes: organize study by PMU unit first, then by pipeline layer: L1/L2 behavior, LLC/reference behavior, offcore outstanding/request traffic, retired-load attribution, then special mechanisms like bus locks, software prefetch, and memory-side cache. The file also shows how perf event JSON is used for more than raw encodings: it carries aliasing, deprecation, sampling defaults, and extra register programming.

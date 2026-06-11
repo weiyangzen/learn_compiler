@@ -1,0 +1,14 @@
+# Research: sources/bpf-next/drivers/usb/serial/keyspan.c
+
+Source group: `group-003454-671adc104bed`
+Grouped report: `Docs/researches/groups/group-003454-671adc104bed_research.md`
+
+## `sources/bpf-next/drivers/usb/serial/keyspan.c`
+
+- Purpose: main usb-serial driver for many Keyspan adapters, including pre-renumeration firmware loaders and post-firmware 1/2/4-port devices. It maps device IDs to per-model endpoint layouts, message formats, baud calculators, and URB callback sets.
+- Important symbols/configuration: `struct keyspan_device_details` is the core per-device descriptor; `keyspan_devices[]` binds product IDs to endpoint maps, `msg_format`, and `calculate_baud_rate`. `keyspan_ids_combined`, `keyspan_pre_ids`, `keyspan_{1,2,4}port_ids` drive module matching. `keyspan_serial_private` owns shared status/global-control URBs; `keyspan_port_private` owns per-port data/control URBs and modem/termios state.
+- Data path/integration: `keyspan_startup()` selects device details, allocates shared buffers/URBs, and submits status/data URBs. `keyspan_port_probe()` allocates per-port buffers and URBs using `keyspan_setup_urb()`. Open/close/termios/modem operations all funnel through `keyspan_send_setup()`, which dispatches to one of `keyspan_usa{26,28,49,90,67}_send_setup()`. RX/TX parsing is split by Keyspan wire format via `keyspan_callbacks[]`.
+- Protocol handling: RX callbacks implement multiple packet layouts: USA26/49/67 use leading status bytes and optional per-byte status pairs, USA28 can flip between two input endpoints, USA49WG multiplexes all four ports onto one global data endpoint, and USA90 switches behavior based on baud (`>57600` uses DMA-like raw format). Baud programming is device-specific through `keyspan_usa19*_calc_baud`, `keyspan_usa28_calc_baud`.
+- Dependencies: Linux USB serial core (`usb_serial_driver`, port softint, tty flip helpers), EZ-USB firmware helpers (`ezusb_fx1_ihex_firmware_download`), and the message-layout headers (`keyspan_usa26msg.h`, etc.). ABI-sensitive behavior comes from hard-coded endpoint numbers, buffer sizes, message struct layouts, and firmware filenames.
+- Risks: heavy model branching and endpoint flipping make behavior fragile; several comments note missing locking or incomplete handling. `keyspan_write()` and `keyspan_write_room()` inspect URB state without strong synchronization. Some callbacks silently ignore unsupported fields such as break/error nuances. `mdelay()` retries in control submission paths can stall execution. The driver assumes exact message sizes for many status packets.
+- Study notes: trace from `usb_serial_driver` tables to `attach`/`port_probe`, then compare one complete family end-to-end, e.g. USA28 or USA90. The most important reading axes are: device-details tables, callback table dispatch, baud calculators, and each `*_send_setup()` builder.

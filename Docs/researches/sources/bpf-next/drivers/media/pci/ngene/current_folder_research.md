@@ -1,0 +1,64 @@
+# Folder Research: sources/bpf-next/drivers/media/pci/ngene
+
+This folder-level research note was generated from completed per-file research artifacts.
+
+## Coverage
+
+- Direct files: 7
+- Recursive files: 7
+- Direct child folders: 0
+
+## Direct Child Folders
+
+- None
+
+## Direct File Signals
+
+### `sources/bpf-next/drivers/media/pci/ngene/Kconfig`
+
+- Status: `OK`
+- Source group: `group-002170-5a782bb34b80`
+- Grouped report: `Docs/researches/groups/group-002170-5a782bb34b80_research.md`
+
+### `sources/bpf-next/drivers/media/pci/ngene/Makefile`
+
+- Status: `OK`
+- Source group: `group-002170-5a782bb34b80`
+- Grouped report: `Docs/researches/groups/group-002170-5a782bb34b80_research.md`
+
+### `sources/bpf-next/drivers/media/pci/ngene/ngene-cards.c`
+
+- Status: `OK`
+- Source group: `group-002170-5a782bb34b80`
+- Grouped report: `Docs/researches/groups/group-002170-5a782bb34b80_research.md`
+
+### `sources/bpf-next/drivers/media/pci/ngene/ngene-core.c`
+
+- Status: `OK`
+- Source group: `group-002170-5a782bb34b80`
+- Grouped report: `Docs/researches/groups/group-002170-5a782bb34b80_research.md`
+
+### `sources/bpf-next/drivers/media/pci/ngene/ngene-dvb.c`
+
+- Status: `OK`
+- Source group: `group-002170-5a782bb34b80`
+- Grouped report: `Docs/researches/groups/group-002170-5a782bb34b80_research.md`
+
+### `sources/bpf-next/drivers/media/pci/ngene/ngene-i2c.c`
+
+- Status: `OK`
+- Source group: `group-002170-5a782bb34b80`
+- Grouped report: `Docs/researches/groups/group-002170-5a782bb34b80_research.md`
+
+### `sources/bpf-next/drivers/media/pci/ngene/ngene.h`
+
+- Status: `OK`
+- Source group: `group-002170-5a782bb34b80`
+- Grouped report: `Docs/researches/groups/group-002170-5a782bb34b80_research.md`
+
+
+## Integration Notes
+
+- Folder role is inferred from source-tree position, child folders, and direct per-file research notes.
+- Use child folder reports for deeper subsystem detail.
+- Risk and test signals should be checked at file level for exact evidence.

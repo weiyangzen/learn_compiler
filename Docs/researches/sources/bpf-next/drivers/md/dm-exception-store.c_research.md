@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/md/dm-exception-store.c
+
+Source group: `group-002078-d6086241b91a`
+Grouped report: `Docs/researches/groups/group-002078-d6086241b91a_research.md`
+
+## `sources/bpf-next/drivers/md/dm-exception-store.c`
+Purpose: shared registry/factory code for snapshot exception-store implementations. Important symbols/config: `_exception_store_types` is the global registered type list protected by `_lock`; `get_type()` supports autoload by probing `dm-exstore-<type>` names with progressive `-` truncation; `dm_exception_store_create()` picks persistent (`P`) or transient (`N`) store type and parses chunk size. Dependencies: module refcounting, request_module autoloading, snapshot helper initializers `dm_transient_snapshot_init()` and `dm_persistent_snapshot_init()`, and the API defined in `dm-exception-store.h`. Integration role: snapshot targets call this layer to allocate a `dm_exception_store`, set/validate chunk size against origin/COW logical block size, invoke the type constructor, and later destroy it with refcount release. Risks: chunk size validation is strict and tied to both origin and cow block sizes; autoloading retries only along dash-separated prefixes; constructor failure paths must release module refs and free temporary store state exactly once. Study notes: the file is mostly infrastructure, not I/O logic; the important path is `dm_exception_store_create()` plus type lookup/refcount semantics.

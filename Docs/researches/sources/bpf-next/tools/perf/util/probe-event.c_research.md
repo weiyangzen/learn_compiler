@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/tools/perf/util/probe-event.c
+
+Source group: `group-004558-5dc18739747e`
+Grouped report: `Docs/researches/groups/group-004558-5dc18739747e_research.md`
+
+## `sources/bpf-next/tools/perf/util/probe-event.c`
+Large parser/converter/runtime helper for `perf probe`. It parses user probe syntax into `struct perf_probe_event`, converts to kernel `probe_trace_event` definitions, resolves symbols/lines via DWARF or symbol maps, manages probe caches, handles kprobe blacklists, lists/showcases probes, and writes resulting definitions into kprobe/uprobe control files. Important flows are parsing (`parse_perf_probe_command`, `parse_perf_probe_point`, `parse_perf_probe_arg`), resolution (`convert_perf_probe_events`, `try_to_find_probe_trace_events`, `find_probe_trace_events_from_map/cache`), synthesis (`synthesize_*`), and application/display (`apply_perf_probe_events`, `show_*`). Dependencies are broad: ELF/libdw/debuginfod when enabled, symbol/maps/machine layers, probe cache/file abstractions, namespaces, string filters/lists, build-id cache, and debugfs. Integration role: this is the high-level implementation behind `perf probe` UX, with many compile-time feature branches. Visible risks: lots of global mutable state (`host_machine`, `debuginfo_cache`, blacklist, `probe_conf`), hardcoded ELF module-name offsets in `find_module_name()`, many ownership-heavy string transforms, and feature behavior changes sharply under `#ifdef HAVE_LIBDW_SUPPORT`; best study order is parse -> resolve -> synthesize -> apply.

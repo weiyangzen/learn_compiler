@@ -1,0 +1,290 @@
+## `sources/systemtap/stapvirt.c`
+- Purpose: standalone `stapvirt` helper for libvirt/QEMU guests. It lists domains, inspects domain state/ports, edits persistent domain XML to add/remove SystemTap virtio-serial channels, and can connect a live `stapsh` session through a libvirt channel.
+- Important symbols/config:
+  - Global CLI state: `verbose`, `sockDir`, `virURI`, `conn`, `targetDomStr`, `targetDom`.
+  - Command table `commands[]` drives dispatch and read-only vs read-write libvirt access.
+  - `PORT_BASENAME` is fixed to `org.systemtap.stapsh`; XML helpers treat channels matching `basename.NUM` as SystemTap ports.
+  - Version gates: `libvirtdCanOpenChannel`, `libvirtdCanListAll`, `libvirtdCanHotplug`, `libvirtCanHotplug`, `qemuCanHotplug`.
+- Dependencies:
+  - Heavy use of libvirt APIs for lookup, XML fetch/redefine, attach/detach, streams, and event loop.
+  - Uses libxml2 XPath to find `<devices><channel type="unix">...` nodes and to synthesize new channel XML.
+  - Uses POSIX I/O (`fcntl`, `read`, `write`, signals) for the interactive `connect` path.
+- Integration role:
+  - Bridges SystemTap tooling to guest domains by managing virtio channels named for `stapsh`.
+  - `cmd_connect()` is effectively an event-driven terminal/stream pump modeled on `virsh console`, including optional hotplug of a temporary channel.
+  - `preCommand()` centralizes libvirt init, event registration, connection open, and target-domain resolution.
+- Risks:
+  - `virSetErrorFunc(NULL, ...)` changes libvirt’s global error handler; this is process-global and fragile if the tool were ever reused in a multithreaded context.
+  - `cmd_port_remove()` unlinks `maxPort` then prints `getXmlPortName(maxPort)` afterward; the node still exists in memory here, but post-unlink lifetime assumptions deserve care.
+  - XML/XPath code assumes expected node structure; malformed domain XML yields generic runtime errors.
+  - `connect` switches stdin/stdout to nonblocking but does not restore flags before exit.
+- Study notes:
+  - Read `getDomainPorts()`, `generateNextPort()`, `addXmlPort()`, `redefineDomain()`, then `cmd_port_add/remove/connect()`; that sequence explains the full persistent vs live-channel workflow.
+  - The code explicitly distinguishes permanent XML edits from temporary live hotplug.
+
+## `sources/systemtap/stringtable.cxx`
+- Purpose: implementation file for interned strings, but almost all interning logic is currently compiled out by `#if 0 && defined(HAVE_BOOST_UTILITY_STRING_REF_HPP)`.
+- Important symbols/config:
+  - Disabled path defines `stringtable_t`, `chartable[256]`, and `interned_string::intern(...)` overloads.
+  - Comments cite `PR32788`: parallelization conflicts with the shared string interning table, so the feature is effectively disabled.
+  - Optional tunables inside disabled code: `INTERNED_STRING_CUSTOM_HASH`, `INTERNED_STRING_FIND_MEMMEM`, `INTERNED_STRING_INSTRUMENT`.
+- Dependencies:
+  - `stringtable.h` API, `stap-probe.h` for `PROBE2`, `unordered_set`, `mutex`.
+  - Disabled implementation also depends on Boost `string_ref`.
+- Integration role:
+  - In the current build shape, this file contributes little or nothing unless the preprocessor guard is changed.
+  - It documents the intended persistent-storage model for `interned_string`: string data lives for the whole process lifetime.
+- Risks:
+  - If the guard were re-enabled, the global table and char cache would become shared mutable state; the commented-out locking shows known concurrency concerns.
+  - Disabled code can rot relative to the fallback implementation in the header.
+- Study notes:
+  - Treat this file as historical/experimental context. The active behavior for `interned_string` is in the fallback branch of `stringtable.h`, not here.
+
+## `sources/systemtap/stringtable.h`
+- Purpose: declares `interned_string`, with two modes: a disabled Boost `string_ref` interning design and the active fallback that simply subclasses `std::string`.
+- Important symbols/config:
+  - Top-level guard `#if 0 && defined(HAVE_BOOST_UTILITY_STRING_REF_HPP)` disables the true interning implementation.
+  - Active fallback `struct interned_string : public std::string` adds convenience methods: `to_string()`, `remove_prefix()`, `substr()`, `starts_with()`.
+  - Private `c_str()` declaration in fallback intentionally prevents accidental use through this type, mirroring Boost `string_ref` limitations.
+  - `std::hash<interned_string>` specialization hashes either the string view (disabled mode) or underlying `std::string` (active mode).
+- Dependencies:
+  - Standard `<string>`, `<functional>`, `<cstring>`.
+  - Optional Boost support is present but compiled out.
+- Integration role:
+  - Provides a uniform type used widely across tapset builders and probe-point parsing code, regardless of whether true interning is enabled.
+  - Keeps call sites stable while permitting an eventual move to `std::string_view`.
+- Risks:
+  - The active fallback is not actually interned; code that assumes pointer/lifetime sharing only gets value semantics.
+  - Subclassing `std::string` is pragmatic but can be surprising, especially with hidden `c_str()`.
+- Study notes:
+  - For this repository snapshot, reason about `interned_string` as a string wrapper, not a deduplicated storage class.
+  - The large disabled branch is useful for intended semantics, but not current runtime behavior.
+
+## `sources/systemtap/tapset-been.cxx`
+- Purpose: implements synthetic tapsets for `begin`, `end`, `error`, and `never`.
+- Important symbols/config:
+  - Tokens: `TOK_BEGIN`, `TOK_END`, `TOK_ERROR`, `TOK_NEVER`.
+  - `be_derived_probe` stores `type` and numeric `priority`; sort comparator orders probes globally by priority.
+  - `be_derived_probe_group` emits generated C arrays/functions to invoke handlers during module init/exit.
+  - `never_derived_probe` intentionally never joins a group, so it is parsed/elaborated but never emitted/executed.
+- Dependencies:
+  - Core translator/session types: `derived_probe`, `generic_dpg`, `translator_output`, `match_node`.
+  - Generated code uses session-state constants like `STAP_SESSION_STARTING`, `STOPPING`, `ERROR`.
+- Integration role:
+  - `register_tapset_been()` binds parser patterns for plain and numeric-priority forms.
+  - `emit_module_init()` runs `BEGIN` probes at registration time; `emit_module_exit()` runs `END` then `ERROR`.
+  - `sort_for_bpf()` splits grouped probes into begin/end/error vectors for the BPF backend.
+- Risks:
+  - BEGIN/END/ERROR probes share one sorted array and are filtered by type at runtime; ordering across categories is deterministic by priority but intermixed in storage.
+  - BEGIN probe failures do not abort registration; comments note errors are handled later through ordinary shutdown/error paths.
+- Study notes:
+  - This file is mostly about code generation, not runtime logic.
+  - The privilege model is intentionally relaxed: these probes skip extra privilege assertions.
+
+## `sources/systemtap/tapset-debuginfod.cxx`
+- Purpose: adds `debuginfod...process(...)` probe-point expansion by querying debuginfod metadata and converting archive/process globs into build-id-based process probes.
+- Important symbols/config:
+  - Entire feature is gated by `HAVE_LIBDEBUGINFOD && HAVE_JSON_C && METADATA_QUERY_ENABLED`.
+  - `get_buildids()` queries debuginfod metadata with `"glob"` + process path, filters JSON results, validates build IDs, optionally filters by archive basename via `fnmatch`, and prefetches executable/debuginfo via `debuginfod-find`.
+  - `debuginfod_builder::build()` rewrites the head of the probe point into concrete `process("buildid")...` probes, optionally inserting an intermediate probe if glob expansion changed archive/process names.
+- Dependencies:
+  - libdebuginfod, json-c, helper functions like `is_build_id`, `stap_spawn_piped`, `stap_waitpid`, `derive_probes`.
+  - Translator/session infrastructure for creating derived probes.
+- Integration role:
+  - Lets higher-level tapset syntax target binaries discoverable through debuginfod rather than only local file paths.
+  - `build_with_suffix()` reconstructs the head parameter map when suffix matching routed here through parser binding.
+- Risks:
+  - Metadata fetch failures are turned into semantic errors, so probe derivation depends on online/service availability.
+  - JSON validation is selective; unexpected schema changes could silently discard entries.
+  - The helper spawns two background downloads per build ID, which can be expensive for large result sets.
+- Study notes:
+  - The key concept is that this builder is not a runtime probe type; it is an elaboration-time resolver into ordinary `process(buildid)` probes.
+  - Archive filtering compares against basename only, matching the comment’s documented behavior.
+
+## `sources/systemtap/tapset-dynprobe.cxx`
+- Purpose: central synthetic group that merges dyninst-related user-space probe registrations into one emitted `stapdu_target[]` / `stapdu_probe[]` definition set.
+- Important symbols/config:
+  - `dynprobe_info` carries `has_path`, `offset`, `semaphore_addr`, `flags_string`, `probe_init`.
+  - `dynprobe_derived_probe_group` stores entries by executable path and by pid-like key (`info_by_pid`).
+  - `emit_info()` encodes either a true uprobe offset or, for pid-based probes, overloads `.offset` with the pid and leaves target path empty.
+- Dependencies:
+  - Session/translator codegen infrastructure plus `dyninst/uprobes.h` and emitted inclusion of `dyninst/uprobes.c`.
+  - Helper API exposed to other tapsets: `enable_dynprobes`, `dynprobe_add_uprobe`, `dynprobe_add_utrace_path`, `dynprobe_add_utrace_pid`.
+- Integration role:
+  - Avoids each dyninst-capable tapset emitting its own duplicated `stapdu_*` tables.
+  - Acts as a collection sink for tapsets such as utrace and likely other user-space probe generators.
+- Risks:
+  - Path probes and pid probes share one serialized ABI with different field interpretations; downstream consumers must honor that convention exactly.
+  - Allocated `dynprobe_info` objects are heap-owned for session lifetime with no visible cleanup here.
+- Study notes:
+  - This is pure code-generation plumbing. Follow callers of `dynprobe_add_*` to understand actual semantic probe types.
+
+## `sources/systemtap/tapset-dynprobe.h`
+- Purpose: header declaring the dynprobe aggregation API used by tapsets that need dyninst/stapdyn user-space instrumentation output.
+- Important symbols/config:
+  - Declares `enable_dynprobes`, `dynprobe_add_uprobe`, `dynprobe_add_utrace_path`, `dynprobe_add_utrace_pid`, and `dynprobe_add`.
+  - Uses `systemtap_session`, `std::string`, and `Dwarf_Addr` types from surrounding headers.
+- Dependencies:
+  - Intended to be included by tapset builders; the actual implementation here exists for all functions except `dynprobe_add`, which is only declared in this subset.
+- Integration role:
+  - Narrow interface layer between concrete tapsets and the shared dynprobe code generator.
+- Risks:
+  - Declaration of `dynprobe_add(...)` has no matching implementation in the provided subset; either it exists elsewhere or is stale API surface.
+- Study notes:
+  - Compare this header against `tapset-dynprobe.cxx`: the used entry points are the specialized `dynprobe_add_*` functions.
+
+## `sources/systemtap/tapset-method.cxx`
+- Purpose: implements Java method probes by generating synthetic begin/end/error and SDT marker probes around a Byteman-based JVM instrumentation workflow.
+- Important symbols/config:
+  - Probe syntax pieces: `java`, `class`, `method`, optional `.return`, optional `:LINE` suffix inside method string.
+  - `java_details_inspection` scans probe bodies for `sprint_java_backtrace` / `print_java_backtrace`; that drives insertion of extra backtrace helper probes.
+  - `java_builder::build()` validates method signature syntax, line-vs-return exclusivity, parameter count limit (`<=10`), JVM target selection, and compatibility mode (`stap31` ABI suffix).
+  - Uses `PKGLIBDIR/libHelperSDT.so` and external tool `stapbm install...` / `stapbm uninstall...`.
+- Dependencies:
+  - Session/parser infrastructure, synthetic probe parsing (`parse_synthetic_probe`), probe derivation, `strverscmp`, `fnmatch`, `staptree` visitor machinery.
+  - Runtime integration with Byteman and HelperSDT shared library markers.
+- Integration role:
+  - Converts one high-level Java probe into:
+    - a process/provider/mark probe on `HelperSDT` for method events,
+    - optional backtrace helper probes,
+    - a `begin` probe to install Byteman rules,
+    - an `end,error` probe to uninstall them.
+- Risks:
+  - A lot of string-built code is synthesized; correctness depends on marker ABI, helper library paths, and shell command construction remaining aligned.
+  - Backtrace support is implicit based on body inspection, which is convenient but subtle.
+  - Method parsing is brittle: line-number extraction and argument counting are manual string operations.
+- Study notes:
+  - Follow the generated `rule_name` concept carefully; it is the identity key that ties JVM-side instrumentation back to the right SystemTap handler.
+  - This file is a good example of tapset builders composing multiple synthetic probes around one user probe.
+
+## `sources/systemtap/tapset-netfilter.cxx`
+- Purpose: implements `netfilter` probes by generating one kernel callback and `nf_hook_ops` registration per probe.
+- Important symbols/config:
+  - Builder accepts `hook`, `pf`, optional `priority`.
+  - `netfilter_derived_probe` normalizes symbolic protocol-family/hook/priority names into literal numeric strings; strict validation is enforced unless `guru_mode` is enabled.
+  - `netfilter_var_expanding_visitor` maps context vars like `$hooknum`, `$skb`, `$in`, `$out`, `$verdict` into synthetic probe locals.
+- Dependencies:
+  - Kernel headers emitted into generated code: `<linux/netfilter.h>`, `<linux/skbuff.h>`, protocol headers, and local runtime helper `linux/netfilter.c`.
+  - Translator helpers for local symbol synthesis and code emission.
+- Integration role:
+  - Emits version-specific callback signatures for many kernel netfilter API variants (`STAPCONF_NETFILTER_V44`, `_V41`, `_V313`, etc.).
+  - Each generated callback copies requested context vars into probe-local storage, runs the SystemTap handler, and returns an `nf_verdict`.
+- Risks:
+  - The string-to-number mapping is intentionally manual and hardcoded; it must track kernel constant semantics without including those headers directly at elaboration time.
+  - `$verdict` writes require guru mode; bad values can affect packet flow.
+  - I/O context variable `$okfn` is recognized in the visitor but not populated in generated locals in this file, which is worth checking.
+- Study notes:
+  - The most important split is elaboration-time symbolic validation vs runtime generated callback ABI handling.
+  - BPF backend support is explicitly absent (`warn_for_bpf`).
+
+## `sources/systemtap/tapset-perfmon.cxx`
+- Purpose: implements `perf` probes using kernel perf events, supporting system-wide sampling, process-bound sampling, and named counters.
+- Important symbols/config:
+  - Syntax pieces: `type`, `config`, optional `sample`, `hz`, `process`, `counter`.
+  - `perf_derived_probe` rewrites its location components into a canonical perf probe point.
+  - `perf_builder::build()` enforces kernel prerequisites (`perf_event_create_kernel_counter`, `CONFIG_PERF_EVENTS`), validates sampling period/frequency, disallows wildcards in counter names, and tracks duplicate counters in `sess.perf_counters`.
+- Dependencies:
+  - Perf runtime helpers in emitted `linux/perf.h` / `linux/perf.c`.
+  - Task-finder integration for process-tagged probes without explicit counters.
+  - Kernel `perf_event.h`.
+- Integration role:
+  - Generated `stap_perf_probe` array holds `perf_event_attr`, callback pointer, probe metadata, and optional task-finder target descriptors.
+  - `handle_perf_probe()` maps perf callbacks into generic probe context, setting `c->uregs` or `c->kregs` based on `user_mode(regs)`.
+  - `sort_for_bpf()` serializes a concise backend key string for BPF ordering/deduping.
+- Risks:
+  - Counter probes mutate the original probe body by prepending `next`, relying on later dead-code cleanup to warn if meaningful code follows.
+  - Process resolution via `find_executable()` and task-finder behavior can make semantics depend on runtime task discovery.
+  - Sampling defaults (`1000000`) are hardcoded.
+- Study notes:
+  - Distinguish three modes: system-wide, process-tagged sampling, and named perf counters.
+  - The generated array layout is the core ABI between translator output and perf runtime helpers.
+
+## `sources/systemtap/tapset-procfs.cxx`
+- Purpose: implements `procfs(...).read` and `procfs(...).write` probes by generating procfs entries backed by SystemTap probe handlers or internal static buffers.
+- Important symbols/config:
+  - `procfs_derived_probe` stores `path`, `write`, `maxsize_val`, `umask`, and whether `$value` target-symbol handling was used.
+  - `procfs_derived_probe_group` groups probes by procfs path into one `procfs_probe_set` with at most one read probe and multiple write probes.
+  - Default path without explicit argument is `"command"`.
+  - Default umasks differ for read (`0044`) vs write (`0022`).
+- Dependencies:
+  - Generated runtime includes `procfs.c`, `procfs-probes.c`, and an embedded early include of `procfs-probes.h`.
+  - Uses `var_expanding_visitor` to map `$value` into synthetic helper calls or generated embedded functions.
+- Integration role:
+  - Read probes fill a buffer through `_stp_proc_fill_read_buffer`; write probes receive user data through `_stp_process_write_buffer`.
+  - `use_internal_buffer()` lets other tapsets, notably python, expose a static C string via procfs without running a read body.
+  - BPF runtime path replaces `$value` with tapset-library helper calls instead of embedded C functions.
+- Risks:
+  - Path validation is manual but thorough; undocumented subdirectory support still exists behind runtime comments and size limits.
+  - In BPF runtime, read/write probes cannot coexist for the same path.
+  - Buffer sizing and `.=` append behavior can trigger runtime errors if `.maxsize` is underestimated.
+- Study notes:
+  - This file is both a tapset implementation and a reusable service for other tapsets that need control/data channels.
+  - Track the difference between read-probe body execution and `variable_name` internal-buffer mode.
+
+## `sources/systemtap/tapset-python.cxx`
+- Purpose: implements Python 2/3 probes by resolving module/function patterns externally, publishing probe metadata through procfs, and attaching to HelperSDT markers in the target interpreter.
+- Important symbols/config:
+  - Tokens: `python2`/`python3`, `module`, `function`, optional `call` or `return`.
+  - `python_builder::resolve()` shells out to `stap-resolve-module-function.py` under the appropriate Python interpreter to expand module/function patterns.
+  - `python_derived_probe_group` aggregates resolved probes into embedded C strings `python2_probe_info` / `python3_probe_info`, each line encoding `module|function|flags|index`.
+  - `python_var_expanding_visitor` rewrites Python pseudo-variables into helper calls like `python3_get_var_obj`, `Py3Object_Repr`, or local-dump helpers for `$$parms/$$locals/$$vars`.
+- Dependencies:
+  - Procfs tapset support for `_stp_python2_probes` / `_stp_python3_probes`.
+  - HelperSDT Python extension modules and marker providers; Python 3 also installs an `Init` mark probe calling `python3_initialize($arg2)`.
+  - External script and interpreter binaries (`PYTHON_BASENAME`, `PYTHON3_BASENAME`).
+- Integration role:
+  - One high-level Python probe can expand into multiple concrete probes after resolver expansion.
+  - Actual runtime instrumentation is via `process(...).library(...).provider("HelperSDT*").mark(...)` synthetic probes.
+  - The procfs metadata file is the control plane the HelperSDT module reads to know what breakpoints to activate.
+- Risks:
+  - Strong dependence on external helper scripts/modules and exact marker ABI.
+  - Variable expansion order matters; the builder explicitly expands Python vars before any later handling of synthetic `$$$arg3`.
+  - Probe keys are only per-session unique when combined with `module_name()`.
+- Study notes:
+  - This tapset is a layered system: resolver script -> procfs metadata -> HelperSDT -> SDT marker probes -> variable helper calls.
+  - The `python_derived_probe` objects themselves are mostly metadata carriers for the procfs payload.
+
+## `sources/systemtap/tapset-timers.cxx`
+- Purpose: implements timer-based probes: jiffies timers, high-resolution timers, and profile timer hooks.
+- Important symbols/config:
+  - `timer_derived_probe`: jiffies/ms-based periodic probes with optional `randomize`.
+  - `hrtimer_derived_probe`: ns/us/ms/s/hz-based probes, with interval limits `100us` to `1 day`.
+  - `profile_derived_probe`: kernel profiling timer hook.
+  - `timer_builder::build()` chooses among profile, jiffies, fallback basic timer, or hrtimer based on parameters, runtime mode, and kernel version.
+- Dependencies:
+  - Generated runtime helpers `timer.c`, plus kernel timer APIs and version checks.
+  - Session info like `kernel_base_release`, `runtime_usermode_p()`, and exported symbol availability for profile mode.
+- Integration role:
+  - Jiffies timers emit a `stap_timer_probes[]` array and one callback that rearms the timer then runs the handler.
+  - Hrtimers emit `stap_hrtimer_probes[]` and support on-the-fly condition refresh in kernel runtime.
+  - Profile probes share one global callback that sequentially runs all profile handlers.
+- Risks:
+  - Backend behavior diverges significantly between kernel runtime and dyninst/usermode runtime; some variants are rejected outright.
+  - Jiffies timers cap intervals and randomization to values fitting plain ints; hrtimer intervals are validated in nanoseconds.
+  - Profile probes depend on old kernel hook APIs that may be unavailable or exclusive-use.
+- Study notes:
+  - The critical elaboration rule is the fallback from wall-clock units to hrtimer on kernels `>= 2.6.17`, otherwise to coarse jiffies-based timers.
+  - `sort_for_bpf()` normalizes timer probe identity strings for BPF backend processing.
+
+## `sources/systemtap/tapset-utrace.cxx`
+- Purpose: implements process lifecycle and syscall probes using either kernel utrace/task-finder integration or dyninst/stapdyn for usermode runtime.
+- Important symbols/config:
+  - Supported forms: `process(...).begin/end`, `.thread.begin/end`, `.syscall`, `.syscall.return`.
+  - `utrace_derived_probe_flags` encodes semantic kind.
+  - `utrace_var_expanding_visitor` handles `$argN`, `$$parms`, `$syscall`, `$return`; syscall-return probes synthesize cache machinery and a paired entry probe to preserve values across entry/return.
+  - `utrace_derived_probe` rewrites its sole location into a canonical reverse-engineered form after expansion.
+- Dependencies:
+  - Kernel mode: task finder, utrace APIs, generated helper code, process-owner privilege assertions.
+  - Usermode runtime: dynprobe aggregation via `tapset-dynprobe.h`.
+  - Translator machinery for synthetic probes, globals, inserted blocks, and symbol rewriting.
+- Integration role:
+  - Kernel backend emits `stap_utrace_probe` records, task-finder callbacks, and optional utrace engine ops for syscall entry/exit.
+  - Dyninst backend contributes probe definitions to the shared dynprobe tables and emits `enter_dyninst_utrace_probe()`.
+  - Unprivileged safety differs for `process.end`: it skips owner assertions because setuid/ownership transitions can still trigger valid end events.
+- Risks:
+  - The return-probe target-variable cache logic is complex: it creates globals, prepended statements, and an auxiliary probe; correctness depends on thread-id indexing and symmetric entry/return firing.
+  - Dyninst backend explicitly does not support syscall probes here.
+  - Large split between kernel and usermode code paths raises maintenance cost.
+- Study notes:
+  - Read the variable expander first; it explains why syscall return probes need extra synthesized state.
+  - Then follow `emit_module_linux_decls()` vs `emit_module_dyninst_decls()` to see how one semantic probe family maps to two runtimes.

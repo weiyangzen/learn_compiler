@@ -1,0 +1,14 @@
+# Research: sources/binutils-gdb/gold/symtab.cc
+
+Source group: `group-000445-e7091aae96ad`
+Grouped report: `Docs/researches/groups/group-000445-e7091aae96ad_research.md`
+
+## `sources/binutils-gdb/gold/symtab.cc`
+- Purpose: core implementation of gold’s global symbol table. It ingests symbols from relocatable objects, shared objects, plugin-claimed objects, and linker-defined sources; resolves duplicates/versioned names; computes final values; assigns `.symtab`/`.dynsym` indexes; and emits final ELF symbol records.
+- Important symbols and flows: `Symbol::init_*` and `Sized_symbol<size>::init_*` build compact symbol state for object/output-section/output-segment/constant/undefined origins. `Symbol::should_add_dynsym_entry`, `final_value_is_known`, `output_section`, `set_output_section`, and `set_output_segment` drive later layout/ABI behavior. `Symbol_table::add_from_relobj`, `add_from_dynobj`, `add_from_pluginobj`, and `add_from_object` are the main ingestion paths.
+- Versioning/wrapping logic is a major theme. `wrap_symbol` rewrites undefined refs for `--wrap`; `define_default_version` and the `forwarders_` map unify `name`, `name@ver`, and `name@@ver` cases without invalidating object-attached symbol pointers; `versioned_name()` controls relocatable-output naming.
+- Integration points: relies heavily on global `parameters`, `Target`, `Layout`, `Relobj`/`Dynobj`/plugin objects, `Version_script_info`, `Stringpool`, `Garbage_collection`, `Icf`, `Output_*`, `Versions`, and `Dwarf_line_info`. This file is the bridge between ELF input metadata and final linker output tables.
+- GC/ICF interactions are explicit. `gc_mark_undef_symbols`, `gc_mark_symbol`, and `gc_mark_dyn_syms` preserve referenced sections; `is_section_folded` and the folded-section handling in `compute_final_value`/`sized_write_globals` prevent ICF-discarded sections from breaking symbol emission.
+- Output generation path: `set_dynsym_indexes` chooses exported dynsyms, tracks forced-local entries, records version info, and marks GNU ABI output when `STT_GNU_IFUNC` or `STB_GNU_UNIQUE` appear. `finalize`, `sized_finalize`, `compute_final_value`, `write_globals`, `sized_write_symbol`, and `write_section_symbol` turn resolved symbols into ELF records.
+- Diagnostics/study notes: ODR detection uses DWARF line lookup (`detect_odr_violations`) and is intentionally conservative; warning sections are tracked via `Warnings`. Thread-safety is a known concern here: `linenos_from_loc` notes `one_addr2line` is not thread-safe and assumes singleton-task usage.
+- Risks: symbol-state correctness depends on many flags (`in_reg_`, `in_dyn_`, `is_forced_local_`, `is_default`, `is_defined_in_discarded_section_`, etc.), so resolution bugs can be subtle. Version/default-version corner cases, plugin placeholders, discarded-section rebinding, and shared-library visibility overrides are all high-complexity areas worth tracing carefully.

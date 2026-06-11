@@ -1,0 +1,11 @@
+# Research: sources/llvm-project/clang/lib/Sema/SemaObjC.cpp
+
+Source group: `group-004975-f595e0e5772e`
+Grouped report: `Docs/researches/groups/group-004975-f595e0e5772e_research.md`
+
+## `sources/llvm-project/clang/lib/Sema/SemaObjC.cpp`
+- Purpose: large Objective-C semantic layer covering statement construction, ObjC type/generic/protocol formation, ARC and ownership diagnostics, message-call checks, subscripting, collection literals, and a broad set of ObjC-specific attributes.
+- Important symbols: statement builders such as `ActOnObjCForCollectionStmt`, `ActOnObjCAtTry/Throw/Synchronized/...`; generic/protocol type builders `actOnObjCProtocolQualifierType`, `actOnObjCTypeArgsAndProtocolQualifiers`, `BuildObjCObjectType`, `BuildObjCTypeParamType`, plus `applyObjCTypeArgs`; ARC heuristics `findRetainCycleOwner`, `findCapturingExpr`, `checkRetainCycles`, `CheckObjCCircularContainer`; conversion/check helpers like `isObjCWritebackConversion`, `CheckSubscriptingKind`, `CheckObjCString`, `checkArrayLiteral`, `checkDictionaryLiteral`; many attribute handlers such as `handleIBOutlet*`, `handleDirect*`, `handleMethodFamilyAttr`, `handleNSObject`, bridging attrs, ownership attrs, `handlePreciseLifetimeAttr`, and `handleExternallyRetainedAttr`.
+- Dependencies/configuration: depends heavily on `ASTContext`, ObjC AST nodes, `Preprocessor`, lookup/template-deduction helpers, ARC/runtime language options, `NSAPIObj` classification helpers, and UTF conversion support from LLVM.
+- Integration role: this is the primary ObjC-specific Sema implementation that turns parsed ObjC constructs into AST nodes, preserves detailed source info for rebuilt types, attaches semantic attributes, and emits many ARC/runtime-aware diagnostics that affect ABI and codegen behavior.
+- Risks/study notes: several checks are heuristic rather than proof-based, especially retain-cycle and circular-container diagnostics; attribute handlers can mutate declaration types/lifetimes (`pseudo-strong`, `const` injection) and are sensitive to ARC/runtime mode; the generic type rebuild path is source-location heavy and easy to regress, so it is best studied in clusters: statement semantics, type construction, ARC ownership, then attribute handling.

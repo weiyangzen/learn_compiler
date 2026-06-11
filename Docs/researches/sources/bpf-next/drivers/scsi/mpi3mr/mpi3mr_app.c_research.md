@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/scsi/mpi3mr/mpi3mr_app.c
+
+Source group: `group-003236-c4e91708a75d`
+Grouped report: `Docs/researches/groups/group-003236-c4e91708a75d_research.md`
+
+## `sources/bpf-next/drivers/scsi/mpi3mr/mpi3mr_app.c`
+- Purpose: user/application-facing control surface for the driver: BSG command handling, host diagnostic buffer lifecycle, trigger refresh/matching, log-data caching, PEL control, MPI/NVMe pass-through, and sysfs attributes.
+- Important symbols/config: diag-buffer flow is `mpi3mr_alloc_diag_bufs` -> `mpi3mr_post_diag_bufs` -> `mpi3mr_issue_diag_buf_release` / `mpi3mr_hdbstatuschg_evt_th`. Trigger flow is `mpi3mr_refresh_trigger`, `mpi3mr_global_trigger`, `mpi3mr_event_trigger`, `mpi3mr_reply_trigger`, `mpi3mr_scsisense_trigger`, all funneled through `mpi3mr_process_trigger`. BSG dispatch splits into driver opcodes (`mpi3mr_bsg_process_drv_cmds`) and MPI pass-through (`mpi3mr_bsg_process_mpt_cmds`), with helper builders for generic SGLs, NVMe SGLs, and NVMe PRPs.
+- Dependencies: uses `mpi3mr.h`, `linux/bsg-lib.h`, the UAPI `scsi_bsg_mpi3mr.h`, and many MPI request/reply structs/constants from the protocol headers. It depends heavily on `mrioc->init_cmds`, `bsg_cmds`, `pel_*`, `driver_pg2`, `diag_buffers`, and the global adapter list.
+- Integration role: this is the main bridge from userspace to firmware-admin operations. It also exposes runtime state to sysfs (`version_fw`, queue counts, logging level, adapter state, firmware fault count, SAS device attributes) and caches asynchronous log/diag artifacts for later retrieval.
+- Risks: several request builders assign CPU-native scalars into little-endian wire fields using `leXX_to_cpu` rather than `cpu_to_leXX` in the diag-buffer post path, which is harmless on little-endian but a visible big-endian portability hazard. `mpi3mr_global_trigger()` dereferences `mrioc->driver_pg2` before checking for NULL, unlike `mpi3mr_process_trigger()`. The BSG driver-command helpers often write results into `request_payload` SGs rather than `reply_payload`, which is ABI-coupled and easy to misuse. `mpi3mr_build_nvme_prp()` supports only a single allocated PRP list page and explicitly fails once that is insufficient.
+- Study notes: for management-plane behavior, read the BSG dispatchers first. For buffer/DMA mechanics, focus on `mpi3mr_bsg_process_mpt_cmds`, `mpi3mr_bsg_build_sgl`, `mpi3mr_build_nvme_sgl`, and `mpi3mr_build_nvme_prp`. For postmortem capture, the trigger + diag-buffer code is the key subsystem.

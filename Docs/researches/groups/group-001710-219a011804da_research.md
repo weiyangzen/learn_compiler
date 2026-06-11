@@ -1,0 +1,147 @@
+## `sources/bpf-next/drivers/gpu/drm/msm/adreno/a6xx_gmu.c`
+- Purpose: implements GMU lifecycle for A6xx/A7xx/A8xx Adreno GPUs: firmware load/start, IRQ handling, OOB handshakes, RPMh/PDC programming, frequency and bandwidth votes, runtime resume/stop, and memory/IRQ/resource setup.
+- Important symbols:
+  - Fault/IRQ path: `a6xx_gmu_fault`, `a6xx_gmu_irq`, `a6xx_hfi_irq`.
+  - Power-state probes: `a6xx_gmu_sptprac_is_on`, `a6xx_gmu_gx_is_on`, `a7xx_gmu_gx_is_on`, `a8xx_gmu_gx_is_on`.
+  - DVFS: `a6xx_gmu_set_freq`, `a6xx_gmu_get_freq`, `a6xx_gmu_set_initial_freq`, `a6xx_gmu_set_initial_bw`.
+  - OOB protocol: `a6xx_gmu_oob_bits`, `a6xx_gmu_set_oob`, `a6xx_gmu_clear_oob`.
+  - Boot/shutdown: `a6xx_gmu_fw_load`, `a6xx_gmu_fw_start`, `a6xx_gmu_resume`, `a6xx_gmu_shutdown`, `a6xx_gmu_force_off`, `a6xx_gmu_stop`.
+  - Resource setup: `a6xx_gmu_memory_alloc/probe/free`, `a6xx_gmu_pwrlevels_probe`, `a6xx_gmu_rpmh_votes_init`, `a6xx_gmu_init`, `a6xx_gmu_wrapper_init`, `a6xx_gmu_remove`.
+- Configuration/model:
+  - Heavy split between `legacy` GMU flow and newer HFI/RPMh flow.
+  - Multiple family-specific branches (`a630/a640/a650/a660/a7xx/a8xx`) change register choices, firmware memory layout, RSCC offsets, warm-boot behavior, and bandwidth voting.
+  - OPP tables are used twice: GMU OPPs for CX/GMU clocks and GPU OPPs for GX frequency plus optional bandwidth metadata.
+- Dependencies:
+  - Linux PM/runtime PM, OPP/devfreq support, clk APIs, IRQs, device links and PM domains.
+  - Qualcomm-specific interfaces: `cmd_db_read_aux_data`, `qmp`, `qcom_scm_gpu_init_regs`, RPMh/PDC/RSCC resources.
+  - Local integration points: HFI helpers from `a6xx_hfi.*`, GEM/IOMMU helpers, Adreno family predicates, GMU register XML headers.
+- Integration role:
+  - This is the power/firmware backend used by `a6xx_gpu.c` PM hooks and HW init.
+  - It owns the GMU-side VM/BOs (`hfi`, `log`, `debug`, `icache`, `dcache`, `dummy`) and provides the status queried by state-dump code.
+- Risks:
+  - Error propagation is uneven: `a6xx_sptprac_enable` logs poll failures but always returns `0`; `a6xx_gmu_pwrlevels_probe` is called in init without checking its return value.
+  - Firmware/boot logic relies on hard-coded memory windows and fixed IOVAs; family mismatches will fail late.
+  - OOB protocol correctness depends on `gmu->lock`; misuse can race power collapse.
+  - Warm boot is explicitly unsupported on newer non-legacy A6xx paths, implying cache-backed state must be rebuilt.
+- Study notes:
+  - Read this in layers: OOB handshake, firmware boot, RPMh vote generation, then runtime PM.
+  - `GMU_STATUS_*` bits are central for understanding sleep/wake sequencing.
+  - `a6xx_gmu_rpmh_votes_init` and related helpers are the clearest place to study how OPP metadata becomes hardware votes.
+
+## `sources/bpf-next/drivers/gpu/drm/msm/adreno/a6xx_gmu.h`
+- Purpose: shared GMU interface and state definitions for the Adreno A6xx-family driver.
+- Important symbols:
+  - `struct a6xx_gmu_bo`: GEM object + CPU mapping + IOVA tuple used for GMU-owned memory.
+  - `struct a6xx_bcm`: static description of interconnect vote inputs.
+  - `struct a6xx_gmu`: runtime GMU state, including MMIO/RSCC mappings, IRQs, clocks, PM domains, OPP-derived tables, HFI queues, BOs, status flags, and synchronization primitives.
+  - Boot/idle constants: `GMU_WARM_BOOT`, `GMU_COLD_BOOT`, `GMU_IDLE_STATE_*`.
+  - OOB API and enum: `enum a6xx_gmu_oob_state`, `a6xx_gmu_set_oob`, `a6xx_gmu_clear_oob`.
+- Configuration details:
+  - Fixed table caps: `GMU_MAX_GX_FREQS=32`, `GMU_MAX_CX_FREQS=6`, `GMU_MAX_BCMS=3`.
+  - `legacy` is a behavior flag, not just a generation marker; code uses it to select older DCVS/SPTP/HFIv1 paths.
+  - `status` bitfield tracks firmware-start, PDC sleep, perf-counter OOB, and secure-init state.
+- Dependencies:
+  - Linux completion/iopoll/interrupt/notifier infrastructure.
+  - Qualcomm AOSS/QMP, DRM GPU VM, Adreno/GMU/HFI local headers.
+- Integration role:
+  - Defines the contract used by `a6xx_gmu.c`, `a6xx_gpu.c`, and state-dump code.
+  - Inline accessors (`gmu_read/write/rmw`, `gmu_read_rscc/write_rscc`) hide the MMIO base-offset translation.
+- Risks:
+  - `GMU_BYTE_OFFSET` assumes register definitions are relative to GPU base, so wrong `mmio_offset` setup breaks all accesses.
+  - Several arrays are fixed-size and populated dynamically from OPP/cmd-db data; truncation is possible.
+- Study notes:
+  - Start with `struct a6xx_gmu`; most of `a6xx_gmu.c` mutates this object.
+  - The OOB enum is small but critical: boot/slumber, GPU hold-on, DCVS, and perf-counter pinning.
+
+## `sources/bpf-next/drivers/gpu/drm/msm/adreno/a6xx_gpu.c`
+- Purpose: main Adreno A6xx/A7xx/A8xx GPU implementation: command submission, HW init, PM hooks, interrupt handling, recovery, microcode loading, LLC setup, VM creation, and function-table registration.
+- Important symbols:
+  - Submission and ring handling: `a6xx_submit`, `a7xx_submit`, `a6xx_flush`, `a6xx_set_pagetable`, `update_shadow_rptr`.
+  - Safe register programming: `fenced_write`, `a6xx_fenced_write`.
+  - HW bring-up: `hw_init`, `a6xx_hw_init`, `a6xx_cp_init`, `a7xx_cp_init`, `a6xx_set_hwcg`, `a6xx_set_ubwc_config`, `a6xx_set_cp_protect`.
+  - Firmware/microcode: `a6xx_ucode_check_version`, `a6xx_ucode_load`, `a6xx_zap_shader_init`.
+  - Fault/recovery/IRQ: `a6xx_irq`, `a6xx_fault_handler`, `a6xx_recover`, `a6xx_fault_detect_irq`, `a7xx_sw_fuse_violation_irq`.
+  - Power/LLC: `a6xx_gmu_pm_resume/suspend`, `a6xx_pm_resume/suspend`, `a6xx_llc_activate/deactivate`, `a7xx_llc_activate`, `a8xx_llc_activate`.
+  - Construction: `a6xx_gpu_init` and the `a6xx_gpu_funcs` / `a6xx_gmuwrapper_funcs` / `a7xx_gpu_funcs` / `a8xx_gpu_funcs` tables.
+- Dependencies:
+  - GMU layer for timestamps, power, frequency, OOB keepalive, and resume/suspend.
+  - MMU/GEM/devfreq/LLCC/Zap-shader/OPP infrastructure.
+  - Extensive XML register headers and Adreno family helpers.
+- Integration role:
+  - This is the top-level GPU backend that plugs into the common Adreno/MSM DRM stack via `adreno_gpu_funcs`.
+  - It chooses different PM paths for full GMU vs GMU-wrapper hardware and different submit paths for pre-7xx vs 7xx+ hardware.
+- Risks:
+  - Very branch-heavy by GPU family; subtle per-generation register differences are spread across init, submit, recovery, and LLC code.
+  - `a6xx_pm_resume` drops the OPP reference with `dev_pm_opp_put(opp)` before passing `opp` to `dev_pm_opp_set_opp`, which is suspicious lifetime-wise.
+  - Recovery forcibly manipulates runtime PM and `active_submits`; this path is easy to destabilize.
+  - Security assumptions are encoded in microcode version checks and fuse programming; wrong firmware or SCM behavior changes correctness materially.
+- Study notes:
+  - The easiest split is: ring submission path, HW init path, PM/recovery path.
+  - Compare `a6xx_submit` and `a7xx_submit`; the latter adds BR/BV thread coordination, markers, BV fence ordering, and preemption yield support.
+  - `hw_init` is the best map of required GPU registers after power-on.
+
+## `sources/bpf-next/drivers/gpu/drm/msm/adreno/a6xx_gpu.h`
+- Purpose: shared runtime/data-model header for the A6xx-family GPU driver, including device info, preemption ABI, GMU embedding, and exported helpers.
+- Important symbols:
+  - `struct a6xx_info`: per-SKU static data from the device table, including HWCG/protect reglists, IFPC/preemption restore lists, GBIF CX init values, FIFO threshold, BCM table, and GMU-specific knobs.
+  - `struct a6xx_gpu`: main runtime object embedding `struct adreno_gpu`, preemption buffers, GMU state, shadow RPTR storage, LLC handles, and ring/preemption state.
+  - `struct cpu_gpu_lock`: firmware-consumed shared layout for power-up register restore with split static/dynamic list lengths.
+  - Preemption ABI: `enum a6xx_preempt_state`, `struct a6xx_preempt_record`, `PREEMPT_RECORD_SIZE`, `A6XX_PREEMPT_RECORD_MAGIC`.
+  - Helper macros: `shadowptr`, `A6XX_PROTECT_*`, `a6xx_in_preempt`, LLC read/write helpers.
+- Dependencies:
+  - Pulls in Adreno core headers, XML enum/register headers, and `a6xx_gmu.h`.
+- Integration role:
+  - Common type/prototype hub for `a6xx_gpu.c`, preemption code, GMU code, and GPU-state capture.
+  - Encodes CPU<->firmware/hardware shared layouts, so changes here are ABI-sensitive inside the driver stack.
+- Risks:
+  - Several structs are effectively binary interfaces with firmware/microcode; field order and sizes matter.
+  - `a6xx_has_gbif` is a simple generation special-case and will need maintenance as variants change.
+  - Large runtime object combines unrelated concerns, so lifecycle bugs can cross PM, GMU, and preemption state.
+- Study notes:
+  - Distinguish `a6xx_info` static SKU description from `a6xx_gpu` mutable runtime state.
+  - The preemption record comments are unusually detailed and worth reading before touching submit/preemption paths.
+
+## `sources/bpf-next/drivers/gpu/drm/msm/adreno/a6xx_gpu_state.c`
+- Purpose: captures and prints detailed GPU/GMU crash state, including registers, indexed register banks, shader memories, cluster dumps, debugbus data, GMU BO contents, and HFI history.
+- Important symbols:
+  - State container: `struct a6xx_gpu_state`, `struct a6xx_gpu_state_obj`.
+  - Allocation ownership helpers: `state_kcalloc`, `state_kmemdup`, `a6xx_gpu_state_destroy`.
+  - Crashdumper interface: `a6xx_crashdumper_init`, `a6xx_crashdumper_run`, `CRASHDUMP_*` helpers.
+  - Snapshot collectors: `a6xx_get_registers`, `a7xx_get_registers`, `a6xx_get_shaders`, `a6xx_get_clusters`, `a6xx_get_dbgahb_clusters`, `a6xx_get_debugbus`, `a6xx_get_gmu_registers`, `a6xx_snapshot_gmu_bo`, `a6xx_snapshot_gmu_hfi_history`.
+  - Public API: `a6xx_gpu_state_get`, `a6xx_gpu_state_put`, `a6xx_show`.
+- Dependencies:
+  - GMU/GPU headers, ASCII85 encoding, register metadata from `a6xx_gpu_state.h`, and generated Gen7 snapshot headers.
+  - Uses platform resource `cx_dbgc` for CX debug-bus access.
+- Integration role:
+  - Feeds DRM MSM GPU-state/debug output and is tightly coupled to recovery/devcoredump workflows.
+  - Understands when to use the GPU crashdumper versus CPU-side register reads, especially when the SMMU is stalled.
+- Risks:
+  - Large memory snapshots and many best-effort reads; failures mostly degrade output rather than aborting.
+  - Crashdumper requires working memory access and SPTPRAC/GX availability, so faulted states can produce partial snapshots.
+  - Direct register pokes for debug buses and mempool stabilization can perturb hardware state if reused casually.
+- Study notes:
+  - `a6xx_gpu_state_get` is the orchestration entry point; it shows capture ordering and the GX-off/SMMU-stalled fallbacks.
+  - Printing is YAML-like text with ASCII85 payloads, which matters if downstream tooling parses these dumps.
+
+## `sources/bpf-next/drivers/gpu/drm/msm/adreno/a6xx_gpu_state.h`
+- Purpose: static snapshot metadata for A6xx/Gen7 crash-state capture: register ranges, cluster layouts, shader block definitions, indexed-register banks, GMU register sets, and debugbus block inventories.
+- Important symbols:
+  - Metadata structs: `a6xx_cluster`, `a6xx_dbgahb_cluster`, `a6xx_registers`, `a6xx_indexed_registers`, `a6xx_debugbus_block`, `gen7_sel_reg`, `gen7_cluster_registers`, `gen7_sptp_cluster_registers`, `gen7_shader_block`, `gen7_reg_list`.
+  - Core tables: `a6xx_clusters`, `a6xx_dbgahb_clusters`, `a6xx_hlsq_reglist`, `a6xx_shader_blocks`, `a6xx_reglist`, `a6xx_gmu_reglist`, `a6xx_indexed_reglist`, `a7xx_indexed_reglist`, `a7xx_cp_bv_mempool_indexed`, `a6xx_debugbus_blocks`, `a7xx_debugbus_blocks`.
+  - Name maps for Gen7 printing: `a7xx_statetype_names`, `a7xx_pipe_names`, `a7xx_cluster_names`.
+- Configuration details:
+  - A6xx lists are mostly register-pair ranges with `ARRAY_SIZE`-based counts.
+  - Gen7 data tends to use `UINT_MAX`-terminated arrays plus selector descriptors.
+  - Separate tables exist for VBIF vs GBIF, A660-specific registers, A621/A623 GPUCC ranges, and family-specific debugbus inventories.
+- Dependencies:
+  - `a6xx.xml.h` and generated Gen7 snapshot headers consumed by the `.c` file.
+- Integration role:
+  - Pure data-driving layer for `a6xx_gpu_state.c`; it defines what gets dumped and how selectors/context IDs are programmed before reading.
+  - Also acts as a compact hardware map for which blocks the driver considers diagnostically useful.
+- Risks:
+  - Hard-coded spans and IDs are easy to drift from hardware revisions.
+  - Caller must gate some tables by family; several arrays are only valid on specific generations.
+  - Mixed conventions across A6xx and Gen7 increase maintenance cost.
+- Study notes:
+  - This file is best read as a catalog, not logic.
+  - If snapshot contents look wrong, this metadata is the first place to check before suspecting the dump code.

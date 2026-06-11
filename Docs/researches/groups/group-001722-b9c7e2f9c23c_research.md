@@ -1,0 +1,46 @@
+## `sources/bpf-next/drivers/gpu/drm/msm/registers/adreno/a2xx.xml`
+- Purpose: XML register database for Adreno A2xx GPUs, describing register addresses, bitfields, enums, arrays, and texture-state layouts in a schema-driven form. It looks intended for generated register helpers, packet decoders, or trace tooling rather than runtime logic by itself.
+- Dependencies/configuration: imports `freedreno_copyright.xml`, `adreno/adreno_common.xml`, and `adreno/adreno_pm4.xml`, and relies heavily on imported shared types such as `adreno_compare_func`, `adreno_rb_depth_format`, `adreno_reg_xy`, `adreno_rb_blend_factor`, `adreno_stencil_op`, and `vgt_draw_initiator`. The top-level schema is `rules-fd.xsd`.
+- Important symbols:
+  - Large enum catalog for A2xx-specific ABI values: color/surface formats (`a2xx_colorformatx`, `a2xx_sq_surfaceformat`), shader/export behavior (`a2xx_sq_ps_vtx_mode`, `a2xx_sq_sample_cntl`), raster/clip state (`a2xx_dx_clip_space`, `a2xx_pa_*` enums), copy/blend modes, and many per-block perf counter selectors.
+  - `domain name="A2XX"` is the main register map. It covers MMU (`MH_MMU_*`), RBBM/interrupts/power overrides, CP perfmon, SQ program and const management, RB color/depth/blend state, PA/SC viewport/scissor/rasterization, VGT draw/event control, VSC binning, and many perf counter registers.
+  - `domain name="A2XX_SQ_TEX"` models six texture-state dwords with sampler/format/swizzle/filter/LOD/border fields.
+  - Notable structured definitions: `a2xx_vgt_current_bin_id_min_max` bitset, `VSC_PIPE` array, and many `shr=` fields encoding hardware alignment units.
+- Integration role: this is the hardware contract layer for A2xx register programming. Other code can consume it to encode PM4 state, decode register dumps, map perf counters, and keep per-generation register semantics separate from higher-level driver logic.
+- Risks/quirks:
+  - Several comments explicitly mark uncertainty or reverse-engineered behavior, for example `CP_PERFMON_CNTL` width, `MH_MMU_CONFIG` generation applicability, and register naming collisions.
+  - There are aliasing/duplicate offsets such as `0x0c80/0x0c81` named both `GRAS_*` and `PA_SU_*`, so consumers must tolerate multiple names for one address.
+  - Mixed chip-specific entries (`A220_*`, `A225_*`, `UNKNOWN_*`) show this is not a clean single-SKU spec; generic code must gate usage by exact GPU revision.
+  - Shifted address/pitch/base fields (`shr="5"`, `shr="12"`, etc.) are ABI-critical; treating raw values as byte units would misprogram memory layout.
+- Study notes:
+  - Perf support is especially broad here; the file doubles as a block-by-block perf selector catalog.
+  - `SQ_PROGRAM_CNTL` has an important doc note: “0 registers used” is encoded via a high-bit convention, not just zero.
+  - Texture state is separated into its own domain, which is useful when tracing how shader fetch constants are packed versus ordinary MMIO registers.
+
+## `sources/bpf-next/drivers/gpu/drm/msm/registers/adreno/a3xx.xml`
+- Purpose: XML register database for Adreno A3xx GPUs. Compared with A2xx, it reflects a more modular pipeline split: RBBM, CP, GRAS, RB, PC, HLSQ, VFD, VPC, SP, TPL1, UCHE, VBIF, and VSC all have explicit register coverage.
+- Dependencies/configuration: imports the same shared XMLs and uses many cross-file types from common definitions (`adreno_compare_func`, `adreno_stencil_op`, `adreno_rb_depth_format`, `a3xx_threadsize`, `a3xx_regid`, `a3xx_render_mode`, `a3xx_msaa_samples`, `a3xx_color_swap`, `vgt_draw_initiator`). It also follows `rules-fd.xsd`.
+- Important symbols:
+  - Core enums define generation ABI for vertex fetch/decoding (`a3xx_vtx_fmt`), texture/image formats (`a3xx_tex_fmt`, `a3xx_color_fmt`), tiling (`a3xx_tile_mode`), state block IDs, cache ops, interpolation/replacement modes, and perf counters per hardware block.
+  - `domain name="A3XX"` is the main register map and includes:
+    - RBBM status/interrupt/perfcounter plumbing, including `A3XX_INT0` bitset.
+    - CP firmware/protection/fault registers.
+    - GRAS clip/viewport/point/poly/raster state.
+    - RB MRT/depth/stencil/copy/resolve state.
+    - PC/VGT binning and primitive control.
+    - HLSQ shader control and compute (`CL`) launch state.
+    - VFD fetch/decode instructions and threading thresholds.
+    - VPC varying interpolation/replacement packing.
+    - SP VS/FS object layout, lengths, outputs, private memory, and shader control.
+    - TPL1 texture state base pointers, UCHE cache invalidate/perf, VBIF QoS/perf, VSC binning.
+  - `A3XX_TEX_SAMP` models sampler dwords; `A3XX_TEX_CONST` models texture constant dwords. This split matches the hardware’s separate sampler/texture objects.
+- Integration role: this file is effectively the generation-specific register ABI for A3xx command emission, state setup, shader binding, texture binding, binning, and diagnostics. The presence of compute-launch and shader object metadata makes it useful beyond graphics-only state packing.
+- Risks/quirks:
+  - Many comments admit guessed widths/semantics or blob-derived understanding, for example `GRAS_SC_CONTROL`, `RB_COPY_CONTROL`, `UCHE_CACHE_INVALIDATE*`, and several “UNKNOWN_*” registers.
+  - The file contains several “always set to” notes and reverse-engineered behavioral comments; these are strong hints that some fields are operationally necessary even if not fully understood.
+  - A3xx uses many packed register-ID fields (`a3xx_regid`) and instruction/count fields; off-by-one or unit mistakes here would break shader linkage or attribute decode.
+  - Texture/RT state uses multiple packed units and alignments (`PITCHALIGN`, `shr=` fields, GMEM-relative bases), so tooling must distinguish byte strides from shifted hardware units.
+- Study notes:
+  - The architectural jump from A2xx is visible in the explicit block separation: `HLSQ`, `VFD`, `VPC`, `SP`, `UCHE`, and `VBIF` are first-class instead of being folded into broader SQ/TC-style groupings.
+  - The sampler/texture split is clearer here than in A2xx: `A3XX_TEX_SAMP` handles filtering/clamp/LOD, while `A3XX_TEX_CONST` handles format, layout, dimensions, pitch, and base-index indirection.
+  - Comments around binning (`VSC_PIPE`, `VSC_BIN_CONTROL`, `RB_LRZ_VSC_CONTROL`, `PC_VSTREAM_CONTROL`) are useful for understanding tile assignment and GMEM workflow, not just raw register layout.

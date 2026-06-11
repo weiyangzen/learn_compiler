@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/net/wireless/intel/iwlwifi/dvm/calib.c
+
+Source group: `group-002801-859f9dc788a3`
+Grouped report: `Docs/researches/groups/group-002801-859f9dc788a3_research.md`
+
+## `sources/bpf-next/drivers/net/wireless/intel/iwlwifi/dvm/calib.c`
+- Purpose: implements DVM calibration handling in two layers: persistent/init calibration result caching and resend, plus runtime sensitivity and chain-noise calibration driven by firmware statistics.
+- Important symbols/configuration: `struct iwl_calib_result` stores opaque calibration payloads keyed by `hdr.op_code`; `iwl_send_calib_results()`, `iwl_calib_set()`, `iwl_calib_free_results()` manage the init-calibration cache. Runtime logic centers on `iwl_sens_energy_cck()`, `iwl_sens_auto_corr_ofdm()`, `iwl_sensitivity_write()`, `iwl_enhance_sensitivity_write()`, `iwl_init_sensitivity()`, `iwl_sensitivity_calibration()`, `iwl_find_disconn_antenna()`, `iwlagn_gain_computation()`, `iwl_chain_noise_calibration()`, and `iwl_reset_run_time_calib()`.
+- Dependencies: pulls command/table definitions from `commands.h` via `calib.h`, uses `agn.h` inline helpers like `iwl_set_calib_hdr()`, and consumes stats/state from `struct iwl_priv` fields such as `statistics`, `sensitivity_data`, `chain_noise_data`, `nvm_data`, `fw`, `lib`, and `hw_params`.
+- Integration role: converts `STATISTICS_NOTIFICATION` contents into firmware `SENSITIVITY_CMD` / `REPLY_PHY_CALIBRATION_CMD` updates, gates behavior on association state and calibration-disable bits, and updates chain flags/power mode after chain-noise calibration. It is the runtime control loop between firmware telemetry and PHY tuning.
+- Risks: heavy dependence on magic thresholds and historic Intel tuning constants makes behavior hard to reason about; monotonic counter delta handling must correctly survive wrap/reset; calibration correctness depends on stats being from the associated channel only; asynchronous firmware command submission means stale or duplicated state is possible if sequencing is wrong.
+- Study notes: the code uses “lower numeric value means stronger energy” conventions in several places, so `min`/`max` usage is intentionally inverted. Two distinct calibration paths matter: sensitivity adjusts false-alarm tolerance every beacon cycle, while chain-noise runs only after enough associated beacons to identify disconnected antennas and compute per-chain gain offsets.

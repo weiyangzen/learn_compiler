@@ -1,0 +1,93 @@
+## `sources/bpf-next/drivers/media/usb/em28xx/em28xx-audio.c`
+- Purpose: ALSA/vendor-audio extension for em28xx devices with `EM28XX_USB_AUDIO_VENDOR`; it exposes a fixed-format capture PCM device, manages isochronous USB audio URBs, and surfaces AC97 mixer controls.
+- Important symbols/configuration:
+  - `debug` module param gates `dprintk`.
+  - `EM28XX_MAX_AUDIO_BUFS`, `EM28XX_MIN_AUDIO_PACKETS` bound URB layout.
+  - `snd_em28xx_hw_capture` hard-codes `S16_LE`, stereo, `48000` Hz, with period bounds derived from a nominal 64-packet design; runtime constraints are later tightened from `dev->adev.period`.
+  - `audio_ops` registers the extension via `em28xx_register_extension`.
+- Data path and lifecycle:
+  - `em28xx_audio_urb_init()` inspects interface altsetting `1` or `7`, finds `EM28XX_EP_AUDIO`, computes endpoint packet size, interval, URB count, packet count, and `adev.period`, then allocates coherent DMA-backed isoc URBs.
+  - `snd_em28xx_capture_open()` selects USB altsetting when needed, configures analog audio through `em28xx_audio_analog_set()`, installs period constraints, and stores `capture_pcm_substream`.
+  - `snd_em28xx_capture_trigger()` flips `stream_started` and defers start/stop to `audio_trigger()` workqueue, which calls `em28xx_init_audio_isoc()` / `em28xx_deinit_isoc_audio()`.
+  - `em28xx_audio_isocirq()` copies each isoc packet into ALSA’s ring buffer, handles wraparound, updates `hwptr_done_capture` and `capture_transfer_done`, calls `snd_pcm_period_elapsed()`, then resubmits the URB.
+- Mixer/control layer:
+  - `em28xx_vol_get/put` and mute variants proxy AC97 registers through `em28xx_read_ac97()` / `em28xx_write_ac97()`.
+  - `em28xx_cvol_new()` creates both `"<name> Switch"` and `"<name> Volume"` ALSA controls for each AC97 source/output register.
+- Dependencies/integration:
+  - Depends on `em28xx.h` state (`struct em28xx`, `adev`, refcounting, work items), USB core, ALSA PCM/control APIs, and AC97 helpers implemented in `em28xx-core.c`.
+  - Only binds when `usb_audio_type == EM28XX_USB_AUDIO_VENDOR`; class-compliant USB audio is intentionally left to `snd-usb-audio`.
+- Risks:
+  - Concurrency is delicate: the IRQ path writes `hwptr_done_capture` under `snd_pcm_stream_lock_irqsave()`, while the pointer callback reads it under `adev.slock`; that mismatch is worth studying for race assumptions.
+  - `capture_pcm_substream` is assigned on open and not cleared on close in this file; safe behavior depends on higher-level stream stop ordering and object lifetime elsewhere.
+  - Multiple `FIXME`s are real limitations: period sizing is not fully dynamic, altsetting selection is partly heuristic, and sensor/media-graph integration is absent.
+- Study notes: trace `struct em28xx_audio` fields in `em28xx.h`, then follow `em28xx_audio_analog_set()` in core code to understand why open/close toggle mute and AC97 state before streaming starts.
+
+## `sources/bpf-next/drivers/media/usb/em28xx/em28xx-camera.c`
+- Purpose: webcam sensor detection and minimal initialization for selected Micron and OmniVision sensors on em28xx webcam-class boards.
+- Important symbols/configuration:
+  - `micron_sensor_addrs[]` and `omnivision_sensor_addrs[]` define probe address sets.
+  - `em28xx_probe_sensor_micron()` identifies sensors by matching word reads from registers `0x00` and `0xff`; supported sensor enums set here are `EM28XX_MT9V011`, `EM28XX_MT9M001`, and `EM28XX_MT9M111`.
+  - `em28xx_probe_sensor_omnivision()` validates manufacturer ID `0x7fa2`, then product IDs; only `OV2640` becomes a supported enum.
+- Initialization flow:
+  - `em28xx_detect_sensor()` probes Micron first, then OmniVision, and logs “No sensor detected” on total failure.
+  - `em28xx_init_camera()` switches on `dev->em28xx_sensor` and programs bridge clocking / sensor setup:
+    - `MT9V011`: instantiates `mt9v011` subdev with platform `xtal`, sets 4.3 MHz xclk, RAW Bayer GRBG input mode.
+    - `MT9M001` and `MT9M111`: use local register scripts via `i2c_master_send()` instead of full subdev drivers; set bridge input mode accordingly.
+    - `OV2640`: instantiates subdev with SCCB flag, forces active `YUYV 640x480`, sets 24 MHz xclk.
+- Dependencies/integration:
+  - Uses kernel I2C APIs, V4L2 subdev registration, `media/i2c/mt9v011.h`, and bridge register writes through `em28xx_write_reg()`.
+  - Integrates with board detection from `em28xx-cards.c`, which marks some boards `is_webcam` and later calls sensor probing.
+- Risks:
+  - Two paths are explicitly provisional: `em28xx_initialize_mt9m111()` and `em28xx_initialize_mt9m001()` do not create media-graph sensor entities.
+  - Probe logic assumes specific register widths/endianness and ignores return values from the local init write scripts.
+  - Resolution handling is incomplete; comments note unsupported dynamic resolution/xclk switching, especially for OV2640 high resolutions and MT9V011 clock sensitivity.
+- Study notes: the supported-camera path is narrow. For behavior, correlate sensor enum assignment here with `em28xx_hint_board()` in `em28xx-cards.c`, which can reclassify “unknown” webcam boards after probing.
+
+## `sources/bpf-next/drivers/media/usb/em28xx/em28xx-cards.c`
+- Purpose: board database and probe/orchestration layer for em28xx USB devices. It maps USB IDs and heuristics to board models, GPIO reset scripts, input topology, tuner/audio/IR metadata, transport capabilities, and module loading behavior.
+- Important symbols/configuration:
+  - Module params: `tuner`, `disable_ir`, `disable_usb_speed_check`, `card[]`, `usb_xfer_mode`.
+  - `em28xx_boards[]` is the central hardware description table. Entries encode decoder type, tuner type, GPIO sequences, inputs, audio muxing, IR maps, DVB presence, bus defaults, LEDs/buttons, and special flags like `has_dual_ts`, `is_webcam`, `is_em2800`.
+  - `em28xx_id_table[]` maps USB VID:PID to model enums; unknown/generic IDs initially land on placeholder board types.
+  - `em28xx_eeprom_hash[]` and `em28xx_i2c_hash[]` support heuristic board identification for generic USB IDs.
+- Key control flow:
+  - `em28xx_usb_probe()` enumerates endpoints/altsettings via `em28xx_check_usb_descriptor()`, infers presence of vendor audio, analog video, and DVB, enforces high-speed USB unless overridden, initializes `struct em28xx`, selects bulk/isoc transfer preference, and schedules submodule loading.
+  - `em28xx_init_dev()` reads chip ID, sets low-level characteristics (`wait_after_write`, `eeprom_addrwidth_16bit`, bus setup), initializes media/I2C, runs `em28xx_pre_card_setup()`, then finalizes board-specific setup with `em28xx_card_setup()`.
+  - `em28xx_card_setup()` handles webcam sensor probing, late board hinting, Hauppauge EEPROM parsing, tuner override, warning on non-validated boards, and dynamic construction of `dev->amux_map`.
+  - `request_module_async()` is the integration hinge that loads `em28xx-v4l`, `em28xx-alsa`, `em28xx-dvb`, `em28xx-rc`, or `snd-usb-audio` depending on discovered capabilities.
+- Dependencies/integration:
+  - Strongly coupled to `em28xx-core.c` for register access, GPIO application, mode switching, extension lifecycle, and device freeing.
+  - Depends on many media subsystem components: tuner drivers, decoders (`saa7115`, `tvp5150`, `tvaudio`, `msp3400`), EEPROM parsing, RC maps, and Media Controller support.
+  - Dual-tuner devices use `em28xx_duplicate_dev()` to clone a secondary logical device sharing the same physical USB interface.
+- Risks:
+  - Hardware knowledge is data-driven and brittle: many reset scripts are magic register/delay sequences with comments indicating uncertainty or partial validation.
+  - Heuristic identification (`em28xx_hint_board`) is explicitly “not 100% failproof”; wrong hints can misconfigure GPIOs, tuner type, or input routing.
+  - Endpoint classification in `em28xx_check_usb_descriptor()` relies on observed conventions for addresses `0x82`-`0x8a`; unusual firmware layouts may be misdetected.
+  - `em28xx_duplicate_dev()` uses `kmemdup()` on the whole device object; correctness depends on later reinitialization of shared/owned fields and careful teardown.
+- Study notes: read this file as a declarative hardware map plus probe state machine. The most important pieces are `em28xx_boards[]`, `em28xx_usb_probe()`, `em28xx_card_setup()`, and the async module-request path.
+
+## `sources/bpf-next/drivers/media/usb/em28xx/em28xx-core.c`
+- Purpose: low-level em28xx core services shared by subdrivers: USB vendor register I/O, AC97 access, analog audio routing, capture start/stop, GPIO/mode switching, URB allocation/submission, and extension registration.
+- Important symbols/configuration:
+  - Module params `core_debug` and `reg_debug` control core/isoc and register-transaction logging.
+  - Register access API: `em28xx_read_reg_req_len()`, `em28xx_read_reg()`, `em28xx_write_regs_req()`, `em28xx_write_reg_bits()`, `em28xx_toggle_reg_bits()`.
+  - AC97 API: `em28xx_is_ac97_ready()`, `em28xx_read_ac97()`, `em28xx_write_ac97()`.
+  - Extension framework: global device list and extension list, with `em28xx_register_extension()`, `em28xx_init_extension()`, suspend/resume hooks, and teardown.
+- Media/audio behavior:
+  - `em28xx_audio_setup()` inspects chip class and `EM28XX_R00_CHIPCFG` to distinguish no audio, I2S, or AC97, then probes AC97 vendor/features and finishes by calling `em28xx_audio_analog_set()`.
+  - `em28xx_audio_analog_set()` programs mute/xclk, selects audio source, writes AC97 power/rate state, and applies output volume based on `dev->ctl_aoutput`, `dev->ctl_ainput`, `dev->volume`, and `dev->mute`.
+  - `em28xx_set_audio_source()` handles board GPIO, audio source mux register writes, and AC97 input selection.
+- Capture and USB transport:
+  - `em28xx_capture_start()` toggles analog or digital capture registers and LED state; newer chips use `EM2874_R5F_TS_ENABLE` and TS packet size registers, while older/analog paths use `EM28XX_R12_VINENABLE` and related capture bits.
+  - `em28xx_alloc_urbs()` builds either bulk or isoc URBs for analog/digital streaming and records them in `dev->usb_ctl.{analog_bufs,digital_bufs}`.
+  - `em28xx_init_usb_xfer()` optionally allocates URBs, clears bulk halt, initializes waitqueues, starts capture, and submits all URBs.
+  - `em28xx_irq_callback()` hands received URBs to a caller-supplied `urb_data_copy` callback and immediately resubmits.
+- Dependencies/integration:
+  - This is the shared substrate used by `em28xx-audio.c`, V4L2/DVB extensions, and the board/probe code in `em28xx-cards.c`.
+  - Depends on `struct em28xx` function pointers and fields initialized during probe; several helpers assume board tables already populated.
+- Risks:
+  - Many hardware writes ignore individual return values in longer programming sequences, so partial failures can leave unclear hardware state.
+  - `em28xx_capture_start()` contains heavily branched chip/mode logic with duplicated TS-register programming for `EM2828X`; this is a likely maintenance hotspot.
+  - URB callback flow assumes `urb_data_copy` is safe under `dev->slock` and can keep up with continuous resubmission.
+  - AC97 readiness polling uses sleep-based timeouts; slow or marginal hardware can trigger warnings and fallback behavior.
+- Study notes: this file is the right starting point for protocol understanding. Follow register I/O first, then `em28xx_set_mode()`/`em28xx_gpio_set()`, then the URB lifecycle helpers that higher-level video/audio code build on.

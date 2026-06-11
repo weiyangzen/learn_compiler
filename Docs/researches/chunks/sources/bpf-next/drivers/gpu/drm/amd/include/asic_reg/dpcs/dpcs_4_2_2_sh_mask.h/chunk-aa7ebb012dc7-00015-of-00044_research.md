@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dpcs/dpcs_4_2_2_sh_mask.h`
+
+This chunk is a generated-style AMDGPU ASIC register bitfield header for DPCS 4.2.2. It defines C preprocessor macros for register field shifts and masks, mostly 16-bit register fields under `DPCSSYS_CR1_RAWLANE{0,1,2}_...`. No functions, structs, runtime logic, includes, or build rules are visible here.
+
+Important symbols are all `#define`s with two naming forms: `...__FIELD__SHIFT` gives the bit offset, and `...__FIELD_MASK` gives the already-shifted bit mask. The visible areas cover PCS/PMA lane control, override input/output, RX/TX request/reset/data enables, equalization controls, FSM monitoring and overrides, interrupt status/clear/mask fields, loopback enables, PLL/MPLL state, calibration flags, and OCLA/debug capture controls. Lane 0, lane 1, and lane 2 blocks repeat many of the same register layouts.
+
+Dependencies are implicit: this header is meant to be consumed by AMD DRM register access code that already knows register addresses and uses these masks/shifts to compose or decode MMIO values. The file itself depends only on the C preprocessor. The `L` suffix on constants makes the masks long integer literals, which matters for expression type but not for any local logic in this chunk.
+
+Integration role: this file is ABI/binary-tooling-relevant because the numeric masks and shifts encode the hardware register contract. Code using fields such as `FSM_STATUS_MON__STATE_MASK`, `IRQ_CTL_IRQ_MASK__RX_REQ_IRQ_MSK_MASK`, or `PCS_XF_RX_PCS_IN__RATE_MASK` will read/write exact hardware bits. The repeated `RAWLANE` variants likely allow per-lane register programming while sharing field layouts.
+
+Risks: manual edits are high risk because a one-bit error changes hardware behavior. Reserved fields are explicitly named and masked, so callers should avoid writing them except when preserving read-modify-write values. The chunk starts mid-definition and ends mid-symbol, so file guards, copyright, generated-source markers, address macros, and the completion of the lane 2 `FSM_FAST_FLAGS` block are not visible. There is also substantial duplication across lanes, so consumers should verify they use the correct lane prefix.
+
+Study notes: read macro names from right to left: register block first, then field. For writing multi-bit fields, combine `value << __SHIFT` with `__MASK`; for reading, mask then shift back. Pay special attention to paired `_OVRD_VAL` and `_OVRD_EN` fields: setting a value without the enable bit usually should not force hardware state. Interrupt blocks use separate status, clear, and mask registers, so `*_IRQ`, `*_IRQ_CLR`, and `*_IRQ_MSK` macros are not interchangeable.

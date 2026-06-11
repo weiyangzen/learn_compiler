@@ -1,0 +1,15 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/mmhub/mmhub_9_3_0_sh_mask.h`
+
+This chunk is the tail of an AMDGPU MMHUB 9.3.0 register shift/mask header. It contains C preprocessor constants for extracting or composing bitfields in MMHUB VM, IOMMU, ATC, SR-IOV, XGMI, aperture, and performance-counter registers. There is no executable logic here; its role is ABI-like hardware register description used by driver code that programs GPU MMHUB registers.
+
+Important symbols include repeated `VM_CONTEXT<n>_PAGE_TABLE_START_ADDR_*` and `VM_CONTEXT<n>_PAGE_TABLE_END_ADDR_*` masks for VM contexts 0-15. These define page-table start/end logical page numbers split into low 32 bits and high 4 bits. Performance counter definitions appear for `MC_VM_L2_PERFCOUNTER[0-7]_CFG`, `MC_VM_L2_PERFCOUNTER_{LO,HI}`, `MC_VM_L2_PERFCOUNTER_RSLT_CNTL`, and ATC equivalents `ATC_L2_PERFCOUNTER[0-1]_CFG`, `ATC_L2_PERFCOUNTER_{LO,HI}`, and `ATC_L2_PERFCOUNTER_RSLT_CNTL`.
+
+The chunk also defines virtualization and address-space controls: `MC_VM_FB_SIZE_OFFSET_VF0` through `VF15` for per-virtual-function frame-buffer size/offset fields, `VM_PCIE_ATS_CNTL` and `VM_PCIE_ATS_CNTL_VF_*` for PCIe ATS/ATC enablement, `MC_SHARED_ACTIVE_FCN_ID`, `MC_SHARED_VIRT_RESET_REQ`, and `MC_VM_XGMI_GPUIOV_ENABLE` for PF/VF state. MARC relocation/configuration registers are represented by `MC_VM_MARC_BASE_*`, `MC_VM_MARC_RELOC_*`, and `MC_VM_MARC_LEN_*`, with enable/read-only bits in the low relocation registers.
+
+Dependencies are purely preprocessor-level: consumers must include this header alongside the matching register-offset header for MMHUB 9.3.0. The constants use the conventional AMD register naming pattern `REGISTER__FIELD__SHIFT` and `REGISTER__FIELD_MASK`, which driver code can combine with helpers/macros for bitfield packing. The visible file closes with `#endif`, so this is inside an include guard begun outside the chunk.
+
+Integration-wise, this header is a hardware contract layer. Higher-level AMDGPU code should not hard-code these bit positions; it should refer to these constants when programming MMHUB VM aperture ranges, page table bounds, IOMMU/ATS state, SR-IOV VF mappings, XGMI GPU IOV enablement, and MMHUB/ATC counters.
+
+Risks are mostly correctness and drift risks. A wrong mask or shift can silently program the wrong hardware bit, affecting VM isolation, address translation, performance collection, or SR-IOV behavior. Repeated register families such as VF0-15 and context0-15 are especially prone to copy/paste errors. Many address fields are split across low/high registers and use page-number granularity, so callers must apply the same unit and alignment assumptions expected by the hardware.
+
+Study notes: treat this as generated or hardware-spec-derived data, not hand-authored business logic. Look for consumers that pair `*_MASK` with `*_SHIFT` to understand actual register programming flows. Pay particular attention to fields controlling isolation or translation, such as `IOMMUEN`, `ATC_ENABLE`, `ENABLE_VF*`, `VF_FB_SIZE/OFFSET`, `MARC_ENABLE`, and VM context page-table bounds.

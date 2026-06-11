@@ -1,0 +1,11 @@
+# Research: sources/bpf-next/drivers/net/wireless/ath/ath11k/wmi.h
+
+Source group: `group-002737-286b2596407b`
+Grouped report: `Docs/researches/groups/group-002737-286b2596407b_research.md`
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath11k/wmi.h`
+- Purpose: central ath11k host/firmware WMI TLV ABI header. It defines command/event IDs, service bits, TLV tags, packed wire structs, host-side argument structs, and the public WMI helper API used by the rest of the driver.
+- Important symbols/config: `enum wmi_tlv_cmd_id` / `enum wmi_tlv_event_id` map the firmware control surface; `enum wmi_tlv_service` gates feature availability via `svc_map`; `enum wmi_tlv_tag` is the TLV schema registry; `struct wmi_resource_config`, `struct target_resource_config`, `struct wmi_service_ready_event`, `struct wmi_service_ready_ext_event`, and `struct ath11k_wmi_base` define bring-up capabilities and resource negotiation.
+- Dependencies/integration: includes `mac80211.h` and `htc.h`; many structs embed Linux types (`dma_addr_t`, `wait_queue_head_t`, `completion`, `sk_buff`). The header is the contract consumed by scan, vdev/peer lifecycle, power save, regulatory, WOW, GTK/ARP/NS offload, TWT, spectral, CFR, DMA ring, stats, and debug code. `wow.c` directly depends on WOW enums, pattern limits, keepalive/offload structs, and WMI function prototypes here.
+- Risks: very large ABI surface with many `__packed` structs and firmware-coupled enum values, so any mismatch can silently corrupt TLV parsing. Several enums/comments explicitly require updating paired string/conversion helpers when adding values. There are duplicated/near-duplicated concepts (`target_resource_config` vs `wmi_resource_config`, service bit segment sizing, host vs target PDEV IDs) that are easy to misuse.
+- Study notes: read this header as a catalog, not linearly. Start from a feature area (`scan`, `wow`, `regulatory`, `twt`, `spectral`) and trace from command/event IDs to fixed-param structs to exported send/parse helpers at the end of the file. The inline stringifiers/converters (`ath11k_wmi_phymode_str`, country-code and 6 GHz helpers, WOW reason/event printers) mark the enum subsets that are surfaced in logs and debugging.

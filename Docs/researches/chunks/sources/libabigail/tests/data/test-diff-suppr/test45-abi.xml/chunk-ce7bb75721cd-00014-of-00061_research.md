@@ -1,0 +1,13 @@
+## `sources/libabigail/tests/data/test-diff-suppr/test45-abi.xml`
+
+**Purpose:** Partial ABI XML fixture describing exported Linux kernel ABI artifacts for libabigail diff/suppression testing. This chunk is declarative XML, not executable logic: it records types, layouts, function signatures, variables, source locations, and ELF symbol IDs.
+
+**Important symbols/configuration:** The chunk covers many `<abi-instr>` compilation units, notably `kernel/irq/*`, `kernel/rcu/*`, `kernel/dma/*`, `kernel/time/*`, `kernel/smp.c`, and the start of `kernel/module.c`. It defines ABI-relevant structs/enums such as `irq_affinity_notify`, `irq_affinity_desc`, `msi_desc`, `rcu_synchronize`, `clocksource`, `clock_event_device`, `rtc_device`, `posix_clock`, and `symsearch`. It also records exported functions like `request_threaded_irq`, `irq_domain_create_mapping`, `call_rcu`, `dma_alloc_attrs`, `ktime_get`, `hrtimer_init`, `alarm_start`, `clockevents_register_device`, and `smp_call_function_many`.
+
+**Dependencies:** Most declarations depend on `type-id-*` references defined elsewhere in this XML or earlier/later in the same file. Source provenance points heavily to Linux kernel headers such as `include/linux/interrupt.h`, `include/linux/timekeeping.h`, `include/linux/rtc.h`, and `include/linux/module.h`. ABI identity is tied to `elf-symbol-id`, `mangled-name`, exact parameter types, struct sizes, member offsets, enum values, and source paths.
+
+**Integration role:** As a libabigail test fixture, this file gives `abidiff`/suppression logic a large realistic ABI graph containing kernel subsystems, anonymous structs/unions, callback function pointer types, exported globals, and layout-sensitive records. The visible chunk is useful for testing whether ABI changes in kernel-facing symbols can be matched, ignored, or reported according to suppression rules.
+
+**Risks:** The file is generated-style and highly brittle: changing a `type-id`, member offset, enum value, source line, or ELF symbol name can alter expected diff behavior. Anonymous structs/unions and bitfield-like offsets in `msi_desc`/clock/timer data are especially layout-sensitive. This chunk is partial and ends mid-`module_put`, so referenced types and complete module declarations are not fully visible here.
+
+**Study notes:** Read by `<abi-instr path=...>` blocks rather than linearly as hand-written XML. Track `function-decl` for exported ABI surfaces, `class-decl`/`union-decl` for data layout, and `function-type` plus pointer typedefs for callback signatures. For suppression work, focus on stable identifiers: symbol names, filepath paths, type IDs, and layout offsets.

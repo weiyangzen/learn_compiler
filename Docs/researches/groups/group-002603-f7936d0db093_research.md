@@ -1,0 +1,273 @@
+## `sources/bpf-next/drivers/net/ethernet/netronome/nfp/ccm_mbox.c`
+- Purpose: implements CCM request/reply transport over the device mailbox using TLV framing, batching queued `skb` messages, and coordinating synchronous callers with asynchronous “posted” operations.
+- Important symbols/configuration:
+  - `NFP_CCM_MBOX_BATCH_LIMIT`, `NFP_CCM_TIMEOUT`, `NFP_CCM_MAX_QLEN` bound batching, wait time, and queue growth.
+  - `enum nfp_net_mbox_cmsg_state` and `struct nfp_ccm_mbox_cmsg_cb` store per-`skb` mailbox lifecycle in `skb->cb`.
+  - `nfp_ccm_mbox_max_msg()` derives usable payload from `nn->tlv_caps.mbox_len` minus mailbox/TLV overhead.
+  - Entry points: `__nfp_ccm_mbox_communicate()`, `nfp_ccm_mbox_communicate()`, `nfp_ccm_mbox_post()`, alloc/init/cleanup helpers.
+- Dependencies:
+  - Uses `struct nfp_net` mailbox capability fields and BAR accessors like `nn_writel()`, `nn_readl()`, `nfp_net_mbox_reconfig*()`, `nn_ctrl_bar_lock()`.
+  - Depends on CCM header helpers such as `__nfp_ccm_get_tag()`, `nfp_ccm_get_type()`, `__NFP_CCM_REPLY(...)`.
+  - Linux queue/work primitives: `sk_buff_head`, waitqueues, workqueues, spinlocks, memory barriers.
+- Integration role:
+  - Core shared mailbox transport for higher-level CCM users such as TLS crypto requests.
+  - Supports synchronous RPC-style requests and posted fire-and-forget requests that may later drive workqueue completion.
+- Risks:
+  - Correctness relies heavily on `skb->cb` layout, queue ordering, and memory barriers (`smp_wmb/rmb`); subtle races are possible if surrounding assumptions change.
+  - `copy_out` matches replies by CCM tag within the queued batch; malformed FW replies can poison multiple queued requests.
+  - Posted requests are freed internally; callers must not retain ownership assumptions.
+  - Queue backpressure is soft except for non-critical requests; posted floods could still stress resources.
+- Study notes:
+  - Read `nfp_ccm_mbox_run_queue_unlock()` first: it defines the batch ownership model.
+  - `copy_in()` reserves extra TLV space for larger replies; `copy_out()` overwrites the original request buffer in-place for non-posted calls.
+  - Timeout handling distinguishes “still queued” vs “already owned by runner”, which is the key unlink/wait nuance.
+
+## `sources/bpf-next/drivers/net/ethernet/netronome/nfp/crypto/crypto.h`
+- Purpose: small public header for NFP crypto offload state and feature-gated TLS/IPsec interfaces.
+- Important symbols/configuration:
+  - `struct nfp_net_tls_offload_ctx` stores FW handle and TX-only `next_seq`; `rx_end[0]` marks split between RX/TX state budgets.
+  - `struct nfp_ipsec_offload` carries outbound sequence numbers plus SA handle.
+  - `CONFIG_TLS_DEVICE` and `CONFIG_NFP_NET_IPSEC` gate real implementations vs stubbed no-op / `-EOPNOTSUPP`.
+- Dependencies:
+  - Forward declarations for `net_device`, `nfp_net`, `nfp_net_tls_resync_req`, plus types from networking/TLS/IPsec code included elsewhere.
+- Integration role:
+  - Shared contract between `tls.c`, `ipsec.c`, and the main netdev code.
+  - Ensures callers can compile cleanly without feature support.
+- Risks:
+  - `nfp_net_tls_offload_ctx` layout is ABI-sensitive against TLS driver state size assertions in `tls.c`.
+  - Stubs hide unsupported features at compile time; runtime callers must still handle `-EOPNOTSUPP`.
+- Study notes:
+  - This file is mostly interface surface; behavior lives in `tls.c` and `ipsec.c`.
+
+## `sources/bpf-next/drivers/net/ethernet/netronome/nfp/crypto/fw.h`
+- Purpose: firmware message layout definitions for NFP crypto CCM commands/replies.
+- Important symbols/configuration:
+  - TLS opcodes: `NFP_NET_CRYPTO_OP_TLS_1_2_AES_GCM_128_ENC/DEC`.
+  - Request/reply structs: `nfp_crypto_req_reset`, `nfp_crypto_req_add_*`, `nfp_crypto_req_del`, `nfp_crypto_req_update`, `nfp_crypto_reply_simple`, `nfp_crypto_reply_add`.
+  - `NFP_NET_TLS_IPVER`/`NFP_NET_TLS_VLAN` bitfields pack L3 version and VLAN into `ipver_vlan`.
+  - `struct_group_tagged(...)` plus `static_assert` protect the variable-length add-request front layout.
+- Dependencies:
+  - Includes `../ccm.h` for `struct nfp_ccm_hdr`.
+  - Uses endian annotations and kernel bitfield helpers/macros.
+- Integration role:
+  - Wire-format ABI between driver and firmware for TLS add/delete/update/reset and RX resync indication.
+  - Used directly by `tls.c`.
+- Risks:
+  - These structs are firmware ABI; field order, packing, and endianness must not drift.
+  - `l3_addrs[]` variable payload means callers must choose v4/v6 container struct correctly.
+- Study notes:
+  - `nfp_crypto_req_add_front` + `nfp_crypto_req_add_back` is the central template; `*_v4` and `*_v6` only differ in address payload.
+
+## `sources/bpf-next/drivers/net/ethernet/netronome/nfp/crypto/ipsec.c`
+- Purpose: implements IPsec state offload programming, TX metadata preparation, and RX SA lookup/association.
+- Important symbols/configuration:
+  - Local enums encode firmware IPsec command/status, protocol, mode, cipher, cipher mode, hash type.
+  - `struct nfp_ipsec_cfg_add_sa` and `struct nfp_ipsec_cfg_mssg` define the mailbox payload programmed into firmware.
+  - `NFP_NET_IPSEC_MAX_SA_CNT` caps offloaded SA index space at 16K.
+  - Public hooks: `nfp_net_ipsec_init/clean`, `nfp_net_ipsec_tx_prep`, `nfp_net_ipsec_rx`.
+- Dependencies:
+  - XFRM stack types/APIs (`xfrm_state`, `xfrmdev_ops`, `secpath_set`, `xfrm_offload`, `xa_*`).
+  - NFP mailbox async-message path via `nfp_net_sched_mbox_amsg_work()` and `nfp_net_ipsec_cfg()`.
+  - Device ID checks distinguish firmware capability on `PCI_DEVICE_ID_NFP3800`.
+- Integration role:
+  - Bridges kernel XFRM offload requests into device SA table programming.
+  - Stores software-side SA index to `xfrm_state` mapping in `nn->xa_ipsec`, then uses metadata `meta->ipsec_saidx` on RX.
+- Risks:
+  - Many algorithm checks are device-specific and easy to regress when adding cipher support.
+  - Endianness conversions for keys, SPI, IPv4/IPv6 addresses, and AEAD salt are explicit and critical.
+  - RX path trusts `meta->ipsec_saidx - 1`; malformed metadata yields `-EINVAL`.
+  - `x->xso.offload_handle = saidx + 1` reserves zero as invalid; all callers must preserve that convention.
+- Study notes:
+  - `nfp_net_xfrm_add_state()` is the main study target: it contains algorithm admission policy, key marshaling, SA allocation, and firmware submission.
+  - `nfp_net_ipsec_cfg()` is a separate older mailbox path from CCM TLV mailbox used by TLS.
+
+## `sources/bpf-next/drivers/net/ethernet/netronome/nfp/crypto/tls.c`
+- Purpose: implements kTLS offload control plane over CCM mailbox, including add/delete/reset/update and RX resync handling.
+- Important symbols/configuration:
+  - Capability masks: `NFP_NET_TLS_CCM_MBOX_OPS_MASK`, opcode masks for RX/TX, combined `NFP_NET_TLS_OPCODE_MASK`.
+  - `nfp_net_crypto_set_op()` toggles per-opcode enable bits at `nn->tlv_caps.crypto_enable_off`.
+  - Connection counters `ktls_tx_conn_cnt` / `ktls_rx_conn_cnt` drive firmware crypto enable/disable transitions.
+  - `nfp_net_tls_ops` exposes `tls_dev_add`, `tls_dev_del`, `tls_dev_resync`.
+- Dependencies:
+  - Depends on CCM mailbox transport in `ccm_mbox.c`, firmware layouts in `fw.h`, and Linux TLS core APIs.
+  - Uses socket family/protocol state from `inet_sk`, `ipv6_pinfo`, TLS driver context helpers, socket lookup helpers for RX resync.
+- Integration role:
+  - Adds/removes TLS records in firmware, keeps driver-side `fw_handle` and TX `next_seq`, and wires NFP netdev into kernel TLS offload feature bits.
+  - RX resync requests coming from firmware are translated back to socket-level `tls_offload_rx_resync_request()`.
+- Risks:
+  - Key material handling is security-sensitive; code relies on mailbox layer not reallocating the sent `skb` so `memzero_explicit(back, ...)` scrubs secrets afterward.
+  - TX path uses synthetic connection ID in place of TX L3 addresses; that is intentional but easy to misread.
+  - RX socket lookup validates offsets against `pkt_len` but otherwise depends on packet structure and handle matching.
+  - Posted RX resync mailbox updates are asynchronous and errors are only counted/logged, not synchronously surfaced.
+- Study notes:
+  - `nfp_net_tls_add()` is the main control-flow hub: capability gate, connection count change, message formatting, secure cleanup, FW reply handling, TLS ctx installation.
+  - `nfp_net_tls_init()` shows the full enablement sequence: firmware reset, clear crypto enable bits, set `NETIF_F_HW_TLS_{RX,TX}`, then publish `tlsdev_ops`.
+
+## `sources/bpf-next/drivers/net/ethernet/netronome/nfp/devlink_param.c`
+- Purpose: exposes selected NSP HWinfo knobs as devlink generic parameters with translation between HWinfo numeric strings and devlink enums.
+- Important symbols/configuration:
+  - `struct nfp_devlink_param_u8_arg` centralizes HWinfo key name, defaults, value maps, and validation bounds.
+  - `nfp_devlink_u8_args[]` defines two mappings:
+    - `DEVLINK_PARAM_GENERIC_ID_FW_LOAD_POLICY` <-> `"app_fw_from_flash"`
+    - `DEVLINK_PARAM_GENERIC_ID_RESET_DEV_ON_DRV_PROBE` <-> `"abi_drv_reset"`
+  - Register/unregister via `nfp_devlink_params_register()` / `..._unregister()`.
+- Dependencies:
+  - `devlink` parameter framework and NFP NSP accessors (`nfp_nsp_open`, `nfp_nsp_hwinfo_lookup_optional`, `nfp_nsp_hwinfo_set`).
+- Integration role:
+  - Thin management-plane bridge between userspace devlink configuration and persistent board/firmware policy storage.
+- Risks:
+  - Mapping arrays are sparse and bounded manually; extending enums requires updating `max_*` and translation tables consistently.
+  - Invalid HWinfo content is tolerated only if `invalid_dl_val` is defined; otherwise getter propagates an error.
+- Study notes:
+  - Read `nfp_devlink_param_u8_get/set/validate()` together; the pattern is intentionally generic and table-driven.
+
+## `sources/bpf-next/drivers/net/ethernet/netronome/nfp/flower/action.c`
+- Purpose: compiles kernel TC flower actions into NFP firmware action-list bytecode.
+- Important symbols/configuration:
+  - Local action builders for VLAN/MPLS push/pop/set, tunnel encap, pedit/set-field, output, meter, pre-LAG, pre-tunnel, geneve options.
+  - Tunnel ABI constants intentionally do not reuse kernel `TUNNEL_*` values because kernel values are not FW-stable.
+  - `NFP_FL_MAX_A_SIZ`, `NFP_FL_MAX_GENEVE_OPT_*`, opcode constants from `cmsg.h` constrain emitted action layout.
+  - Final entry point: `nfp_flower_compile_action()`.
+- Dependencies:
+  - Heavy use of kernel TC flower action APIs, tunnel metadata APIs, routing lookups for default TTL, and NFP flower capability bits from `priv`.
+  - Depends on LAG helpers, meter lookup, tunnel type helpers, and many action struct definitions from `cmsg.h`.
+- Integration role:
+  - Core translation layer from Linux rule semantics to firmware action ABI stored in `nfp_fl_payload->action_data` plus `meta.shortcut`.
+  - Enforces firmware feature gates and rejects unsupported compositions with detailed extack messages.
+- Risks:
+  - Action ordering rules are subtle: pre-LAG and pre-tunnel must be first, only one tunnel output is allowed, checksum expectations must match emitted pedit behavior.
+  - Pedit handling batches consecutive `FLOW_ACTION_MANGLE` entries into aggregated hardware set actions; callers changing ordering assumptions can break checksum/accounting logic.
+  - Tunnel type inference for GRE depends on looking ahead to later redirect/mirred actions.
+- Study notes:
+  - `nfp_flower_loop_action()` is the dispatcher for supported action IDs.
+  - `nfp_fl_commit_mangle()` explains how multiple software pedit operations collapse into fewer hardware actions and when checksum flags are auto-satisfied.
+
+## `sources/bpf-next/drivers/net/ethernet/netronome/nfp/flower/cmsg.c`
+- Purpose: allocates, transmits, queues, and dispatches flower control messages exchanged with firmware.
+- Important symbols/configuration:
+  - Builders: `nfp_flower_cmsg_alloc()`, `..._mac_repr_start/add()`, `..._portmod()`, `..._portreify()`.
+  - RX fast paths: direct handling for flow stats, MTU acks, tunnel-neigh acks, and port reify acks.
+  - Deferred processing uses two skb queues (`cmsg_skbs_high`, `cmsg_skbs_low`) and `cmsg_work`.
+- Dependencies:
+  - Uses `nfp_app_ctrl_msg_alloc()` / `nfp_ctrl_tx()` for transport.
+  - Dispatch targets include tunnel keepalive/route handlers, QoS stats, LAG unprocessed-message handler, merge hint processing, repr lookup.
+- Integration role:
+  - Central flower firmware message pump for representor lifecycle, link/MTU updates, stats, tunnel neighbor housekeeping, and merge hints.
+- Risks:
+  - Queue overflow drops control messages at `NFP_FLOWER_WORKQ_MAX_SKBS`.
+  - Some handlers consume `skb`, others store it; ownership must remain exact.
+  - Merge-hint handling assumes exactly two subflows and a valid host context lookup.
+- Study notes:
+  - `nfp_flower_cmsg_rx()` is the key entry: it triages fast-path vs deferred work.
+  - `nfp_flower_process_mtu_ack()` is a specialized synchronization hook used by representor MTU change code in `main.c`.
+
+## `sources/bpf-next/drivers/net/ethernet/netronome/nfp/flower/cmsg.h`
+- Purpose: shared ABI/header file for flower action encoding, key/mask payload layouts, and control-message formats/helpers.
+- Important symbols/configuration:
+  - Layer bit definitions (`NFP_FLOWER_LAYER_*`, `...LAYER2_*`) and action opcodes (`NFP_FL_ACTION_OPCODE_*`).
+  - Hard limits: `NFP_FL_MAX_A_SIZ`, geneve option maxima, `NFP_FLOWER_WORKQ_MAX_SKBS`, `NFP_FL_REPLY_TIMEOUT`.
+  - Structs define firmware-facing action records, key payload records, tunnel payload records, and control-message bodies.
+  - Inline helpers convert between internal/physical/PCIe port IDs and `net_device` tunnel kinds.
+- Dependencies:
+  - Pulls in networking tunnel headers and NFP app/CPP types.
+- Integration role:
+  - Canonical ABI description consumed by `action.c`, `cmsg.c`, conntrack key assembly, and flower main code.
+- Risks:
+  - This is firmware ABI surface: layout, sizes, endian fields, and opcode values must remain stable.
+  - Several helpers encode port/type fields via `FIELD_PREP`; bit allocation changes would cascade widely.
+- Study notes:
+  - Treat this as the schema file for flower offload.
+  - The commented bitfield diagrams are useful for matching compile helpers in `conntrack.c` and flow encoding elsewhere.
+
+## `sources/bpf-next/drivers/net/ethernet/netronome/nfp/flower/conntrack.c`
+- Purpose: merges multi-stage conntrack-related TC and nft flow rules into a single offloaded NFP flower rule, maintains zone state, and aggregates stats.
+- Important symbols/configuration:
+  - Hashtable params: `nfp_tc_ct_merge_params`, `nfp_nft_ct_merge_params`.
+  - Flow classifiers: `is_pre_ct_flow()`, `is_post_ct_flow()`.
+  - Merge validators: `nfp_ct_merge_check()`, `nfp_ct_merge_act_check()`, `nfp_ct_check_meta()`, VLAN/NAT-specific checks.
+  - Offload synthesis: `nfp_fl_ct_add_offload()`, `nfp_fl_merge_actions_offload()`.
+  - Lifecycle handlers: `nfp_fl_ct_handle_pre_ct()`, `...post_ct()`, `...handle_nft_flow()`, `...del_flow()`, `...stats()`.
+- Dependencies:
+  - Linux TC flower, conntrack/nft flowtable callbacks, rhashtable/xarray/list infrastructure.
+  - Reuses flower compile helpers for key/action generation and tunnel bookkeeping.
+  - Depends on data structures from `conntrack.h` and broader flower metadata/action code.
+- Integration role:
+  - This is the orchestration layer that converts a logical conntrack pipeline across chains/zones/nft into one firmware rule when safe.
+  - Also supports recursive recirculation across multiple CT zones via `prev_m_entries` and `nfp_fl_create_new_pre_ct()`.
+- Risks:
+  - Merge logic is complex and correctness-sensitive: masked field compatibility, NAT-induced skip rules, CT metadata matching, recursive zone chaining, and netdev consistency all interact.
+  - Many allocations and partial insertions span multiple tables/lists; cleanup paths are nontrivial.
+  - nft flow copies are required because callback-owned objects are transient; any missed deep copy would be a use-after-free hazard.
+  - Stats accounting fans one hardware flow back into multiple logical flows; stale/reset behavior is subtle.
+- Study notes:
+  - Start with the model:
+    - pre-CT TC flow
+    - optional nft flow
+    - post-CT TC flow
+    - merged offload payload
+  - `nfp_fl_ct_add_flow()` shows how software-owned flow copies are built.
+  - `nfp_fl_ct_add_offload()` is the best file-local summary of how merged keys/actions are materialized.
+
+## `sources/bpf-next/drivers/net/ethernet/netronome/nfp/flower/conntrack.h`
+- Purpose: declares conntrack offload state objects, merge bookkeeping, and public handlers.
+- Important symbols/configuration:
+  - `COMPARE_UNMASKED_FIELDS` macro is the core masked-conflict comparator used by merge checks.
+  - `struct nfp_fl_ct_zone_entry` owns per-zone lists and merge tables.
+  - `struct nfp_fl_ct_flow_entry`, `nfp_fl_ct_tc_merge`, `nfp_fl_nft_tc_merge`, `nfp_fl_ct_map_entry` encode the graph of logical and merged flows.
+  - Limits: `NFP_MAX_RECIRC_CT_ZONES`, `NFP_MAX_ENTRY_RULES`, `NFP_FL_CT_NO_TUN`.
+  - Flags: `NFP_FL_ACTION_DO_NAT`, `NFP_FL_ACTION_DO_MANGLE`.
+- Dependencies:
+  - Includes nf flow table APIs and flower `main.h`.
+- Integration role:
+  - Defines the shared in-memory model used throughout `conntrack.c` and exposed to the rest of flower code.
+- Risks:
+  - Comments document ownership/list membership heavily; code depends on those relationships being preserved.
+  - `tun_offset` comment indicates sentinel semantics; misuse would leak tunnel allocations.
+- Study notes:
+  - Read the struct comments carefully before tracing `conntrack.c`; they explain the merge graph more clearly than the code alone.
+
+## `sources/bpf-next/drivers/net/ethernet/netronome/nfp/flower/lag_conf.c`
+- Purpose: manages firmware synchronization for offloaded LAG/bond groups, including batch updates, removal, retransmission, and netdev-event-driven state tracking.
+- Important symbols/configuration:
+  - Control flags: `NFP_FL_LAG_*`, port state bits `NFP_PORT_LAG_*`.
+  - `struct nfp_flower_cmsg_lag_config` is the control-message payload ABI.
+  - `struct nfp_fl_lag_group` tracks one bond master’s assigned firmware group ID, instance, dirty/offloaded/remove state, and slave count.
+  - Batch/version constants: group ID range 1..31, `NFP_FL_LAG_DELAY`, retransmit queue limit.
+- Dependencies:
+  - Relies on flower control-message transport, representor port IDs, notifier info for bond upper/lower state changes, and delayed work.
+- Integration role:
+  - Supplies pre-LAG action metadata for flow offload and keeps firmware bond membership aligned with kernel bond topology/state.
+  - Handles firmware “unprocessed/resend/sync” backpressure protocol through stored retransmit skbs.
+- Risks:
+  - Correctness depends on synchronized view of bond membership vs delayed work; code explicitly revalidates slave composition before offload.
+  - Limited group ID space and retransmit queue size can constrain large or unstable environments.
+  - Batch version semantics are firmware-specific; low-bit handling is non-obvious.
+- Study notes:
+  - `nfp_fl_lag_do_work()` is the main state machine.
+  - `nfp_flower_lag_unprocessed_msg()` shows the reverse control protocol when firmware asks for replay or full resync.
+
+## `sources/bpf-next/drivers/net/ethernet/netronome/nfp/flower/main.c`
+- Purpose: top-level flower app implementation: app init/cleanup, representor lifecycle, feature negotiation, internal-port bookkeeping, netdev event dispatch, and app-type registration.
+- Important symbols/configuration:
+  - `app_flower` is the exported `nfp_app_type` vtable.
+  - `NFP_FLOWER_ALLOWED_VER` gates firmware compatibility.
+  - Internal non-repr port mapping uses `idr` with IDs `1..256`.
+  - Feature negotiation via runtime symbols:
+    - `_abi_flower_host_mask`
+    - `_abi_flower_balance_sync_enable`
+    - `_abi_flower_merge_hint_enable`
+    - `_abi_flower_extra_features`
+- Dependencies:
+  - Broadly depends on NFP core/app/port/repr infrastructure, devlink eswitch, control-message handlers, tunnel configuration, LAG/QoS/metadata helpers.
+- Integration role:
+  - Entry point binding the flower-specific control plane to the generic NFP app framework.
+  - Owns creation/reification of physical/PF/VF representors and activation of optional features like LAG and flow merge.
+- Risks:
+  - Firmware/runtime-symbol compatibility is strict; wrong version or missing required BARs abort init.
+  - Representor creation and firmware reify acknowledgments are tightly ordered; failures require careful cleanup.
+  - Internal port ID lifetime must track unregister events for non-repr offloads.
+  - MTU-change path waits for firmware ack and can fail asynchronously.
+- Study notes:
+  - `nfp_flower_init()` is the best single overview of required firmware capabilities and feature negotiation.
+  - `nfp_flower_dev_get()` and `nfp_flower_get_port_id_from_netdev()` are the key port-ID translation points used throughout flower.
+  - `app_flower` shows how all the per-file pieces plug into the larger NFP app framework.

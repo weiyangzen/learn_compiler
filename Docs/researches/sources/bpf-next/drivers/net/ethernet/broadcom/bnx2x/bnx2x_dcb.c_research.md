@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/net/ethernet/broadcom/bnx2x/bnx2x_dcb.c
+
+Source group: `group-002405-9f1facd53b2a`
+Grouped report: `Docs/researches/groups/group-002405-9f1facd53b2a_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/broadcom/bnx2x/bnx2x_dcb.c`
+- Purpose: implements Data Center Bridging control for `bnx2x`: parses negotiated DCBX state from firmware/shared memory, derives driver-local PFC/ETS/application-priority state, programs hardware, and exposes optional `dcbnl` control/reporting paths.
+- Important symbols/configuration: `bnx2x_dcbx_set_params()` is the main state machine for negotiation phases; `bnx2x_dcbx_read_mib()` reads LLDP/DCBX MIB snapshots with prefix/suffix consistency checks; `bnx2x_pfc_set[_pfc|_clear]()` programs pause/PFC; `bnx2x_dcbx_update_ets_params()` and the large `*_fill_cos_params()` family convert app priorities/PG tables into COS scheduling for E2/E3A0 two-COS hardware vs E3B0 multi-COS hardware; `bnx2x_dcbx_admin_mib_updated_params()` writes admin policy back to shared memory for firmware negotiation.
+- Dependencies: tightly coupled to `struct bnx2x`, SHMEM/SHMEM2 firmware interfaces, link-layer helpers (`bnx2x_update_pfc`, `bnx2x_ets_*`, `bnx2x_link_sync_notify`), slowpath state changes (`bnx2x_func_state_change`, `bnx2x_schedule_sp_rtnl`), and optionally Linux `dcbnl` (`BCM_DCBNL`).
+- Integration role: this is the policy/translation layer between firmware-advertised DCBX TLVs and the rest of the driver. It updates `bp->dcbx_port_params`, `bp->prio_to_cos`, stop/start TX around reconfiguration, persists PMF-visible state through driver flags, and mirrors app TLVs into kernel DCB netlink state.
+- Risks: priority selection helpers `bnx2x_dcbx_get_ap_priority()` and `bnx2x_dcbx_dcbnl_app_up()` never examine priority 0, so a bitmap with only UP0 set is effectively ignored; `bnx2x_get_dcbx_drv_param()` always calls `bnx2x_dcbx_map_nw()`, but the disabled-app path fills priorities with `INVALID_TRAFFIC_TYPE_PRIORITY`, making later bit shifts conceptually unsafe; much of the COS derivation is heuristic and chip-specific, so behavioral regressions are likely if `dcbx_hsi` layouts or priority semantics change.
+- Study notes: trace the flow `read_shmem_neg_results -> dump/get_*_feature -> fill_cos_params -> update_tc_mapping -> TX stop/pause/release`; the most nontrivial logic is the PG-to-COS collapsing code, especially the E2 two-COS fallback rules when pauseable and non-pauseable priorities must be separated.

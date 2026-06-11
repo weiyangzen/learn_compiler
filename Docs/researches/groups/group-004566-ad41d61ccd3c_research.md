@@ -1,0 +1,105 @@
+## `sources/bpf-next/tools/power/pm-graph/sleepgraph.py`
+- Purpose: monolithic suspend/resume capture and analysis tool. It can execute a suspend or arbitrary command, collect `dmesg`/ftrace/kprobe data, parse phase and device timing, and emit interactive HTML timelines plus summary pages.
+- Core state container: `SystemValues` is effectively the global configuration/runtime singleton (`sysvals`). It owns paths into sysfs/tracing, mode flags (`usecallgraph`, `usetraceevents`, `usedevsrc`, `useprocmon`), kprobe definitions, output paths, RTC wake setup, config parsing, and many host capability checks.
+- Primary parsing/data model:
+  - `Data` models one test run: phase map, device/action blocks, timing anchors (`tKernSus`, `tSuspended`, `tResumed`, `tKernRes`), error extraction, device grouping, topology generation, and timeline normalization.
+  - `FTraceLine` parses one ftrace line into call/return/event/kprobe semantics.
+  - `FTraceCallGraph` reconstructs nested function-graph traces, repairs some depth mismatches, and attaches graphs to device callbacks.
+  - `DevFunction`, `DevProps`, `DeviceNode`, `DevItem`, `Timeline`, `TestProps`, `TestRun`, `ProcessMonitor` support per-device function overlays, metadata, HTML layout, stamped log parsing, and optional process activity capture.
+- Capture pipeline:
+  - `runTest()` initializes logs/ftrace, optionally mutates runtime PM/display/debug sysfs knobs, calls `executeSuspend()`, then `processData()`.
+  - `executeSuspend()` arms RTC wake, writes trace markers, optionally uses `turbostat`, writes `/sys/power/state`, captures post-resume wifi/network/FPDT/platform info, and persists raw logs.
+  - `processData()` chooses primary parsing from trace events (`parseTraceLog`) or legacy dmesg (`loadKernelLog` + `parseKernelLog`), then renders HTML with `createHTML`.
+- HTML/report generation:
+  - `createHTML()` renders the main device timeline, phase colors, kernel error markers, optional process/kprobe overlays, hidden raw logs, and optional callgraph accordion sections.
+  - `createHTMLSummarySimple`, `createHTMLDeviceSummary`, and `createHTMLIssuesSummary` build aggregate reports from generated HTML files; `data_from_html()` re-scrapes generated HTML to feed those summaries.
+- Important configuration/build/runtime touchpoints: kernel tracing files under `/sys/kernel/tracing` or legacy `/sys/kernel/debug/tracing`, `/sys/power/*`, ACPI FPDT via `/sys/firmware/acpi/tables/FPDT`, `/dev/mem`, RTC sysfs, and optional userland helpers (`turbostat`, `mcelog`, `lspci`, `lsusb`, `netfix`).
+- Integration role: this is both the CLI entrypoint and the full analysis engine. The `__main__` block parses extensive CLI/config-file options, supports rerun/summary modes, and can operate purely on saved logs without re-suspending the system.
+- Risks and sharp edges:
+  - Heavy use of mutable global state; most helpers read/write `sysvals`, making behavior order-dependent.
+  - Many privileged `shell=True` calls and direct sysfs writes; failures can partially alter system state.
+  - Parsing is regex-heavy and tailored to specific trace/dmesg formats, so kernel format drift can silently degrade results.
+  - Some broad `except:` blocks suppress diagnostics.
+  - `configFromFile()` appears to set `callloop-maxlen` into `callloopmaxgap` instead of `callloopmaxlen`, likely a bug in config handling.
+  - HTML generation writes raw strings from logs into markup/JS with limited escaping; output correctness depends on log contents.
+- Study notes: start with `SystemValues`, then `parseTraceLog()` and `createHTML()`. Those three define most of the tool’s real behavior. Legacy flow (`parseKernelLog`) matters only when trace events are unavailable.
+
+## `sources/bpf-next/tools/power/x86/amd_pstate_tracer/amd_pstate_trace.py`
+- Purpose: AMD P-State trace post-processor and capture wrapper. It reuses the sibling `intel_pstate_tracer` module to collect or parse trace data, emit CSVs, and generate gnuplot PNG graphs for frequency, desired performance, and load.
+- Key dependencies:
+  - External Python modules: `Gnuplot`, `numpy`, `decimal`.
+  - Sibling module: `intel_pstate_tracer` imported as `ipt` from `../intel_pstate_tracer`.
+  - Kernel tracing endpoint: `/sys/kernel/tracing/events/amd_cpu/enable`; live capture reads `/sys/kernel/tracing/trace`.
+- Data layout: fixed CSV column indices (`C_CPU` … `C_COMM`) define the schema consumed by plotting commands. `cleanup_data_files()` seeds `cpu.csv` with the header row.
+- Main parsing path: `read_trace_data()` regex-parses each trace line for CPU id, timestamps, min/des/max perf, freq, `mperf`, `aperf`, and `tsc`. It computes:
+  - per-CPU elapsed interval from `last_sec_cpu`/`last_usec_cpu`
+  - load as `mperf * 100 / tsc`
+  - frequency in GHz from traced `freq`
+  - then appends normalized rows via `store_csv()`
+  - finally splits the master CSV into per-CPU files using `ipt.split_csv()`
+- Plotting functions:
+  - `plot_per_cpu_freq`, `plot_per_cpu_des_perf`, `plot_per_cpu_load` generate one PNG per CPU.
+  - `plot_all_cpu_frequency`, `plot_all_cpu_des_perf`, `plot_all_cpu_load` build combined plots by shelling out to `ls cpu???.csv | sed ...` and feeding the result into gnuplot.
+- CLI/runtime behavior:
+  - `-t` uses an existing trace file.
+  - `-i` records live trace data for the given interval by enabling/disabling the AMD trace event.
+  - `-c` restricts to specific CPUs via `cpu_mask`.
+  - `-n` names the output subdirectory under `results/`.
+  - `-m` sets trace buffer size for live capture.
+- Integration role: this is a thin AMD-specific front-end over shared Intel tracer helpers. It relies on `ipt` for help text, trace buffer setup/cleanup, gnuplot defaults, CSV splitting, and file ownership fixes.
+- Risks and sharp edges:
+  - Extremely format-sensitive single regex; any kernel trace format change breaks parsing.
+  - Uses `from numpy import *`, globals, and top-level execution, so it is script-oriented rather than library-safe.
+  - Live capture path and signal handling depend on successful cleanup through `ipt`; failures may leave tracing enabled or buffers uncleared.
+  - Combined plot generation uses `shell=True` pipelines for filename discovery.
+  - Load calculation uses traced `mperf/tsc` directly; correctness depends on event semantics from the unavailable producer.
+- Study notes: read `read_trace_data()` first, then the live-capture block near the bottom, then inspect the shared `intel_pstate_tracer` module to understand helper semantics and expected trace format.
+
+## `sources/bpf-next/tools/power/x86/intel-speed-select/Makefile`
+- Purpose: build/install rules for the `intel-speed-select` userspace tool in the kernel `tools/` tree.
+- Build setup:
+  - Includes `../../../scripts/Makefile.include`, disables built-in make rules with `MAKEFLAGS += -r`.
+  - Computes `srctree` manually when building out of tree.
+  - Adds `-O2 -Wall -g -D_GNU_SOURCE`, `-I$(OUTPUT)include`, and libnl include flags; links against `-lnl-genl-3 -lnl-3`.
+- Dependency handling:
+  - `NL3_CFLAGS` comes from `pkg-config --cflags libnl-3.0`, falling back to `-I/usr/include/libnl3`.
+  - `prepare` symlinks kernel UAPI headers into `$(OUTPUT)include/linux/isst_if.h` and `thermal.h`, allowing the userspace build to consume current kernel ABI headers outside the source tree.
+- Build flow:
+  - `ALL_TARGETS := intel-speed-select`
+  - intermediate object bundle: `$(OUTPUT)intel-speed-select-in.o`
+  - recursive sub-build: `$(MAKE) $(build)=intel-speed-select`
+  - final link: `$(CC) $(CFLAGS) $< $(LDFLAGS) -o $@`
+- Cleanup/install:
+  - `clean` removes built binaries, the symlinked header, and object/dependency files.
+  - `install` copies built programs to `$(DESTDIR)$(bindir)`.
+- Integration role: bridges kernel-tree build infrastructure and a userspace binary that depends on kernel UAPI ABI definitions plus libnl.
+- Risks and study notes:
+  - The build assumes libnl generic netlink libraries are installed and linkable.
+  - Header symlinks tie the userspace tool ABI to the checked-out kernel tree; that is intentional, but it means build results depend on kernel source version.
+  - Only `isst_if.h` is explicitly removed in `clean`; `thermal.h` is left behind unless the whole include dir is deleted elsewhere.
+
+## `sources/bpf-next/tools/power/x86/intel-speed-select/hfi-events.c`
+- Purpose: generic-netlink listener for Intel HFI-related thermal events. On CPU capability change events, it converts netlink payloads into `perf_cap` records and triggers Speed Select processing via `process_level_change()`.
+- Important symbols:
+  - `struct hfi_event_data drv`: global netlink socket/callback holder.
+  - `send_and_recv_msgs()`: common libnl request/reply loop with cloned callbacks and custom ACK/finish/error handlers.
+  - `nl_get_multicast_id()`: resolves the multicast group id for a family/group pair via `nlctrl`.
+  - `handle_event()`: decodes `THERMAL_GENL_EVENT_CPU_CAPABILITY_CHANGE` messages and extracts repeating triples of CPU/perf/eff values from `THERMAL_GENL_ATTR_CPU_CAPABILITY`.
+  - `process_hfi_event()`: wraps visible event data in `isst_id` and calls `process_level_change()`.
+  - `hfi_main()`: main event loop; checks CPU HFI support, sets up libnl, subscribes to the thermal multicast group, then blocks in `nl_recvmsgs()`.
+  - `hfi_exit()`: asynchronous stop hook via `_hfi_exit`.
+- Dependencies:
+  - libnl generic netlink APIs (`genl_connect`, `nl_recvmsgs`, callback registration, family/group resolution).
+  - Linux UAPI `linux/thermal.h` for thermal generic-netlink constants.
+  - Local `isst.h` for `debug_printf`, `set_isst_id`, `process_level_change`, `BIT`, and the CPUID helper environment.
+- Integration role: event-driven sidecar for the broader `intel-speed-select` toolset. It reacts to out-of-band HFI capability updates instead of polling.
+- Behavior details:
+  - `check_hf_suport()` uses `__cpuid(6, ...)` and `BIT(19)` to gate runtime support.
+  - Sequence checking is disabled with `seq_check_handler()` returning `NL_OK`, which is typical for multicast/event streams.
+  - `family_handler()` walks nested multicast group attributes from `CTRL_CMD_GETFAMILY` replies to find the desired thermal event group id.
+- Risks and sharp edges:
+  - `handle_event()` assumes `THERMAL_GENL_ATTR_CPU_CAPABILITY` contains attributes in strict CPU/perf/eff order; it does not validate attribute types beyond positional indexing.
+  - Error cleanup is partial; comments explicitly note missing callback/socket teardown coverage from the netlink library usage.
+  - `check_hf_suport()` is misspelled and only checks a CPUID bit, not broader kernel/userspace readiness.
+  - Global mutable state (`drv`, `_hfi_exit`) means library-style reuse would be awkward.
+- Study notes: follow `hfi_main()` first, then `nl_get_multicast_id()` and `handle_event()`. The real domain behavior after event receipt lives behind `process_level_change()` in `isst.h`/related code, which is not shown here.

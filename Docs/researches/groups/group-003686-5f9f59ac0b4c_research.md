@@ -1,0 +1,144 @@
+## `sources/bpf-next/fs/xfs/libxfs/xfs_btree.c`
+- Purpose: generic XFS btree engine shared by AG-rooted, inode-rooted, and in-memory btrees. It owns block/header verification, cursor movement, lookup, insert/delete/rebalance, root promotion/demotion, block traversal, range queries, owner changes, and cache init/teardown.
+- Important symbols:
+  - Verification and CRC: `xfs_btree_magic`, `__xfs_btree_check_block`, `xfs_btree_check_block`, `xfs_btree_*block_*crc`, `xfs_btree_*_verify`.
+  - Cursor/block access: `xfs_btree_get_block`, `xfs_btree_lookup_get_block`, `xfs_btree_increment`, `xfs_btree_decrement`, `xfs_btree_lookup`, `xfs_btree_get_rec`.
+  - Mutation paths: `xfs_btree_update`, `xfs_btree_insert`, `xfs_btree_delete`, `xfs_btree_lshift`, `xfs_btree_rshift`, `xfs_btree_split`, `xfs_btree_new_root`, `xfs_btree_new_iroot`, `xfs_btree_kill_root`, `xfs_btree_kill_iroot`.
+  - Geometry/addressing: `xfs_btree_rec_addr`, `xfs_btree_key_addr`, `xfs_btree_high_key_addr`, `xfs_btree_ptr_addr`, `xfs_btree_compute_maxlevels`, `xfs_btree_calc_size`, `xfs_btree_space_to_height`.
+  - Traversal/query: `xfs_btree_visit_blocks`, `xfs_btree_query_range`, `xfs_btree_query_all`, `xfs_btree_has_records`, `xfs_btree_has_more_records`.
+- Dependencies/configuration:
+  - Heavily callback-driven through `cur->bc_ops`; correctness depends on per-btree implementations of compare, init, min/max records, root update, alloc/free, and ordering checks.
+  - CRC/v5 behavior is gated by `xfs_has_crc(mp)`.
+  - Special behaviors depend on `XFS_BTREE_TYPE_*`, `XFS_BTGEO_OVERLAPPING`, `XFS_BTREE_STAGING`, and `XFS_BTREE_BMBT_INVALID_OWNER`.
+- Integration role:
+  - This is the core abstraction layer all specific XFS btrees plug into.
+  - Transaction/log integration is explicit via `xfs_trans_*`, `xfs_buf_*`, ordered buffer logging, sick-state marking, and tracepoints.
+  - Includes support for inode-fork roots, AG roots, ephemeral memory trees, and staged bulk-loaded trees.
+- Risks:
+  - Indexing is 1-based inside blocks; many shifts/copies assume that.
+  - Insert can invalidate the original cursor after multi-level splits.
+  - Overlapping-interval trees require high-key maintenance; stale parent keys are a real failure mode.
+  - Rebalancing/join/split paths are buffer- and sibling-pointer-heavy; off-by-one or wrong sibling updates would corrupt the tree.
+  - Staging cursors intentionally reject normal alloc/free/dup paths.
+  - `xfs_btree_visit_block` explicitly guards against cyclic sibling references; that is a notable corruption scenario.
+- Study notes:
+  - Read this in layers: header verification and addressing helpers first, then cursor navigation, then insert/delete balancing, then range-query logic.
+  - The fastest way to understand a concrete btree is to pair this file with one `xfs_btree_ops` implementation and track how callbacks specialize the generic engine.
+
+## `sources/bpf-next/fs/xfs/libxfs/xfs_btree.h`
+- Purpose: public contract for the generic btree engine. It defines on-disk wrapper unions, the callback interface, cursor layout, feature flags, inline helpers, and exported APIs.
+- Important symbols:
+  - Core types: `union xfs_btree_ptr`, `union xfs_btree_key`, `union xfs_btree_rec`, `union xfs_btree_irec`.
+  - Callback vtable: `struct xfs_btree_ops`.
+  - Cursor state: `struct xfs_btree_cur`, `struct xfs_btree_level`, `xfs_btree_cur_sizeof`.
+  - Flags: `XFS_BTREE_STAGING`, `XFS_BTREE_BMBT_WASDEL`, `XFS_BTREE_BMBT_INVALID_OWNER`, `XFS_BTREE_ALLOCBT_ACTIVE`, `XFS_BTGEO_OVERLAPPING`, `XFS_BTGEO_IROOT_RECORDS`.
+  - Helper API: `xfs_btree_keycmp_*`, masked compare helpers, `xfs_btree_at_iroot`, `xfs_btree_islastblock`, `xbtree_key_contig`.
+- Dependencies/configuration:
+  - Pulls in many record/key struct variants from other XFS formats; the union layout is the compatibility seam between generic and type-specific code.
+  - `CONFIG_XFS_BTREE_IN_MEM` affects memory-btree declarations via `xfs_btree_mem.h`, though this header stays generic.
+- Integration role:
+  - Every specific btree implementation must fill a coherent `xfs_btree_ops`.
+  - The cursor packs per-type state in unions for inode, AG, and in-memory trees, so this header defines the runtime object model for all tree operations.
+- Risks:
+  - `ptr_len`, `key_len`, and `rec_len` must match actual on-disk/in-memory formats or every address calculation becomes unsafe.
+  - `cmp_two_keys`, `keys_inorder`, `recs_inorder`, and `keys_contiguous` must agree semantically; mismatches would break lookup, range query, or packing checks.
+  - `bc_levels[]` is a flexible array and must be sized from `bc_maxlevels`.
+- Study notes:
+  - Treat `struct xfs_btree_ops` as the main extension point.
+  - The inline compare helpers make it easier to read `xfs_btree.c`; they are thin wrappers over `cmp_two_keys`.
+
+## `sources/bpf-next/fs/xfs/libxfs/xfs_btree_mem.c`
+- Purpose: backend for ephemeral in-memory btrees backed by an `xfs_buftarg`/xmbuf target instead of normal disk allocation.
+- Important symbols:
+  - Root/cursor hooks: `xfbtree_set_root`, `xfbtree_init_ptr_from_cur`, `xfbtree_dup_cursor`.
+  - Lifecycle: `xfbtree_init`, `xfbtree_destroy`, `xfbtree_init_leaf_block`.
+  - Block management: `xfbtree_alloc_block`, `xfbtree_free_block`, `xfbtree_get_minrecs`, `xfbtree_get_maxrecs`.
+  - Transaction detachment: `xfbtree_trans_commit`, `xfbtree_trans_cancel`, `xfbtree_buf_match`.
+- Dependencies/configuration:
+  - Requires CRC-enabled filesystems and long pointers only; `xfbtree_init` rejects non-CRC or short-pointer configurations.
+  - Depends on xmbuf helpers such as `xmbuf_finalize`, `xmbuf_trans_bdetach`, `xmbuf_verify_daddr`, and generic btree init/log plumbing.
+- Integration role:
+  - Supplies the `xfs_btree_ops` methods needed for `XFS_BTREE_TYPE_MEM`.
+  - Lets online-repair-like workflows build trees in memory and flush them outside normal transaction commit rules.
+- Risks:
+  - `highest_bno` is monotonic except for freeing the last block; fragmentation/reuse is intentionally minimal.
+  - `xfbtree_trans_commit` detaches buffers even on failure, so callers must treat failure as end-of-life for that staged state.
+  - Geometry uses `XMBUF_BLOCKSIZE - XFS_BTREE_LBLOCK_CRC_LEN`; any format mismatch would skew min/max records.
+- Study notes:
+  - This file is small because most behavior is inherited from the generic engine; focus on how it satisfies allocation/root/minmax callbacks and how it short-circuits normal transaction semantics.
+
+## `sources/bpf-next/fs/xfs/libxfs/xfs_btree_mem.h`
+- Purpose: declarations and small helpers for in-memory btree addressing and the `struct xfbtree` state container.
+- Important symbols:
+  - Addressing: `xfbno_t`, `xfbno_to_daddr`, `xfs_daddr_to_xfbno`, `XFBNO_BLOCKSIZE`, `XFBNO_BBSHIFT`, `XFBNO_BBSIZE`.
+  - State: `struct xfbtree` with `target`, `highest_bno`, `owner`, `root`, `nlevels`, `maxrecs`, `minrecs`.
+  - Conditional API under `CONFIG_XFS_BTREE_IN_MEM`, including `xfbtree_verify_bno`.
+- Dependencies/configuration:
+  - Entire usable API is feature-gated by `CONFIG_XFS_BTREE_IN_MEM`; otherwise `xfbtree_verify_bno(...)` hard-fails.
+  - Uses xmbuf sizing constants, so its block numbering is tied to the memory-buffer layer.
+- Integration role:
+  - Defines the private state consumed by `xfs_btree.c` when `bc_ops->type == XFS_BTREE_TYPE_MEM`.
+  - Provides the block-number translation layer between generic btree pointers and xmbuf disk addresses.
+- Risks:
+  - The block-number math assumes xmbuf block size and BB shift alignment stay consistent.
+  - `owner` and `target` must be initialized by callers before `xfbtree_init`.
+- Study notes:
+  - This header is mostly about address-space adaptation: the generic engine still thinks in terms of btree blocks and daddrs.
+
+## `sources/bpf-next/fs/xfs/libxfs/xfs_btree_staging.c`
+- Purpose: support for staging cursors and fake roots used to bulk-load an entirely new btree off to the side, then atomically attach it later.
+- Important symbols:
+  - Fake-root state transitions: `xfs_btree_stage_afakeroot`, `xfs_btree_commit_afakeroot`, `xfs_btree_stage_ifakeroot`, `xfs_btree_commit_ifakeroot`.
+  - Bulk-load internals: `xfs_btree_bload_drop_buf`, `xfs_btree_bload_prep_block`, `xfs_btree_bload_leaf`, `xfs_btree_bload_node`.
+  - Geometry planning: `xfs_btree_bload_max_npb`, `xfs_btree_bload_desired_npb`, `xfs_btree_bload_level_geometry`, `xfs_btree_bload_ensure_slack`, `xfs_btree_bload_compute_geometry`.
+  - Execution: `xfs_btree_bload`.
+- Dependencies/configuration:
+  - Requires a staging cursor (`XFS_BTREE_STAGING`) and relies on caller-supplied callbacks in `struct xfs_btree_bload` for record production, block claiming, and inode-root sizing.
+  - Uses delayed-write buffer lists instead of transactional mutation while constructing the new tree.
+- Integration role:
+  - This is the bulk-loader for rebuild/repair workflows.
+  - It bridges generic btree formatting code with caller-managed preallocation and final root handoff.
+- Risks:
+  - Normal btree operations are explicitly unsupported on staging cursors; using them would violate invariants assumed elsewhere.
+  - Geometry computation is subtle for inode-rooted trees because inode-root capacity differs from regular blocks and can permit record roots depending on `XFS_BTGEO_IROOT_RECORDS`.
+  - Slack handling changes fill ratios and therefore height/block-count calculations; bad callback sizing would cascade into under/overallocation.
+  - Bulk loading assumes all blocks are preallocated to avoid mid-build `ENOSPC`.
+- Study notes:
+  - Understand this as a builder pipeline: compute geometry, claim blocks, fill leaves, fill internal nodes, then publish the fake root.
+  - The left-sibling/right-sibling wiring happens incrementally in `xfs_btree_bload_prep_block`.
+
+## `sources/bpf-next/fs/xfs/libxfs/xfs_btree_staging.h`
+- Purpose: API surface and data structures for staged/fake-root btrees and bulk-load configuration.
+- Important symbols:
+  - Fake roots: `struct xbtree_afakeroot`, `struct xbtree_ifakeroot`.
+  - Stage/commit APIs: `xfs_btree_stage_afakeroot`, `xfs_btree_commit_afakeroot`, `xfs_btree_stage_ifakeroot`, `xfs_btree_commit_ifakeroot`.
+  - Bulk-load callbacks: `xfs_btree_bload_get_records_fn`, `xfs_btree_bload_claim_block_fn`, `xfs_btree_bload_iroot_size_fn`.
+  - Bulk-load config/state: `struct xfs_btree_bload`.
+- Dependencies/configuration:
+  - The header assumes callers know the target btree format well enough to supply sorted records, preallocated blocks, and correct inode-root sizing.
+  - `if_fork` ownership/lifetime is external; the header only documents expectations.
+- Integration role:
+  - Defines the caller-facing protocol for constructing a new btree without exposing it through normal metadata until commit time.
+  - Shared contract between bulk-loader clients and `xfs_btree_staging.c`.
+- Risks:
+  - `leaf_slack`/`node_slack` accept `-1` as a sentinel, so callers must not treat them as unsigned semantics.
+  - `nr_blocks` excludes the inode-root block for inode-rooted trees, which is easy to misread.
+- Study notes:
+  - The comments are important here; they define lifecycle rules that the implementation enforces only partially with assertions.
+
+## `sources/bpf-next/fs/xfs/libxfs/xfs_cksum.h`
+- Purpose: low-level CRC32c helpers for XFS metadata buffers whose checksum field lives inside the protected buffer.
+- Important symbols:
+  - Seed/finalization: `XFS_CRC_SEED`, `xfs_end_cksum`.
+  - Verification path: `xfs_start_cksum_safe`, `xfs_verify_cksum`.
+  - Update path: `xfs_start_cksum_update`, `xfs_update_cksum`.
+- Dependencies/configuration:
+  - Depends on `crc32c` and endian helpers.
+  - Assumes the checksum field is a 32-bit little-endian value stored inside the buffer payload.
+- Integration role:
+  - Used indirectly by btree buffer helpers such as `xfs_buf_update_cksum` / `xfs_buf_verify_cksum` that `xfs_btree.c` calls for fsblock/agblock CRC maintenance.
+- Risks:
+  - `xfs_start_cksum_update` mutates the buffer temporarily and therefore requires exclusive access.
+  - Correctness depends on passing the exact checksum offset; wrong offsets silently checksum the wrong byte ranges.
+- Study notes:
+  - The split between “safe verify without modifying buffer” and “fast update by zeroing field in place” is the key design choice here.

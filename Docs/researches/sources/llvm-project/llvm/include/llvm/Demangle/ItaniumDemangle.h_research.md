@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/llvm/include/llvm/Demangle/ItaniumDemangle.h
+
+Source group: `group-006189-3d9d132520a2`
+Grouped report: `Docs/researches/groups/group-006189-3d9d132520a2_research.md`
+
+## `sources/llvm-project/llvm/include/llvm/Demangle/ItaniumDemangle.h`
+- Purpose: header-only core of LLVM’s Itanium ABI demangler. It defines the demangler AST, printing rules, parser state machine, and most recursive-descent parsing logic for names, types, expressions, template arguments, special names, and full encodings.
+- Important symbols/configuration: `PODSmallVector` is the internal trivially-copyable scratch container; `Node` is the AST base with `Kind`, precedence, and cached `RHS/Array/Function` traits; `NodeArray` is the common slice type for variadic children; `AbstractManglingParser<Derived, Alloc>` is the CRTP parser with substitution tables, template-parameter tracking, forward-template-reference resolution, and allocator-backed node construction; `Ops[]` is the encoded operator lookup table; `FloatData` plus `FloatLiteralImpl` handle literal decoding.
+- Dependencies: relies directly on `DemangleConfig.h` macros, `StringViewExtras.h` for `starts_with`, `Utility.h` for `OutputBuffer` and `ScopedOverride`, and `ItaniumNodes.def` for the X-macro node registry. Parser allocation is abstracted through the `Alloc` template, so the header expects an allocator with `makeNode`, `allocateNodeArray`, and `reset`.
+- Integration role: this is the main implementation substrate behind LLVM’s Itanium demangling entry points. AST nodes are printed through `OutputBuffer::printLeft/printRight`, and the parser builds nodes in mangling order while maintaining ABI substitution and template-argument state.
+- Risks: malformed manglings can create cycles, so several nodes (`ReferenceType`, `ForwardTemplateReference`) contain explicit reentrancy/cycle guards; template-parameter tracking is intentionally incomplete in some constrained/generic-lambda cases and falls back to raw numbering text; the file uses manual memory management and `std::abort()` on allocation failure; the LLVM copy is explicitly duplicated from `libcxxabi`, so divergence is a maintenance hazard.
+- Study notes: start from `parse()`, then trace `parseEncoding()`, `parseName()`, `parseType()`, and `parseExpr()`. The left/right printing split is the key to understanding function, pointer, reference, and array formatting. Parameter-pack expansion behavior is encoded in `OutputBuffer` state, not just in node shape.

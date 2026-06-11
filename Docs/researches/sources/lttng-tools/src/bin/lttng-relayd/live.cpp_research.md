@@ -1,0 +1,12 @@
+# Research: sources/lttng-tools/src/bin/lttng-relayd/live.cpp
+
+Source group: `group-007314-291b65429b16`
+Grouped report: `Docs/researches/groups/group-007314-291b65429b16_research.md`
+
+## `sources/lttng-tools/src/bin/lttng-relayd/live.cpp`
+- Purpose: implements the live-viewer server: socket setup, listener/dispatcher/worker threading, live protocol handshake, session listing/attach/detach, viewer-stream publication, metadata/index/packet reads, and shutdown/join orchestration.
+- Important symbols/configuration: globals `live_uri`, `live_conn_pipe`, `viewer_conn_queue`, thread IDs, and `last_relay_viewer_session_id`; protocol helpers `recv_request()`/`send_response()`; major handlers `viewer_connect`, `viewer_list_sessions`, `viewer_attach_session`, `viewer_get_new_streams`, `viewer_get_next_index`, `viewer_get_packet`, `viewer_get_metadata`, `viewer_create_session`, `viewer_detach_session`; thread functions `thread_listener`, `thread_dispatcher`, `thread_worker`.
+- Dependencies/integration: integrates nearly every relayd subsystem visible here: `relay_connection`, `relay_session`, `relay_stream`, `ctf_trace`, viewer sessions/streams, index files, trace chunks, FD tracker, health reporting, testpoints, URCU iteration, and the viewer ABI from the common/sessiond headers.
+- Protocol/integration role: protocol version negotiation gates behavior, notably CTF 2 exposure only for viewer protocol `2.15+`; session list serialization supports both fixed-size `2.4` and variable-length `2.15` formats; viewer streams are materialized lazily and tracked in both a global hash table and a per-viewer-session “unannounced” list.
+- Risks: this file is concurrency-dense, with session/trace/stream locks, RCU refs, and extra self-references on viewer streams; rotation handling in `viewer_get_next_index()` is subtle, especially around null trace chunks and one-rotation-behind cases; `viewer_get_packet()` allocates `sizeof(header) + client-requested len`, so memory pressure is client-influenced; notification connections are typed in `viewer_connect()` but no separate notification-path behavior is visible here.
+- Study notes: `make_viewer_streams()` and `send_viewer_streams()` are central to understanding stream publication semantics; `check_index_status()` encodes the live protocol’s retry/HUP/inactive decisions; `viewer_get_metadata()` deliberately avoids sending partial metadata and rewinds on short reads to preserve client-side parser coherence.

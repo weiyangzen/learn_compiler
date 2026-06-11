@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_7_11_0_sh_mask.h`
+
+This chunk is a generated AMD GPU register bitfield mask/shift header for NBIO 7.11.0 PCIe/BIF configuration space. It contains only preprocessor constants, mapping named PCI/PCIe configuration registers and capability fields to bit shifts and masks. The visible portion covers the end of `DEV0_EPF1`, most/all of `DEV0_EPF2`, and the beginning of `DEV2_EPF0`.
+
+Important symbols are the repeated `BIF_CFG_*__FIELD__SHIFT` and `BIF_CFG_*__FIELD_MASK` macros. They describe PCIe config structures such as command/status, BARs, MSI/MSI-X, PCIe capability and link control/status, AER uncorrectable/correctable errors, power management, ACS, ATS, PASID, ARI, SR-IOV, DPA, LTR, data link feature, 16GT equalization, margining, resize BAR, and readiness time reporting. `DEV0_EPF2` additionally includes SATA capability/IDP fields, while `DEV0_EPF1` includes a larger set of lane equalization, margining, SR-IOV, and VF resize BAR definitions in the visible section.
+
+Dependencies are purely textual: downstream C code includes this header and combines masks/shifts with register reads/writes. The file depends on matching address/register headers elsewhere for register offsets; this chunk only supplies bit layout metadata. The `addressBlock` comments identify hardware register blocks such as `nbio_nbif0_bif_cfg_dev0_epf2_bifcfgdecp`.
+
+Integration role: this is ABI/binary-tooling-relevant hardware interface data. The macro values encode exact hardware bit positions, so consumers can extract fields, set control bits, clear status bits, and program PCIe capabilities for AMD GPU NBIO blocks without hard-coded literals.
+
+Risks: edits are high risk because many macros are mechanically repeated across functions/devices with small name changes. A wrong mask, shift, suffix, or copied device/function prefix could silently program the wrong bit. Some macros represent write/control bits such as FLR, MSI/MSI-X enable, BAR sizing, ACS/PASID/ARI/SR-IOV controls, and error masks, so misuse can affect device enumeration, interrupts, virtualization, reset, and PCIe link behavior. The chunk starts and ends mid-file, so include guards, offset definitions, and full device coverage are not visible.
+
+Study notes: read names structurally as `BIF_CFG_<DEV>_<EPF>_<REGISTER>__<FIELD>_{SHIFT,MASK}`. Pair every mask with its shift rather than assuming contiguous fields. Repeated capability-list fields use common PCIe enhanced capability layout: `CAP_ID`, `CAP_VER`, `NEXT_PTR`. Lane-oriented definitions are expanded per lane `0..15`, which suggests generated source rather than hand-authored logic.

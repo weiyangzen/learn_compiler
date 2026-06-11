@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/net/wireless/marvell/mwifiex/sdio.c
+
+Source group: `group-002830-b0bacd413b73`
+Grouped report: `Docs/researches/groups/group-002830-b0bacd413b73_research.md`
+
+## `sources/bpf-next/drivers/net/wireless/marvell/mwifiex/sdio.c`
+- **Purpose:** Implements the SDIO transport for `mwifiex`: device identification/probe/remove, suspend/resume, register and memory I/O, firmware download, interrupt handling, TX/RX multi-port aggregation, crash dump/card reset work, and the `mwifiex_if_ops` binding exported to the core.
+- **Important symbols/configuration:** Chip-specific register maps in `mwifiex_reg_sd*` tables and per-device capability tables in `mwifiex_sdio_sd*`; `mwifiex_ids` and `mwifiex_sdio_of_match_table`; `mwifiex_sdio_probe()` seeds `sdio_mmc_card` from `id->driver_data`; `sdio_ops` wires this file into the generic adapter layer; firmware dump helpers use `generic_mem_type_map` / `mem_type_mapping_tbl`.
+- **Dependencies:** Linux SDIO/MMC APIs (`sdio_*`, `mmc_hw_reset`, PM hooks, OF matching), firmware naming/constants from `sdio.h`, and many core mwifiex entry points such as `mwifiex_add_card`, `mwifiex_main_process`, `mwifiex_handle_rx_packet`, `mwifiex_send_cmd`-driven state in the adapter, and debug/dump helpers.
+- **Integration role:** This is the bus-facing half of the driver. It translates firmware/card register conventions into generic adapter callbacks, exposes the SDIO power-management contract, and owns the physical packet movement underneath station command/event processing. Cross-file link: `sta_cmd.c` enables single-port RX aggregation, `sta_cmdresp.c` records FW-provided aggregation block size, and this file consumes `adapter->sdio_rx_aggr_enable` / `adapter->sdio_rx_block_size`.
+- **Risks:** Very stateful concurrency: interrupt bits, work flags, suspend bits, and aggregation buffers all interact. Many helpers return plain `-1`, so callers lose error specificity. Length/bitmap math is delicate in `mwifiex_process_int_status()`, `mwifiex_*_mp_aggr()`, and firmware download/dump paths. Several routines assume correct host-claim context; nested reads while holding the SDIO host deserve care when modifying.
+- **Study notes:** Start with `mwifiex_sdio_probe() -> mwifiex_add_card() -> sdio_ops`; then trace `mwifiex_init_sdio()`, `mwifiex_sdio_enable_host_int()`, `mwifiex_sdio_interrupt()`, and `mwifiex_process_int_status()`. For data path behavior, compare `mwifiex_sdio_host_to_card()` with `mwifiex_sdio_card_to_host_mp_aggr()`.

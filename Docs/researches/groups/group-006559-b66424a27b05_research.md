@@ -1,0 +1,161 @@
+## `sources/llvm-project/llvm/lib/Target/RISCV/AsmParser/RISCVAsmParser.cpp`
+- Purpose: target MC asm parser for RISC-V. It turns textual assembly into `MCInst`, enforces operand/feature constraints, handles target directives, and expands many pseudos before streaming.
+- Core types:
+  - `RISCVAsmParser : MCTargetAsmParser` owns parsing state, feature toggling, directive handling, instruction matching, validation, and pseudo expansion.
+  - `RISCVOperand : MCParsedAsmOperand` is the operand sum type. It carries tokens, registers, expressions, FP immediates, CSR names/encodings, vector `vtype`, fence args, reg lists, stack adjustments, and custom `reg(reg)` operands.
+  - `ParserOptionsSet` currently tracks PIC mode, independent of feature bits.
+- Important configuration/state:
+  - `FeatureBitStack` + `ParserOptionsStack` implement `.option push`/`.option pop`; code asserts the stacks stay synchronized.
+  - `AddBuildAttributes` can force emission of target attributes at parser construction.
+  - Constructor checks ABI/feature mismatches (`f`/`d` ABI without `F`/`D`) and seeds `ParserOptions.IsPicEnabled` from `MCObjectFileInfo`.
+  - TableGen-generated matcher/diagnostic code is central: `RISCVGenAsmMatcher.inc`.
+- Parsing surface:
+  - Register parsing normalizes ABI/default names and rejects `x16-x31` under RVE.
+  - Custom operand parsers cover CSR/system registers, relocations/specifiers, `call`/jump symbols, vector `vtype`, mask/vscale pseudo-register syntax, GPR-as-FPR/Zfinx cases, fence rounding modes, zero-offset mem operands, reg lists for Zc push/pop, and `.insn` opcode operands.
+  - `parseDirective` handles `.option`, `.attribute`, `.insn`, `.variant_cc`.
+  - `resetToArch` and `.option arch`/`.attribute arch` mutate live feature bits by parsing arch strings, with explicit RV32/RV64 switch restrictions for `.option arch`.
+- Matching and diagnostics:
+  - `matchAndEmitInstruction` delegates to generated matcher, then maps many target-specific match failures into precise user errors, especially immediate range messages and specifier requirements.
+  - `validateTargetOperandClass` coerces ambiguous parsed registers into narrower classes (`FPR32/16/128/256`, `VRM2/4/8`, GPR-as-FPR cases).
+  - `validateInstruction` performs semantic checks that TableGen classes cannot express well: vector register group overlap, v0 mask hazards, special pseudo temp restrictions, load-pair overlap rules, Qualcomm/SiFive/T-Head style constraints.
+- Pseudo/integration role:
+  - `processInstruction` is the main post-match lowering hook. It expands `li`, `la`/TLS forms, symbol-based loads/stores, sign/zero-extend pseudos, vector compare pseudos, and some canonicalization cases like `PACK{,W} ... , x0`.
+  - `emitToStreamer` optionally compresses with `RISCVRVC::compress` unless exact assembly is enabled; it increments `RISCVNumInstrsCompressed`.
+  - Pseudo address materialization relies on `emitAuipcInstPair` and relocation-bearing `MCSpecifierExpr`.
+- Dependencies:
+  - Heavy MC layer usage (`MCExpr`, `MCInst`, `MCStreamer`, `MCSubtargetInfo`, `MCAsmParser`).
+  - RISC-V target metadata/helpers from `MCTargetDesc`, `RISCVISAInfo`, `RISCVBaseInfo`, `RISCVMatInt`, `RISCVTargetStreamer`, register classes, relocation specifiers, and attribute helpers.
+- Risks:
+  - Very stateful parser; feature mutation during parsing means directive ordering matters.
+  - Immediate validation mixes symbolic and constant forms; RV32 sign-fixups via `fixImmediateForRV32` are subtle and easy to regress.
+  - Vector operand validation depends on named operand indices and TSFlags; opcode/table changes can silently desync checks.
+  - `.option arch` incremental enable/disable logic has bespoke dependency checks and explicitly notes incomplete version-number support.
+- Study notes:
+  - Read in flow order: constructor/state helpers -> operand predicates/builders -> `matchAndEmitInstruction` -> directive parsing -> pseudo emitters -> `validateInstruction` -> `processInstruction`.
+  - The file is effectively the semantic front end for target assembly, while TableGen provides the structural matcher.
+
+## `sources/llvm-project/llvm/lib/Target/RISCV/CMakeLists.txt`
+- Purpose: top-level build description for the LLVM RISC-V target backend.
+- Important configuration:
+  - Sets `LLVM_TARGET_DEFINITIONS RISCV.td`, then generates all major RISC-V TableGen artifacts: asm matcher/writer, compressor, DAG isel, disassembler tables, instruction/register/subtarget info, MC emitter, pseudo lowering, searchable tables, exegesis, SD node info.
+  - Switches to `RISCVGISel.td` for GlobalISel-specific generated sources and combiner definitions.
+  - Publishes `RISCVCommonTableGen`, which other subdirectories can depend on.
+- Integration role:
+  - Defines `RISCVCodeGen` as the main target library and enumerates the backend implementation files, including classic SelectionDAG, GlobalISel, scheduler/optimizer passes, target machine pieces, and ABI/object-file helpers.
+  - Pulls in subdirectories for `AsmParser`, `Disassembler`, `MCTargetDesc`, `MCA`, and `TargetInfo`.
+- Dependencies:
+  - Links the backend against LLVM core/codegen subsystems plus `RISCVDesc`, `RISCVInfo`, and `TargetParser`.
+- Risks/study notes:
+  - This file is the build-time source of truth for generated `.inc` files used elsewhere in the subset, especially `RISCVGenAsmMatcher.inc` and `RISCVGenDisassemblerTables.inc`.
+  - Changing TableGen definitions or generated target names here has wide fan-out into parser/disassembler/codegen compilation.
+
+## `sources/llvm-project/llvm/lib/Target/RISCV/Disassembler/CMakeLists.txt`
+- Purpose: builds the standalone RISC-V disassembler component library `LLVMRISCVDisassembler`.
+- Important configuration:
+  - Only source listed is `RISCVDisassembler.cpp`.
+  - Links against `MC`, `MCDisassembler`, `RISCVDesc`, `RISCVInfo`, and `Support`.
+  - Adds the library to the `RISCV` LLVM component grouping.
+- Integration role:
+  - Separates disassembly support from the main codegen target, matching LLVM’s MC-layer component layout.
+- Risks/study notes:
+  - Minimal file, but it defines the exact library boundary: disassembler code must stay within MC/disassembly dependencies and not rely on codegen-only pieces.
+
+## `sources/llvm-project/llvm/lib/Target/RISCV/Disassembler/RISCVDisassembler.cpp`
+- Purpose: MC-layer disassembler for RISC-V. It decodes 16/32/48-bit instruction encodings into `MCInst`, selecting decode tables based on active target features and instruction length markers.
+- Core structure:
+  - `RISCVDisassembler : MCDisassembler` owns `MCInstrInfo` and implements `getInstruction`, plus helpers for 16/32/48-bit decodes.
+  - Registration function installs the disassembler for rv32/rv64 and big-endian variants.
+- Important symbols/helpers:
+  - Register decoders map encoded integers to physical or super-register classes: GPR, filtered GPRs, GPR pairs, compressed pair classes, vector LMUL classes, temp-register classes, and mask registers.
+  - Immediate decoders reconstruct semantic immediates used by TableGen operands: zero/nonzero, plus-one, shifted signed values, log2(XLEN), CLUI encoding, FRM, Zcmp reglists.
+  - `DecoderListEntry` binds a generated decode table to a feature bitset and human-readable description.
+- Decode-table organization:
+  - `DecoderList32`, `DecoderList16`, and `DecoderList48` order vendor-extension tables before standard tables.
+  - Feature groups aggregate related vendor bits (`XCV`, `XRivos`, `Xqci`, `XSf*`, `XTHead`, `XAndes`, etc.) so a table is considered if any grouped feature is active.
+  - Standard table ordering matters; e.g. `DecoderTableZicfiss16` is intentionally checked before generic 16-bit decoding.
+- Length-dispatch behavior:
+  - `getInstruction` first classifies by low bits: non-`11` => 16-bit.
+  - Otherwise it tries 32-bit decode first; only if that fails and the prefix indicates a longer encoding does it derive 48/64/80+ sizes.
+  - For unsupported long encodings, it sets `Size` to the encoded width if enough bytes are present, otherwise `0`, and returns `Fail`.
+- Dependencies:
+  - Uses generated `RISCVGenDisassemblerTables.inc`, MC decode helpers, register info, and `RISCVBaseInfo` feature bits/register classes.
+  - Reads 16/32-bit instructions little-endian via `support::endian`; 48-bit is assembled manually bytewise.
+- Risks:
+  - Decoder correctness depends heavily on table ordering; overlapping vendor/standard encodings must be resolved by sequence, not by strongest match.
+  - `DecoderListEntry::haveContainedFeatures` is permissive (`any()` of contained features), which suits grouped vendor tables but means grouped table coverage assumes internal table predicates handle finer distinctions.
+  - Big-endian targets are registered, but visible byte reads are little-endian/manual; endianness handling for these targets is not explained in this file.
+- Study notes:
+  - Useful path: read helper decoders first, then the three decoder lists, then `getInstruction` length dispatch.
+  - This file is mostly glue around generated tables; the hand-written logic is in operand decoding and decode-table selection policy.
+
+## `sources/llvm-project/llvm/lib/Target/RISCV/GISel/RISCVCallLowering.cpp`
+- Purpose: GlobalISel call-lowering implementation for RISC-V. It lowers formal args, calls, returns, and varargs handling into generic MIR plus target pseudos/physreg assignments.
+- Core handlers:
+  - `RISCVOutgoingValueHandler` writes outgoing args/returns to registers or stack, extending/truncating as required and caching an SP virtual register for stack-address formation.
+  - `RISCVIncomingValueHandler` reads incoming args/returns from physregs or fixed stack objects and defines the `markPhysRegUsed` hook.
+  - `RISCVFormalArgHandler` marks formal-arg physregs as live-ins.
+  - `RISCVCallReturnHandler` marks call return physregs as implicit defs on the call instruction.
+- Important behavior:
+  - Custom assignment logic handles special calling-convention cases:
+    - `f32` in `i64` locs and `f16` in integer locs use extension/truncation shims.
+    - split `f64` on RV32 is unmerged/merged across two `i32` locations, with mixed reg/stack handling.
+  - `isSupportedArgumentType` / `isSupportedReturnType` gate current GISel coverage. Integers, pointers, FP scalars, arrays, structs of supported returns, and some scalable RVV vectors are allowed; byval args and fixed vectors are not.
+  - `lowerReturn` builds `PseudoRET`, splitting values via `splitToValueTypes`, running `RetCC_RISCV`, and tagging `RISCVMachineFunctionInfo::setIsVectorCall()` when scalable-vector CC locations appear.
+  - `lowerFormalArguments` similarly splits args, optionally injects hidden sret input, assigns locations via `CC_RISCV`, and preserves vararg register state.
+  - `lowerCall` emits `ADJCALLSTACKDOWN`, target `PseudoCALL`/`PseudoCALLIndirect`, preserved-reg mask, outgoing assignments, `ADJCALLSTACKUP`, return-value handling, and regclass constraining for indirect callees.
+- Varargs handling:
+  - `saveVarArgRegisters` copies remaining integer arg registers into a fixed stack save area and records its frame index/save size in `RISCVMachineFunctionInfo`.
+  - Alignment logic adds an extra slot when an odd number of arg registers are saved to preserve 2*XLEN alignment expectations.
+- Dependencies:
+  - Relies on calling-convention helpers (`CC_RISCV`, `RetCC_RISCV`), `RISCVSubtarget`, `RISCVMachineFunctionInfo`, generic `CallLowering` utilities, and MachineIRBuilder memory ops.
+- Integration role:
+  - This is the GlobalISel ABI bridge from LLVM IR types to target calling convention locations; it complements SelectionDAG lowering but is specific to GISel pipelines.
+- Risks:
+  - Support matrix is intentionally incomplete; unsupported types quietly return `false`, pushing responsibility to fallback paths.
+  - Custom handling for split FP and RVV calls is narrow and ABI-sensitive.
+  - Stack-address generation/alignment assumptions are duplicated here rather than sourced from a single frame-lowering API.
+- Study notes:
+  - Follow three flows separately: `lowerFormalArguments`, `lowerCall`, `lowerReturn`.
+  - The custom `assignCustomValue` branches are the most ABI-specific and most likely to break when CC rules evolve.
+
+## `sources/llvm-project/llvm/lib/Target/RISCV/GISel/RISCVCallLowering.h`
+- Purpose: declaration of the RISC-V `CallLowering` subclass used by GlobalISel.
+- Important symbols:
+  - `RISCVCallLowering(const RISCVTargetLowering &TLI)`.
+  - Overrides for `lowerReturn`, `canLowerReturn`, `lowerFormalArguments`, `lowerCall`.
+  - Private helper `saveVarArgRegisters`.
+- Integration role:
+  - Declares the target-specific ABI lowering surface consumed by the RISCV GlobalISel selector/legalizer pipeline.
+- Risks/study notes:
+  - Thin header; the notable detail is scope: only vararg save logic is private, everything else is standard `CallLowering` override surface.
+  - Parameter typo `MIRBuiler` in declaration is cosmetic only in this visible code.
+
+## `sources/llvm-project/llvm/lib/Target/RISCV/GISel/RISCVInlineAsmLowering.cpp`
+- Purpose: lowers LLVM IR inline-asm operands under GlobalISel for RISC-V-specific constraints.
+- Important behavior:
+  - Rejects multi-character constraints immediately.
+  - Handles target-specific one-letter constraints:
+    - `I`: signed 12-bit immediate.
+    - `J`: integer zero.
+    - `K`: unsigned 5-bit immediate.
+    - `S`: alias forwarded to generic `"s"` handling.
+  - Falls back to `InlineAsmLowering::lowerAsmOperandForConstraint` for target-independent constraints.
+- Dependencies:
+  - Uses `ConstantInt`, `MachineOperand`, `MachineIRBuilder`, and `MathExtras` predicates like `isInt<12>` / `isUInt<5>`.
+- Integration role:
+  - Provides the RISC-V side of INLINEASM operand materialization in the GISel pipeline, complementing parser-side asm constraint semantics.
+- Risks/study notes:
+  - Constraint support is intentionally small; any unsupported RISC-V constraint must be handled elsewhere or will fail lowering.
+  - Semantics are value-based only here; no visible register-constraint custom lowering in this file.
+
+## `sources/llvm-project/llvm/lib/Target/RISCV/GISel/RISCVInlineAsmLowering.h`
+- Purpose: declaration of `RISCVInlineAsmLowering`, the GlobalISel inline-asm lowering hook for RISC-V.
+- Important symbols:
+  - Inherits `InlineAsmLowering`.
+  - Constructor takes `const TargetLowering *TLI`.
+  - Overrides `lowerAsmOperandForConstraint`.
+- Integration role:
+  - Defines the target hook point used when GISel converts IR inline asm operands into MIR `INLINEASM` operands.
+- Risks/study notes:
+  - Header is intentionally minimal; all target semantics live in the `.cpp`.
+  - Unlike many LLVM headers, this one has no visible include guard in the snippet, so its correctness depends on surrounding project conventions or omitted file context.

@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/net/wireless/ath/ath6kl/init.c
+
+Source group: `group-002751-e7a5cd6f70e8`
+Grouped report: `Docs/researches/groups/group-002751-e7a5cd6f70e8_research.md`
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath6kl/init.c`
+- Purpose: hardware/firmware bring-up and teardown for AR6003/AR6004 variants. It selects per-chip constants (`hw_list`), fetches firmware artifacts, writes host-interest/BMI registers, uploads board/OTP/fw/patch/testscript images, starts HTC/WMI, and configures per-vif WLAN defaults.
+- Important symbols/config: `hw_list` is the core hardware table binding target version IDs to RAM addresses, board data locations, firmware filenames, UART/refclk settings, and workarounds. `WLAN_CONFIG_KEEP_ALIVE_INTERVAL` and `WLAN_CONFIG_DISCONNECT_TIMEOUT` become default firmware runtime policy. `ath6kl_init_fetch_firmwares()` prefers API5→API2 packaged firmware then falls back to API1 split files.
+- Dependencies: heavily depends on BMI/diag/HTC/WMI/HIF layers via calls like `ath6kl_bmi_write_hi32()`, `ath6kl_diag_read32()`, `ath6kl_htc_conn_service()`, `ath6kl_wmi_*()`, `ath6kl_hif_power_on()`. `target.h` constants drive host-interest offsets and low-level register programming. Device tree support is limited to board file selection through `atheros,board-id`.
+- Integration role: this is the bridge between transport-specific HIF init and upper cfg80211 operation. `ath6kl_init_hw_start()` powers the transport, configures target mode/submode, performs image upload, exits BMI, binds HTC endpoints, waits for `WMI_READY`, validates ABI, then pushes runtime wlan parameters. `ath6kl_stop_txrx()` and `ath6kl_init_hw_restart()` are also recovery-critical.
+- Risks: many chip-specific magic addresses and version checks; wrong `hw_list` entry or firmware IE override can write to wrong RAM. Several error paths rely on partial cleanup only. Firmware API parsing trusts IE structure sizes except for selected fields; malformed firmware blobs can still influence reserved RAM, board addr, patch addr, and vif count. Board-file fallback explicitly allows booting with default calibration data, which may misconfigure hardware.
+- Study notes: trace the lifecycle in this order: `ath6kl_init_hw_params()` → `ath6kl_init_fetch_firmwares()` → `ath6kl_configure_target()` → `ath6kl_init_upload()` → `ath6kl_bmi_done()` → `ath6kl_init_service_ep()` → `ath6kl_target_config_wlan_params()`. Pay attention to `fw_capabilities` and `vif_max` since later files use them for transport mapping and feature behavior.

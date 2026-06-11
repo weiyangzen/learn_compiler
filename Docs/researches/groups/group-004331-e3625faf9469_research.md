@@ -1,0 +1,61 @@
+## `sources/bpf-next/sound/soc/codecs/wcd939x.c`
+- Purpose: Qualcomm WCD9390/WCD9395 ASoC codec driver implementing the top-level codec component around paired RX/TX SoundWire slaves, analog RX/TX path control, MBHC headset detection, micbias management, IRQ plumbing, and optional USB-C analog-audio interaction.
+- Core state lives in `struct wcd939x_priv`: SoundWire slave handles, regmap/component pointers, MBHC/class-H helpers, jack state, micbias refcounts, TX ADC modes, headphone mode, watchdog IRQ numbers, Type-C state, and a shared `status_mask` bitfield used by DAPM event paths.
+- Important configuration/symbols: variant IDs (`CHIPID_WCD9390`, `CHIPID_WCD9395`), ADC/HPH mode enums, PCM capability masks, `wcd_mbhc_fields[]` register-field mapping, `wcd939x_irqs[]` plus `wcd939x_regmap_irq_chip`, and large DAPM/control tables (`wcd939x_snd_controls`, variant-specific controls, widgets, routes).
+- RX integration role: DAPM event handlers such as `wcd939x_codec_enable_rxclk()`, `wcd939x_codec_hph[l/r]_dac_event()`, `wcd939x_codec_enable_hph[l/r]_pa()`, and `wcd939x_codec_enable_ear_pa()` sequence analog biasing, companders, class-H state transitions, watchdog IRQ enablement, and strict hardware delays.
+- TX integration role: `wcd939x_codec_enable_dmic()`, `wcd939x_codec_enable_adc()`, `wcd939x_adc_enable_req()`, and `wcd939x_tx_swr_ctrl()` coordinate analog/digital clocking, per-channel ADC mode programming, SoundWire TX clock rate changes, and DMIC/AMIC muxing.
+- SoundWire dependency surface: `wcd939x_connect_port()`, DAI ops (`*_hw_params`, `*_free`, `*_set_sdw_stream`), `wcd939x_bind()` master/slave component binding, device links, and `wcd939x_set_swr_port()` map ALSA controls onto SoundWire port/channel enable masks.
+- MBHC/headset handling is substantial: micbias requests, moisture detection, button threshold programming, impedance measurement (`wcd939x_wcd_mbhc_calc_impedance()`), mono/stereo classification, and callbacks exported via `mbhc_cb` into the common `wcd_mbhc` framework.
+- Platform/probe path: `wcd939x_probe()` allocates state, parses DT/regulators/GPIOs, optionally registers Type-C mux/switch endpoints, resets hardware, and registers as a component master; `wcd939x_soc_codec_probe()` later initializes regmap-backed codec state, watchdog IRQs, variant-specific controls, and MBHC.
+- Risks: this file is timing- and ordering-sensitive; many paths rely on exact sleep windows and transient bit sequencing, so refactors can easily break pop suppression or boot sequencing. Shared state is spread across DAPM callbacks, IRQs, MBHC callbacks, and SoundWire helpers, making race analysis nontrivial.
+- Study notes: trace execution from `wcd939x_probe()` -> `wcd939x_bind()` -> `snd_soc_register_component()` -> DAPM event handlers, and separately map how `wcd939x.h` register fields are consumed by `wcd_mbhc_fields[]`, IRQ setup, and SoundWire port/channel controls.
+
+## `sources/bpf-next/sound/soc/codecs/wcd939x.h`
+- Purpose: register ABI/header contract for WCD939x, defining the codec CSR map, field masks, SoundWire port/channel IDs, and the shared `struct wcd939x_sdw_priv` used by the main codec driver and SoundWire helper implementation.
+- Important contents: thousands of `#define`s covering analog, digital, MBHC, compander, watchdog, efuse, and interrupt registers; these are the hardware-facing vocabulary used almost everywhere in `wcd939x.c`.
+- SoundWire configuration is centralized here: `enum wcd939x_tx_sdw_ports`, `enum wcd939x_tx_sdw_channels`, `enum wcd939x_rx_sdw_ports`, and `enum wcd939x_rx_sdw_channels` define the logical channel-to-port namespace used by port enable controls and runtime stream setup.
+- `struct wcd939x_sdw_priv` is the key integration object for slave drivers: it stores the `sdw_slave`, stream config/runtime, per-port `sdw_port_config[]`, channel metadata pointer, port enable bitmap, active-port count, IRQ domain hook, regmap, and backpointer to `wcd939x_priv`.
+- Conditional helper declarations expose `wcd939x_sdw_free()`, `wcd939x_sdw_set_sdw_stream()`, and `wcd939x_sdw_hw_params()` when `CONFIG_SND_SOC_WCD939X_SDW` is enabled, otherwise inline stubs return `-EOPNOTSUPP`.
+- Integration role: this header is both register documentation and the ABI boundary between the master codec logic and SoundWire-specific transport code, so changes here ripple across control definitions, DAPM sequencing, and stream setup.
+- Risks: the register namespace is large and dense, making mask/register mixups easy. There is also at least one duplicated macro definition (`WCD939X_CDC_ANA_CLK_CTL_ANA_TX_DIV2_CLK_EN` appears twice), which is harmless here but a maintenance smell.
+- Study notes: read it as a register map grouped by hardware block. The most useful subsets for understanding `wcd939x.c` are MBHC registers, RX/TX clock controls, interrupt registers, micbias registers, and the SoundWire enums/`wcd939x_sdw_priv`.
+
+## `sources/bpf-next/sound/soc/codecs/wm0010.c`
+- Purpose: SPI-based ASoC driver for the WM0010 DSP, responsible for power sequencing, staged firmware boot over SPI, PLL setup, IRQ-driven boot handshakes, and exposing two bidirectional SDI DAIs.
+- Main state is in `struct wm0010_priv`: regulators, reset GPIO, IRQ/completion objects, current boot state (`enum wm0010_state`), sysclk-derived SPI/PLL settings, and flags such as `boot_failed`, `ready`, and `pll_running`.
+- Firmware protocol is explicitly modeled: `dfw_binrec`, `dfw_inforec`, `dfw_pllrec`, `enum dfw_cmd`, and `wm0010_boot_xfer_complete()` parse DSP-returned status words to validate each stage and flag protocol/image errors.
+- Boot path: `wm0010_boot()` powers rails, releases reset, waits for boot IRQ, downloads `wm0010_stage2.bin`, optionally sends a PLL record based on `sysclk`/`pll_clock_map[]`, then streams `wm0010.dfw` via `wm0010_firmware_load()`. Bias transition to `SND_SOC_BIAS_ON` triggers this flow.
+- Important helpers: `wm0010_halt()` powers the DSP down safely; `wm0010_stage2_load()` performs the initial ROM download; `wm0010_firmware_load()` walks the DFW records and queues async SPI transfers; `wm0010_set_sysclk()` derives maximum SPI speed and PLL divider programming.
+- ALSA integration is small but clear: one component driver, DAPM `CLKIN` supply plus loopback routes between `SDI1`/`SDI2`, and two DAI definitions supporting playback and capture at 44.1/48 kHz with common PCM formats.
+- Dependencies: SPI transport, firmware loader, threaded IRQ, GPIO reset, core/dbvdd regulators, and platform data from `sound/wm0010.h` for optional IRQ trigger selection.
+- Risks: boot correctness depends on strict state sequencing and asynchronous SPI completion semantics; failures are only inferred from magic response words, so protocol changes would be brittle. Resource/state coupling across mutex, spinlock, and completion use is delicate.
+- Study notes: start with `wm0010_boot()` and follow each stage transition, then read `wm0010_boot_xfer_complete()` to understand the firmware’s observable handshake vocabulary and failure modes.
+
+## `sources/bpf-next/sound/soc/codecs/wm1250-ev1.c`
+- Purpose: very small ASoC board/helper driver for the WM1250-EV1 audio I/O module, exposing a simple playback/capture DAI while controlling board clocking and mode pins through GPIOs.
+- `struct wm1250_priv` only holds GPIO descriptors (`clk_ena`, `clk_sel0`, `clk_sel1`, `osr`, `master`); there is no register map or codec protocol beyond a board ID read over I2C.
+- Runtime behavior is simple: `wm1250_ev1_set_bias_level()` gates `clk_ena` in standby/off, and `wm1250_ev1_hw_params()` maps four sample rates to `clk_sel0/clk_sel1` combinations.
+- ALSA integration: one DAI (`wm1250-ev1`) with 8/16/32/64 kHz stereo S16_LE playback/capture, plus minimal DAPM topology (`ADC`, `DAC`, `WM1250 Input`, `WM1250 Output`).
+- Probe flow: `wm1250_ev1_probe()` reads an ID/revision byte over SMBus, validates board ID 1, calls `wm1250_ev1_pdata()` to acquire GPIOs, then registers the component.
+- Dependencies: I2C for the ID probe, GPIO descriptors for all functional control, and optional platform data only as a presence gate before allocating driver-private state.
+- Risks: `wm1250_ev1_pdata()` returns success without allocating `wm1250_priv` when platform data is absent, but later bias/hw_params callbacks dereference driver data unconditionally; visible code therefore assumes platform data presence more strongly than probe errors suggest.
+- Study notes: treat this as a board shim rather than a full codec driver. The main thing to verify when integrating is how the GPIO names and required platform data are supplied by the board description.
+
+## `sources/bpf-next/sound/soc/codecs/wm2000.c`
+- Purpose: ASoC driver for the WM2000 ANC processor, handling regulator/clock sequencing, firmware download (`wm2000_anc.bin` by default), ANC mode transitions, and a minimal audio path centered on an “ANC Engine” DAPM block.
+- Core state is `struct wm2000_priv`: I2C/regmap access, MCLK, three regulators, current ANC mode (`enum wm2000_anc_mode`), booleans tracking ANC/speaker enablement, speech-clarity setting, cached firmware image, and a mutex protecting mode transitions.
+- Important operational logic lives in the transition helpers: `wm2000_power_up/down()`, `wm2000_enter/exit_bypass()`, `wm2000_enter/exit_standby()`, and `wm2000_anc_transition()`. The `anc_transitions[]` table defines legal source/destination mode paths and the ordered function steps for each.
+- Control/model behavior: `wm2000_anc_set_mode()` derives the target mode from `anc_eng_ena`, `spk_ena`, and `anc_active`; ALSA controls expose ANC gain, ANC enable, and speaker enable; `wm2000_anc_power_event()` ties DAPM power changes into the same transition engine.
+- Firmware/configuration path: probe verifies device ID, enables supplies, gets `MCLK`, requests the firmware file, prefixes the raw image with register address bytes `0x80 0x00`, initializes default flags, resets the chip, and registers the component.
+- Dependencies: I2C, regmap, MCLK, firmware loader, regulator bulk APIs, and external platform data from `sound/wm2000.h` for download filename and speech-enhancement policy.
+- Integration role: this is effectively a stateful ANC coprocessor controller layered into ASoC rather than a PCM codec. The visible DAPM graph only wires `LINN/LINP` through `ANC Engine` to `SPKN/SPKP`; the interesting integration is power/mode control, not audio formatting.
+- Risks: probe has some early error paths after regulator enablement that return directly on register-read failure, so supplies may stay enabled on those failures. More generally, mode changes are highly stateful and depend on `wm2000_poll_bit()` timeouts plus firmware image correctness.
+- Study notes: read `wm2000_anc_set_mode()` and `anc_transitions[]` first; that explains nearly all runtime behavior. Then map each mode helper to the register macros in `wm2000.h` to understand the hardware control protocol.
+
+## `sources/bpf-next/sound/soc/codecs/wm2000.h`
+- Purpose: compact register/bitfield header for the WM2000 ANC processor; it provides the register ABI consumed directly by `wm2000.c`.
+- Important definitions: register addresses for control/status (`WM2000_REG_SYS_*`, `WM2000_REG_ID*`, `WM2000_REG_ANC_STAT`, `WM2000_REG_SPK_CTL`), plus bit masks for speech clarity, boot/mouse/power-down status, mode control flags, system standby, engine control, RAM control, and idle status.
+- Integration role: this file is the hardware contract behind the state machine in `wm2000.c`; nearly every transition helper is just a sequence of writes/polls using these macros.
+- Dependencies/configuration: it does not declare structs or helpers, only symbolic constants, so it is tightly coupled to regmap/I2C access patterns in the implementation file.
+- Risks: sparse comments mean semantic meaning lives mostly in names; any mismatch with datasheet semantics would be hard to spot from implementation alone. There is also a typo in `WM2000_REG_REVISON`, which is stable in this code but easy to propagate.
+- Study notes: group macros by function before reading the driver: identity, status, mode control, system control, and ANC engine status. That makes the transition code in `wm2000.c` much easier to follow.

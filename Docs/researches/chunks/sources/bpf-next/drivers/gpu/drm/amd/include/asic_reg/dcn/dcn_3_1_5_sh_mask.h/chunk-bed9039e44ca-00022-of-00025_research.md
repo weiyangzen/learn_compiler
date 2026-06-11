@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dcn/dcn_3_1_5_sh_mask.h`
+
+This chunk is generated-style AMD DCN 3.1.5 register field metadata: C preprocessor `#define`s for bit shifts and masks used to encode/decode hardware MMIO register fields. It is not executable logic; it is a hardware layout contract for display, audio, debug, and encoder blocks.
+
+Important symbols are almost entirely `REGISTER__FIELD__SHIFT` and `REGISTER__FIELD_MASK` macros. The chunk covers debug indirect address blocks for `FMT`, `OPPBUF`, `OPP_PIPE`, `OPP_TOP`, `ODM`, `DMCU`, `RBBMIF`, `IHC`, `DMU_MISC`, `DCPG`, `DP`, `DIG`, `DP_AUX`, HDMI/DP stream/link encoder, APG clock debug, and DIO misc. Many debug bus registers expose a single field at shift `0x0`; `DMCU_DEBUG_*` is more granular, mapping microcontroller reset/interrupt, ERAM/IRAM, RBBM, MBUS, SFR, scratch, and state-machine signals across bit positions.
+
+The second major area is Azalia/HD-audio metadata. `AZALIA_F2_CODEC_*` and `AZF0STREAM*` macros define converter format fields, stream/channel IDs, digital converter control, pin widget controls, unsolicited responses, pin sense/configuration, speaker/channel allocation, audio descriptors, multichannel enable/mute/channel IDs, HBR, lipsync, LPIB snapshots, codec root/function parameters, power-state fields, FIFO sizing, and latency counters. Repeated stream blocks `AZF0STREAM0` through `AZF0STREAM15` share the same FIFO/latency/debug field layout.
+
+Dependencies are implicit: consumers need the matching register-address header and AMD DRM register helper macros that combine `*_SHIFT` and `*_MASK` definitions for read/modify/write operations. The visible chunk has no includes, types, functions, or build directives.
+
+Integration role: this file is ASIC-specific register ABI data for the AMD display driver. Correctness depends on these constants matching silicon documentation; a wrong shift or mask can silently program the wrong hardware field, misread debug state, break audio format handling, or corrupt low-level display/audio sequencing.
+
+Risks and study notes: treat this as generated source and avoid hand edits. Watch for repeated per-instance naming patterns (`DP0`-`DP4`, `DIG0`-`DIG4`, `DP_AUX0`-`DP_AUX4`, `AZF0STREAM0`-`15`) where copy/paste drift is easy. Some registers define shifts without masks, especially debug buses, so consumers may treat the whole register as payload. Masks use 32-bit hex constants with `L` suffix; code using them should preserve unsigned-width expectations. The chunk is partial, starting mid-file and ending with a stray `/`, so header guards, includes, earlier register groups, and final file closure are not visible here.

@@ -1,0 +1,51 @@
+## `sources/bpf-next/drivers/md/dm-vdo/recovery-journal.c`
+Purpose: implements the VDO recovery journal runtime: in-memory tail buffering, on-disk journal block writes, waiter release, block reaping, drain/resume, and read-only fallback. The file is the concrete state machine behind the API in `recovery-journal.h`.
+
+Important symbols/configuration: `RECOVERY_JOURNAL_RESERVED_BLOCKS` sizes the in-memory block pool conservatively from `MAXIMUM_VDO_USER_VIOS`. `lock_counter` state (`LOCK_COUNTER_STATE_*`) coordinates notification when a journal block becomes fully unreferenced. Core flows are `vdo_add_recovery_journal_entry()`, `assign_entries()`, `write_blocks()/write_block()`, `complete_write()`, `reap_recovery_journal()`, and `vdo_release_recovery_journal_block_reference()`. Journal capacity is computed by `vdo_get_recovery_journal_length()`, which reserves up to 1/4 of on-disk blocks, capped by `RECOVERY_JOURNAL_RESERVED_BLOCKS`. Sequence-number rollover is guarded in `set_journal_tail()` with a read-only transition at `1ULL << 48`.
+
+Dependencies: relies heavily on VDO infrastructure from `completion.h`, `wait-queue.h`, `vio.h`, `io-submitter.h`, `encodings.h`, `block-map.h`, `slab-depot.h`, `data-vio.h`, and admin/read-only helpers from `vdo.h`. Linux atomics, memory barriers, `bio`, and intrusive lists underpin concurrency and I/O completion.
+
+Integration role: this is the bridge between front-end data remap activity (`data_vio`) and durable metadata ordering. It batches logical mapping updates into journal blocks, delays block-map/slab-journal reaping via per-block reference counts, advances block-map era on tail advancement, and exposes drain/resume hooks for admin-state transitions. It also tracks usage counters (`logical_blocks_used`, `block_map_data_blocks`) that repair later seeds from journal state.
+
+Risks: correctness depends on subtle ordering between plain `u16` counters, `atomic_t` zone counts, and explicit barriers (`smp_rmb`, `smp_mb__before_atomic`, `smp_mb__after_atomic`, `smp_wmb`). `initialize_lock_counter()` allocates several arrays but this function itself does not clean up partial allocation on failure; callers currently route through `vdo_free_recovery_journal()`, so lifetime coupling matters. `notify_commit_waiters()` and `recycle_journal_blocks()` intentionally stop at partially committed/filled blocks, so any invariant break in block ordering can stall reclamation. Read-only mode is a major alternate path; `check_for_drain_complete()` explicitly flushes waiters and recycles blocks differently there.
+
+Study notes: trace one entry end-to-end through `vdo_add_recovery_journal_entry()` -> `assign_entry()` -> `add_queued_recovery_entries()` -> `write_block()` -> `complete_write()` -> `continue_committed_waiter()`. Then separately trace reaping through `vdo_release_journal_entry_lock()` / external `vdo_release_recovery_journal_block_reference()` into `reap_recovery_journal_callback()` and `finish_reaping()`. The file assumes a single journal thread for most structure mutation; `assert_on_journal_thread()` marks the intended execution model.
+
+## `sources/bpf-next/drivers/md/dm-vdo/recovery-journal.h`
+Purpose: defines the recovery journal contract, core data structures, and public API for journaling, reference locking, drain/resume, statistics, and replay-related metadata access.
+
+Important symbols/configuration: `enum vdo_zone_type` partitions lock ownership among admin, journal, logical, and physical actors. `struct lock_counter` stores both per-zone aggregate counts (`atomic_t *logical_zone_counts`, `*physical_zone_counts`) and per-zone/per-lock reference arrays (`u16 *logical_counters`, `*physical_counters`, `*journal_counters` plus `journal_decrement_counts`). `struct recovery_journal_block` is the in-memory buffered journal block with `entry_waiters`, `commit_waiters`, `write_waiter`, `entries_in_commit`, and the write `vio`. `struct recovery_journal` holds global sequencing (`block_map_head`, `slab_journal_head`, `tail`, `append_point`, `commit_point`), state (`admin_state`, `reaping`, `adding_entries`), wait queues, counters, statistics, and a flexible array `blocks[]`. Inline helpers `vdo_get_recovery_journal_block_number()` and `vdo_compute_recovery_journal_check_byte()` encode the circular-log addressing/check-byte scheme.
+
+Dependencies: includes admin state, constants, encodings, flush, statistics, wait queues, numeric/types, and Linux list support. Many referenced types are opaque here (`struct slab_depot`, `struct block_map`, `struct vio`, `struct vdo_completion`) and are implemented elsewhere.
+
+Integration role: this header is the interface boundary between journal users and the journal implementation. External subsystems acquire/release journal block references, release per-entry locks after metadata application, open the journal once depot/block-map are ready, and query statistics/current usage for persistence or diagnostics. The long file comment is also the best visible design summary for journaling and reaping semantics.
+
+Risks: multiple fields are concurrency-sensitive but not self-synchronizing in the type definition; safe use depends on the single-threaded journal model and the helper functions in `.c`. The header comment mentions some behaviors in generalized terms, but the concrete implementation has additional states such as read-only cleanup and suspended lock notification. `pending_decrement_count` is present in `struct recovery_journal` but not exercised in the visible implementation, so it is worth checking whether it is vestigial or used elsewhere.
+
+Study notes: read the top-level DOC block carefully before the `.c`; it explains why the journal maintains both durable blocks and lock counters. The API surface naturally groups into lifecycle (`decode`, `free`, `open`, `drain`, `resume`), mutation (`add_entry`, acquire/release reference/entry lock), persistence (`record_recovery_journal`), and observability (`get_*`, `dump_*`).
+
+## `sources/bpf-next/drivers/md/dm-vdo/repair.c`
+Purpose: repairs/rebuilds VDO state from the recovery journal. It reads the entire on-disk journal, finds valid head/tail bounds, extracts block-map mappings, replays slab-journal effects, optionally rebuilds reference counts from the block map, and finalizes repaired journal usage state.
+
+Important symbols/configuration: `struct repair_completion` is the orchestration object for all repair phases, bundling journal buffers, VIOs, parsed entries, replay heap state, recovery cursors, and page completions. `struct numbered_block_mapping` adds a stable `number` so replay can sort by block-map page/slot while preserving original journal order for equal slots. Heap helpers (`mapping_is_less_than`, `sort_next_heap_element`) implement incremental sorted replay without a standalone full-array sort call. Journal parsing splits into `find_recovery_journal_head_and_tail()`, `parse_journal_for_recovery()`, and `parse_journal_for_rebuild()`. Block-map replay is handled by `recover_block_map()` plus page-fetch/apply helpers; slab replay is handled by `vdo_replay_into_slab_journals()` / `add_slab_journal_entries()`. Read-only rebuild of refcounts uses `rebuild_reference_counts()` and `rebuild_from_leaves()`.
+
+Dependencies: integrates with `recovery-journal.h`, `block-map.h`, `slab-depot.h`, `encodings.h`, `io-submitter.h`, `wait-queue.h`, Linux `min_heap`, and the broader VDO completion/page-cache infrastructure. It assumes access to recovery journal wire formats, block-map page fetch/write APIs, and slab reference-count adjustment routines.
+
+Integration role: this file is the recovery-time consumer of the journal implementation. It trusts the journal’s persisted headers/sectors enough to derive replay boundaries, then reconstructs two downstream systems: block map contents and slab/reference-count state. At completion it calls `vdo_initialize_recovery_journal_post_repair()` so the live journal restarts from repaired usage counters and the highest observed tail.
+
+Risks: parsing tolerates some corruption differently depending on mode. In rebuild mode, `append_sector_entries()` skips damaged entries after `unpack_entry()` failure; in recovery mode, `extract_new_mappings()` and `compute_usages()` treat invalid entries as fatal and force read-only. `find_recovery_journal_head_and_tail()` scans all blocks and updates `highest_tail`, `block_map_head`, and `slab_journal_head` only for blocks deemed valid and in the correct ring position; off-by-one mistakes here would poison replay bounds. `parse_journal_for_recovery()` rejects mixed old/new journal formats, while rebuild mode can parse old format via `unpack_entry()`. There is substantial coupling to page-cache behavior; stack-safety and cache invalidation are explicitly called out.
+
+Study notes: follow the phase order in `vdo_repair()`: allocate buffers/VIOs, read journal, `parse_journal()`, replay block-map mappings, load slab depot or rebuild refs, drain block map/slab depot, finalize journal state. For journal-format understanding, compare `is_valid_recovery_journal_block()`, `extract_entries_from_block()`, and `parse_journal_for_recovery()`. For performance design, study why mappings are heap-ordered by page before applying them: it minimizes page fetch/write churn during replay.
+
+## `sources/bpf-next/drivers/md/dm-vdo/repair.h`
+Purpose: minimal public header for repair/replay entry points.
+
+Important symbols/configuration: exports `vdo_replay_into_slab_journals()` for allocator-scoped slab replay and `vdo_repair()` for top-level recovery/rebuild orchestration. Includes only `types.h`, so callers depend on forward declarations from the wider codebase.
+
+Dependencies: intentionally thin; concrete behavior lives entirely in `repair.c`.
+
+Integration role: this is the hook surface used during VDO load/recovery. One function is the admin-thread entry for whole-device repair, the other is a callback-style helper used as slab allocators are loaded.
+
+Risks: none in the header itself beyond the fact that semantics are non-obvious without `repair.c`; callers must already satisfy threading/completion expectations established there.
+
+Study notes: use this header mainly as a map of externally visible repair operations; the substantive protocol is in `repair.c`.

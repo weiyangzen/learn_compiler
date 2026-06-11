@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/media/usb/uvc/uvc_video.c
+
+Source group: `group-002270-5c21896a6431`
+Grouped report: `Docs/researches/groups/group-002270-5c21896a6431_research.md`
+
+## `sources/bpf-next/drivers/media/usb/uvc/uvc_video.c`
+Purpose: implements UVC control transport, probe/commit negotiation, streaming URB setup/teardown, payload decode/encode, metadata capture, and hardware-timestamp recovery. Core symbols include `uvc_query_ctrl()` and the probe helpers (`uvc_get_video_ctrl()`, `uvc_set_video_ctrl()`, `uvc_probe_video()`), clock/statistics code (`uvc_video_clock_*`, `uvc_video_stats_*`), payload handlers (`uvc_video_decode_start/data/end`, bulk/isoc decode, bulk encode), and transfer orchestration (`uvc_video_start_transfer()`, `uvc_video_stop_transfer()`, suspend/resume/start/stop streaming). Dependencies are heavy on USB core, V4L2/vb2 buffer semantics, DMA/noncoherent URB buffers, JPEG markers, workqueues, and many quirk flags from `uvcvideo.h`. Integration role: this is the runtime data plane for both capture and output, and it also normalizes device non-compliance before the V4L2 layer sees formats and frames. Risks/study notes: this file is concurrency- and quirk-heavy; notable hot spots are async memcpy via per-URB work items, frame boundary detection from FID/EOF/SOI heuristics, bulk payload state carried across URBs, and timestamp reconstruction logic that relies on sliding-window SOF/STC samples and rollover handling.

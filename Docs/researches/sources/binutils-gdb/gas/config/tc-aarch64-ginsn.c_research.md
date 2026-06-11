@@ -1,0 +1,7 @@
+# Research: sources/binutils-gdb/gas/config/tc-aarch64-ginsn.c
+
+Source group: `group-000174-e2006f0ecffe`
+Grouped report: `Docs/researches/groups/group-000174-e2006f0ecffe_research.md`
+
+## `sources/binutils-gdb/gas/config/tc-aarch64-ginsn.c`
+Implements AArch64-to-ginsn translation used under `OBJ_ELF`, currently scoped to `GINSN_GEN_SCFI`: it recognizes selected arithmetic, move, load/store, pair load/store, and branch classes and emits linked generic instruction records that preserve enough semantics for synthesized CFI/SCFI. Key helpers are `aarch64_scfi_callee_saved_p`, `ginsn_dw2_regnum`, the instruction-class translators (`aarch64_ginsn_addsub_*`, `aarch64_ginsn_ldstr`, `aarch64_ginsn_ldstp`, branch/mov helpers), the whitelist check `aarch64_ginsn_safe_to_skip_p`, the fallback validator `aarch64_ginsn_unhandled`, and the dispatcher `aarch64_ginsn_new`; dependencies include AArch64 operand/opcode metadata, GAS relocation state in `inst.reloc`, DWARF register numbering conventions, and ginsn constructors/linkers. The main risks are explicit representation gaps called out in comments: many instructions are intentionally skipped, correctness depends on rejecting unhandled stack/control-flow cases, endianness and SVE/FP width handling are partial, and some operand forms rely on “internal fixup” constant relocations, so this code should be studied as a conservative SCFI-specific lowering layer rather than a general semantic decoder.

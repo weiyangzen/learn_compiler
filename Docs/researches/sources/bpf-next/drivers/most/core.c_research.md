@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/most/core.c
+
+Source group: `group-002328-ca76f3eb83f1`
+Grouped report: `Docs/researches/groups/group-002328-ca76f3eb83f1_research.md`
+
+## `sources/bpf-next/drivers/most/core.c`
+- Purpose: the MOST core bus and buffer-management layer. It registers MOST interfaces/components, exposes sysfs/config helpers, links channels to components, and owns MBO lifecycle and enqueueing.
+- Important symbols/configuration: `struct most_channel` is the core runtime object, holding channel config, two component “pipes”, three FIFOs (`fifo`, `halt_fifo`, `trash_fifo`), locking, cleanup completion, and an enqueue kthread. `struct interface_private` stores the per-interface channel table. `comp_list` tracks registered components; `mdev_id` allocates interface IDs.
+- Buffer/data flow: `most_start_channel()` validates/configures a channel through the HDM interface, allocates `cfg.num_buffers` MBOs in `arm_mbo_chain()`, and starts `hdm_enqueue_thread()`. RX completions route buffers to component callbacks via `most_read_completion()`; TX completions recycle buffers with `most_write_completion()`. Components consume and return buffers through `most_get_mbo()`, `most_put_mbo()`, and `most_submit_mbo()`.
+- Interface/component integration: exports the public control API used by configfs and components, including `most_set_cfg_*`, `most_add_link()`, `most_remove_link()`, `most_register_component()`, `most_register_interface()`, `most_start_channel()`, and `most_stop_channel()`. It also registers a custom `most` bus and sysfs attributes describing interfaces, channels, links, and registered components.
+- Dependencies: requires HDM-provided callbacks `enqueue`, `configure`, and `poison_channel`; uses `linux/most.h`, device core, sysfs, kthreads, DMA allocation hooks, IDA, completions, and workqueue-style waitqueues.
+- Risks/study notes: concurrency is spread across mutexes, spinlocks, completions, atomic counters, and a per-channel enqueue thread. `most_stop_channel()`’s early `if (c->pipe0.refs + c->pipe1.refs >= 2) goto out;` means shutdown is skipped until the reference count drops below two, so ref-count behavior across dual-component links is subtle and worth tracing. Global component registration (`comp_list`) has no explicit locking. `most_register_interface()` expects the caller to provide a valid `struct device *` and takes ownership via `device_initialize()/device_add()`, which is a key lifecycle contract.

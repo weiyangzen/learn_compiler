@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/media/platform/samsung/exynos4-is/fimc-core.c
+
+Source group: `group-002210-34cd4b755750`
+Grouped report: `Docs/researches/groups/group-002210-34cd4b755750_research.md`
+
+## `sources/bpf-next/drivers/media/platform/samsung/exynos4-is/fimc-core.c`
+Purpose: core FIMC driver implementation covering format tables, scaler math, DMA address derivation, control handling, probe/remove, interrupts, clocks, runtime PM, and top-level platform driver registration. Important symbols: `fimc_formats[]` is the central pixel-format capability table; `fimc_set_scaler_info()` computes pre/main scaler ratios and copy mode; `fimc_irq_handler()` dispatches between mem2mem and capture completion; `fimc_prepare_addr()` derives Y/Cb/Cr DMA addresses from vb2 buffers; `fimc_ctrls_create()` exposes rotation/flip/alpha/colorfx controls; `fimc_probe()` parses DT, maps MMIO, acquires clocks, requests IRQ, and initializes the capture subdev. Dependencies are broad: V4L2/vb2, platform/OF/clk/regmap/syscon, and internal `fimc-reg.h`, `media-dev.h`, `fimc-capture.c`, and `fimc-m2m.c` interfaces. Integration role: shared backbone for both FIMC mem2mem and capture modes. Risks/study notes: DT parsing populates a dynamically allocated `fimc_variant` layout that combines variant and pixel-limit storage; control updates set both `ctx->state` and capture apply bits, so the same control path influences multiple modes; address computation assumes contiguous DMA and specific planar packing rules.

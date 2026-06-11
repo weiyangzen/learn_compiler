@@ -1,0 +1,114 @@
+## `sources/bpf-next/drivers/firmware/cirrus/test/cs_dsp_test_control_rw.c`
+- Purpose: KUnit coverage for `cs_dsp` coefficient control read/write semantics across DSP states, control flags, seek/length handling, and multiple DSP/fw variants.
+- Important symbols:
+  - `struct cs_dsp_ctl_rw_test_param` drives memory type, algorithm id, offset, byte length, and control flags.
+  - `cs_dsp_ctl_rw_test_algs[]` defines mock algorithm memory layouts used to translate `(alg_id, mem_type, offs_words)` into concrete register addresses.
+  - `_find_alg_entry()` and `_get_alg_mem_base_words()` are the core address-selection helpers; `_create_dummy_wmfw()` seeds a minimal firmware image with an XM header.
+  - Test bodies exercise `cs_dsp_coeff_lock_and_read_ctrl()` / `cs_dsp_coeff_lock_and_write_ctrl()` under running, stopped, powered-down, wrong-firmware, cached, truncated, and out-of-bounds conditions.
+- Dependencies/configuration:
+  - Heavy use of Cirrus test helpers from `cs_dsp_test_utils.h`: mock regmap, mock WMFW builder, mock XM header, base-address helpers, dirty-cache inspection.
+  - Uses KUnit resource cleanup via `KUNIT_DEFINE_ACTION_WRAPPER` for `put_device`, `cs_dsp_stop`, and `cs_dsp_remove`.
+  - Initializes suites for `WMFW_HALO` and `WMFW_ADSP2` in 16-bit/32-bit and WMFW v1/v2/v3 combinations via `cs_dsp_*_init()` and `kunit_test_suites(...)`.
+- Integration role: This file validates the public-ish control I/O contract of the Cirrus DSP firmware loader/runtime, especially the distinction between live DSP reads/writes and cached control access when firmware is not running.
+- Risks / edge cases covered:
+  - Volatile controls must fail when DSP is not running or the loaded/running firmware no longer matches the control’s originating image.
+  - Seek and partial-length operations are expected to be DSP-word aligned; OOB seek/length combinations must not touch hardware/cache.
+  - Read-only/write-only semantics are asymmetric: reads from write-only controls are explicitly allowed, writes to read-only are not.
+- Study notes:
+  - The parameter matrices are the real test design: `KUNIT_ARRAY_PARAM(...)` plus shared test bodies produce broad coverage without per-case duplication.
+  - `flags == 0` is treated as meaningful in several scenarios, notably “volatile while firmware is running”; that behavior is encoded by the tests rather than documented here.
+  - Dirty-regmap checks are used as a negative oracle: many error tests assert absence of unexpected writes, not just returned error codes.
+
+## `sources/bpf-next/drivers/firmware/cirrus/test/cs_dsp_test_wmfw.c`
+- Purpose: KUnit validation of successful WMFW image loading paths, focusing on how firmware payload blocks are translated into register writes for ADSP2 and HALO memory layouts.
+- Important symbols:
+  - `struct cs_dsp_wmfw_test_param { num_blocks, mem_type }` parameterizes payload size and target memory region.
+  - `wmfw_write_*` test families cover single payloads, multiple adjacent payloads, reverse-ordered payload definitions, sparse unordered blocks, whole-PM downloads, mixed packed/unpacked regions, and embedded info blocks.
+  - Packed/unpacked boundary tests such as `wmfw_write_packed_*_trailing` and `wmfw_write_packed_*_leading` specifically verify HALO XY packing behavior around alignment boundaries.
+  - `cs_dsp_wmfw_test_common_init()` sets up mock regmap, XM header, WMFW builder, and stubs `cs_dsp_can_emit_message()` to suppress noisy logging.
+- Dependencies/configuration:
+  - Includes internal `../cs_dsp.h`, implying some tests depend on non-exported parser/loader details in addition to public headers.
+  - Uses `cs_dsp_mock_reg_block_length_*`, `cs_dsp_mock_base_addr_for_mem()`, and memory-region constants like `WMFW_HALO_PM_PACKED`, `WMFW_ADSP2_XM`, `WMFW_ADSP2_PM`.
+  - Defines separate suites for HALO WMFW v3 and ADSP2 WMFW v0/v1/v2 in both 16-bit and 32-bit modes.
+- Integration role: This is the positive-path loader verification layer for `cs_dsp_power_up()`, ensuring the firmware parser writes the correct bytes to the correct register-address spaces for each DSP family/format variant.
+- Risks / edge cases covered:
+  - Payload size normalization loops ensure test payloads land on valid 4-byte and register-block boundaries; this mirrors loader constraints and prevents false negatives.
+  - HALO packed/unpacked mixed cases are the highest-value ABI-sensitive tests here because they validate address math across two register encodings.
+  - `wmfw_load_with_info()` verifies that informational blocks are tolerated and do not perturb subsequent data block handling.
+- Study notes:
+  - The recurring pattern “write payload, `cs_dsp_power_up`, raw-read regmap, drop expected bytes, assert cache clean” is the fundamental verification idiom.
+  - For XM tests, offsets are adjusted to avoid overwriting the mandatory XM header payload; that header is part of the loader contract in these tests.
+  - Sparse/unordered payload tests show the loader must not assume block ordering or contiguity inside a WMFW file.
+
+## `sources/bpf-next/drivers/firmware/cirrus/test/cs_dsp_test_wmfw_error.c`
+- Purpose: KUnit negative-path coverage for WMFW parsing and algorithm/control metadata decoding, validating that malformed firmware is rejected safely.
+- Important symbols:
+  - `struct cs_dsp_wmfw_test_param { block_type; }` drives block-header truncation and bogus-payload tests across valid and invalid block kinds.
+  - `wmfw_err_*` tests mutate WMFW header fields (`magic`, `len`, `core`) to check parser rejection.
+  - `wmfw_too_short_for_*` and `wmfw_block_payload_len_garbage()` exercise structural truncation and overflow handling at block and algorithm-info boundaries.
+  - Version-specific metadata corruption tests split V1 fixed-layout parsing (`wmfw_v1_*`) from V2+ variable-length string/block parsing (`wmfw_v2_*`).
+- Dependencies/configuration:
+  - Reuses Cirrus mock WMFW builder and mock XM header, but unlike the success tests it preloads XM directly into regmap via `cs_dsp_mock_xm_header_write_to_regmap()` so malformed files need not contain a valid XM block.
+  - Suppresses parser log noise via `kunit_activate_static_stub(test, cs_dsp_can_emit_message, ...)`.
+  - Separate case tables `cs_dsp_wmfw_err_test_cases_v0/v1/v2/v3` map parser expectations to WMFW format generations and HALO vs ADSP2 block types.
+- Integration role: This file hardens the firmware ingestion boundary. It tests that `cs_dsp_power_up()` fails before unsafe reads, bogus string walks, or structurally inconsistent coefficient parsing can occur.
+- Risks / edge cases covered:
+  - Direct in-place mutation of the synthesized firmware buffer probes integer overflow, header truncation, bogus length fields, unsupported core types, and malformed metadata strings.
+  - Several tests specifically target FORTIFY-sensitive cases: unterminated V1 alg/coeff names must not cause over-read via unchecked `strlen`.
+  - Unknown blocks are expected to be skipped, not fatal; malformed known blocks are expected to fail with `-EOVERFLOW` or another negative status.
+- Study notes:
+  - The file distinguishes “unknown but ignorable” from “known but structurally invalid,” which is a key parser behavior boundary.
+  - V2+ metadata parsing is length-prefixed and alignment-sensitive; the tests manipulate raw `__le32` fields to ensure block-contained string lengths never exceed the enclosing region.
+  - There is visible duplication in some case tables (`wmfw_too_short_for_block_header` repeated where payload/garbage variants likely intended); that affects test breadth more than parser behavior.
+
+## `sources/bpf-next/drivers/firmware/cirrus/test/cs_dsp_tests.c`
+- Purpose: Minimal module wrapper that groups the Cirrus `cs_dsp` KUnit tests into a loadable kernel module.
+- Important symbols/configuration:
+  - Only metadata macros: `MODULE_DESCRIPTION`, `MODULE_AUTHOR`, `MODULE_LICENSE`.
+  - Imports namespaces `FW_CS_DSP`, `FW_CS_DSP_KUNIT_TEST_UTILS`, and `EXPORTED_FOR_KUNIT_TESTING`, which is important because the test objects rely on symbols not available from the default namespace.
+- Dependencies/integration role:
+  - Depends on the other KUnit source files being linked into the same module/object set.
+  - Serves as the module-level entry point for the Cirrus DSP test suite rather than containing test logic itself.
+- Risks / study notes:
+  - No runtime logic here; the main failure mode is namespace/import mismatch at build or load time.
+  - The explicit test-utils namespace import signals the test code is expected to consume dedicated mock/support APIs, not just public firmware APIs.
+
+## `sources/bpf-next/drivers/firmware/dmi-id.c`
+- Purpose: Exports selected SMBIOS/DMI identity fields to userspace via a `dmi` class device and sysfs attributes, plus a synthesized `modalias`.
+- Important symbols:
+  - `struct dmi_device_attribute` extends `device_attribute` with a DMI field id; `sys_dmi_field_show()` formats `dmi_get_system_info(field)` as a line.
+  - `ascii_filter()` and `get_modalias()` build the `dmi:` modalias string from selected fields; comments note field append order is ABI-sensitive for `udev hwdb` matching.
+  - `dmi_dev_uevent()` injects `MODALIAS=` into uevents using the same serialized form.
+  - `dmi_id_init_attr_table()` populates the attribute group dynamically based on which DMI strings exist on the current machine.
+- Dependencies/configuration:
+  - Relies on `dmi_available`, `dmi_get_system_info()`, the driver core (`class_register`, `device_register`), and kernel init ordering via `arch_initcall(dmi_id_init)`.
+  - Sensitive fields such as serials and UUIDs are exported with mode `0400`; others are `0444`.
+- Integration role: This is the lightweight, compatibility-oriented sysfs identity surface commonly consumed by userspace rules, inventory tooling, and hardware matching logic.
+- Risks / edge cases:
+  - `sys_dmi_field_show()` assumes `dmi_get_system_info()` returns a valid string for registered attrs; the dynamic attr-table construction is what makes that safe.
+  - `get_modalias()` truncates silently when memory allocation fails or buffer space runs out; the code prioritizes bounded output over completeness.
+  - Field order in `fields[]` is effectively ABI and must only grow by appending.
+- Study notes:
+  - The exported device is `/sys/class/dmi/id` rather than under `/sys/firmware`; this file is about concise string attributes, not raw table exposure.
+  - The strange `page[len-1] = '\n';` after `scnprintf("%s\n", ...)` is effectively redundant unless defensive normalization is intended.
+
+## `sources/bpf-next/drivers/firmware/dmi-sysfs.c`
+- Purpose: Exposes full DMI structures and selected decoded subfields through `/sys/firmware/dmi/...`, including raw binary access and special handling for System Event Log (type 15).
+- Important symbols:
+  - `struct dmi_sysfs_entry` is the per-DMI-record object storing a copied `dmi_header`, instance number, scan position, list linkage, and optional child kobject.
+  - Generic entry support provides textual attrs (`length`, `handle`, `type`, `instance`, `position`) plus binary `raw` reads via `find_dmi_entry()` + `dmi_walk()`.
+  - Specialized type-15 support defines `struct dmi_system_event_log`, decoded attrs via `DMI_SYSFS_SEL_FIELD`, and binary `raw_event_log` access through I/O ports or physical memory mapping depending on `access_method`.
+  - `dmi_sysfs_register_handle()` is the setup callback that instantiates one kobject per DMI entry and attaches specializations/binfiles.
+- Dependencies/configuration:
+  - Requires `dmi_kobj` and DMI walking support from architecture code; initialized as a module with `module_init`/`module_exit`.
+  - Admin-only access is enforced in sysfs show/read paths using `capable(CAP_SYS_ADMIN)` and `BIN_ATTR_ADMIN_RO(...)`.
+  - Uses `CONFIG_HAS_IOPORT` conditionally for SEL raw access through port I/O; otherwise only physical-memory access is compiled.
+- Integration role: This is the richer, low-level DMI exposure layer for tooling that needs raw SMBIOS structures or record-type-specific data, distinct from the simpler identity strings in `dmi-id.c`.
+- Risks / edge cases:
+  - Lookup is lazy: each read re-finds the record by `(type, instance)` through `dmi_walk()`, so the code must tolerate entry disappearance and returns `-EIO` in that case.
+  - SEL raw access touches hardware-backed sources (`outb`/`inb`, `dmi_remap`); unsupported or unknown access methods degrade to `-EIO` with rate-limited logs.
+  - Cleanup relies on kobject lifetime rules; the global `entry_list` plus spinlock exists mainly to coordinate teardown with lazy releases.
+- Study notes:
+  - `dmi_entry_length()` includes the formatted header plus trailing string area up to the double-NUL terminator; that definition governs raw binary reads and bounds checks.
+  - Instance numbering is per DMI type (`instance_counts[type]`), while `position` is global scan order; both are surfaced in sysfs.
+  - The code cleanly separates generic attrs from mapped/specialized attrs with two `sysfs_ops` tables, which is the key structural pattern in this file.

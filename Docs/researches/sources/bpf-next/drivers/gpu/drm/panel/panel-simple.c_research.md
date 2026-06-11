@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/gpu/drm/panel/panel-simple.c
+
+Source group: `group-001765-f4012022e965`
+Grouped report: `Docs/researches/groups/group-001765-f4012022e965_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/panel/panel-simple.c`
+- Purpose: generic DRM panel framework plus a very large catalog of static panel descriptors for “simple” platform panels and a smaller set of simple DSI panels. It centralizes common power sequencing, mode enumeration, EDID/DDC handling, panel-timing overrides, LVDS bus-format overrides, runtime PM, and driver registration.
+- Important symbols: `struct panel_desc` captures fixed modes or timing ranges, bpc, size, delays, bus format/flags, and connector type; `struct panel_desc_dsi` adds DSI flags/format/lanes; `struct panel_simple` stores runtime state including regulator, optional DDC adapter, enable GPIO, cached EDID, optional override mode, and orientation.
+- Core logic: `panel_simple_probe()` fetches a descriptor from OF match data or synthesizes one for `panel-dpi`, validates connector/bus expectations, parses optional `panel-timing`, optional LVDS `data-mapping`, acquires `power` regulator and optional `enable` GPIO, sets up runtime PM, optional backlight, and registers the panel. `panel_simple_get_modes()` prefers EDID if DDC exists, then falls back to override/timing/fixed modes and populates connector metadata.
+- Power management/integration: `prepare()`/`unprepare()` are implemented through runtime PM; `panel_simple_resume()` enforces `delay.unprepare`, powers the panel, toggles enable GPIO, and waits `delay.prepare`; `panel_simple_suspend()` disables GPIO and regulator and clears cached EDID. Both platform and DSI front-ends share this core, with DSI probe additionally copying per-panel lane/format/mode-flag data before `mipi_dsi_attach()`.
+- Descriptor catalog role: the bulk of the file is a board/panel database mapping OF compatible strings to fixed modes or timing ranges for LVDS/DPI/DSI panels. Visible examples show how per-panel delays, bus formats, and flags encode hardware integration constraints without needing per-panel code.
+- Risks/study notes: descriptor correctness is the real ABI surface here, since wrong `bus_format`, `bus_flags`, delays, or connector type can break otherwise-generic operation; override timing only works against panels described by timing ranges, not fixed modes; runtime PM is deeply tied to prepare/unprepare and EDID reads, so callers that bypass normal DRM panel lifecycles would get inconsistent power state.

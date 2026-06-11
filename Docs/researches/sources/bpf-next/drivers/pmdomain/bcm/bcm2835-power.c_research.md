@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/pmdomain/bcm/bcm2835-power.c
+
+Source group: `group-003094-779efab20b91`
+Grouped report: `Docs/researches/groups/group-003094-779efab20b91_research.md`
+
+## `sources/bpf-next/drivers/pmdomain/bcm/bcm2835-power.c`
+Purpose: Broadcom BCM2835-family power-domain and reset-controller driver using the PM block, ASB bridges, and optional RPiVid ASB variant. Important symbols: extensive PM/ASB register definitions, per-domain structures, helpers for ASB stop/go (`bcm2835_asb_control`), raw power switch sequences (`bcm2835_power_power_on/off`), domain-specific callbacks `bcm2835_power_pd_power_on/off`, reset ops, `power_domain_names`, and `bcm2835_power_probe`. Dependencies: BCM2835 PM MFD parent data, clocks, MMIO polling, genpd subdomain APIs, and reset-controller framework. Integration role: creates multiple interdependent genpds (`grafx`, `image`, subdomains like `v3d`/`isp`/`h264`/`usb`), establishes parent-child relationships, and exposes selected reset lines by cycling the relevant subdomain. Risks: several domains are named but not actually handled in the switch statements (`cam0`, `cam1`), so consumers of those would hit `-EINVAL`; power-on sequencing has tight timing and retry behavior for inrush current; provider registration is added on the parent OF node, not the child platform device node. Study notes: the code effectively contains two mechanisms: pure PM register toggles and ASB-gated sub-block reset/clock choreography.

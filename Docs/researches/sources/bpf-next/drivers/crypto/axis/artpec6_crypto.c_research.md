@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/crypto/axis/artpec6_crypto.c
+
+Source group: `group-001223-b194606069ed`
+Grouped report: `Docs/researches/groups/group-001223-b194606069ed_research.md`
+
+## `sources/bpf-next/drivers/crypto/axis/artpec6_crypto.c`
+- Purpose: async crypto offload driver for the ARTPEC-6/7 PDMA-attached crypto block. It provides AES skcipher (`ecb/cbc/ctr/xts`), AES-GCM AEAD, and SHA1/SHA256/HMAC-SHA256 ahash implementations.
+- Important symbols: `struct artpec6_crypto` is the device singleton; `struct artpec6_crypto_dma_descriptors` owns PDMA out/in/stat rings plus DMA map bookkeeping; `struct artpec6_crypto_req_common` is the shared request base for skcipher/ahash/aead. The `variant` enum switches register layout and metadata bitfields between ARTPEC6 and ARTPEC7.
+- Core mechanism: each request is translated into PDMA descriptor packets where a 4-byte metadata word controls the cipher/hash engine. Helpers such as `artpec6_crypto_setup_*_descr*()`, `artpec6_crypto_dma_map_descs()`, and `artpec6_crypto_start_dma()` assemble and launch packets; `artpec6_crypto_task()` polls completion through status descriptors after IRQ/tasklet wakeup.
+- Dependencies: heavy use of DMA mapping, scatterlist walking, kernel crypto internals, device tree matching, debugfs/fault injection, and AES/GCM/XTS/SHA primitives. Padding and IV/counter rules are encoded locally rather than delegated to common helpers.
+- Integration role: `artpec6_crypto_probe()` enforces a single active device via global `artpec6_crypto_dev`, allocates a descriptor slab cache, configures hardware FIFOs/interrupt masks, then registers ahash/skcipher/aead algorithm tables. Request submission is globally arbitrated with `pending_count`, `queue`, and a timeout timer.
+- Risks: descriptor structs use packed bitfields and are hardware-layout-sensitive. Cache-line alignment handling for destination SGs depends on bounce buffers and delayed copy-back, so DMA ownership bugs would likely show up there. `artpec6_crypto_setup_out_descr()` only uses short descriptors when `len < 7` even though the comment says “7 bytes or less”. The file also relies on a global singleton device, which simplifies state but blocks multi-instance support.
+- Study notes: CTR has an explicit software fallback when the low 32-bit counter would overflow, because hardware increments only the last word. Hash processing is stateful and incremental, with software-managed partial blocks and exported/imported state. AEAD tag verification for decrypt happens in software after DMA completion by comparing the hardware-produced tag buffer against the source SG tag.

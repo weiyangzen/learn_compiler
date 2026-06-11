@@ -1,0 +1,11 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/gmc/gmc_7_1_sh_mask.h`
+
+This chunk is a generated-style AMD GPU register bitfield header for the GMC 7.1 memory controller block. It defines only preprocessor constants: every visible symbol is a `*_MASK` / `*__SHIFT` pair describing bit positions inside 32-bit MMIO registers. There are no functions, structs, includes, or runtime logic in the visible portion.
+
+Important symbol groups include memory-controller configuration (`MC_CONFIG`, `MC_CONFIG_MCD`, `MC_CG_CONFIG*`), arbitration and timing (`MC_ARB_*`, `MC_XBAR_*`), client interface controls (`MC_CITF_*`), hub read/write datapath controls (`MC_HUB_RDREQ_*`, `MC_HUB_WDP_*`, `MC_HUB_WRRET_*`), VM aperture/TLB fields (`MC_VM_*`), RPB/XPB routing and peer/P2P BAR fields (`MC_RPB_*`, `MC_XPB_*`), and performance counter setup/result fields (`*_PERFCOUNTER*`, `*_PERF_MON*`). The repeated naming pattern makes the register name appear before `__`, with the bitfield after it.
+
+Its integration role is as a low-level register layout contract for AMD DRM driver code that programs or decodes GMC 7.1 hardware registers. Companion headers likely provide register addresses, while this file provides masks and shifts for read-modify-write operations and diagnostics. The include guard is `GMC_7_1_SH_MASK_H`.
+
+Risks are mostly hardware ABI risks: incorrect mask/shift constants can silently program the wrong bits, break memory controller setup, corrupt performance-counter readings, or destabilize GPU memory/VM behavior. Many fields are duplicated across similarly named clients and channels, so copy/paste edits are error-prone. Several fields are reserved/debug/spare (`RSV`, `DEBUG_RSV`, `SPARE`, `FIELDNAME*`), which should not be casually modified without hardware documentation.
+
+Study notes: treat this as source-of-truth register metadata, not business logic. When reading driver code that uses these symbols, look for patterns like `(value & FIELD_MASK) >> FIELD__SHIFT` or writes that combine shifted values with masks. Because this is chunk `00001-of-00003`, the file is incomplete here and ends mid-definition at `MC_MCBVM_PERFCOUNTER3_CFG__PERF_SEL_MASK`; do not assume the final symbol set or closing `#endif` from this chunk alone.

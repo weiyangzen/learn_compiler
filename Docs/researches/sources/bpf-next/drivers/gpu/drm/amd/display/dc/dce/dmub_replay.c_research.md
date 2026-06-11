@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/gpu/drm/amd/display/dc/dce/dmub_replay.c
+
+Source group: `group-001392-ec595458a84a`
+Grouped report: `Docs/researches/groups/group-001392-ec595458a84a_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/amd/display/dc/dce/dmub_replay.c`
+Purpose: implements DMUB-backed Replay support, analogous to PSR but for the newer Replay feature set. Important symbols are `dmub_replay_get_state`, `dmub_replay_enable`, `dmub_replay_copy_settings`, `dmub_replay_set_power_opt`, `dmub_replay_set_coasting_vtotal`, `dmub_replay_residency`, `dmub_replay_set_power_opt_and_coasting_vtotal`, `dmub_replay_send_cmd`, and the create/destroy path. Dependencies are DMUB command/GPINT transport, current resource state for resolving `pipe_ctx`, eDP link capabilities including FEC/DSC/ALPM/LTTPR, and sink-ID-specific workarounds similar to PSR. Integration role: firmware control object for Replay lifecycle and telemetry; host code computes instances/timing policy and pushes them into DMUB. Risks/study notes: general-command multiplexing in `dmub_replay_send_cmd` makes subtype/payload alignment critical; `panel_inst` is ignored in `dmub_replay_set_coasting_vtotal`; residency GPINT retries are shorter and return zero on failure rather than asserting; and the feature is new enough that several paths are thin wrappers around firmware command contracts rather than rich host validation.

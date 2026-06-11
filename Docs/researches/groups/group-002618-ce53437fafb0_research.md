@@ -1,0 +1,91 @@
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qed/qed_iwarp.c`
+- Purpose: main iWARP transport/control implementation for QED RDMA. It initializes device limits, allocates/offloads QPs and TCP endpoints, drives MPA negotiation, manages passive listeners, and handles LL2-based SYN/MPA packet processing plus firmware async events.
+- Important symbols/configuration:
+  - Defaults and limits: `QED_IWARP_ORD_DEFAULT`, `QED_IWARP_IRD_DEFAULT`, `QED_IWARP_MAX_FW_MSS`, receive-window defaults per chip/port count, keepalive/retry defaults.
+  - Core object lifecycles: `qed_iwarp_create_qp()`, `qed_iwarp_modify_qp()`, `qed_iwarp_destroy_qp()`, `qed_iwarp_create_ep()`, `qed_iwarp_destroy_ep()`.
+  - Connection flow: `qed_iwarp_connect()`, `qed_iwarp_accept()`, `qed_iwarp_reject()`, `qed_iwarp_mpa_received()`, `qed_iwarp_mpa_offload()`, `qed_iwarp_mpa_complete()`.
+  - LL2 packet path: `qed_iwarp_ll2_start()`, `qed_iwarp_ll2_comp_syn_pkt()`, `qed_iwarp_ll2_comp_mpa_pkt()`, FPDU helpers such as `qed_iwarp_mpa_classify()`, `qed_iwarp_send_fpdu()`, `qed_iwarp_recycle_pkt()`.
+  - Async dispatch: `qed_iwarp_async_event()` maps firmware event codes to endpoint/QP state transitions and upper-layer callbacks.
+- Dependencies:
+  - Uses QED context/SPQ/LL2/OOO infrastructure via `qed_cxt_*`, `qed_sp_*`, `qed_ll2_*`, `qed_ooo_*`, and hardware register helpers.
+  - Depends heavily on firmware ramrod layouts and event formats (`iwarp_*_ramrod_data`, `event_ring_data`, `unaligned_opaque_data`).
+  - Uses Linux networking headers to parse Ethernet/VLAN/IP/TCP SYN traffic for passive open.
+- Integration role:
+  - Bridges the RDMA-facing `qed_rdma_qp`/CM APIs to firmware offload commands.
+  - Uses LL2 loopback/drop queues to realign fragmented or unaligned MPA FPDUs before handing them to firmware.
+  - Registers protocol async callbacks in `qed_iwarp_setup()` and programs parser search in `qed_iwarp_init_hw()`.
+- Risks:
+  - Fixed-size private-data buffers (`QED_MAX_PRIV_DATA_LEN` backing `in_pdata/out_pdata`) are written with `memcpy()` in connect/accept/reject paths without visible bounds checks here.
+  - Multiple teardown races are managed by spinlocks and state variables; correctness depends on strict pairing of `qp_lock`, `iw_lock`, `READ_ONCE`, and `smp_store_release`.
+  - CID cleanup/wait logic relies on firmware async cleanup unless recovery is in progress; stalled events can block shutdown.
+  - MPA/FPDU alignment code is intricate and sensitive to length/offset correctness; errors can leak/recycle the wrong LL2 buffer or leave stale partial state.
+- Study notes:
+  - Read this as four subsystems: QP/CID management, endpoint/CM state machine, LL2 SYN/MPA receive path, async firmware event handling.
+  - The passive path preallocates endpoints/CIDs to avoid memory allocation during SYN processing.
+  - `ep->cid` migrates from TCP CID to QP CID after successful MPA offload; that transition is central to later async handling.
+
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qed/qed_iwarp.h`
+- Purpose: public/internal iWARP declarations for the QED driver. It defines endpoint, listener, LL2-buffer, FPDU, and per-device iWARP state used by `qed_iwarp.c`.
+- Important symbols/configuration:
+  - QP and endpoint states: `enum qed_iwarp_qp_state`, `enum qed_iwarp_ep_state`.
+  - Resource sizing: `QED_IWARP_PREALLOC_CNT`, LL2 queue sizes, `QED_IWARP_MAX_OOO`, `QED_IWARP_LL2_OOO_MAX_RX_SIZE`, `QED_MAX_PRIV_DATA_LEN`.
+  - Main structures: `qed_iwarp_info`, `qed_iwarp_ep`, `qed_iwarp_listener`, `qed_iwarp_fpdu`, `qed_iwarp_ll2_buff`, `qed_iwarp_ll2_mpa_buf`.
+  - API surface: setup/teardown, QP operations, connect/listen/accept/reject, RTR send, query.
+- Dependencies:
+  - Pulls in QED HW/SP headers and `linux/qed` RDMA-facing types indirectly via referenced structs/enums.
+  - Exposes firmware-related unions like `union async_output` composed from iWARP EQE structures.
+- Integration role:
+  - Serves as the contract between iWARP implementation and the broader RDMA core in this driver.
+  - Encodes the long-lived per-device state (`qed_iwarp_info`) that setup/start/async paths mutate.
+- Risks:
+  - `qed_iwarp_ep` carries both transport state and callback wiring; misuse after async completion would be high impact.
+  - `qed_iwarp_ep_memory` hardcodes 512-byte private-data buffers, which constrains caller inputs.
+- Study notes:
+  - `qed_iwarp_info` is the main anchor: lists, LL2 handles, receive-window config, MPA mode/RTR prefs, and partial-FPDU scratch state all live there.
+  - The header makes the split between connection-level `ep` objects and RDMA-level `qp` objects explicit.
+
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qed/qed_l2.c`
+- Purpose: core Ethernet/L2 control-plane implementation. It allocates queue bookkeeping, translates queues to firmware CIDs, starts/stops vports and RX/TX queues, manages RSS and filters, exposes stats/coalescing helpers, and publishes the `qed_eth_ops` table.
+- Important symbols/configuration:
+  - Local bookkeeping: `struct qed_l2_info` with per-qzone usage bitmaps protected by `mutex lock`.
+  - Queue/CID mapping: `qed_eth_queue_to_cid()`, `_qed_eth_queue_to_cid()`, `qed_eth_queue_cid_release()`.
+  - Vport lifecycle: `qed_sp_eth_vport_start()`, `qed_sp_vport_update()`, `qed_sp_vport_stop()`, plus higher-level wrappers `qed_start_vport()` / `qed_stop_vport()`.
+  - Queue lifecycle: `qed_eth_rxq_start_ramrod()`, `qed_eth_txq_start_ramrod()`, `qed_eth_rx_queue_stop()`, `qed_eth_tx_queue_stop()`.
+  - Filtering/statistics: unicast/multicast filter builders, RSS config, aRFS/GFT programming, `qed_get_vport_stats()`, `qed_reset_vport_stats()`, queue coalescing readers.
+  - Exported ops table: `qed_eth_ops_pass` returned by `qed_get_eth_ops()`.
+- Dependencies:
+  - Built on QED SPQ, context, VF/PF mediation, tunnel, DCB/PTP, and register/PTT helpers.
+  - Relies on many firmware ramrod structs and queue/vport translation helpers (`qed_fw_vport`, `qed_fw_l2_queue`, `qed_fw_rss_eng`).
+  - Integrates with Linux DMA/PTT access for producer setup and stats reads.
+- Integration role:
+  - This is the Ethernet personality backend that higher layers call through `struct qed_eth_ops`.
+  - It hides PF/VF differences: many public entry points route to PF ramrods or VF-to-PF mailbox helpers depending on `IS_PF()/IS_VF()`.
+  - Multi-hwfn/CMT distribution is handled here for RSS tables and queue placement.
+- Risks:
+  - `qed_l2_alloc()` has multi-step allocations; failure paths in this function itself do not clean earlier allocations inline.
+  - Queue ID usage accounting is bitmap-based and must stay paired with CID lifetime; leaks or double-frees would corrupt queue-zone allocation.
+  - RSS and filter programming depend on relative-to-absolute ID translation; wrong engine assignment in CMT/VF cases would misroute traffic.
+  - Stats access mixes PF direct memory reads and VF-provided addresses; bad mailbox state would surface as incorrect counters.
+- Study notes:
+  - The file is easiest to read top-down as: local resource bookkeeping, queue/vport ramrods, filter programming, stats/coalescing, then high-level `qed_eth_ops`.
+  - Many helpers are “policy translators” from driver-facing params to firmware structs rather than algorithmic code.
+
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qed/qed_l2.h`
+- Purpose: declarations and data-model header for the Ethernet/L2 control path.
+- Important symbols/configuration:
+  - RSS/TPA config structs: `qed_rss_params`, `qed_sge_tpa_params`.
+  - Filter enums/structs: `qed_filter_opcode`, `qed_filter_ucast_type`, `qed_filter_ucast`, `qed_filter_mcast`, `qed_filter_accept_flags`.
+  - Vport control structs: `qed_sp_vport_start_params`, `qed_sp_vport_update_params`, `qed_arfs_config_params`.
+  - Queue identity model: `qed_queue_cid_params`, `qed_queue_cid_vf_params`, `qed_queue_cid`, with `QED_QCID_LEGACY_VF_*` flags and `QED_QUEUE_CID_SELF`.
+  - Declared APIs cover queue stop/start ramrods, vport control, stats, coalescing, filter programming support, and queue-CID allocation helpers.
+- Dependencies:
+  - Includes QED core/HW/SP headers and `linux/qed/qed_eth_if.h`, exposing the cross-layer API types used in `qed_l2.c`.
+- Integration role:
+  - Defines the firmware-facing control structures that Ethernet personality code and consumers share.
+  - Encodes PF/VF queue identity differences in `qed_queue_cid`, which is central to queue lifecycle functions.
+- Risks:
+  - `qed_queue_cid` combines relative IDs, absolute IDs, ownership, VF metadata, and usage-index state; callers must preserve it until queue stop/release.
+  - Filter flag combinations are compact bitfields; invalid combinations are possible if callers do not follow the documented semantics.
+- Study notes:
+  - This header is the map for `qed_l2.c`: most large functions there are just marshalling one of these structs into a ramrod.
+  - Pay special attention to `qed_queue_cid`; it is the handle returned to most queue-management callers and carries the translation state needed later.

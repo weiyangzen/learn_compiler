@@ -1,0 +1,11 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dpcs/dpcs_4_2_0_sh_mask.h`
+
+This chunk is a generated-style AMDGPU register bitfield header. It defines C preprocessor `#define` constants for register field shifts and masks in the DPCS 4.2.0 block, focused on `DPCSSYS_CR4_RAWLANE3_*` controls and the start of repeated `DPCSSYS_CR4_RAWAONLANE{0,1,2,3}_*` analog-on-lane fields.
+
+Important visible symbols are all `__SHIFT` and `_MASK` macros. The `RAWLANE3` section covers PCS/PMA/FSM/IRQ/TX/RX control surfaces: ATE overrides, RX EQ override values, termination controls, FSM override/status/fast-calibration flags, IRQ status/clear/mask bits, PMA lane/MPLL/supervisor overrides, TX/RX request/reset/data enables, loopback enables, RX phase/IQ and VCO/ref load overrides. The `RAWAONLANE*` sections repeat per-lane analog calibration and status fields such as AFE/CTLE/DFE offsets, RX adaptation values, fast flags, MPLL disable/status, signal-detect calibration, VREF generator control, DCC calibration codes, firmware config, transceiver mode, and TX DCC config.
+
+There are no functions, types, includes, or executable logic in the visible chunk. The dependency surface is the C preprocessor plus downstream driver code that combines these masks/shifts with register addresses from companion ASIC register headers. Most registers appear 16-bit wide, reflected by masks ending at `0x0000FFFFL`; individual fields are packed into low bits with explicit reserved masks.
+
+Integration role: this file lets low-level AMD display/PHY code perform stable bit manipulation without hard-coded literals at call sites. Consumers likely use these constants with read/modify/write helpers for MMIO or indirect register access.
+
+Risks: incorrect shift/mask values would directly corrupt hardware programming. Reserved fields are named and masked, so callers should avoid writing them except through documented reset-preserving paths. The chunk begins mid-definition (`ER__SHIFT 0x0`) and ends mid-line, so this is only a partial view; header guards, includes, register address macros, and full lane-3 continuation are not visible. The repeated lane blocks are mechanically similar, so copy-generation errors between lanes are a key review concern.

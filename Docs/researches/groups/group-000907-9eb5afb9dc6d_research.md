@@ -1,0 +1,183 @@
+## `sources/bpf-next/arch/x86/events/amd/ibs.c`
+- Purpose: implements AMD IBS perf PMUs (`ibs_fetch`, `ibs_op`), their event lifecycle, NMI sample handling, MSR programming, sysfs format/capability exposure, and APIC/EILVT setup needed to receive IBS NMIs.
+- Important symbols:
+  - `struct perf_ibs`: per-PMU descriptor with MSRs, masks, capability-dependent behavior, per-CPU active event pointer, and `get_count()` callback.
+  - `enum ibs_states` plus `struct cpu_perf_ibs`: explicit state machine for `ENABLED/STARTED/STOPPING/STOPPED` to survive late NMIs after disabling hardware.
+  - `perf_ibs_init()`: validates event type/config, derives sample period from `attr` vs raw `config`, enforces exclusivity, and populates `hw.extra_reg` for extended filters.
+  - `perf_ibs_handle_irq()`: reads IBS MSRs, updates counts, reconstructs precise RIP/data-source metadata, applies kernel/user filtering, emits raw + memory samples, and rearms the PMU.
+  - `amd_ibs_init()`: global bring-up path; probes CPUID capabilities, validates/assigns IBS APIC vectoring, installs CPU hotplug hooks, then registers PMUs/NMI handler.
+- Configuration/interface:
+  - `attr.config` encodes raw IBS control bits; `config1`/`config2` add software-only filters and threshold knobs (`ldlat`, `fetchlat`, `strmst`).
+  - Dynamic sysfs `format`/`caps` groups are exposed only when matching `ibs_caps` bits are present.
+  - `forward_event_to_ibs()` translates precise core PMU events like `cpu-cycles:p` into IBS op events.
+- Dependencies/integration:
+  - Strongly tied to x86 perf core (`perf_pmu_register`, overflow accounting, callchain/raw sample helpers), APIC/NMI plumbing, AMD IBS MSR definitions from `asm/amd/ibs.h`, and CPU feature flags/errata gates.
+  - Uses CPU hotplug and syscore suspend/resume hooks so APIC routing and disable sequencing survive CPU online/offline and power transitions.
+- Risks/quirks:
+  - Stop/start ordering is deliberately subtle; comments document races with late NMIs and WARN paths if ordering changes.
+  - Several CPU-family errata are encoded in behavior (`fetch_count_reset_broken`, zero-RIP ignore, erratum 1293 handling, family 10h disable sequence).
+  - `perf_ibs_check_period()` rejects low nibble bits while `perf_ibs_init()` silently masks them for explicit sample periods; callers may observe inconsistent validation.
+  - Filtering physical/raw address exposure depends on privilege flags and explicit post-read scrubbing.
+- Study notes:
+  - Follow the control flow `perf_ibs_init()` -> `perf_ibs_add/start()` -> `perf_ibs_handle_irq()` -> `perf_ibs_stop/del()`.
+  - The memory sample decoding helpers (`perf_ibs_get_mem_lvl`, `perf_ibs_get_mem_snoop`, `perf_ibs_parse_ld_st_data`) are the core ABI-facing logic for `PERF_SAMPLE_DATA_SRC/WEIGHT/ADDR`.
+
+## `sources/bpf-next/arch/x86/events/amd/iommu.c`
+- Purpose: exposes each AMD IOMMU performance counter block as a separate perf PMU with system-wide counting only.
+- Important symbols:
+  - `struct perf_amd_iommu`: PMU wrapper around `struct amd_iommu`, including counter-bank allocation bitmap and a spinlock.
+  - `GET_*` / `GET_*_MASK` macros: decode perf `config`/`config1` fields into csource, devid, domid, pasid selectors plus masks.
+  - `get_next_avail_iommu_bnk_cntr()` / `clear_avail_iommu_bnk_cntr()`: manual bank/counter allocator over `cntr_assign_mask`.
+  - `perf_iommu_enable_event()`: programs source and match registers through `amd_iommu_pc_set_reg()`.
+  - `amd_iommu_pc_init()`: global init; verifies IOMMU PC support, builds sysfs event list, registers one PMU per IOMMU.
+- Configuration/interface:
+  - Sysfs `format` exposes `csource`, `devid`, `domid`, `pasid`, and their masks.
+  - Sysfs `events` are populated from `amd_iommu_v2_event_descs[]`; each maps an event name to a `csource=0x..` string.
+  - PMU rejects sampling and per-task mode; `event->cpu` must be a concrete CPU.
+- Dependencies/integration:
+  - Depends on the AMD IOMMU subsystem (`amd_iommu_pc_supported`, `amd_iommu_pc_get_max_*`, `get_amd_iommu`, register accessors).
+  - Integrates with perf via a static `pmu` template and per-device `perf_pmu_register()`.
+- Risks/quirks:
+  - Counter allocation is global per IOMMU PMU and not per-CPU; misuse of the bitmap math would alias counters. The shift formula `bank + (bank*3) + cntr` effectively assumes four counters per bank.
+  - `perf_iommu_read()` accumulates raw 48-bit counter contents into `event->count` without subtracting a prior sample; because counting mode always starts from zero, reads after stop are expected, but repeated reads while running would over-accumulate.
+  - `cpumask` sysfs is informational only here; the PMU is shared and pinned to CPU 0 by initialization.
+- Study notes:
+  - Read event encoding first, then `perf_iommu_enable_event()` to see how `config/config1` become hardware match registers.
+  - Compare add/start/stop/read flow with other non-sampling PMUs; this file is a relatively simple counting-only backend.
+
+## `sources/bpf-next/arch/x86/events/amd/iommu.h`
+- Purpose: small hardware-definition header for AMD IOMMU perf counters.
+- Important symbols:
+  - Register offsets: `IOMMU_PC_COUNTER_REG`, `IOMMU_PC_COUNTER_SRC_REG`, `IOMMU_PC_PASID_MATCH_REG`, `IOMMU_PC_DOMID_MATCH_REG`, `IOMMU_PC_DEVID_MATCH_REG`, `IOMMU_PC_COUNTER_REPORT_REG`.
+  - Limits: `PC_MAX_SPEC_BNKS` and `PC_MAX_SPEC_CNTRS`.
+- Dependencies/integration:
+  - Included by `iommu.c`; the offsets are consumed by `amd_iommu_pc_set_reg()` / `get_reg()` calls there.
+- Risks:
+  - This header only encodes register indices and spec maxima; any mismatch with actual hardware layout propagates directly into PMU programming.
+- Study notes:
+  - Treat it as the ABI map between perf event fields and the IOMMU MMIO register file.
+
+## `sources/bpf-next/arch/x86/events/amd/lbr.c`
+- Purpose: AMD LBR v2 support for perf branch-stack sampling, including hardware filter setup, raw LBR MSR decoding, and software post-filtering.
+- Important symbols:
+  - `struct branch_entry`: bitfield view of AMD LBR from/to MSRs, including valid/spec/mispredict bits.
+  - `amd_pmu_lbr_read()`: reads all LBR entries from MSRs, decodes speculation/misprediction, sets `cpuc->lbr_stack`, then runs software filtering.
+  - `amd_pmu_lbr_setup_filter()`: maps `attr.branch_sample_type` to both x86 generic branch type mask (`reg->reg`) and AMD LBR suppress-mask encoding (`reg->config`).
+  - `amd_pmu_lbr_add()/del()/sched_task()/enable_all()/disable_all()`: connect LBR lifetime to perf scheduling and context switches.
+- Configuration/interface:
+  - `lbr_select_map[]` defines exactly which `PERF_SAMPLE_BRANCH_*` modes are supported; several modes return `-EOPNOTSUPP` (`*_TX`, `CALL_STACK`, `NO_FLAGS`, `NO_CYCLES`).
+  - Hardware filter bits are suppressive, so the code XORs supported mask with `LBR_SELECT_MASK`.
+- Dependencies/integration:
+  - Uses `cpu_hw_events`, `x86_pmu.lbr_nr`, generic branch classification helpers like `branch_type_fused()` / `common_branch_type()`, and MSRs like `MSR_AMD64_LBR_SELECT`.
+  - Hooked by the AMD PMU backend into perf core’s branch-stack save path.
+- Risks/quirks:
+  - Context switches force full LBR reset because entries are not address-space tagged.
+  - Software filter may compress entries after hardware collection; raw depth seen by users can be lower than hardware stack depth.
+  - Speculation encoding depends on valid/spec bits and explicitly skips reserved=1 entries due to erratum 1452.
+- Study notes:
+  - Separate the two layers: `setup_filter()` controls collection policy, `read()` + `amd_pmu_lbr_filter()` controls what gets reported.
+
+## `sources/bpf-next/arch/x86/events/amd/power.c`
+- Purpose: module PMU for AMD accumulated processor power reporting, exporting package-level power as a perf counting event.
+- Important symbols:
+  - `event_update()`: reads `MSR_F15H_CU_PWR_ACCUMULATOR` and `MSR_F15H_PTSC`, computes delta power scaled into micro-watts, and accumulates into `event->count`.
+  - `cpu_pwr_sample_ratio` and `max_cu_acc_power`: hardware-derived scaling/rollover parameters.
+  - `cpu_mask`: one representative CPU per compute unit/package used for event placement and hotplug migration.
+  - `power_cpu_init()/power_cpu_exit()`: maintain `cpu_mask` and migrate contexts when the representative CPU goes offline.
+- Configuration/interface:
+  - Only event supported is `power-pkg` (`event=0x01`), with unit metadata `mWatts` and scale `1e-3`.
+  - PMU is system-wide only (`perf_invalid_context`, `PERF_PMU_CAP_NO_EXCLUDE`) and rejects sampling (`sample_period` must be zero).
+- Dependencies/integration:
+  - Uses family 15h MSRs, CPU feature probe `X86_FEATURE_ACC_POWER`, CPUID leaf `0x80000007`, CPU hotplug state, and generic perf PMU callbacks.
+- Risks/quirks:
+  - `event_update()` divides by PTSC delta with no explicit zero check; correctness depends on monotonically increasing PTSC.
+  - Power is measured through representative CPUs per sibling mask, so CPU-hotplug migration is correctness-critical.
+  - Only vendor/family `AMD 0x15` is accepted here.
+- Study notes:
+  - This PMU is simple: no interrupts, no extra registers, just read/scale/accumulate.
+  - The sysfs event metadata is part of the user-visible perf ABI.
+
+## `sources/bpf-next/arch/x86/events/amd/uncore.c`
+- Purpose: module PMUs for AMD/Hygon uncore blocks: Data Fabric/Northbridge, L2/L3, and PerfMonV2 UMC counters, with shared-context management across CPUs that see the same uncore instance.
+- Important symbols:
+  - `struct amd_uncore_ctx`: shared context for one physical uncore domain; holds bound CPU, event slots, active bitmap, and polling hrtimer.
+  - `struct amd_uncore_pmu`: per-exported PMU instance with MSR base, counter count, RDPMC base, group id, active CPU mask, and per-CPU context pointers.
+  - `union amd_uncore_info`: per-CPU discovery result carrying group/context identity, PMC count, and auxiliary mask data.
+  - `amd_uncore_ctx_init()/move()/free()`: establish shared contexts among sibling CPUs, migrate perf contexts on hotplug, and manage refcounts.
+  - `amd_uncore_read()/start()/stop()/add()/del()`: generic counter lifecycle; UMC overrides `start` and `read`.
+- Configuration/interface:
+  - Sysfs `format` varies by PMU type and family using mutable attribute arrays plus `attr_update`.
+  - DF/NB raw event masks switch between legacy and PerfMonV2 formats; L3 adds slice/core/thread selectors; UMC exposes `rdwrmask`.
+  - PMUs are system-wide only with `PERF_PMU_CAP_NO_INTERRUPT`.
+- Dependencies/integration:
+  - Depends on CPU topology helpers (`topology_logical_package_id`, `per_cpu_llc_id`, sibling sharing), CPUID leaf `0x80000022`, MSR layouts for DF/L3/UMC, CPU hotplug state machine, and perf core.
+  - Uses hrtimer polling because overflow interrupts are not used.
+- Risks/quirks:
+  - Shared-context logic is central: events are remapped onto one representative CPU per uncore domain, and hotplug must migrate both context and `active_mask`.
+  - Format attribute arrays are modified during one-time init; this is compact but stateful and easy to misread.
+  - UMC counters saturate instead of wrapping; `amd_uncore_umc_read()` proactively resets on high-bit threshold to avoid losing counts.
+  - DF RDPMC indices become discontiguous when more than four counters exist; `amd_uncore_df_add()` patches this after generic assignment.
+- Study notes:
+  - Read by PMU type: DF init, L3 init, UMC init each layer specializations atop the generic shared-context core.
+  - Hotplug callbacks (`starting`, `online`, `down_prepare`, `dead`) are as important as event callbacks for understanding correctness.
+
+## `sources/bpf-next/arch/x86/events/core.c`
+- Purpose: central x86 perf PMU core. It initializes the vendor PMU backend, reserves PMC hardware, validates/schedules events, manages PMU enable/disable and PMI handling, exposes sysfs metadata, handles RDPMC user access, and provides x86-specific callchain/misc-flag/userpage support.
+- Important symbols:
+  - Global state: `struct x86_pmu x86_pmu`, base `struct pmu pmu`, per-CPU `cpu_hw_events`, `active_events`, `pmc_refcount`.
+  - Static-call indirection: many `DEFINE_STATIC_CALL_*` sites bind generic core operations to vendor-specific implementations after init.
+  - `x86_perf_event_update()` / `x86_perf_event_set_period()`: common raw-count delta and sampling-period machinery.
+  - `x86_pmu_event_init()`, `x86_pmu_add()/del()/start()/stop()`, `x86_schedule_events()`: main event validation and scheduling flow.
+  - `perf_event_nmi_handler()` / `x86_pmu_handle_irq()`: shared PMI entry path and generic overflow handling.
+  - `init_hw_perf_events()`: vendor detection, sanity checks, sysfs group setup, NMI/CPU-hotplug registration, PMU registration.
+- Configuration/interface:
+  - Sysfs groups: `events`, `format`, `caps`, plus writable `rdpmc`.
+  - Supports generic hardware events, hw-cache events, precise-IP constraints, AUX output matching, transactional group scheduling, and hybrid PMUs.
+  - `rdpmc` modes `0/1/2` alter global and per-event user-space counter readability.
+- Dependencies/integration:
+  - Sits between generic perf core and vendor backends (`intel_pmu_init()`, `amd_pmu_init()`, `zhaoxin_pmu_init()`).
+  - Integrates with APIC/NMI, KVM guest PMU mediation, PEBS/LBR/BTS/ds buffers, CPU hotplug, hybrid PMU support, and unwind/callchain code.
+- Risks/quirks:
+  - Hardware reservation and exclusivity are reference-counted across the whole system; incorrect destroy paths leak global PMC ownership.
+  - Scheduling is constraint-based with backtracking and special handling for paired counters, metrics counters, HT workarounds, and hybrid PMUs.
+  - Group validation uses a fake `cpu_hw_events` context; extra-reg or hybrid mismatches are caught there, not lazily later.
+  - `rdpmc` accessibility depends on both global mode and event flags; changes are intentionally not retroactive to active events.
+- Study notes:
+  - Best reading order: init (`init_hw_perf_events`) -> event init (`x86_pmu_event_init`) -> scheduling (`collect_events`, `x86_schedule_events`) -> runtime (`enable`, `start`, PMI handler).
+  - This file defines many perf ABI-visible behaviors even when the actual counting backend lives in vendor code.
+
+## `sources/bpf-next/arch/x86/events/intel/Makefile`
+- Purpose: Kbuild manifest for Intel x86 perf sources.
+- Important symbols/configuration:
+  - `obj-$(CONFIG_CPU_SUP_INTEL)` pulls in `core.o`, `bts.o`, `ds.o`, `knc.o`, `lbr.o`, `p4.o`, `p6.o`, `pt.o`.
+  - `CONFIG_PERF_EVENTS_INTEL_UNCORE` builds composite target `intel-uncore.o` from `uncore.o`, `uncore_nhmex.o`, `uncore_snb.o`, `uncore_snbep.o`, `uncore_discovery.o`.
+  - `CONFIG_PERF_EVENTS_INTEL_CSTATE` builds `intel-cstate.o` from `cstate.o`.
+- Integration role:
+  - Defines which Intel perf subfeatures are linked and how multi-object PMUs are packaged.
+- Risks/study notes:
+  - This is build wiring only, but it is the authoritative source for feature-to-object linkage in this directory subset.
+
+## `sources/bpf-next/arch/x86/events/intel/bts.c`
+- Purpose: Intel BTS perf PMU implementation using DS/BTS hardware plus perf AUX buffers for instruction trace capture.
+- Important symbols:
+  - `struct bts_ctx`: per-CPU tracing context with active `perf_output_handle`, saved DS state, and a small state machine.
+  - `enum BTS_STATE_*`: distinguishes no AUX transaction, AUX active but tracing paused, and tracing active.
+  - `struct bts_buffer`: describes AUX-backed physical buffers, supports snapshot/overwrite mode, tracks record-aligned size/head/data_size.
+  - `bts_buffer_setup_aux()` / `bts_buffer_reset()` / `bts_update()`: AUX buffer construction, threshold/window management, and BTS write-pointer accounting.
+  - `bts_event_start()/stop()/add()/init()`: PMU lifecycle around AUX begin/end and `intel_pmu_enable_bts()/disable_bts()`.
+  - `intel_bts_interrupt()`: BTS PMI service path that finalizes current AUX chunk and arms the next one.
+- Configuration/interface:
+  - PMU registers as `"intel_bts"` with `PERF_PMU_CAP_AUX_NO_SG | PERF_PMU_CAP_ITRACE | PERF_PMU_CAP_EXCLUSIVE`.
+  - Rejects use when PTI is enabled and requires DTES64+BTS CPU features.
+  - `exclude_kernel` requires `perf_allow_kernel()` because BTS can still leak kernel addresses.
+- Dependencies/integration:
+  - Tied to Intel debug store (`cpu_hw_events.ds`), AUX output APIs, x86 exclusive-resource tracking (`x86_add_exclusive(x86_lbr_exclusive_bts)`), hardware reservation, and Intel PMU BTS enable/disable helpers.
+  - Coexists with PMIs by explicit local enable/disable helpers (`intel_bts_enable_local`, `intel_bts_disable_local`) around interrupt handling.
+- Risks/quirks:
+  - Buffer management is alignment-sensitive: records are fixed 24 bytes and physical sub-buffers may need displacement/padding.
+  - Overwrite mode only allows a single physical buffer to avoid interrupts.
+  - State ordering is enforced with `WRITE_ONCE`, barriers, and DS shadow restore; misuse can race PMIs vs PMU callbacks.
+  - Driver is disabled under PTI because BTS writes through mappings unavailable in the required execution contexts.
+- Study notes:
+  - Separate two concerns: AUX buffer bookkeeping and PMU state transitions.
+  - The most important correctness points are `bts_buffer_reset()` space calculations and the ACTIVE/INACTIVE/STOPPED transitions around PMI handling.

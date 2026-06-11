@@ -1,0 +1,126 @@
+## `sources/bpf-next/drivers/net/ethernet/atheros/atl1e/atl1e_hw.h`
+- Purpose: hardware contract for the `atl1e` PCIe NIC driver. It exposes low-level helper prototypes and a large register/bitfield map for MAC, PHY, DMA, RSS, WoL, EEPROM/SPI/TWSI, interrupt, and descriptor programming.
+- Important symbols:
+  - Hardware entry points: `atl1e_reset_hw`, `atl1e_init_hw`, `atl1e_read_mac_addr`, `atl1e_read/write_phy_reg`, `atl1e_phy_*`, `atl1e_read/write_eeprom`, `atl1e_restart_autoneg`.
+  - Core register families: `REG_MASTER_CTRL`, `REG_MAC_CTRL`, `REG_MDIO_CTRL`, `REG_RXQ_CTRL`, `REG_TXQ_CTRL`, `REG_DMA_CTRL`, `REG_ISR/REG_IMR`, descriptor base/load registers, WoL registers, RSS registers.
+  - PHY/MII definitions: `MII_AT001_*`, `MII_INT_*`, status/control bits used by link negotiation code.
+- Dependencies: only kernel type/MII headers here, but semantically coupled to `struct atl1e_hw` / `struct atl1e_adapter` definitions in `atl1e.h` and to all MMIO access macros used by the `.c` files.
+- Integration role: this header is the ABI between driver logic and device registers; `atl1e_main.c` programs rings, interrupts, link state, checksum/RSS/WoL behavior entirely through these constants.
+- Risks:
+  - One suspicious empty macro line: `#define     TWSI_CTRL_SMB_SLV_ADDR` has no value; consumers must avoid it or compilation/logic will be wrong.
+  - Many bitfields are encoded manually; driver correctness depends on exact shifts/masks matching silicon.
+  - The register set mixes PCI config-space style offsets and MMIO offsets; misuse would be easy without careful caller discipline.
+- Study notes:
+  - Read this as a hardware map first: reset/PCIe/flash at low offsets, MAC/PHY control around `0x1400+`, queue/DMA around `0x1580+`, interrupts around `0x1600+`.
+  - `GPHY_CTRL_DEFAULT` and `GPHY_CTRL_PW_WOL_DIS` are useful summaries of normal vs power-save PHY states.
+  - `IMR_NORMAL_MASK`, `ISR_TX_EVENT`, and `ISR_RX_EVENT` define the driver’s default interrupt policy.
+
+## `sources/bpf-next/drivers/net/ethernet/atheros/atl1e/atl1e_main.c`
+- Purpose: main Linux netdev/PCI driver for the `atl1e` family. It owns probe/remove, open/close, suspend/resume, interrupt/NAPI handling, ring setup, TX/RX datapaths, link management, and feature toggles.
+- Important symbols/configuration:
+  - PCI binding: `atl1e_pci_tbl`, `atl1e_probe`, `atl1e_remove`, `module_pci_driver`.
+  - Netdev ops: `atl1e_netdev_ops` with `ndo_open`, `ndo_start_xmit`, `ndo_set_rx_mode`, `ndo_set_features`, `ndo_change_mtu`, `ndo_eth_ioctl`, `ndo_tx_timeout`.
+  - Lifecycle helpers: `atl1e_up`, `atl1e_down`, `atl1e_reinit_locked`, `atl1e_reset_task`, `atl1e_link_chg_task`.
+  - Ring/resource helpers: `atl1e_init_ring_resources`, `atl1e_setup_ring_resources`, `atl1e_configure_des_ring`, `atl1e_clean_tx_ring`, `atl1e_clean_rx_ring`.
+  - Datapath: `atl1e_xmit_frame`, `atl1e_tso_csum`, `atl1e_tx_map`, `atl1e_clean_rx_irq`, `atl1e_clean_tx_irq`, `atl1e_clean`.
+- Dependencies:
+  - Heavy reliance on unseen `atl1e.h` for structure layouts, descriptor formats, flag bits, MMIO macros (`AT_READ_REG`, `AT_WRITE_REG`, etc.), and constants such as `AT_MAX_RECEIVE_QUEUE`.
+  - Uses generic kernel subsystems: PCI, DMA API, NAPI, netdevice, MII ioctls, workqueues, timers, VLAN helpers.
+  - Calls hardware helpers declared in `atl1e_hw.h`.
+- Integration role:
+  - Bridges Linux net stack events to hardware programming.
+  - Sets up a single coherent DMA block containing TX descriptors, RX pages, and mailbox/write-offset words.
+  - Uses interrupt + NAPI split: ISR handles faults/link/status, RX packet draining happens in `atl1e_clean`.
+  - Suspend/resume and PCI AER handlers reuse the same reset/up/down path.
+- Risks:
+  - `atl1e_alloc_queues()` is a no-op placeholder; queue topology is effectively fixed elsewhere.
+  - RX is configured for one software queue (`adapter->num_rx_queues = 1`), but descriptor programming loops over `AT_MAX_RECEIVE_QUEUE`; this is intentional only if unused queue metadata is still initialized correctly.
+  - TX DMA unwind paths in `atl1e_tx_map()` are delicate and ring-pointer based; error handling is easy to get wrong.
+  - `atl1e_clean_rx_irq()` resets the device on sequence mismatch; robust but harsh.
+  - MTU change/open paths fully tear down and rebuild hardware state rather than updating incrementally.
+- Study notes:
+  - Start with `atl1e_probe -> atl1e_sw_init -> atl1e_open -> atl1e_up -> atl1e_configure`.
+  - For RX, track `rx_page_desc[].rx_using`, `read_offset`, and hardware-updated `write_offset_addr`.
+  - For TX, understand the split between descriptor template preparation (`atl1e_tso_csum`) and DMA fragment expansion (`atl1e_tx_map`).
+
+## `sources/bpf-next/drivers/net/ethernet/atheros/atl1e/atl1e_param.c`
+- Purpose: module-parameter parsing and validation for `atl1e`.
+- Important symbols/configuration:
+  - Per-board arrays via `ATL1E_PARAM`: `tx_desc_cnt`, `rx_mem_size`, `media_type`, `int_mod_timer`.
+  - Limits/defaults: `ATL1E_DEFAULT_TX_DESC_CNT`, `ATL1E_DEFAULT_RX_MEM_SIZE`, `INT_MOD_DEFAULT_CNT`, plus min/max bounds.
+  - Validation machinery: `struct atl1e_option`, `atl1e_validate_option`, `atl1e_check_options`.
+- Dependencies:
+  - Depends on `atl1e.h` for adapter/ring/hardware fields and media-type constants.
+  - Uses kernel module parameter APIs and netdev logging.
+- Integration role:
+  - Called from `atl1e_probe()` before software/hardware init completes.
+  - Populates `adapter->tx_ring.count`, `adapter->rx_ring.page_size`, `adapter->hw.imt`, and `adapter->hw.media_type`, which later drive ring allocation and link setup.
+- Risks:
+  - Only validates ranges, not semantic interactions between settings.
+  - TX descriptor count is rounded with `& 0xFFFC`, silently forcing 4-entry alignment.
+  - Board index beyond `ATL1E_MAX_NIC` just falls back to defaults with notices.
+- Study notes:
+  - This file is the user-facing tuning surface for the driver.
+  - `media_type` is not an ethtool path here; it is module-load configuration that feeds PHY setup later.
+
+## `sources/bpf-next/drivers/net/ethernet/atheros/atlx/Makefile`
+- Purpose: Kbuild entry for the older `atlx` driver family.
+- Important symbols/configuration:
+  - `obj-$(CONFIG_ATL1) += atl1.o`
+  - `obj-$(CONFIG_ATL2) += atl2.o`
+- Dependencies: tied directly to kernel config symbols `CONFIG_ATL1` and `CONFIG_ATL2`.
+- Integration role: selects which legacy Attansic/Atheros drivers are built into the kernel/module set.
+- Risks: none visible beyond normal Kbuild gating.
+- Study notes:
+  - This is separate from `atl1e`; `atl1e` lives in its own directory and build unit.
+  - `atl1.o` is a self-contained compilation unit despite internally including shared source (`atlx.c`).
+
+## `sources/bpf-next/drivers/net/ethernet/atheros/atlx/atl1.c`
+- Purpose: full legacy `atl1` PCIe Ethernet driver implementation for the L1 device family, including hardware init, EEPROM/flash/PHY access, ring management, TX/RX paths, interrupts, ethtool, PM, and PCI probe/remove.
+- Important symbols/configuration:
+  - Module params: `int_mod_timer[]`, `debug`.
+  - Hardware helpers: `atl1_reset_hw`, `atl1_read/write_phy_reg`, `atl1_read_eeprom`, `atl1_spi_read`, `atl1_get_permanent_address`, `atl1_init_hw`, `atl1_get_speed_and_duplex`.
+  - Driver lifecycle: `atl1_probe`, `atl1_open`, `atl1_up`, `atl1_down`, `atl1_close`, `atl1_remove`, `atl1_suspend/resume`, `atl1_shutdown`.
+  - Datapath: `atl1_alloc_rx_buffers`, `atl1_intr_rx`, `atl1_intr_tx`, `atl1_xmit_frame`, `atl1_tso`, `atl1_tx_csum`, `atl1_tx_map`, `atl1_tx_queue`.
+  - Control/maintenance: `atl1_check_link`, `atl1_phy_config`, `atl1_reset_dev_task`, large `ethtool_ops`.
+  - Shared-code hook: `#include "atlx.c"` is explicitly called out as a temporary merge hack.
+- Dependencies:
+  - Includes many core kernel networking headers plus local `atl1.h`.
+  - Uses helpers/macros/types from `atlx.h` and the inlined `atlx.c` shared code layer.
+  - Depends on PCI DMA, MII, NAPI, workqueues, ethtool, PM, MSI.
+- Integration role:
+  - Combines device-specific logic with shared `atlx` helpers.
+  - Uses three descriptor rings (`TPD`, `RFD`, `RRD`) plus host CMB/SMB blocks, unlike the page-based `atl1e` RX design.
+  - Exposes rich ethtool controls: stats, registers, ring sizes, link settings, WOL, message level, pause params.
+- Risks:
+  - Including `atlx.c` directly is non-idiomatic and increases coupling between compile units.
+  - Several hardware workarounds/“vendor magic” paths (`atl1_pcie_patch`, VIA workaround, PHY power-save handling) indicate silicon-specific fragility.
+  - TX/RX ring resize in `atl1_set_ringparam()` swaps old/new ring structs manually; correctness depends on careful state preservation.
+  - PM/WOL paths are split on live-link state and may reprogram MAC/PHY differently depending on suspend timing.
+- Study notes:
+  - Compared with `atl1e`, this driver is more feature-complete in ethtool exposure and uses CMB/SMB DMA status blocks heavily.
+  - Good reading order: probe/setup, hardware reset/init, ring allocation, interrupt/NAPI flow, then ethtool/PM.
+  - `atl1_inc_smb()` is the main bridge from hardware stats block to Linux-visible software counters.
+
+## `sources/bpf-next/drivers/net/ethernet/atheros/atlx/atl1.h`
+- Purpose: `atl1`-specific hardware/driver definitions layered on top of shared `atlx.h`.
+- Important symbols/configuration:
+  - Driver aliasing macros map shared `atlx_*` helpers to `atl1` implementations, e.g. `atlx_check_link`, `atlx_hash_mc_addr`, `atlx_set_mac`.
+  - Register/bitfield definitions for `atl1`-specific queue, descriptor, mailbox, interrupt, flow-control, CMB/SMB, and WOL programming.
+  - Descriptor/message structures: `stats_msg_block`, `coals_msg_block`, `rx_return_desc`, `rx_free_desc`, `tx_packet_desc`.
+  - Ring/container types: `atl1_ring_header`, `atl1_buffer`, `atl1_tpd_ring`, `atl1_rfd_ring`, `atl1_rrd_ring`, `atl1_smb`, `atl1_cmb`.
+  - Main state objects: `struct atl1_hw`, `struct atl1_adapter`, `struct atl1_sft_stats`.
+- Dependencies:
+  - Includes standard kernel net/driver headers plus `atlx.h` for shared definitions not shown here.
+  - Function prototypes are `static`, matching same-TU use from `atl1.c`.
+- Integration role:
+  - Defines the binary layout of all host-side DMA descriptors and status blocks consumed by `atl1.c`.
+  - Encodes queue sizes, TX offload bit layouts, mailbox indices, and adapter state shared across lifecycle/datapath code.
+- Risks:
+  - Descriptor bitfield comments are dense but necessary; offload correctness depends on exact `TPD_*` encodings.
+  - Shared alias macros can obscure where logic actually lives when navigating between `atl1.c`, `atlx.h`, and included `atlx.c`.
+  - `ATL1_REG_COUNT` and the register-dump logic rely on this register map staying accurate.
+- Study notes:
+  - This header is the best place to understand the `atl1` DMA model before reading the `.c` file.
+  - `rx_return_desc` and `tx_packet_desc` define almost all RX/TX hot-path parsing/formatting behavior.
+  - The adapter struct shows concurrency domains clearly: `lock`, `mb_lock`, NAPI, timer, work items, and coherent DMA blocks.

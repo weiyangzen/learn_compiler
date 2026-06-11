@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/llvm/test/MC/X86/avx10.2-bf16-32-att.s
+
+Source group: `group-006966-f2e08ce374cc`
+Grouped report: `Docs/researches/groups/group-006966-f2e08ce374cc_research.md`
+
+## `sources/llvm-project/llvm/test/MC/X86/avx10.2-bf16-32-att.s`
+Purpose: very large 32-bit AT&T-syntax MC regression for AVX10.2 BF16 instructions using EVEX encodings. Important coverage spans arithmetic (`vaddbf16`, `vsubbf16`, `vmulbf16`, `vdivbf16`, `vmaxbf16`, `vminbf16`), fused forms (`vfmadd*`, `vfmsub*`, `vfnmadd*`, `vfnmsub*`), compares/classification (`vcmpbf16`, `vfpclassbf16*`, `vcomisbf16`), exponent/mantissa/reduction/rounding helpers (`vgetexpbf16`, `vgetmantbf16`, `vreducebf16`, `vrndscalebf16`, `vscalefbf16`), and reciprocal/sqrt approximations (`vrcpbf16`, `vrsqrtbf16`, `vsqrtbf16`). The file systematically varies vector width (`xmm`/`ymm`/`zmm`), mask registers, zeroing `{z}`, broadcast forms like `{1to8}`/`{1to16}`/`{1to32}`, immediate operands, and compressed-displacement boundary cases. Dependencies/configuration are `llvm-mc -triple i386 --show-encoding` plus `FileCheck`, so the integration role is to stress the X86 MC assembler/disassembler for AVX10.2 BF16 EVEX syntax and exact byte generation across many operand modes. Risks/study notes: this is exhaustive but brittle and likely hand-maintained, so omissions or copy/paste mistakes are a real maintenance risk; the main study value is recognizing EVEX field effects from masking, zeroing, broadcast, vector length, and immediate-bearing opcode families.

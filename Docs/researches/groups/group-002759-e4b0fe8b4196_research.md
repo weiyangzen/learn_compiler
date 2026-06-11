@@ -1,0 +1,63 @@
+## `sources/bpf-next/drivers/net/wireless/ath/ath9k/ar953x_initvals.h`
+- Purpose: register-init data header for QCA953x revisions `1p0`, `1p1`, and `2p0`; it provides MAC/baseband/radio core tables plus mode-specific postambles and RX/TX gain tables used during ath9k hardware bring-up.
+- Important symbols: alias macros reuse older families’ data (`ar9300_2p2_*`, `ar955x_1p0_*`) for shared MAC/SOC/RX-gain pieces; native tables include `qca953x_1p0_mac_core`, `*_baseband_core`, `*_radio_core`, `*_baseband_postamble`, `*_radio_postamble`, and multiple TX gain variants (`*_modes_xpa_tx_gain_table`, `*_modes_no_xpa_tx_gain_table`, low-power/no-XPA, and 2p0 replacements).
+- Dependencies: depends on other initval headers defining aliased symbols; all tables are raw `u32` register/value matrices with either `[2]`, `[5]`, or `[3]/[9]`-style layouts encoded by convention.
+- Integration role: these arrays are typically selected by chip revision and RF frontend configuration, then streamed into device registers by ath9k init/calibration code. The `*_postamble` tables encode per-band/per-channel-width overrides after core programming.
+- Risks: almost all values are opaque hardware constants, so accidental edits are hard to validate locally; table dimensions vary by semantic meaning, so consumers must know exact column ordering; revision-specific TX gain tables are easy to mismatch with board design (`xpa`, `no_xpa`, low-power).
+- Study notes: `2p0` introduces more native RX gain bounds/tables and diverges from `1p0/1p1`; many shared aliases point back to `ar955x`, making that header the best comparison source for understanding inheritance vs customization.
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath9k/ar955x_1p0_initvals.h`
+- Purpose: primary AR955x 1.0 init-value header; it looks like a “base donor” for later QCA95xx derivatives because it carries full MAC/baseband/radio/SOC data plus many gain/postamble tables.
+- Important symbols: shared aliases to `ar9300_2p2_*` for SOC/RX gain/common TXFIR; native tables include `ar955x_1p0_radio_core`, `ar955x_1p0_baseband_core`, `ar955x_1p0_mac_core`, `ar955x_1p0_soc_preamble`, `ar955x_1p0_mac_postamble`, gain bounds, `modes_fast_clock`, and large `[9]` TX-gain tables for `xpa` and `no_xpa`.
+- Dependencies: relies on prior headers for `ar9300_2p2_*`, `ar9300Common_*`, and likely `ar9331_1p1_mac_postamble` elsewhere in ath9k. The 9-column gain tables encode six 5 GHz band segments plus two 2 GHz modes.
+- Integration role: feeds ath9k’s revision-aware init path for a 3-chain radio/baseband design; later headers reuse it via `#define` aliasing instead of duplicating identical tables.
+- Risks: column ordering is critical and not type-safe; many similar tables differ by only a few registers, making review prone to copy/paste mistakes; `baseband_postamble` and `mac_postamble` contain timing-sensitive per-mode values that can silently break channel operation.
+- Study notes: this file is a useful “reference implementation” for ath9k initval headers because it contains complete domains and clear reuse boundaries; compare it against `ar953x` and `ar956x` to see what later SoCs override versus inherit.
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath9k/ar9565_1p0_initvals.h`
+- Purpose: init-value header for AR9565 1.0, covering a more integrated design with MAC/baseband/radio/SOC data, RX gain tables, several TX gain profiles, and PCIe PHY workarounds.
+- Important symbols: `ar9565_1p0_mac_core`, `*_baseband_core`, `*_radio_core`, `*_soc_preamble/postamble`, `*_Common_rx_gain_table`, `*_common_wo_xlna_rx_gain_table`, `*_pciephy_clkreq_disable_L1`, `*_modes_fast_clock`, and three TX-gain families: `low_ob_db`, `high_ob_db`, and `high_power`. Aliases reuse `ar9331_1p1_mac_postamble` and `ar9300_2p2` TXFIR data.
+- Dependencies: uses external shared postamble/TXFIR symbols and Linux integer typedefs; consumers must understand that symbol casing is inconsistent (`Common_rx_gain_table` vs `common_wo_xlna_rx_gain_table`).
+- Integration role: provides all RF/BB bring-up data for AR9565 and includes a standalone PCIe PHY sequence for disabling CLKREQ/L1 behavior, which is platform-integration-sensitive rather than pure RF tuning.
+- Risks: casing differences in exported symbol names increase lookup/maintenance risk; the TX gain tables are dense and mode-specific, so board/frontend mismatch is likely fatal; repeated raw constants make semantic review difficult.
+- Study notes: compared with AR955x/AR9580, this file has fewer chains and more platform-oriented glue like PCIe PHY handling; the `high_ob_db` vs `high_power` tables are worth studying side-by-side because they differ in both TX ladder values and some radio settings.
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath9k/ar9565_1p1_initvals.h`
+- Purpose: minimal delta header for AR9565 1.1; it mostly aliases all 1.0 tables and overrides only the radio postamble.
+- Important symbols: nearly every exported name is `#define`-aliased to the 1.0 equivalent (`mac_core`, `baseband_core`, `soc_*`, RX gain, TX gain families, fast clock, PCIe PHY table). The only native data object is `ar9565_1p1_radio_postamble`.
+- Dependencies: hard dependency on `ar9565_1p0_initvals.h`; correctness assumes all unchanged 1.0 tables remain valid for 1.1 silicon.
+- Integration role: keeps chip-revision support compact by expressing 1.1 as “1.0 plus a small RF fixup,” which likely simplifies ath9k revision dispatch.
+- Risks: alias-heavy design hides actual revision differences; if later changes update 1.0 tables, 1.1 inherits them automatically, which may or may not be desirable; the sole override touches RF postamble values, so subtle band-specific regressions are possible.
+- Study notes: the only visible silicon delta is `0x000160ac` in `2G_*` columns of `radio_postamble`, suggesting a targeted 2.4 GHz analog adjustment rather than broad retuning.
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath9k/ar956x_initvals.h`
+- Purpose: QCA956x 1.0 init-value header with a mix of inherited AR955x/AR9300/AR9462 definitions and many native baseband/radio/RX/TX tables.
+- Important symbols: aliases wire in shared pieces like `qca956x_1p0_mac_core`, `mac_postamble`, `soc_*`, `common_wo_xlna_rx_gain_*`, `modes_fast_clock`; native tables include `*_baseband_core`, `*_baseband_postamble`, `*_radio_core/postamble`, Japan 2484 TXFIR coefficients, multiple TX gain ladders (`xpa`, `no_xpa`, `low_ob_db`, `green`), `common_rx_gain_table`, and `xlna_only`.
+- Dependencies: depends heavily on other initval families and on consumer code understanding column layouts such as `[3]` meaning a register plus two mode columns (`5G`, `2G`) rather than the more common 4-mode shape.
+- Integration role: supports a 3-chain design and exposes more frontend variants than simpler headers, including dedicated tables for low-OB, green TX power, and XLNA-only receive tuning.
+- Risks: the `green` table intentionally repeats writes to `0x0000a7f4`; that looks odd in source review but may encode a required sequenced ramp, so “deduplicating” would be dangerous; mixed alias/native composition makes provenance harder to track; several tables tweak overlapping registers (`a410`, `a414`-`a430`, radio chain registers), increasing selection complexity.
+- Study notes: this header is one of the richest for studying ath9k board-specific RF tuning. Compare `modes_no_xpa_tx_gain_table`, `modes_no_xpa_low_ob_db_tx_gain_table`, and `modes_no_xpa_green_tx_gain_table` to understand how power-saving and frontend constraints are expressed purely as alternate register ladders.
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath9k/ar9580_1p0_initvals.h`
+- Purpose: AR9580 1.0 init-value header for a high-end 3-chain part, with full radio/baseband/MAC tables and multiple TX gain strategies.
+- Important symbols: native `ar9580_1p0_radio_core/postamble`, `baseband_core/postamble`, `baseband_postamble_dfs_channel`, `mac_core`, `rx_gain_table`, and several TX gain tables (`low_ob_db`, `high_power`, `lowest_ob_db`, `mixed_ob_db`, `type6`). Shared aliases pull in SOC data, MAC postamble, some TX gain families, fast clock, and RX/TXFIR tables from `ar9300_2p2`.
+- Dependencies: relies on shared `ar9300_2p2` symbols and on init code choosing the right TX gain table for board calibration policy. Tables use both four-mode `[5]` and two-mode `[3]` layouts.
+- Integration role: likely serves as the complete init set for AR9580-based cards, including DFS-specific baseband overrides and multiple calibrated TX ladder options.
+- Risks: many TX-gain tables are near-duplicates with subtle differences in ladder steps and radio-chain settings, so wrong table selection could degrade output power, EVM, or regulatory compliance; DFS postamble overrides are small but safety-critical for radar channels.
+- Study notes: this file shows the fullest expression of ath9k’s “data-driven hardware init” model. The TX tables are the main variation axis; `high_power`, `mixed_ob_db`, and `lowest_ob_db` can be compared to infer which registers represent PA bias/output-backoff tuning versus digital ladder selection.
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath9k/ath9k.h`
+- Purpose: main internal ath9k driver header defining core state, queue/buffer structures, feature flags, helper macros, and cross-module function prototypes.
+- Important symbols/configuration: `struct ath_softc` is the central device state; TX/RX path types include `ath_txq`, `ath_buf`, `ath_rxbuf`, `ath_atx_tid`, `ath_tx`, `ath_rx`; channel-context support lives in `ath_chanctx`, `ath_chanctx_sched`, and `ath_offchannel`; feature-gated blocks depend on `CONFIG_ATH9K_CHANNEL_CONTEXT`, `CONFIG_ATH9K_BTCOEX_SUPPORT`, `CONFIG_ATH9K_WOW`, `CONFIG_ATH9K_HWRNG`, `CONFIG_MAC80211_LEDS`, and `CONFIG_ATH9K_TX99`.
+- Dependencies: pulls in Linux networking/device headers and local ath9k headers (`common.h`, `debug.h`, `mci.h`, `dfs.h`); types depend heavily on mac80211 (`ieee80211_*`) and kernel concurrency primitives (`spinlock_t`, `timer_list`, `work_struct`, `completion`).
+- Integration role: this is the ABI hub for ath9k’s .c files. It standardizes descriptor handling, aggregation bookkeeping, beacon/channel-context flow, BT coexistence, WoW, LEDs, RNG, and PCI/AHB entry points.
+- Risks: many macros encode non-obvious protocol/hardware assumptions (`ATH_BA_INDEX`, `ATH_AGGR_GET_NDELIM`, descriptor boundary checks); `ath_node_to_tid()` assumes valid `txq->drv_priv` layout and `BUG_ON(!vif)`; compile-time feature stubs change behavior shape significantly, so callsites must tolerate no-op implementations.
+- Study notes: `struct ath_softc` is the best entry point for code reading because it reveals subsystem ownership; the TX aggregation types (`ath_atx_tid`, `ath_buf_state`, queue macros) and channel-context state machines are the densest logic-bearing interfaces in this header.
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath9k/ath9k_pci_owl_loader.c`
+- Purpose: standalone PCI driver/module for “Owl emulation devices” that cannot be initialized by early PCI quirks because calibration/init data is only available later from firmware or NVMEM.
+- Important symbols/configuration: `struct owl_ctx` tracks the probed PCI device, async completion, work item, and optional NVMEM cell; `ath9k_pci_fixup()` validates EEPROM/calibration data (`AR5416_EEPROM_MAGIC`), ioremaps BAR0, writes register/value pairs, then disables the temporary device; `owl_rescan()` removes and rescans the PCI device so it reappears with the proper product ID.
+- Dependencies: uses PCI core, firmware loader, workqueues, NVMEM API, completions, and MMIO helpers. `owl_nvmem_probe()` prefers an NVMEM cell named `"calibration"` and falls back to `request_firmware_nowait()` with an auto-generated filename `ath9k-eeprom-pci-%s.bin`.
+- Integration role: this module is a bootstrap shim for boards whose ath9k EEPROM/calibration lives outside standard PCI ROM storage. After fixup it hands control back to the normal ath9k PCI driver via rescan.
+- Risks: `ath9k_pci_fixup()` trusts the EEPROM payload format as a sequence of packed `{ reg, low_val, high_val }` records terminated by `~0`; malformed but size-valid data can program arbitrary device registers; `owl_remove()` waits only for `eeprom_load` completion, not explicit work cancellation, so sequencing depends on the completion being signaled early in both async paths.
+- Study notes: this file is separate from normal ath9k runtime and is mostly platform enablement. The key flow is `probe -> NVMEM or firmware async load -> MMIO register replay -> PCI remove/rescan`, not ongoing device management.

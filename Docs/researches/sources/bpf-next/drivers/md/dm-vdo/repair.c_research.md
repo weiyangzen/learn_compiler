@@ -1,0 +1,17 @@
+# Research: sources/bpf-next/drivers/md/dm-vdo/repair.c
+
+Source group: `group-002089-e8282f9a7c92`
+Grouped report: `Docs/researches/groups/group-002089-e8282f9a7c92_research.md`
+
+## `sources/bpf-next/drivers/md/dm-vdo/repair.c`
+Purpose: repairs/rebuilds VDO state from the recovery journal. It reads the entire on-disk journal, finds valid head/tail bounds, extracts block-map mappings, replays slab-journal effects, optionally rebuilds reference counts from the block map, and finalizes repaired journal usage state.
+
+Important symbols/configuration: `struct repair_completion` is the orchestration object for all repair phases, bundling journal buffers, VIOs, parsed entries, replay heap state, recovery cursors, and page completions. `struct numbered_block_mapping` adds a stable `number` so replay can sort by block-map page/slot while preserving original journal order for equal slots. Heap helpers (`mapping_is_less_than`, `sort_next_heap_element`) implement incremental sorted replay without a standalone full-array sort call. Journal parsing splits into `find_recovery_journal_head_and_tail()`, `parse_journal_for_recovery()`, and `parse_journal_for_rebuild()`. Block-map replay is handled by `recover_block_map()` plus page-fetch/apply helpers; slab replay is handled by `vdo_replay_into_slab_journals()` / `add_slab_journal_entries()`. Read-only rebuild of refcounts uses `rebuild_reference_counts()` and `rebuild_from_leaves()`.
+
+Dependencies: integrates with `recovery-journal.h`, `block-map.h`, `slab-depot.h`, `encodings.h`, `io-submitter.h`, `wait-queue.h`, Linux `min_heap`, and the broader VDO completion/page-cache infrastructure. It assumes access to recovery journal wire formats, block-map page fetch/write APIs, and slab reference-count adjustment routines.
+
+Integration role: this file is the recovery-time consumer of the journal implementation. It trusts the journal’s persisted headers/sectors enough to derive replay boundaries, then reconstructs two downstream systems: block map contents and slab/reference-count state. At completion it calls `vdo_initialize_recovery_journal_post_repair()` so the live journal restarts from repaired usage counters and the highest observed tail.
+
+Risks: parsing tolerates some corruption differently depending on mode. In rebuild mode, `append_sector_entries()` skips damaged entries after `unpack_entry()` failure; in recovery mode, `extract_new_mappings()` and `compute_usages()` treat invalid entries as fatal and force read-only. `find_recovery_journal_head_and_tail()` scans all blocks and updates `highest_tail`, `block_map_head`, and `slab_journal_head` only for blocks deemed valid and in the correct ring position; off-by-one mistakes here would poison replay bounds. `parse_journal_for_recovery()` rejects mixed old/new journal formats, while rebuild mode can parse old format via `unpack_entry()`. There is substantial coupling to page-cache behavior; stack-safety and cache invalidation are explicitly called out.
+
+Study notes: follow the phase order in `vdo_repair()`: allocate buffers/VIOs, read journal, `parse_journal()`, replay block-map mappings, load slab depot or rebuild refs, drain block map/slab depot, finalize journal state. For journal-format understanding, compare `is_valid_recovery_journal_block()`, `extract_entries_from_block()`, and `parse_journal_for_recovery()`. For performance design, study why mappings are heap-ordered by page before applying them: it minimizes page fetch/write churn during replay.

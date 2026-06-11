@@ -1,0 +1,14 @@
+# Research: sources/bpf-next/drivers/gpu/drm/amd/display/dc/resource/dcn32/dcn32_resource.c
+
+Source group: `group-001443-52ccc7af65ea`
+Grouped report: `Docs/researches/groups/group-001443-52ccc7af65ea_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/amd/display/dc/resource/dcn32/dcn32_resource.c`
+- Purpose: DCN 3.2.0 resource manager with a broader scope than 3.1.x: runtime register-offset initialization, fused-pipe handling, DML1/DML2 bandwidth validation, SubVP/phantom pipe support, MALL sizing, and more advanced pipe-allocation heuristics.
+- Important symbols/config: register structs are mutable statics populated from `ctx->dcn_reg_offsets` / `ctx->nbio_reg_offsets` via `*_RI` macros; `res_cap_dcn32` expands to 4 DSC and 4 MPC 3D LUTs; `debug_defaults_drv` adds many DCN32-specific policies (`pipe_split_policy = MPC_SPLIT_AVOID`, SubVP/FPO/ODM toggles, cursor and requesting knobs); `dcn32_res_pool_funcs` is the central dispatch table.
+- Creation path: `dcn32_resource_construct()` initializes BIOS/clock/DCCG register structs, reads harvested pipe fuses via `read_pipe_fuses()`, shrinks `dcn3_2_ip.max_num_dpp/max_num_otg`, sets extensive caps, creates block instances only for unfused pipes, constructs DML, and finally configures DML2 callbacks/options plus optional OEM I2C DDC service.
+- Bandwidth/display policy: `dcn32_validate_bandwidth()` switches between DML1 and DML2, retries validation when SubVP breaks cursor support, and cooperates with `dcn32_populate_dml_pipes_from_context()`, which programs GPUVM, ODM policy, MALL/SubVP state, DSC input BPC, and DET overrides. `dcn32_add_phantom_pipes()` and helpers materialize phantom streams/planes for SubVP.
+- Resource-topology helpers: this file also owns secondary-pipe selection logic for MPO/ODM transitions (`dcn32_find_optimal_free_pipe_as_secondary_dpp_pipe`, `dcn32_acquire_free_pipe_as_secondary_opp_head`, `find_idle_secondary_pipe_check_mpo`) and MALL accounting (`dcn32_calculate_mall_ways_from_bytes`, `dcn32_calc_num_avail_chans_for_mall`).
+- Dependencies: deeper than 3.1.x, pulling in `dcn32_*` block implementations, `link_service`, `dc_state_priv`, `dml2_wrapper`, DCN32 FPU helpers, and shared DCN20/DCN30 infrastructure.
+- Risks: many static register arrays are rewritten at runtime from `ctx`, so the design assumes initialization is serialized or single-context-safe. Pipe fuse remapping uses separate ASIC instance `i` and resource index `j`, which is correct but subtle. The file remains macro-heavy and still contains manual cleanup patterns such as IRQ destruction inside the per-pipe loop.
+- Study notes: this is the key transition point from fixed-offset DCN3.1.x resource files to a more dynamic, policy-heavy resource backend. The most valuable areas to study are runtime register initialization, fused-pipe resource indexing, and SubVP/MALL-aware bandwidth validation.

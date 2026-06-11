@@ -1,0 +1,13 @@
+## `sources/llvm-project/llvm/test/MC/AMDGPU/gfx9_asm_vop3.s`
+
+This chunk is a large LLVM MC AMDGPU assembly encoding test for GFX9 VOP3/E64 instruction forms. It consists of assembly statements paired with `// CHECK:` comments that assert exact emitted byte encodings, so its purpose is regression coverage for operand parsing, instruction selection, and binary encoding rather than executable shader behavior.
+
+Important visible instruction families include `v_max_u32_e64`, `v_min_*_e64`, `v_mov_b32_e64`, `v_mul*`, `v_not_b32_e64`, `v_or_b32_e64`, `v_xor_b32_e64`, reciprocal/rsq/sqrt/trunc/rnd/sin unary ops, `v_sub*`, and carry/borrow-producing forms such as `v_sub_co_u32_e64`, `v_subb_co_u32_e64`, `v_subbrev_co_u32_e64`, and `v_subrev_co_u32_e64`. The tests cover VGPR destinations including high registers like `v255`, register-pair operands such as `v[5:6]`, scalar pairs like `s[12:13]`, special registers including `exec`, `vcc`, `flat_scratch`, `m0`, `ttmp*`, and pseudo/special sources such as `src_execz`, `src_scc`, `src_vccz`, and `src_lds_direct`.
+
+The key configuration under test is VOP3 E64 operand encoding: inline immediates (`-1`, `0`, `0.5`, `-4.0`), scalar/vector source slots, absolute modifiers (`|v1|`, `|v2|`), negation (`-v1`, `-v2`), clamp, and output modifiers (`div:2`, `mul:2`, `mul:4`). The expected encodings show opcode bytes in the `0xd1` VOP3 space and modifier bits changing predictably, for example clamp toggling the second byte high bit and abs/neg/output modifiers affecting later bytes.
+
+Dependencies are implicit in the test format: LLVM’s integrated AMDGPU assembler/disassembler and FileCheck-style matching. No `RUN:` lines are visible in this chunk, so the exact invocation and target features are outside the provided view.
+
+Its integration role is ABI/binary-tooling relevant: it guards exact machine-code encodings for AMDGPU GFX9 assembly syntax. Backend changes to operand numbering, aliases, special-register encodings, VOP3 modifier packing, or disassembly canonicalization would surface as failures here. One visible canonicalization case is `v_nop_e64` checking as `v_nop`.
+
+Risks: the file is highly repetitive and likely generated, so local manual edits are error-prone. Because this is positive encoding coverage, it does not show whether invalid operand combinations are rejected. The chunk begins mid-record, so the surrounding file header, target selection, and earlier instruction coverage are not visible. Study it by comparing groups of the same opcode across operand classes, then compare the same operand pattern across opcodes to separate opcode-byte changes from operand/modifier encoding changes.

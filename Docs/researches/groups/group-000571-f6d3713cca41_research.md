@@ -1,0 +1,130 @@
+## `sources/binutils-gdb/opcodes/nfp-dis.c`
+- Purpose: NFP (Netronome Flow Processor) disassembler backend for `objdump`/libopcodes. It decodes 64-bit ME v2.7 (`E_NFP_MACH_3200`) and ME v2.8 (`E_NFP_MACH_6000`) instructions into textual assembly, including command, ALU, immediate, branch, CSR, and multiply forms.
+- Important symbols/configuration:
+  - Bit helpers `_BTST`, `_BF`, `_BFS` drive nearly all field extraction.
+  - `nfp_priv_mecfg`, `nfp_priv_data`, `nfp_opts` hold per-ME config and disassembler options.
+  - Large static tables map encoded values to mnemonics and CSR names: `nfp_me27_28_alu_op`, `nfp_me27_28_mecsrs`, `nfp_me27_mnemonics`, `nfp_me28_mnemonics`, branch/state name tables.
+  - `print_insn_nfp` is the public entry point; `_print_instrs` does dispatch by machine and instruction class.
+  - ELF-driven config initialization comes from `init_nfp3200_priv`, `init_nfp6000_priv`, and `init_nfp6000_mecsr_sec`, which read NFP-specific sections to infer context mode, third-party address width, and SCS count.
+  - `-M` options are parsed by `parse_disassembler_options`: `no-pc`, `ctx4`, `ctx8`.
+- Dependencies:
+  - Generic disassembly/BFD infrastructure: `disassemble.h`, `bfd.h`, `elf-bfd.h`, callbacks in `disassemble_info`.
+  - NFP ABI/encoding headers: `elf/nfp.h`, `opcode/nfp.h`.
+  - i18n via `opintl.h`; utility macros from `libiberty.h`.
+- Integration role:
+  - Sits at the boundary between raw instruction words and user-visible disassembly.
+  - Uses section metadata to make decoding more accurate than a pure bit-pattern decoder, especially for context count and local memory interpretation.
+  - Returns `8` on successful decode of one 64-bit instruction; error paths emit `# ERROR` but may still advance by 8 bytes for recoverable issues.
+- Risks:
+  - `nfp_me27_print_alu` incorrectly calls `nfp_me27_28_print_alu_shf` instead of `nfp_me27_28_print_alu`; visible behavior suggests ME27 ALU decode may be wrong.
+  - Heavy dependence on magic numeric bit positions means silent decode drift if ISA docs change.
+  - Some config loading assumptions are strict; malformed section metadata can stop disassembly.
+  - Static mnemonic tables include `NULL` holes and typo-like spellings (`enueue_tail`, `tes_and_sub_imm`), so output quality depends on table correctness.
+- Study notes:
+  - The file is structured as shared ME27/28 helpers plus thin version-specific wrappers.
+  - Operand printers (`nfp_me_print_opnd10`, `nfp_me_print_opnd8`) are the core abstraction; most higher-level printers compose them.
+  - Command decoding is table-driven after translating `tgtcmd` into `(cpp_target, cpp_action, token, len)` and using `bsearch`.
+
+## `sources/binutils-gdb/opcodes/ns32k-dis.c`
+- Purpose: Disassembler for National Semiconductor 32000-family instructions, including operand decoding for the architecture’s dense bit-packed formats and rich addressing modes.
+- Important symbols/configuration:
+  - `struct private` caches fetched instruction bytes and provides `OPCODES_SIGSETJMP` bailout state.
+  - `FETCH_DATA` and `fetch_data` lazily read more bytes through `read_memory_func`; decode errors longjmp out instead of deeply propagating status.
+  - Bit/field utilities: `bit_extract`, `bit_extract_simple`, `bit_copy`, `sign_extend`, `flip_bytes`, `get_displacement`.
+  - Operand option tables (`opt_u`, `opt_U`, `opt_O`, `opt_C`, `opt_S`, register-name lists) support human-readable rendering of bitmask operands and special registers.
+  - `print_insn_arg` is the main operand formatter; `print_insn_ns32k` finds an opcode in `ns32k_opcodes[]`, then decodes operands according to that entry’s operand descriptor string.
+- Dependencies:
+  - External opcode metadata from `opcode/ns32k.h` (`ns32k_opcodes`, operand formats, `MAX_ARGS`, `ARG_LEN`).
+  - BFD disassembler callbacks (`read_memory_func`, `memory_error_func`, `print_address_func`).
+  - i18n macros from `opintl.h`.
+- Integration role:
+  - Converts instruction bytes into assembly text for libopcodes consumers.
+  - Handles PC-relative operands specially by embedding sentinel `NEXT_IS_ADDR` markers in temporary strings, then later routing them through `print_address_func`.
+- Risks:
+  - Uses global `static disassemble_info *dis_info`, so the decoder is not reentrant/thread-safe.
+  - `sprintf`/`strcat` into fixed operand buffers rely on external size guarantees from `ARG_LEN`; malformed or unexpected formats could stress bounds.
+  - `list_search (Ivalue, 0 ? list_M032 : list_M532, ...)` and similarly for `P` visibly hard-code one register-name table, so CPU-variant selection is absent in this subset.
+  - Float rendering assumes host IEEE formats after byte-flipping; invalid encodings are detected, but host-format dependence remains.
+- Study notes:
+  - Addressing-mode decoding is concentrated in the `'F'/'L'/'B'/'W'/'D'/'A'/'I'/'Z'/'f'` cases of `print_insn_arg`.
+  - The opcode search is two-phase: try short opcodes from the first byte, then fetch 16 bits for longer opcode IDs.
+  - Error handling is intentionally coarse: unreadable memory returns `-1` after longjmp.
+
+## `sources/binutils-gdb/opcodes/opc2c.c`
+- Purpose: Generator that reads `.opc` description files and emits C decoder code implementing a bytewise dispatch tree plus instruction-specific semantic stubs.
+- Important symbols/configuration:
+  - `safe_fgets` grows a shared line buffer in `LBUFINCR` chunks to read arbitrarily long source lines.
+  - Core data structures:
+    - `opcode`: parsed instruction pattern, per-byte masks/bits, syntax/comment text, semantic lines, vary references.
+    - `Vary`/`VaryRef`: named variable-bit pattern constraints used to restrict otherwise wildcard bits.
+    - `Indirect`: node in the generated 256-way decode tree; states are `T_unused`, `T_op`, `T_indirect`, `T_done`.
+  - `process_vary` parses `/** VARY ... */` declarations.
+  - `store_opcode_bits` inserts an opcode into the decode trie, honoring “vary” restrictions.
+  - `emit_indirect` prints the actual nested `switch (op[n] & mask)` decoder code.
+  - `dump_lines` emits extracted variable-field locals, optional trace logging, syntax hooks, and copied semantic C lines.
+- Dependencies:
+  - Standard C library for parsing and allocation.
+  - `libiberty.h` for `lbasename` and `xstrerror`.
+  - Input format is entirely driven by conventions in `.opc` source comments and following code blocks.
+- Integration role:
+  - Build-time tooling, not runtime library code.
+  - Bridges declarative opcode pattern files and compiled decoders, including source-line preservation via emitted `#line` directives.
+- Risks:
+  - Memory allocation via `malloc`/`realloc` is generally unchecked.
+  - Large amounts of intentionally leaked memory are acceptable for a short-lived generator but unsuitable as a library pattern.
+  - `dump_lines` errors if a named variable spans bytes; the generator reports but still proceeds.
+  - Parsing is format-sensitive and comment-driven; slight deviations in `.opc` authoring conventions can misparse silently or generate bad code.
+- Study notes:
+  - `dbytes` is the number of bytes needed for disambiguation; `nbytes` is full pattern width.
+  - Sorting by `(nbytes, id)` before trie insertion helps make decode generation deterministic.
+  - The output file structure is: generated header, prefix text block, generated decoder trie, suffix text block.
+
+## `sources/binutils-gdb/opcodes/opintl.h`
+- Purpose: Local gettext wrapper for libopcodes so the library uses its own translation domain instead of inheriting the application’s domain.
+- Important symbols/configuration:
+  - Under `ENABLE_NLS`, `gettext` and `ngettext` are redefined to `dgettext(PACKAGE, ...)` / `dngettext(PACKAGE, ...)`.
+  - `_` and `N_` convenience macros are defined for translated and marked strings.
+  - Without NLS, all macros collapse to identity/no-op definitions.
+- Dependencies:
+  - `libintl.h` when NLS is enabled.
+  - `PACKAGE` must be configured to the opcodes catalog name, per the comments.
+- Integration role:
+  - Shared header used across opcodes sources to keep diagnostic strings translatable while remaining library-safe.
+- Risks:
+  - Macro redefinitions can surprise callers if included in the wrong order or mixed with other gettext wrappers.
+  - Correct behavior depends on build-system configuration of `PACKAGE` and `ENABLE_NLS`.
+- Study notes:
+  - This file is policy glue, not algorithmic code.
+  - It explains why libopcodes cannot rely on the process-global current message catalog.
+
+## `sources/binutils-gdb/opcodes/or1k-asm.c`
+- Purpose: Generated OpenRISC 1000 assembler frontend for CGEN-based instruction parsing, operand decoding, regex prefiltering, and instruction assembly selection.
+- Important symbols/configuration:
+  - Custom operand parsers:
+    - `parse_disp26`, `parse_disp21` handle relocation-qualified branch/page displacements such as `plt(...)`, `got(...)`, `tlsgd(...)`.
+    - `parse_imm16` and wrappers parse signed/unsigned 16-bit immediates plus split-store forms and many relocation classes.
+    - `parse_regpair` validates two-register pair syntax and encodes it compactly.
+  - Relocation model:
+    - `enum or1k_rclass`, `enum or1k_rtype`.
+    - `or1k_imm16_relocs` maps class/type to BFD relocation codes.
+    - `parse_reloc` recognizes textual relocation prefixes.
+  - `or1k_cgen_parse_operand` is the main operand-dispatch switch for generated field indices.
+  - `or1k_cgen_build_insn_regex` compiles a case-tolerant regex per instruction syntax to cheaply reject non-matching text before full parse.
+  - `parse_insn_normal` walks CGEN syntax elements and invokes operand parsers.
+  - `or1k_cgen_assemble_insn` is the public assembly entry point that iterates hashed candidate instructions, parses, inserts bits, and returns the selected `CGEN_INSN`.
+- Dependencies:
+  - CGEN-generated descriptors and helpers: `or1k-desc.h`, `or1k-opc.h`, `CGEN_*` APIs.
+  - BFD relocation enums and generic parse helpers like `cgen_parse_address`, `cgen_parse_keyword`, `cgen_parse_signed_integer`.
+  - `xregex.h`, `safe-ctype.h`, `libiberty.h`, `opintl.h`.
+- Integration role:
+  - Runtime assembler-side companion to CGEN instruction tables.
+  - Encodes architectural syntax and relocation policy that generic CGEN tables alone cannot express cleanly.
+- Risks:
+  - Generated file: local fixes can be overwritten unless upstream generator/templates are updated.
+  - `parse_imm16` casts between `long *` and unsigned field pointers; this relies on compatible sizes/representations on supported hosts.
+  - Regex construction uses a fixed stack buffer and assumes generated syntax stays within `CGEN_MAX_RX_ELEMENTS`.
+  - Error strings are a mix of translated and plain literals; user-facing consistency depends on generator/manual code paths.
+- Study notes:
+  - The file is split between hand-inserted custom operand logic and standard CGEN scaffolding.
+  - Relocation parsing is the most architecture-specific part; the rest is mostly CGEN dispatch plumbing.
+  - `CGEN_VERBOSE_ASSEMBLER_ERRORS` is enabled, so failed matches preferentially report precise parse/insert failures rather than generic “bad instruction”.

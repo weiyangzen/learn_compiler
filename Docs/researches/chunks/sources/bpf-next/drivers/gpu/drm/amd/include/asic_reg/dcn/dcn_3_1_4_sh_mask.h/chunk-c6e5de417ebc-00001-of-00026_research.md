@@ -1,0 +1,19 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dcn/dcn_3_1_4_sh_mask.h`
+
+This chunk is a generated-style AMD GPU register bitfield header for DCN 3.1.4. It defines `*_SHIFT` and `*_MASK` preprocessor constants used to encode/decode hardware register fields. There is no executable logic, data structure, function, or inline helper in the visible portion.
+
+Important symbol families are grouped by `addressBlock` comments. The visible blocks cover Azalia/HDA controller registers, VGA sequencer/CRTC/graphics/attribute indexed registers, sink description metadata, CRC result registers, Azalia stream latency/FIFO counters for streams `0` through `15`, and Azalia endpoint pin/converter controls for endpoints `0`, `1`, and part of `2`.
+
+The HDA/Azalia controller macros describe CORB/RIRB DMA rings, immediate command/response registers, DMA position buffer base addresses, interrupt controls, and ring sizes. Examples include `AZCONTROLLER0_CORB_CONTROL__ENABLE_CORB_DMA_ENGINE_MASK`, `AZCONTROLLER0_RIRB_STATUS__RESPONSE_INTERRUPT_MASK`, and `AZCONTROLLER0_IMMEDIATE_COMMAND_STATUS__IMMEDIATE_RESULT_VALID_MASK`.
+
+The VGA sections expose legacy VGA indexed register bitfields such as `SEQ00`-`SEQ04`, `CRT00`-`CRT22`, `GRA00`-`GRA08`, and `ATTR00`-`ATTR14`. These constants are low-width masks, usually 8-bit, and are likely consumed by display bring-up, legacy VGA state save/restore, or register table code elsewhere.
+
+The Azalia endpoint sections are highly repetitive per endpoint. Converter fields include audio widget capabilities, converter format, channel/stream ID, digital converter status/control, supported stream formats, supported size/rates, stripe control, ramp rate, and GTC embedding/counter deltas. Pin fields include pin capabilities, unsolicited response control, pin sense, widget output enable, speaker/channel allocation, audio descriptors `0`-`13`, multichannel controls, lipsync, HBR, sink info, hotplug control, configuration default, IEC 60958 channel status overrides, LPIB snapshots, coding type, format change status, remote keepalive, and audio enable/interrupt status.
+
+Dependencies are purely preprocessor-level: this header relies on consumers including it alongside register address definitions and AMD register access helpers. The naming convention encodes register, field, and operation suffix, so downstream code can combine masks and shifts without hard-coded bit positions.
+
+Integration role: this file is an ABI-adjacent hardware description surface. Driver code that writes MMIO or indirect registers depends on these constants matching the DCN 3.1.4 hardware specification exactly. Because the values are compile-time macros, changes affect generated register programming across the AMD DRM display/audio path without type checking.
+
+Risks are mainly correctness and maintenance risks. A wrong mask or shift can silently corrupt adjacent hardware fields. Repetitive endpoint and stream blocks are easy to mis-edit by hand. Several masks use `L` suffixes, including high-bit masks such as `0x80000000L`; consumers should avoid signed-width surprises by using appropriate unsigned register types. The provided chunk ends mid-definition at `AZF0ENDPOINT2_AZALIA_F0_CODEC_PIN_CONTROL_FORMAT_CHANGED__FORMAT_CHANGE_RESPONSE__SHIFT`, so this is only a partial view and the file’s guard closure and remaining endpoint definitions are not visible.
+
+Study notes: treat this as generated register metadata, not ordinary handwritten C. When tracing use, search for exact macro prefixes such as `AZF0ENDPOINT0_`, `AZCONTROLLER0_`, or field names like `AUDIO_ENABLED` rather than trying to infer behavior from this header alone. For learning compiler/build behavior, this file is useful as a stress case for macro volume, include parsing, and constant-expression handling, but it does not define control flow or runtime semantics by itself.

@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dpcs/dpcs_4_2_0_sh_mask.h`
+
+Partial chunk of a generated-style AMD DPCS 4.2.0 register bitfield header. It defines C preprocessor constants for register field shifts and masks, mostly for `DPCSSYS_CR0_LANE2_*`, with the tail of lane 1 and the start of lane 3 also visible. Each register block is introduced by a `//REGISTER_NAME` comment, followed by `__FIELD__SHIFT` and `__FIELD_MASK` macros.
+
+Important symbol families include lane 2 digital ASIC override/control/status registers, TX/RX power-control state registers, RX VCO calibration controls/status, RX CDR controls, RX adaptation/statistics controls, MPHY RX controls, and digital-to-analog override/status paths. Examples include `DPCSSYS_CR0_LANE2_DIG_ASIC_TX_OVRD_IN_*`, `*_RX_OVRD_IN_*`, `*_TX_PWRCTL_TX_PSTATE_*`, `*_RX_PWRCTL_RX_PSTATE_*`, `*_RX_VCOCAL_*`, `*_RX_ADPTCTL_*`, `*_DIG_ANA_*`, and analog lane registers such as `DPCSSYS_CR0_LANE2_ANA_TX_*` and `DPCSSYS_CR0_LANE2_ANA_RX_*`.
+
+The macros encode low-level hardware ABI: register fields are mostly 16-bit wide, with masks such as `0x0000FFFFL`, `0x00008000L`, and reserved ranges commonly occupying unused high bits. Dependencies are implicit: users must combine these constants with matching register address definitions from companion headers and register access helpers elsewhere. This file itself has no functions, includes, types, or build logic in the visible chunk.
+
+Integration role is as a hardware register map contract for AMDGPU display/PHY code. Driver code can use these symbols to construct read-modify-write values without hard-coding bit positions. The repeated lane naming suggests the same logical register layout is replicated per physical lane, with lane 2 fully represented here and lane 3 beginning at the chunk boundary.
+
+Risks are typical for generated register headers: any incorrect shift/mask silently programs the wrong hardware bit. Reserved and `NC*` fields should not be written casually. Multi-part fields such as `RX_REF_LD_VAL_5_0` plus `RX_REF_LD_VAL_6`, `TX_VCM_HOLD_TIME_14_0` plus `TX_VCM_HOLD_TIME_17_15`, or split pattern/mask registers require careful reconstruction. The chunk begins and ends mid-file, so header guards, provenance, address macros, and full lane 3 definitions are not visible.
+
+Study notes: treat names ending in `_OVRD_EN`, `_OVRD`, `RESET`, `CLK_EN`, `DATA_EN`, `PSTATE`, `RATE`, and `WIDTH` as control-plane fields; names ending in `ACK`, `DONE`, `STATUS`, `STAT`, or `COUNT` as status/measurement fields. The file is best read by register block, not linearly, because each block is a compact ABI description: field name, shift, mask, and reserved-bit envelope.

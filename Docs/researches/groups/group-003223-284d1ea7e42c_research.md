@@ -1,0 +1,86 @@
+## `sources/bpf-next/drivers/scsi/lpfc/lpfc_debugfs.c`
+- Purpose: implements the `lpfc` driver’s debugfs surface and SLI4 `iDiag` tooling. It builds `/sys/kernel/debug/lpfc/fnX/vportY`, snapshots driver state into temporary buffers on `open`, and exposes trace, queue, node, NVMe/SCSI stats, congestion, RAS, and low-level PCI/BAR/register access.
+- Important symbols/configuration:
+  - Gated by `CONFIG_SCSI_LPFC_DEBUG_FS`.
+  - Module params: `lpfc_debugfs_enable`, `lpfc_debugfs_max_disc_trc`, `lpfc_debugfs_max_slow_ring_trc`, `lpfc_debugfs_max_nvmeio_trc`, `lpfc_debugfs_mask_disc_trc`.
+  - Global state: `lpfc_debugfs_seq_trc_cnt`, `lpfc_debugfs_start_time`, static `idiag`, `lpfc_debugfs_root`, `lpfc_debugfs_hba_count`.
+  - Trace producers: `lpfc_debugfs_disc_trc`, `lpfc_debugfs_slow_ring_trc`, `lpfc_debugfs_nvme_trc`.
+  - Main dump/read generators: discovery/slow-ring traces, HBQ info, XRI pool stats, lock stats, SLIM dumps, nodelist, NVMe/SCSI stats, IO timing, per-CPU HDWQ stats.
+  - `iDiag` command families: `pciCfg`, `barAcc`, `queInfo`, `queAcc`, `drbAcc`, `ctlAcc`, `mbxAcc`, `extAcc`.
+  - `lpfc_debugfs_initialize` / `lpfc_debugfs_terminate` create and tear down per-HBA and per-vport files; power-of-two sizing is normalized there for ring/trace depths.
+- Dependencies:
+  - Linux debugfs/file-ops, PCI config access, MMIO `readl/writel`, spinlocks, atomics, per-CPU storage, list iteration, vmalloc/kmalloc helpers.
+  - Internal driver structures from `lpfc*.h`: `lpfc_hba`, `lpfc_vport`, `lpfc_queue`, `lpfc_nodelist`, SLI3/SLI4 queue topology, NVMe initiator/target state, HBQ/XRI pool internals, RAS firmware log buffers.
+  - Consumes node state/type definitions from `lpfc_disc.h` when printing `nodelist`.
+- Integration role:
+  - This is the driver’s operational introspection layer: other paths log into ring buffers, increment counters, or fill queue stats, and this file turns that in-memory state into debugfs-readable text.
+  - It also acts as an active control plane for debug/testing: resetting stats, toggling timing/trace collection, configuring injection knobs, and directly reading/writing PCI config space, BAR windows, queue entries, doorbells, and control registers.
+  - The non-debugfs helpers `lpfc_idiag_mbxacc_dump_*` and `lpfc_debug_dump_all_queues` let other code emit mailbox/queue diagnostics without going through file I/O.
+- Risks:
+  - `idiag` is a single global command/state object, not per-file or per-HBA; concurrent users can overwrite each other’s command, offset, and private queue pointer.
+  - Several dump paths temporarily flip global flags such as `lpfc_debugfs_enable`; this suppresses logging across the driver during a read and is not scoped per-vport/HBA.
+  - The writeable `iDiag` interfaces are powerful and dangerous: they permit raw PCI config writes, MMIO writes, queue entry mutation, and doorbell/control register writes.
+  - Many views are lock-light snapshots. Some list/stat traversals are protected, others are best-effort; outputs can be inconsistent with live hardware state.
+  - Buffering is fixed-size and truncation-prone; many functions manually guard `len`, and user-visible partial output is expected.
+- Study notes:
+  - Separate SLI3-only vs SLI4-only branches carefully: HBQ/SLIM dumps are older-generation paths, while `iDiag`, HDWQ, multi-XRI, and most NVMe accounting are SLI4-centric.
+  - NVMe stats split into initiator vs target (`phba->nvmet_support`) and sometimes only physical port (`vport == phba->pport`).
+  - `nvmeio_trc` dumping only proceeds when tracing is off; open/read is effectively a drain/report path, not a live tail.
+  - File operations mostly follow one pattern: allocate `struct lpfc_debug`, pre-render into `debug->buffer` on `open`, then use generic `read`/`llseek`/`release`.
+
+## `sources/bpf-next/drivers/scsi/lpfc/lpfc_debugfs.h`
+- Purpose: shared debugfs/iDiag definitions for `lpfc`, including buffer sizes, command opcodes/argument layouts, trace structs, and inline queue-dump helpers used outside debugfs proper.
+- Important symbols/configuration:
+  - Under `CONFIG_SCSI_LPFC_DEBUG_FS` it defines fixed buffer sizes such as `LPFC_NODELIST_SIZE`, `LPFC_NVMESTAT_SIZE`, `LPFC_SCSISTAT_SIZE`, `LPFC_EXT_ACC_BUF_SIZE`, and `LPFC_DEBUG_OUT_LINE_SZ`.
+  - `iDiag` protocol constants:
+    - command opcodes in `struct lpfc_idiag_cmd` (`PCICFG_*`, `BARACC_*`, `QUEACC_*`, `DRBACC_*`, `CTLACC_*`, `MBXACC_*`, `EXTACC_RD`);
+    - argument-count and field-index macros like `IDIAG_PCICFG_WHERE_INDX`, `IDIAG_BARACC_*`, `IDIAG_QUEACC_*`.
+  - Debug structs: `lpfc_debug`, `lpfc_debugfs_trc`, `lpfc_debugfs_nvmeio_trc`, `lpfc_idiag_offset`, `lpfc_idiag`, `lpfc_rx_monitor_debug`.
+  - Discovery trace masks: `LPFC_DISC_TRC_*`.
+  - `lpfc_nvmeio_data` macro routes callsites into `lpfc_debugfs_nvme_trc` when enabled, or `no_printk` when disabled.
+- Dependencies:
+  - Assumes internal queue/HBA types and helpers exist, especially `struct lpfc_queue`, `lpfc_sli4_qe`, `LPFC_LBUF_SZ`, `LPFC_MAX_RXMONITOR_ENTRY`, and `phba->sli4_hba.*`.
+  - Uses kernel logging APIs (`printk`, `pr_err`, `dev_printk`) in inline dump helpers.
+- Integration role:
+  - This header is effectively the ABI for the debugfs command parser in `lpfc_debugfs.c`: userspace writes numeric opcode/argument tuples whose structure is encoded here.
+  - The inline dump helpers provide a second diagnostic path for queue dumps that other driver code can call directly, independent of debugfs file creation.
+- Risks:
+  - The opcode/argument maps and fixed buffer sizes are user-visible behavior; changes here alter debugfs semantics.
+  - Large numbers of inline helpers/logging paths mean including this header pulls in heavy debug behavior and queue assumptions.
+  - When debugfs is disabled, only a small macro fallback remains; there are no full no-op declarations for most debugfs entry points in this header.
+- Study notes:
+  - Treat this as the key legend for parsing `lpfc_debugfs.c`.
+  - The `enum` at file end (`writeGuard`, `InjErrLBA`, etc.) is the aux-number namespace for DIF error injection debugfs files.
+  - Queue dump helpers assume established queue topology: IO/ELS/NVMELS/MBX WQs and their associated CQs/EQs.
+
+## `sources/bpf-next/drivers/scsi/lpfc/lpfc_disc.h`
+- Purpose: defines discovery-layer work/event types and the `lpfc_nodelist` model used to track remote FC/NVMe endpoints through discovery, login, mapping, recovery, and removal.
+- Important symbols/configuration:
+  - Discovery constants: `FC_MAX_HOLD_RSCN`, `FC_MAX_NS_RSP`, `FC_MAXLOOP`, `LPFC_DISC_FLOGI_TMO`.
+  - Worker/event types: `enum lpfc_work_type`, `struct lpfc_work_evt`, `struct lpfc_fast_path_event`.
+  - Core remote-node object: `struct lpfc_nodelist`.
+    - Identity/state fields: `nlp_DID`, `nlp_portname`, `nlp_nodename`, `nlp_rpi`, `nlp_state`, `nlp_prev_state`, `nlp_sid`.
+    - Capability/type fields: `nlp_type`, `nlp_fc4_type`, `nlp_fcp_info`, `nlp_nvme_info`, `vmid_support`, `fc4_xpt_flags`.
+    - Runtime control: `lock`, timers, work events, `kref`, `cmd_pending`, `cmd_qdepth`, `save_flags`, wait queues.
+    - Security/session metadata: `struct lpfc_enc_info nlp_enc_info`.
+  - Enumerations/bitfields:
+    - node roles `NLP_FC_NODE`, `NLP_FABRIC`, `NLP_FCP_TARGET`, `NLP_NVME_TARGET`, etc.;
+    - FC4 support `NLP_FC4_FCP`, `NLP_FC4_NVME`;
+    - node flags `enum lpfc_nlp_flag`;
+    - state machine states `NLP_STE_*`;
+    - state machine events `NLP_EVT_*`;
+    - transport registration flags `enum lpfc_fc4_xpt_flags`.
+- Dependencies:
+  - FC transport and service-parameter types (`serv_parm`, `fc_rport`), kernel list/lock/timer/kref/waitqueue primitives, and driver-local forward declarations for `lpfc_hba`, `lpfc_vport`, `lpfc_nvme_rport`.
+  - `lpfc_debugfs.c` directly depends on these state/type/flag definitions to render human-readable node lists.
+- Integration role:
+  - This header is the discovery state-machine schema for the driver. It provides the canonical remote-port object shared across login, PRLI, devloss, NVMe/FCP transport registration, and queue-depth accounting.
+  - Debugging and observability code relies on these exact states/flags to explain current fabric topology.
+- Risks:
+  - `struct lpfc_nodelist` is dense and multi-role; many flags and states can overlap, so consumers must understand combinations rather than single fields.
+  - Several values are protocol-visible or transport-significant (`nlp_rpi`, `nlp_sid`, FC4 flags, encryption fields), so stale or inconsistent updates would affect both behavior and diagnostics.
+  - Bit-flag enums use positional or literal masks depending on the enum; misuse across callsites would be easy.
+- Study notes:
+  - The long comments encode the expected discovery lifecycle: PLOGI/ADISC lists, unmapped vs mapped nodes, and transitions on link-up, RSCN, and devloss.
+  - `NLP_STE_UNMAPPED_NODE` and `NLP_STE_MAPPED_NODE` are especially important because `lpfc_debugfs_nodelist_data()` treats them as IO-bearing nodes.
+  - `nlp_defer_did`, `save_flags`, and `fc4_xpt_flags` are useful fields for understanding deferred operations and transport registration edge cases.

@@ -1,0 +1,18 @@
+# Research: sources/bpf-next/drivers/gpu/drm/amd/amdgpu/amdgpu_ras.c
+
+Source group: `group-001328-d22475b9937e`
+Grouped report: `Docs/researches/groups/group-001328-d22475b9937e_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/amd/amdgpu/amdgpu_ras.c`
+- Purpose: main AMDGPU RAS control plane. It detects per-ASIC RAS capability, creates per-block RAS managers, exposes sysfs/debugfs controls, queries and injects errors, retires bad VRAM pages, and drives recovery/reset flow after fatal or poison events.
+- Important symbols: `ras_error_string[]`, `ras_block_string[]`, `ras_mca_block_string[]`, `atomic_t amdgpu_ras_in_intr`, `struct ras_manager`, `struct amdgpu_ras_block_list`, and the large `amdgpu_ras_*` lifecycle/API surface.
+- Core object model: `amdgpu_ras_create_obj()`, `amdgpu_ras_find_obj()`, `get_obj()/put_obj()` manage per-block `ras_manager` entries stored in `amdgpu_ras->objs` and linked on `amdgpu_ras->head`. `amdgpu_ras_get_ras_block()` resolves registered block objects from `adev->ras_list`.
+- Feature enablement: `amdgpu_ras_feature_enable()` and `_on_boot()` bridge software state with PSP TA commands for supported blocks, with special handling for GFX, SR-IOV VFs, VBIOS-initialized systems, and block masks from `adev->ras_hw_enabled` / `adev->ras_enabled`.
+- Query/inject path: `amdgpu_ras_query_error_status()` dispatches to either `uniras` manager commands or legacy direct/firmware/virtual-count paths via `amdgpu_ras_get_error_query_mode()`. Injection goes through `amdgpu_ras_error_inject()` and per-block `hw_ops`, with debugfs parsing in `amdgpu_ras_debugfs_ctrl_parse_data()`.
+- User-visible interfaces: debugfs `ras_ctrl`, `ras_eeprom_reset`, `ras_eeprom_table`, `auto_reboot`, and sysfs per-block `*_err_count`, `features`, `version`, `schema`, `event_state`, `gpu_vram_bad_pages`. The debugfs control parser also supports `retire_page` and `check_address`.
+- Recovery/page retirement: bad-page restore/save flows (`amdgpu_ras_add_bad_pages()`, `amdgpu_ras_save_bad_pages()`, `amdgpu_ras_load_bad_pages()`), poison FIFO handling, delayed page-retirement work, and `amdgpu_ras_do_recovery()` tie ECC collection to GPU reset policy. `amdgpu_ras_reserve_page()` and critical-region tracking avoid reserving protected VRAM regions.
+- Interrupt/event flow: `amdgpu_ras_interrupt_dispatch()` queues per-block IV entries; poison/fatal handlers mark event state and may trigger recovery. `amdgpu_ras_global_ras_isr()` is the global fatal path that sets FED state and schedules reset.
+- Dependencies: deep coupling to `amdgpu_device` submodules (`psp`, `nbio`, `umc`, `df`, `gmc`, `smuio`, `mca`, `aca`, `mman.vram_mgr`), Linux workqueues/atomics/kfifo/sysfs/debugfs, reset-domain locking, XGMI hive state, virtualization helpers, and the external `amdgpu_ras_mgr_*` uniras command layer.
+- Integration role: this file is the subsystem coordinator; per-IP RAS block implementations plug in via `struct amdgpu_ras_block_object` and `hw_ops`, while EEPROM persistence, ACA/MCA backends, and reset orchestration are all driven from here.
+- Risks: concurrency is complex (`recovery_lock`, `page_rsv_lock`, `critical_region_lock`, `poison_lock`, reset semaphores, atomics, workqueues, kthread). The per-interrupt ring in `ras_ih_data` has no visible overflow guard. Behavior is heavily ASIC/version/SR-IOV specific, so regressions often come from taking the wrong legacy vs `uniras` vs ACA/MCA path.
+- Study notes: trace the lifecycle in order: `amdgpu_ras_init()` -> per-block `amdgpu_ras_block_late_init()` -> query/inject/interrupt/recovery paths -> `amdgpu_ras_pre_fini()`/`amdgpu_ras_fini()`. Then read EEPROM helpers and one concrete per-IP `hw_ops` implementation to see how the abstractions are consumed.

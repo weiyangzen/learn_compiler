@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dcn/dcn_3_1_2_sh_mask.h`
+
+**Purpose:** Partial view of a generated AMD DCN 3.1.2 register bitfield header. It defines `#define` constants for register field shifts and masks used by AMDGPU display code to program DisplayPort HPO stream encoders, symbol encoders, audio packet generators, metadata engines, and video packet generators.
+
+**Important symbols/configuration:** The chunk covers repeated register blocks for encoder instances `1`, `2`, and part of `3`, plus the tail of `DP_SYM32_ENC0`. Major families include `DP_STREAM_ENC{1,2,3}_*`, `APG{1,2,3}_*`, `DME{7,8,9}_*`, `VPG{7,8,9}_*`, and `DP_SYM32_ENC{1,2,3}_*`. Fields are represented as paired `__SHIFT` and `_MASK` macros, for example clock enable/status bits, FIFO control/status, audio CRC, metadata double-buffer state, generic packet update/pending bits, stream enable/status, video CRC results, and memory power controls.
+
+**Dependencies:** This header has no visible functions or includes in the chunk. It is a pure preprocessor register-description file and depends on consumers knowing the corresponding register addresses and using these masks with MMIO read/modify/write helpers elsewhere.
+
+**Integration role:** These macros are ABI/binary-tooling-relevant because they encode hardware register layouts. Display driver code can combine register addresses from companion headers with these shift/mask constants to set precise bitfields for DP stream routing, audio packet generation, sideband/generic packet transmission, metadata handling, CRC testing, and power-state programming.
+
+**Risks:** The data is highly repetitive and likely generated; manual edits are risky because one wrong bit mask or shift can silently misprogram hardware. Several fields are status/clear/pending bits, so incorrect write semantics could lose events or wedge double-buffer updates. The chunk begins mid-line with an apparently truncated macro fragment, so this partial view cannot confirm file-level syntax around the chunk boundary. Instance numbering is easy to confuse: `DME7/VPG7` correspond here to stream encoder `1`, `DME8/VPG8` to encoder `2`, and `DME9/VPG9` to encoder `3`.
+
+**Study notes:** Treat this file as authoritative register metadata, not handwritten logic. When studying consumers, look for macros that select fields by prefix and verify both `_MASK` and `__SHIFT` are used consistently. Repeated `GSP_CONTROL0..14` blocks expose 15 generic SDP packet slots per symbol encoder, with identical fields for continuous transmission, one-shot trigger, double-buffering, payload size, SOF reference, pending/deadline state, and line-number scheduling.

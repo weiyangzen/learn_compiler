@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/smu/smu_7_1_0_sh_mask.h`
+
+**Purpose:** This is a C preprocessor hardware register bitfield header for AMD SMU 7.1.0. It defines `*_MASK` and `*__SHIFT` constants used to extract or compose fields inside 32-bit SMU, clock, power-management, thermal, fan, GPIO, fuse, and DPM table registers. The visible chunk contains no executable code, structs, enums, or functions.
+
+**Important symbols/configuration:** The header guard is `SMU_7_1_0_SH_MASK_H`. Naming follows `REGISTER__FIELD_MASK` and `REGISTER__FIELD__SHIFT`. Major groups visible include indirect SMC access registers (`SMC_IND_INDEX`, `SMC_IND_DATA`, indexed variants 0-7), clock controls (`CG_DCLK_CNTL`, `CG_VCLK_CNTL`, `CG_ECLK_CNTL`, `CG_ACLK_CNTL`, `CG_SPLL_FUNC_CNTL*`, `SPLL_CNTL_MODE`), GPIO pad control/status/interrupt masks, reset/RCU/fuse fields, firmware and SMU status fields, very large `DPM_TABLE_*` layouts, memory timing/register tables, fan tables, soft-register tables, PM fuse tables, SMU PM status slots 0-127, thermal control/status fields, and general power-management fields.
+
+**Dependencies:** This file has no visible includes and depends only on the C preprocessor. Consumers are expected to combine these masks and shifts with register read/write helpers elsewhere. Many fields are full-width `0xffffffff` with shift `0`, while packed table fields use byte, word, or bit-level masks.
+
+**Integration role:** It acts as an ABI-like contract between driver code and SMU 7.1.0 hardware/register-table layouts. The `DPM_TABLE_*`, `MCARB_DRAM_TIMING_TABLE_*`, `MC_REGISTERS_TABLE_*`, `FAN_TABLE_*`, and `SOFT_REGISTERS_TABLE_*` constants encode firmware-facing table packing, so they are relevant to binary/firmware communication as well as MMIO register manipulation.
+
+**Risks:** Values are hardware-specific magic constants; any incorrect mask/shift can silently program the wrong bits. Repeated pattern blocks such as DPM levels, UVD/VCE/ACP/SAMU levels, thermal monitor channels, and PM status indices are error-prone to regenerate or edit manually. Packed fields with similarly named masks, including reserved/padding fields, should not be repurposed without matching hardware documentation.
+
+**Study notes:** Treat this as generated register documentation rather than hand-written logic. When following driver behavior, search for these macro names in call sites to see which registers are actually programmed. Pay special attention to write sequencing fields such as PLL update/change bits, SMC message/response registers, DPM table packing, thermal interrupt masks, and fan control fields because those are where incorrect bit operations are most likely to affect runtime hardware state.

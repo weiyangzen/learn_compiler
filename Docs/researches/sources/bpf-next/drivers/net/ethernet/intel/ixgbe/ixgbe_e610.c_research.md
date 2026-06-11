@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/net/ethernet/intel/ixgbe/ixgbe_e610.c
+
+Source group: `group-002520-a53459f029a9`
+Grouped report: `Docs/researches/groups/group-002520-a53459f029a9_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/intel/ixgbe/ixgbe_e610.c`
+- Purpose: E610-specific backend for the ixgbe driver. It implements the Admin Command Interface (ACI), E610 PHY/link management, flash/NVM access, capability discovery, firmware logging hookup, and the E610 `mac_ops`/`phy_ops`/`eeprom_ops` tables.
+- Important symbols/configuration: `ixgbe_aci_send_cmd_execute()` is the core CSR-based FW command path; `ixgbe_aci_send_cmd()` adds retry policy for selected opcodes; `ixgbe_fill_dflt_direct_cmd_desc()` standardizes descriptor setup. Capability discovery flows through `ixgbe_aci_list_caps()`, `ixgbe_parse_*_caps()`, and `ixgbe_get_caps()`. Link/PHY control centers on `ixgbe_aci_get_phy_caps()`, `ixgbe_aci_set_phy_cfg()`, `ixgbe_aci_get_link_info()`, `ixgbe_setup_phy_link_e610()`, and media detection helpers. NVM/flash support spans ACI read/write/erase/activate commands plus bank parsing (`ixgbe_determine_active_flash_banks()`, `ixgbe_get_*_ver_info()`).
+- Dependencies: relies on shared ixgbe infrastructure from `ixgbe_common.h`, `ixgbe_x540.h`, `ixgbe_x550.h`, mailbox/PHY helpers, and `libie_*` AQ descriptor/layout types from `ixgbe_type.h`. Hardware interaction is mostly via `IXGBE_READ_REG`/`IXGBE_WRITE_REG` and many E610-specific register/bitfield macros.
+- Integration role: this file is the E610 control-plane bridge between generic driver code and firmware-owned hardware behavior. Ethtool, reset/init paths, EEPROM reads, flow control setup, and user-visible FW version reporting all route through these routines once `ixgbe_e610_info` is selected.
+- Risks: `ixgbe_aci_send_cmd()` only copies one byte into `buf_cpy` before retrying, so retry restoration of indirect-command buffers looks incorrect. `ixgbe_discover_dev_caps()` and `ixgbe_discover_func_caps()` ignore `err` and always return `0`, which can mask capability read failures. Several flows depend on cached `hw->link` / `hw->flash` state being initialized in the right order, so call sequencing matters.
+- Study notes: read this in layers: ACI transport, capability parsing, link/PHY flows, then flash/NVM bank logic. The ops tables at the end are the quickest map of what generic ixgbe code delegates to E610-specific implementations.

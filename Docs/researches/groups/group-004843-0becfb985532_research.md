@@ -1,0 +1,81 @@
+## `sources/llvm-project/clang/lib/Analysis/AnalysisDeclContext.cpp`
+- Purpose: owns per-`Decl` analysis state for path-sensitive analysis, especially lazy body lookup, CFG construction, parent mapping, block-capture discovery, and `LocationContext`/`StackFrame` identity management.
+- Important symbols/configuration:
+  - `AnalysisDeclContext` stores `D`, `cfgBuildOptions`, lazily built `cfg`/`completeCFG`, `cfgStmtMap`, reachability analysis, `ParentMap`, forced block-expression bookkeeping, referenced block vars, and arbitrary `ManagedAnalysis` instances.
+  - Constructors always wire `cfgBuildOptions.forcedBlkExprs` to the instance field so CFG building can fill forced-expression block mappings.
+  - `AnalysisDeclContextManager` centralizes `CFG::BuildOptions` flags such as `PruneTriviallyFalseEdges`, `AddImplicitDtors`, `AddInitializers`, `AddTemporaryDtors`, `AddLifetime`, `AddLoopExit`, `AddScopes`, `AddStaticInitBranches`, `AddCXXNewAllocator`, `AddRichCXXConstructors`, `MarkElidedCXXConstructors`, and `AddVirtualBaseBranches`.
+  - `getBody(bool&)` handles `FunctionDecl`, `ObjCMethodDecl`, `BlockDecl`, `FunctionTemplateDecl`, and file-scope `VarDecl` initializers; it also unwraps `CoroutineBodyStmt` and can replace real bodies with `BodyFarm` synthesized ones.
+  - `getSelfDecl()` supports Objective-C methods, Objective-C `self` captured by blocks, and `self` captured inside lambda-related `CXXMethodDecl`s.
+  - `getCFG()` vs `getUnoptimizedCFG()` separate pruned and unpruned CFG construction; both are one-shot caches and both null out the CFG observer after first build.
+  - `LocationContextManager::getStackFrame()` interns stack frames via `llvm::FoldingSet`, making `(analysis context, parent, data, callsite, block, counters)` the identity.
+- Dependencies:
+  - Heavy AST/CFG integration: `Decl`, `Stmt`, `ParentMap`, `CFG`, `CFGStmtMap`, `CFGReachabilityAnalysis`, `BodyFarm`, `SourceManager`.
+  - Uses LLVM containers/utilities: `DenseMap`, `FoldingSet`, `SmallPtrSet`, `SaveAndRestore`, `BumpPtrAllocator`, `raw_ostream`.
+- Integration role:
+  - This is the central bridge from AST declarations to analyzer-ready control-flow/state-tracking structures.
+  - Downstream analyses can attach custom `ManagedAnalysis` objects keyed by opaque tags through `getAnalysisImpl`.
+  - `LocationContext` stack dumping and JSON printing support diagnostics/debug output.
+  - `getReferencedBlockVars()` exposes block captures plus referenced nonlocal vars for block analysis.
+- Risks:
+  - Many APIs assume supported decl kinds; `getBody()` ends in `llvm_unreachable("unknown code decl")`.
+  - CFG observer is intentionally single-use; callers expecting repeated observation across `getCFG()` and `getUnoptimizedCFG()` will not get it.
+  - Manual ownership (`delete forcedBlkExprs`, `ReferencedBlockVars`, `ManagedAnalyses`) mixes raw pointers with smart pointers and depends on correct lazy-allocation discipline.
+  - `dumpCFG()` dereferences `getCFG()` without a null check.
+  - `FindBlockDeclRefExprsVals` tracks `IgnoredContexts` but visible code never consults it, so nested-block traversal behavior should be read carefully if debugging capture inflation.
+- Study notes:
+  - Follow the lifecycle: `AnalysisDeclContextManager::getContext()` canonicalizes `FunctionDecl` bodies before interning contexts.
+  - Pay attention to synthetic statements: parent links are retrofitted into `ParentMap` after CFG creation via `addParentsForSyntheticStmts`.
+  - `isBodyAutosynthesizedFromModelFile()` distinguishes synthesized bodies that still have valid source locations, which likely matters for diagnostics/model attribution.
+
+## `sources/llvm-project/clang/lib/Analysis/AnnexKDetection.cpp`
+- Purpose: implements a narrow utility, `clang::analysis::isAnnexKAvailable`, to decide whether C11 Annex K bounds-checking interfaces should be considered available.
+- Important symbols/configuration:
+  - Early exit unless `LangOptions::C11` is enabled.
+  - Requires both `__STDC_LIB_EXT1__` and `__STDC_WANT_LIB_EXT1__` to be macro-defined in the active `Preprocessor`.
+  - Reads the macro info for `__STDC_WANT_LIB_EXT1__`, checks that it has tokens, then requires the final token to be a literal whose raw spelling is exactly `"1"`.
+- Dependencies:
+  - `clang/Basic/LangOptions.h` for language mode.
+  - `clang/Lex/Preprocessor.h` and token/macro APIs for preprocessor state.
+- Integration role:
+  - Likely used by analysis code that conditionally models or warns about Annex K APIs only when the language mode and macro contract indicate they are intended to exist.
+  - This is policy logic, not parsing or semantic validation of the library itself.
+- Risks:
+  - The check is intentionally strict and spelling-based; equivalent macro forms not ending in literal text `1` will be rejected.
+  - It asserts `PP` is non-null after checking `C11`, so callers must supply a preprocessor in valid paths.
+  - It only inspects macro definition state, not actual header availability or libc implementation details.
+- Study notes:
+  - This function is a good example of analysis-side feature gating: minimal, cheap, and dependent only on front-end configuration already in memory.
+  - If behavior seems surprising, inspect how the macros are defined in the preprocessed translation unit rather than assuming libc support.
+
+## `sources/llvm-project/clang/lib/Analysis/BodyFarm.cpp`
+- Purpose: synthesizes small AST bodies for selected library/builtin functions and Objective-C property getters so analyses can reason about otherwise opaque calls.
+- Important symbols/configuration:
+  - `ASTMaker` is the core helper for constructing faux AST nodes: assignments, comparisons, compound statements, decl refs, dereferences, casts, Objective-C bool/ivar refs, returns, integer literals, and member expressions.
+  - `BodyFarm::getBody(const FunctionDecl *)` memoizes per-function results in `Bodies`, dispatching to hardcoded synthesizers based on builtin ID, std namespace/name, or exact function name, then falling back to `CodeInjector`.
+  - Supported function models visible here:
+    - `create_std_move_forward` for `std::move`, `std::forward`, `std::forward_like`, etc.
+    - `create_call_once` for `std::call_once`, modeling the flag field `__state_` or `_M_once`.
+    - `create_dispatch_once` and `create_dispatch_sync` for GCD APIs.
+    - `create_OSAtomicCompareAndSwap` for OSAtomic/Objective-C atomic compare-and-swap helpers.
+  - `BodyFarm::getBody(const ObjCMethodDecl *)` only synthesizes implicit property getters, not setters, and caches by canonical declaration.
+  - `findBackingIvar` handles readonly-property shadowing through extensions/class implementations before getter synthesis.
+- Dependencies:
+  - AST creation/manipulation APIs across `Expr`, `ExprCXX`, `ExprObjC`, `Decl`, `CXXInheritance`, Objective-C decls, and `NestedNameSpecifier`.
+  - `CodeInjector` provides an extension point after built-in models fail.
+  - `Builtins.h` and `StringSwitch` drive function selection.
+- Integration role:
+  - This file supplies analyzer-visible semantics for common library primitives whose real definitions are unavailable, template-heavy, compiler-built-in, or too complex to analyze directly.
+  - `AnalysisDeclContext::getBody()` can substitute these bodies when synthesis is enabled, so CFG generation and path analysis can proceed on the modeled body instead of the original missing/opaque one.
+  - Objective-C getter synthesis improves analysis precision for implicit property access.
+- Risks:
+  - Models are intentionally partial; unsupported implementations return `nullptr` rather than approximating, for example:
+    - `std::call_once` rejects functors that are not lambdas.
+    - `dispatch_*` requires very specific signatures.
+    - compare-and-swap requires exact canonical-type agreement across old/new/pointee types.
+  - The `std::call_once` model depends on private layout field names `__state_` or `_M_once`, so library layout changes will silently disable modeling.
+  - Setter synthesis is skipped explicitly to avoid false negatives in retain-count analysis; this improves soundness for one checker at the cost of incomplete modeling.
+  - Faux AST construction uses empty `SourceLocation`s almost everywhere, which is fine for modeling but weak for source-attributed debugging.
+- Study notes:
+  - Start with `BodyFarm::getBody(const FunctionDecl *)` to understand selection policy, then inspect each `create_*` function as a hand-written semantic summary.
+  - `ASTMaker` is reusable infrastructure; most model logic reads as direct AST assembly of a small canonical function body.
+  - The Objective-C path is more semantic than name-based: it discovers the effective property/ivar relationship and respects special cases like weak properties and synthesized C++ copy-return getters.

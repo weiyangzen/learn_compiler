@@ -1,0 +1,39 @@
+## `sources/bpf-next/drivers/usb/host/oxu210hp-hcd.c`
+- Purpose: platform USB 2.0 host driver for Oxford OXU210HP, implemented as a quasi-EHCI HCD with chip-top setup plus per-core host logic for two controllers (`OTG` and `SPH`).
+- Important symbols/config: `struct oxu_hcd` is the per-controller state; `struct ehci_qtd`/`ehci_qh` mirror EHCI hardware descriptors; fixed on-chip pools are sized by `QHEAD_NUM`, `QTD_NUM`, `BUFFER_NUM`, `MURB_NUM`; module params `log2_irq_thresh`, `park`, and `ignore_oc` tune IRQ latency, async park mode, and overcurrent handling.
+- Dependencies: uses Linux USB HCD core, platform driver APIs, MMIO/polling helpers, timers, and EHCI-style scheduling implemented locally instead of reusing generic EHCI code. Top-level chip registers (`OXU_*`) gate clocks/IRQs; `oxu_create()` instantiates two `usb_hcd`s from one platform device.
+- Integration role: probe/configure sequence is `oxu_drv_probe()` -> `oxu_init()` -> `oxu_create()` -> `usb_add_hcd()`. Request flow is `oxu_urb_enqueue()` -> QTD/QH build -> async or periodic schedule; root-hub behavior is implemented in `oxu_hub_status_data()`/`oxu_hub_control()`.
+- Risks: resource limits are strict and local to on-chip SRAM; bulk URBs above 4096 bytes are split into “micro URBs” and enqueue paths retry with `schedule()`, so pressure can stall callers rather than fail fast; isochronous paths are stubbed with `-ENOSYS`; many hard assertions/`BUG()` paths mean malformed state is fatal.
+- Study notes: the most nonstandard parts are the on-chip buffer allocator (`oxu_buf_alloc()`), dummy-QTD queueing trick in `qh_append_tds()`, async unlink/reclaim state machine, and the dual-controller mapping where `is_otg` selects opposite on-chip memory/capability windows.
+
+## `sources/bpf-next/drivers/usb/host/pci-quirks.c`
+- Purpose: early PCI USB controller handoff/reset code plus vendor quirks, intended to neutralize BIOS/firmware ownership and apply chipset-specific workarounds before normal USB drivers run.
+- Important symbols/config: exported helpers include AMD quirk entry points (`usb_amd_*`), `usb_asmedia_modifyflowcontrol()`, `uhci_reset_hc()`, `usb_enable_intel_xhci_ports()`, and `usb_disable_xhci_ports()`. `DECLARE_PCI_FIXUP_CLASS_FINAL(..., quirk_usb_early_handoff)` installs automatic early handoff for UHCI/OHCI/EHCI/xHCI class devices.
+- Dependencies: relies on PCI config space, MMIO/ioremap, legacy I/O ports, DMI and OF matching, and xHCI extended-capability parsing (`xhci-ext-caps.h`). The AMD block keeps global chipset state in `amd_chipset` under `amd_lock`.
+- Integration role: this file is both infrastructure and policy. Host drivers can call exported quirk helpers directly, while PCI core also invokes the class fixup to reclaim controller ownership during enumeration.
+- Risks: many paths force hardware state through vendor registers and assume “BIOS bug” on timeout, so the code intentionally prefers OS takeover over safety; AMD quirk state is refcounted through `probe_count`/`usb_amd_dev_put()`, so misuse by consumers would retain PCI device refs or stale quirk state.
+- Study notes: key areas are BIOS handoff implementations (`ehci_bios_handoff()`, `quirk_usb_handoff_xhci()`), Intel Panther Point EHCI/xHCI port routing, the Loongson LS7A bogus EHCI EECP mask, and AMD PLL/power-management workarounds that suppress low-power transitions during isochronous traffic.
+
+## `sources/bpf-next/drivers/usb/host/pci-quirks.h`
+- Purpose: header-level interface for the PCI USB quirk helpers, with config-dependent stubs so callers can compile without scattering `#ifdef`s.
+- Important symbols/config: `CONFIG_USB_PCI_AMD` controls AMD-specific APIs such as `usb_amd_prefetch_quirk()` and `usb_amd_pt_check_port()`. `CONFIG_USB_PCI` controls generic helpers like `uhci_reset_hc()`, `usb_asmedia_modifyflowcontrol()`, and Intel xHCI port routing helpers.
+- Dependencies: expects `struct pci_dev` and `struct device` users from USB host code; it is a thin declaration layer over `pci-quirks.c`.
+- Integration role: lets host-controller code call optional quirk hooks as no-ops when the corresponding config block is absent, keeping call sites simple.
+- Risks: the stub coverage is intentionally selective; some APIs are only declared in enabled-config branches, so consumers still need to match their call patterns to Kconfig expectations.
+- Study notes: this file is small but important for build behavior, because it defines which quirk logic is link-time optional versus always visible to callers.
+
+## `sources/bpf-next/drivers/usb/host/r8a66597-hcd.c`
+- Purpose: Renesas R8A66597 platform USB 2.0 host driver implementing its own transfer engine, root-hub logic, pipe allocation, and suspend/resume handling around chip-specific FIFOs and registers.
+- Important symbols/config: `enable_controller()`/`disable_controller()` bring hardware up/down; `alloc_usb_address()` and `make_r8a66597_device()` map USB addresses onto controller-local address slots; `struct r8a66597_td` drives per-transfer state; `r8a66597_irq()` dispatches BRDY/BEMP/NRDY plus attach/detach events; `r8a66597_hc_driver` and the platform driver complete HCD registration.
+- Dependencies: built on `r8a66597.h` helpers, Linux USB HCD core, platform resources, timers, optional clock control, and platform data (`struct r8a66597_platdata`) for electrical/clock/port-power behavior. External-controller mode optionally uses DMA FIFOs; on-chip mode uses clock framework and 32-bit FIFO access.
+- Integration role: probe maps registers, validates platform data, creates the HCD, sets up per-pipe queues/timers, and calls `usb_add_hcd()`. URBs are converted into `r8a66597_td`s queued per pipe, then executed via a small control/data/status state machine rather than EHCI-like descriptors.
+- Risks: the driver encodes several hardware limits directly in software: max 10 devices, shallow hub topology checks via `devpath` parsing, pipe assignment heuristics by endpoint type, and timer-based recovery/fairness for blocked IN transfers. It also depends heavily on legacy `platform_data`, not device-tree parsing in this file.
+- Study notes: the most useful reading order is address/device bookkeeping, pipe setup (`init_pipe_info()`/`pipe_setting()`), transfer staging (`start_transfer()` plus `prepare_*` helpers), then interrupt completion paths and root-hub polling/sampling logic.
+
+## `sources/bpf-next/drivers/usb/host/r8a66597.h`
+- Purpose: private driver header defining the R8A66597 software model, queue objects, controller state, register-access helpers, FIFO helpers, and pipe/register mapping macros.
+- Important symbols/config: core structs are `r8a66597_pipe_info`, `r8a66597_pipe`, `r8a66597_td`, `r8a66597_device`, `r8a66597_root_hub`, `r8a66597_timers`, and `r8a66597`. Hard limits are set by `R8A66597_MAX_NUM_PIPE`, `R8A66597_MAX_DEVICE`, and `R8A66597_MAX_ROOT_HUB`.
+- Dependencies: includes `linux/clk.h` and the public register/platdata definitions from `linux/usb/r8a66597.h`; all MMIO access is 16-bit oriented, with FIFO helpers switching between 16-bit and 32-bit transfers depending on `pdata->on_chip`.
+- Integration role: serves as the internal ABI for `r8a66597-hcd.c`, especially for register selection (`get_*_reg()`), queue head lookup (`r8a66597_get_td()`), FIFO I/O, toggle bookkeeping, and pipe IRQ helper macros.
+- Risks: many hardware assumptions are centralized here: pipe-number classes, buffer layout, device count, endian handling for partial FIFO writes, and bitmaps sized to those constants. Any hardware variant mismatch would surface here first.
+- Study notes: `r8a66597_write_fifo()`/`r8a66597_read_fifo()` are the most hardware-sensitive helpers, and the small inline utilities explain much of the driver’s later control flow by showing how ports, pipes, FIFOs, and address registers are actually selected.

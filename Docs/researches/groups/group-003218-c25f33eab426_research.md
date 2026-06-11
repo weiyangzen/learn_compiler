@@ -1,0 +1,174 @@
+## `sources/bpf-next/drivers/scsi/libiscsi.c`
+- Purpose: core iSCSI session/connection/task library for SCSI transports. It owns task allocation, PDU preparation/completion, CmdSN/StatSN tracking, queueing, host/session/connection lifecycle, timeout handling, and SCSI error recovery/TMF flows.
+- Important symbols:
+  - Debug knobs: `debug_libiscsi_conn`, `debug_libiscsi_session`, `debug_libiscsi_eh`, plus `ISCSI_DBG_*` trace/print macros.
+  - TX/RX scheduling: `iscsi_conn_queue_xmit()`, `iscsi_conn_queue_recv()`, `iscsi_data_xmit()`, `iscsi_xmitworker()`.
+  - PDU building: `iscsi_prep_scsi_cmd_pdu()`, `iscsi_prep_data_out_pdu()`, `iscsi_prep_ecdb_ahs()`, `iscsi_prep_mgmt_task()`.
+  - Task lifetime: `iscsi_alloc_task()`, `iscsi_free_task()`, `iscsi_get_task()`, `iscsi_put_task()`, `iscsi_complete_task()`.
+  - RX dispatch: `__iscsi_complete_pdu()` routes login/text/logout/nop/tmf/SCSI responses and updates session sequencing.
+  - EH/TMF: `iscsi_eh_cmd_timed_out()`, `iscsi_eh_abort()`, `iscsi_eh_device_reset()`, `iscsi_eh_session_reset()`, `iscsi_eh_recover_target()`.
+  - Resource/setup: `iscsi_pool_init/free()`, `iscsi_host_alloc/add/remove/free()`, `iscsi_session_setup/free/teardown()`, `iscsi_conn_setup/start/stop/bind/unbind/teardown()`.
+- Dependencies/integration:
+  - Relies heavily on SCSI midlayer (`scsi_done`, `Scsi_Host`, `scsi_cmnd`, EH return codes) and iSCSI transport callbacks in `session->tt` such as `alloc_pdu`, `init_task`, `cleanup_task`, `xmit_task`, `parse_pdu_itt`, `check_protection`.
+  - Exports many GPL symbols consumed by software/offload transports such as `libiscsi_tcp`.
+  - Uses per-session `frwd_lock` and `back_lock`, workqueues from `struct iscsi_host`, timers, kfifo task pools, and sysfs parameter plumbing.
+- Risks:
+  - Concurrency is intricate: task refs, dual locks, workqueue paths, timer callbacks, and lock dropping/reacquiring around RX/TMF paths make lifetime bugs possible.
+  - Several paths assume invariants with `BUG_ON`/`WARN_ON`; bad transport implementations or corrupted peer input can escalate sharply.
+  - `iscsi_set_param()` uses `sscanf()` without strong validation/range checks for many numeric fields.
+  - Session age and ITT encoding must stay consistent across transport implementations or completions will misroute.
+- Study notes:
+  - Read this as the control-plane/state-machine layer; transport-specific data movement is delegated out.
+  - The queue split is meaningful: `mgmtqueue`, `requeue`, `cmdqueue`, plus `conn->task` retry staging.
+  - `queued_cmdsn`, `cmdsn`, `exp_cmdsn`, `max_cmdsn` are central to admission control and recovery behavior.
+  - TMF restrictions intentionally gate new command/data traffic during abort/reset handling.
+
+## `sources/bpf-next/drivers/scsi/libiscsi_tcp.c`
+- Purpose: TCP data-path companion to `libiscsi`, handling iSCSI header/data receive parsing, digest verification, scatterlist mapping, R2T/Data-In sequencing, and Data-Out emission.
+- Important symbols:
+  - Debug knob: `debug_libiscsi_tcp` and `ISCSI_DBG_TCP`.
+  - Segment engine: `iscsi_segment_init_linear()`, `iscsi_segment_seek_sg()`, `iscsi_tcp_segment_done()`, `iscsi_tcp_segment_unmap()`, digest helpers.
+  - RX path: `iscsi_tcp_hdr_recv_prep()`, `iscsi_tcp_hdr_recv_done()`, `iscsi_tcp_hdr_dissect()`, `iscsi_tcp_recv_skb()`.
+  - SCSI data handling: `iscsi_tcp_data_in()`, `iscsi_tcp_process_data_in()`, `iscsi_tcp_r2t_rsp()`.
+  - TX path: `iscsi_tcp_task_init()`, `iscsi_tcp_task_xmit()`, `iscsi_tcp_get_curr_r2t()`.
+  - Per-task R2T resource management: `iscsi_tcp_cleanup_task()`, `iscsi_tcp_r2tpool_alloc/free()`, `iscsi_tcp_set_max_r2t()`.
+- Dependencies/integration:
+  - Builds directly on `libiscsi` exports like `iscsi_complete_pdu()`, `iscsi_update_cmdsn()`, `iscsi_prep_data_out_pdu()`, `iscsi_requeue_task()`.
+  - Depends on transport callbacks for actual socket send path: `session->tt->init_pdu()`, `xmit_pdu()`, `alloc_pdu()`.
+  - Uses kernel TCP/SKB APIs, CRC32C, scatterlists, and SCSI command buffers.
+- Risks:
+  - Segment state is highly stateful; header/AHS/padding/digest transitions must remain exact or RX framing breaks.
+  - Mapping logic distinguishes zero-copy sendpage-safe pages from mapped pages; misuse could trigger hardened usercopy or memory issues.
+  - R2T sequencing is sensitive to races with early command completion; extra task refs are used to defend against that.
+  - Some assumptions are explicit, e.g. login/text/reject payloads larger than `ISCSI_DEF_MAX_RECV_SEG_LEN` are treated as protocol failures.
+- Study notes:
+  - This file is the data-plane half of libiscsi; `libiscsi.c` decides what to send/complete, this file decides how bytes move and are validated.
+  - Follow `tcp_conn->in.segment` lifecycle to understand RX.
+  - `exp_datasn` is reused for both inbound DataSN and outbound R2TSN sequencing inside `iscsi_tcp_task`.
+
+## `sources/bpf-next/drivers/scsi/libsas/Kconfig`
+- Purpose: Kconfig surface for `libsas`.
+- Important configuration:
+  - `SCSI_SAS_LIBSAS`: tristate master option, depends on `SCSI`, selects `SCSI_SAS_ATTRS`.
+  - `SCSI_SAS_ATA`: enables ATA/STP support inside libsas; requires `SCSI_SAS_LIBSAS` and a compatible `ATA` build mode, selects `SATA_HOST`.
+  - `SCSI_SAS_HOST_SMP`: enables SMP interpretation for SAS hosts, default `y`.
+- Dependencies/integration:
+  - `SCSI_SAS_ATA` gates compilation of SATA-facing code like `sas_ata.c`.
+  - `SCSI_SAS_HOST_SMP` gates host-side SMP responder support like `sas_host_smp.c`.
+- Risks:
+  - Build-mode dependency `ATA = y || ATA = SCSI_SAS_LIBSAS` is subtle; mismatched built-in/module combinations would otherwise break linkage.
+- Study notes:
+  - This file is the feature matrix for the rest of the `libsas` directory.
+
+## `sources/bpf-next/drivers/scsi/libsas/Makefile`
+- Purpose: object composition for `libsas`.
+- Important configuration:
+  - Base `libsas.o` is assembled from `sas_init.o`, `sas_phy.o`, `sas_port.o`, `sas_event.o`, `sas_discover.o`, `sas_expander.o`, `sas_scsi_host.o`, `sas_task.o`.
+  - Conditional objects: `sas_ata.o` under `CONFIG_SCSI_SAS_ATA`, `sas_host_smp.o` under `CONFIG_SCSI_SAS_HOST_SMP`.
+  - `ccflags-y := -DDEBUG -I$(srctree)/drivers/scsi` enables debug code and internal include reach.
+- Dependencies/integration:
+  - The `-I$(srctree)/drivers/scsi` include path explains local use of internal SCSI headers in the nearby sources.
+- Risks:
+  - `-DDEBUG` at directory scope means debug-only codepaths/macros may be compiled broadly for libsas.
+- Study notes:
+  - Manifest order roughly matches the runtime layering: event/discovery/expander/ATA extensions.
+
+## `sources/bpf-next/drivers/scsi/libsas/sas_ata.c`
+- Purpose: bridge SATA/STP devices into the SAS domain model and libata error-handling model.
+- Important symbols:
+  - Error translation/completion: `sas_to_ata_err()`, `sas_ata_task_done()`, `sas_ata_post_internal()`.
+  - Command issue path: `sas_ata_qc_issue()` builds a `sas_task` from an `ata_queued_cmd`, converts ATA TF to FIS, sets transfer metadata, and calls LLD `lldd_execute_task`.
+  - Reset/readiness helpers: `smp_ata_check_ready_type()`, `smp_ata_check_ready()`, `local_ata_check_ready()`, `sas_ata_wait_after_reset()`, `sas_ata_hard_reset()`.
+  - libata ops table: `sas_sata_ops` wires libata callbacks into SAS-specific behavior.
+  - Device lifecycle: `sas_ata_init()`, `sas_ata_add_dev()`, `sas_discover_sata()`, `sas_probe_sata()`, suspend/resume helpers.
+  - EH hooks: `sas_ata_strategy_handler()`, `sas_ata_eh()`, `sas_ata_schedule_reset()`, `sas_ata_device_link_abort()`.
+  - Sysfs attributes: `ncq_prio_supported`, `ncq_prio_enable`, grouped in `sas_ata_sdev_attr_group`.
+- Dependencies/integration:
+  - Ties together libsas domain devices/expanders, libata port/qc APIs, SCSI EH, and LLD hooks exposed through `struct sas_internal`.
+  - Uses SMP helpers from expander code to inspect expander-attached SATA readiness and REPORT PHY SATA data.
+- Risks:
+  - Completion ownership is tricky: `sas_ata_task_done()`, libsas EH, and libata EH race over who owns/frees `sas_task`.
+  - Several error paths intentionally “fake” ATA status/FIS content to drive libata recovery.
+  - Link-rate adjustment in `sas_ata_add_dev()` mutates expander PHY settings before discovery; failure there aborts surfacing the device.
+- Study notes:
+  - Read this as a protocol adaptation layer, not a plain ATA driver.
+  - The distinction between SCSI-initiated ATA I/O and internal libata commands matters throughout, especially in abort paths.
+
+## `sources/bpf-next/drivers/scsi/libsas/sas_discover.c`
+- Purpose: top-level SAS domain discovery, probe, suspend/resume, unregister, and revalidation orchestration around `domain_device` and `asd_sas_port`.
+- Important symbols:
+  - Device initialization: `sas_init_dev()`.
+  - Root-port discovery: `sas_get_port_device()` decodes SATA FIS vs SAS identify frame, allocates rphys, initializes port device state.
+  - LLD notification bridge: `sas_notify_lldd_dev_found()`, `sas_notify_lldd_dev_gone()`.
+  - Probe pipeline: `sas_probe_devices()`, `sas_discover_domain()`, `sas_revalidate_domain()`.
+  - Removal/lifetime: `sas_unregister_dev()`, `sas_unregister_domain_devices()`, `sas_destruct_devices()`, `sas_destruct_ports()`, `sas_free_device()`.
+  - Suspend/resume workers: `sas_suspend_devices()`, `sas_resume_devices()`.
+  - Event wiring: `sas_discover_event()`, `sas_init_disc()`.
+- Dependencies/integration:
+  - Delegates SATA specifics to `sas_ata_*` and expander-specific traversal to `sas_*expander*`.
+  - Uses workqueues and per-port discovery event state defined in `sas_event.c`/internal headers.
+  - Interacts with transport-class rphy objects and LLD callbacks.
+- Risks:
+  - Device/rphy lifetime is reference-counted across multiple lists (`dev_list`, `disco_list`, `destroy_list`); ordering errors can leak or UAF.
+  - Discovery must bail on connection errors quickly; code relies on downstream helpers honoring that.
+  - Hot-remove handling actively aborts inflight SCSI requests for gone devices to avoid long user-visible timeouts.
+- Study notes:
+  - This file is the orchestration layer above the expander and SATA helpers.
+  - `disco_list` contains devices not yet fully surfaced; `dev_list` contains domain members visible to later phases.
+
+## `sources/bpf-next/drivers/scsi/libsas/sas_event.c`
+- Purpose: generic libsas event/workqueue scheduling, drain/defer logic, and PHY/port event dispatch.
+- Important symbols:
+  - Queueing/drain control: `sas_queue_work()`, `sas_queue_deferred_work()`, `__sas_drain_work()`, `sas_drain_work()`.
+  - Revalidation suppression during ATA EH: `sas_disable_revalidation()`, `sas_enable_revalidation()`.
+  - Event entry points: `sas_notify_port_event()`, `sas_notify_phy_event()`.
+  - Workers: `sas_port_event_worker()`, `sas_phy_event_worker()`.
+- Dependencies/integration:
+  - Uses host flags like `SAS_HA_REGISTERED`, `SAS_HA_DRAINING`, `SAS_HA_RESUMING`, `SAS_HA_ATA_EH_ACTIVE`.
+  - Deferred work is replayed after drain/resume; revalidation completion is re-triggered via `PORTE_BROADCAST_RCVD`.
+- Risks:
+  - Event loss prevention depends on correct pending/defer list discipline and balanced `pm_runtime_get_noresume()` / `pm_runtime_put()`.
+  - During resume, only “new phys during suspend” are deferred by `sas_defer_event()`, which is a subtle policy edge.
+- Study notes:
+  - This is plumbing, but it explains why discovery/revalidation can be postponed and later re-fired.
+
+## `sources/bpf-next/drivers/scsi/libsas/sas_expander.c`
+- Purpose: SMP-driven expander discovery, topology validation, routing-table programming, hotplug revalidation, and SMP BSG handling for expander devices.
+- Important symbols:
+  - SMP transport core: `smp_execute_task_sg()`, `smp_execute_task()`, request/response alloc helpers.
+  - Discovery primitives: `sas_ex_general()`, `sas_ex_manuf_info()`, `sas_ex_phy_discover()`, `sas_set_ex_phy()`, `sas_expander_discover()`.
+  - Child discovery: `sas_ex_discover_end_dev()`, `sas_ex_discover_expander()`, `sas_ex_discover_devices()`, `sas_discover_root_expander()`.
+  - Routing control: `sas_configure_present()`, `sas_configure_set()`, `sas_configure_phy()`, `sas_configure_parent()`, `sas_configure_routing()`, `sas_disable_routing()`.
+  - Topology checks: subtractive boundary checks, EEDS checks, edge/fanout parent topology validation.
+  - Revalidation/hotplug: `sas_find_bcast_dev()`, `sas_find_bcast_phy()`, `sas_rediscover()`, `sas_ex_revalidate_domain()`.
+  - Host-facing helpers: `sas_smp_get_phy_events()`, `sas_get_report_phy_sata()`, `sas_get_phy_attached_dev()`, `sas_find_attached_phy_id()`, `sas_smp_handler()`.
+- Dependencies/integration:
+  - Drives `domain_device` creation/removal in concert with `sas_discover.c`.
+  - Invokes SATA helper paths for STP/SATA-attached children.
+  - Depends on LLD execute/abort task callbacks and transport-class phy/rphy objects.
+- Risks:
+  - Topology/routing correctness is complex; mis-programming route tables or mishandling wide ports can corrupt discovery state.
+  - SMP command retries/timeouts are conservative but synchronous; bad hardware can stall discovery paths.
+  - Revalidation logic treats some device-type transitions as flutter rather than true change, especially around `SAS_SATA_PENDING`.
+- Study notes:
+  - This is the core of SAS fabric traversal.
+  - `ex->children`, `ex->ex_phy[]`, and per-port discovery state are the key structures to track while reading.
+  - Routing programming is recursive upward through parents, not local-only.
+
+## `sources/bpf-next/drivers/scsi/libsas/sas_host_smp.c`
+- Purpose: implements an SMP responder for SAS hosts themselves when `CONFIG_SCSI_SAS_HOST_SMP` is enabled.
+- Important symbols:
+  - Discovery/reporting responders: `sas_host_smp_discover()`, `sas_report_phy_sata()`.
+  - GPIO support: `to_sas_gpio_gp_bit()`, exported test helper `try_test_sas_gpio_gp_bit()`, `sas_host_smp_write_gpio()`.
+  - PHY control: `sas_phy_control()`.
+  - BSG entry point: `sas_smp_host_handler()`, which parses SMP requests and constructs responses for host-originated virtual SMP services.
+- Dependencies/integration:
+  - Uses LLD optional hooks like `lldd_write_gpio` and `lldd_control_phy`.
+  - Reuses libsas ATA reset mediation via `sas_try_ata_reset()` for `PHY_FUNC_LINK_RESET`.
+  - Backs the “no rphy” path in `sas_smp_handler()` from `sas_expander.c`.
+- Risks:
+  - Response building is manual byte-level framing; unsupported or undersized requests are easy to mishandle.
+  - Some SMP functions are stubbed/unimplemented, so callers must tolerate `SMP_RESP_FUNC_UNK`.
+- Study notes:
+  - This is not expander control; it emulates a minimal SMP target for the host/controller side.
+  - The GPIO bit-layout helper encodes SFF-8485 framing quirks and is worth isolating if debugging enclosure LEDs or GPIO semantics.

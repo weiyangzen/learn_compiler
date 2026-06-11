@@ -1,0 +1,134 @@
+## `sources/bpf-next/fs/btrfs/compression.c`
+- Purpose: core Btrfs compression/decompression implementation for read/write bios, compression workspace management, compressed folio caching, algorithm dispatch, and a heuristic that decides whether data is worth compressing.
+- Important symbols/config:
+  - `btrfs_compress_types[]`, `btrfs_compress_type2str()`, `btrfs_compress_is_valid_type()`, `btrfs_compress_str2level()` define user-visible algorithm naming and level parsing.
+  - `alloc_compressed_bio()`, `btrfs_alloc_compressed_write()`, `btrfs_submit_compressed_write()`, `btrfs_submit_compressed_read()` build and submit compressed IO around `struct compressed_bio`.
+  - `compr_pool`, `btrfs_alloc_compr_folio()`, `btrfs_free_compr_folio()` implement a shrinker-backed cache for order-0 compressed folios.
+  - Workspace lifecycle is centralized in `alloc_workspace_manager()`, `btrfs_get_workspace()`, `btrfs_put_workspace()`, with per-type dispatch in `alloc_workspace()/get_workspace()/put_workspace()`.
+  - Heuristic path uses `heuristic_ws`, `heuristic_collect_sample()`, `byte_set_size()`, `byte_core_set_size()`, `shannon_entropy()`, `btrfs_compress_heuristic()`.
+- Dependencies:
+  - Linux MM/block primitives (`bio`, `folio`, shrinker, PSI memstall, filemap, extent locking).
+  - Btrfs extent mapping and IO state (`extent_map`, `extent_io_tree`, `btrfs_bio`, ordered extents).
+  - Algorithm-specific backends exposed by `compression.h`: zlib/lzo/zstd workspace alloc/free and compress/decompress entrypoints.
+- Integration role:
+  - Bridges file-cache folios and on-disk compressed extents.
+  - Read path: lookup extent map, allocate compressed buffer folios, optionally add readahead pages, submit IO, decompress into the original bio.
+  - Write path: compress page-cache data into a compressed bio, later submit it via ordered extents and clear writeback on original folios.
+  - Defrag/compression policy code can call `btrfs_compress_level_valid()` and the heuristic APIs.
+- Risks:
+  - Many `BUG()`/`ASSERT()` paths assume prior validation; bad metadata or wrong type propagation can escalate to fatal failures.
+  - Workspace waiting logic never returns allocation failure by design; if preallocation failed, progress depends on eventual workspace availability.
+  - Readahead for compressed extents is explicitly limited/disabled for subpage and `block_min_order` cases, so behavior differs by filesystem geometry.
+  - `heuristic_collect_sample()` uses pagecache sampling and assumes pages exist and are readable; this is fast-path oriented, not a generic offline analyzer.
+- Study notes:
+  - Read `btrfs_submit_compressed_read()` together with `end_bbio_compressed_read()` and `btrfs_decompress_bio()` to understand the compressed read pipeline.
+  - The “type 0” workspace is not a compressor; it is the heuristic workspace manager.
+  - `btrfs_decompress_buf2page()` is the key helper for copying partial decompressed output into the caller’s original bio window.
+
+## `sources/bpf-next/fs/btrfs/compression.h`
+- Purpose: public compression interface and shared structs/constants for Btrfs compression code.
+- Important symbols/config:
+  - Size limits: `BTRFS_MAX_COMPRESSED`/`_PAGES`, `BTRFS_MAX_UNCOMPRESSED`, `BTRFS_COMPRESSION_CHUNK_SIZE`, `BTRFS_ZLIB_DEFAULT_LEVEL`.
+  - `struct compressed_bio`: ties file-range metadata, compression type, writeback state, original bio, and embedded `struct btrfs_bio`.
+  - `struct workspace_manager`: idle workspace list, count tracking, waitqueue.
+  - `struct btrfs_compress_levels`: per-algorithm min/max/default level metadata.
+  - Inline helpers: `cb_to_fs_info()`, `btrfs_calc_input_length()`, `cleanup_compressed_bio()`.
+- Dependencies:
+  - Pulls in Btrfs bio/fs/inode types and Linux MM/list/waitqueue headers.
+  - Declares backend-specific zlib/lzo/zstd interfaces used by `compression.c`.
+- Integration role:
+  - Defines the ABI between generic compression flow and algorithm-specific backends.
+  - Exposes APIs used by writeback, read IO, inline extent decompression, mount-option parsing, and defrag/compression callers.
+- Risks:
+  - `cleanup_compressed_bio()` assumes every folio attached to the bio was allocated through `btrfs_alloc_compr_folio()`.
+  - Level validation is separate from level parsing/clamping; callers must choose whether they want strict rejection or silent normalization.
+- Study notes:
+  - The header makes the layering explicit: generic Btrfs code calls `btrfs_compress_bio()`/`btrfs_submit_compressed_read()`, while concrete codecs stay behind the function declarations here.
+  - `BTRFS_NR_WORKSPACE_MANAGERS` equals compression types because heuristic workspaces reuse slot 0.
+
+## `sources/bpf-next/fs/btrfs/ctree.c`
+- Purpose: central B-tree implementation for Btrfs metadata trees, covering path allocation, key comparison/search, copy-on-write of tree blocks, node/leaf split and balance, item insert/delete/resize, and forward/backward iteration.
+- Important symbols/config:
+  - Path lifecycle: `btrfs_alloc_path()`, `btrfs_release_path()`, `btrfs_free_path()`.
+  - Root and COW: `btrfs_root_node()`, `btrfs_copy_root()`, `btrfs_cow_block()`, `btrfs_force_cow_block()`, `btrfs_block_can_be_shared()`, `update_ref_for_cow()`.
+  - Search engine: `btrfs_bin_search()`, `btrfs_search_slot()`, `btrfs_search_old_slot()`, `read_block_for_search()`, `search_leaf()`, `setup_nodes_for_search()`.
+  - Balancing/splitting: `split_node()`, `split_leaf()`, `push_node_left()`, `balance_node_right()`, `push_leaf_left()/right()`, `promote_child_to_root()`.
+  - Item operations: `btrfs_insert_empty_items()`, `btrfs_insert_item()`, `btrfs_split_item()`, `btrfs_duplicate_item()`, `btrfs_extend_item()`, `btrfs_truncate_item()`, `btrfs_del_items()`, `btrfs_del_ptr()`.
+  - Traversal helpers: `btrfs_next_old_leaf()`, `btrfs_previous_item()`, `btrfs_search_forward()`, `btrfs_find_next_key()`.
+- Dependencies:
+  - Transaction, extent buffer, tree-mod-log, qgroup, relocation, tree-checker, and accessors infrastructure.
+  - Extensive use of extent buffer helpers to read/write node and leaf structures without direct pointer assumptions.
+- Integration role:
+  - This is the metadata mutation/search engine every Btrfs tree user depends on: inode items, extent items, checksum items, relocation, send, defrag, etc.
+  - It coordinates logical tree invariants with transactional COW and backref/reference-count updates.
+  - Search code explicitly supports both current trees and historical views through tree-mod-log replay.
+- Risks:
+  - Many corruption paths escalate to `-EUCLEAN` and transaction aborts; callers must tolerate hard-failure semantics.
+  - Concurrency is subtle: lock dropping/restart via `-EAGAIN`, root lock upgrades, `need_commit_sem`, and commit-root cloning are all correctness-critical.
+  - Search/modify behavior depends heavily on `btrfs_path` flags (`keep_locks`, `search_for_split`, `nowait`, `search_commit_root`, `search_for_extension`).
+  - Leaf/node balancing updates parent low keys; slot-0 cases are special and easy to misread.
+- Study notes:
+  - Read `btrfs_search_slot()` top-to-bottom first; it is the control plane for most tree operations.
+  - Then study `split_leaf()` and `btrfs_del_items()` for the two main mutation directions.
+  - `check_sibling_keys()` shows a class of inter-block ordering corruption not caught by per-block tree-checker logic.
+
+## `sources/bpf-next/fs/btrfs/ctree.h`
+- Purpose: public declarations and core in-memory types for Btrfs tree manipulation.
+- Important symbols/config:
+  - `struct btrfs_path`: carries nodes, slots, lock state, readahead mode, lowest level, and multiple behavioral flags that shape search semantics.
+  - `struct btrfs_root`: large in-memory root object containing root metadata, dirty tracking, inode/delalloc/ordered-extent tracking, logging state, qgroup state, relocation state, and lifetime/reference fields.
+  - Readahead mode enum: `READA_NONE`, `READA_BACK`, `READA_FORWARD`, `READA_FORWARD_ALWAYS`.
+  - Convenience macros: `BTRFS_PATH_AUTO_FREE`, `BTRFS_PATH_AUTO_RELEASE`, `btrfs_for_each_slot`.
+  - Geometry helpers: `BTRFS_LEAF_DATA_SIZE()`, `BTRFS_MAX_ITEM_SIZE()`, `BTRFS_NODEPTRS_PER_BLOCK()`, `BTRFS_MAX_XATTR_SIZE()`.
+  - Inline key comparison fast path: `btrfs_comp_keys()` is little-endian optimized.
+- Dependencies:
+  - Includes UAPI tree definitions plus Btrfs locking/accessor headers; this header sits near the center of the filesystem’s metadata layer.
+- Integration role:
+  - Defines the main metadata structures and function prototypes used throughout the filesystem.
+  - Encodes policy in flags and helpers rather than just data layout; consumers of `btrfs_search_slot()` must understand this header.
+- Risks:
+  - `struct btrfs_root` mixes many subsystems; misuse of state bits or counters can affect transactions, logging, relocation, quotas, and ordered extents.
+  - `struct btrfs_path` flags are combinatorial and easy to misuse in new callers, especially `skip_locking`, `search_commit_root`, `need_commit_sem`, and `nowait`.
+- Study notes:
+  - Treat `btrfs_path` as part of the search API contract, not a passive result object.
+  - The inline helpers around root transid/log state use `READ_ONCE`/`WRITE_ONCE`, signaling intentional lockless reads in hot paths.
+
+## `sources/bpf-next/fs/btrfs/defrag.c`
+- Purpose: file and tree defragmentation implementation, including auto-defrag inode scheduling, target-range selection, page/extent preparation, and optional recompression during defrag.
+- Important symbols/config:
+  - Auto-defrag queueing: `struct inode_defrag`, `btrfs_add_inode_defrag()`, `btrfs_pick_defrag_inode()`, `btrfs_run_defrag_inodes()`, `btrfs_cleanup_defrag_inodes()`.
+  - Tree/metadata defrag: `btrfs_defrag_root()`, `btrfs_defrag_leaves()`, `btrfs_realloc_node()`.
+  - File-extent discovery: `defrag_get_extent()`, `defrag_lookup_extent()`, `defrag_collect_targets()`, `defrag_check_next_extent()`.
+  - Page preparation and marking: `defrag_prepare_one_folio()`, `defrag_one_locked_target()`, `defrag_one_range()`, `defrag_one_cluster()`.
+  - Main entrypoint: `btrfs_defrag_file()`.
+  - Tunables/constants: `BTRFS_DEFRAG_BATCH`, `CLUSTER_SIZE`, default `extent_thresh` fallback to `SZ_256K`.
+- Dependencies:
+  - Uses `ctree` search helpers, extent-map lookups, ordered extents, extent bits (`EXTENT_DELALLOC`, `EXTENT_DEFRAG`), page cache/readahead, and compression validation from `compression.h`.
+- Integration role:
+  - Auto-defrag background work records inodes by root/inode/transid and later drives `btrfs_defrag_file()`.
+  - File defrag converts candidate extents back to delalloc so normal writeback can rewrite them into fewer/better extents, optionally with forced compression or no-compression.
+  - Metadata/root defrag re-COWs tree leaves/nodes to improve physical locality of blocks relative to key order.
+- Risks:
+  - The code is lock-heavy and carefully avoids deadlocks by rechecking extent maps after locking folios/extents and by skipping ranges already marked delalloc.
+  - Transparent huge-page folios are rejected unless experimental support is enabled.
+  - Target collection intentionally ignores some extents (prealloc, holes, older generations, full-capacity extents), so “defrag” here is selective, not blanket rewriting.
+  - Compression-related defrag mutates inode defrag-compression fields under inode lock and relies on later writeback to realize the new layout.
+- Study notes:
+  - `defrag_collect_targets()` is the policy heart: it decides what is worth rewriting.
+  - `btrfs_defrag_file()` mainly orchestrates cluster scanning, locking, and accounting; the actual rewrite is induced by setting delalloc/dirty state, not by writing extents directly here.
+  - `newer_than` is used both for auto-defrag prioritization and for pruning old extents from search.
+
+## `sources/bpf-next/fs/btrfs/defrag.h`
+- Purpose: public interface for Btrfs defrag and auto-defrag support.
+- Important symbols/config:
+  - Exposes `btrfs_defrag_file()`, auto-defrag init/exit, inode queue management, and `btrfs_defrag_root()`.
+  - `btrfs_defrag_cancelled()` is an inline cancellation hook based on `signal_pending(current)`.
+- Dependencies:
+  - Forward-declares the main Btrfs/fs types needed by callers; intentionally lightweight.
+- Integration role:
+  - Serves as the narrow API between defrag implementation and the rest of the filesystem.
+  - Lets callers distinguish file-data defrag, background auto-defrag orchestration, and metadata-root defrag.
+- Risks:
+  - Cancellation semantics are signal-driven only at this layer; callers must structure loops to check and unwind correctly.
+- Study notes:
+  - The header is thin; most operational meaning comes from the `btrfs_ioctl_defrag_range_args` contract and the implementation in `defrag.c`.

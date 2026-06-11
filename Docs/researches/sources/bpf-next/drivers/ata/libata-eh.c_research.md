@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/ata/libata-eh.c
+
+Source group: `group-001044-e07ece2b198f`
+Grouped report: `Docs/researches/groups/group-001044-e07ece2b198f_research.md`
+
+## `sources/bpf-next/drivers/ata/libata-eh.c`
+Purpose: core libata error-handling engine. It bridges SCSI EH entry points to ATA/SATA recovery, tracks per-link/per-device EH state, classifies failures, drives reset/revalidation/set-mode/LPM recovery, and completes or retries queued commands.
+
+- Important symbols/configuration: timeout tables (`ata_eh_reset_timeouts`, `ata_eh_identify_timeouts`, `ata_eh_cmd_timeout_table`), error-ring helpers (`ata_ering_record`, `ata_ering_map`, `ata_ering_clear`), SCSI EH entry points (`ata_scsi_error`, `ata_scsi_cmd_error_handler`, `ata_scsi_port_error_handler`), port freeze/thaw (`__ata_port_freeze`, `ata_port_freeze`, `ata_eh_thaw_port`), autopsy/recovery pipeline (`ata_eh_autopsy`, `ata_eh_recover`, `ata_eh_finish`), speed-down logic (`ata_eh_speed_down_verdict`, `ata_eh_speed_down`), reset state machine (`ata_eh_reset`), PM hooks under `CONFIG_PM`.
+- Dependencies: SCSI EH/midlayer APIs (`scsi_eh_finish_cmd`, `scsi_check_sense`, `scsi_eh_flush_done_q`), libata core/device ops (`ata_exec_internal`, `ata_dev_revalidate`, `ata_set_mode`, `ata_dev_configure`), SATA helpers from this subset (`sata_scr_read/write`, `sata_down_spd_limit`, `ata_eh_analyze_ncq_error`, `ata_eh_get_ncq_success_sense`, `sata_pmp_set_lpm`), host/port callbacks via `ap->ops`.
+- Integration role: central dispatcher for host-specific `error_handler` callbacks; low-level drivers mostly provide reset/LPM/freeze/thaw primitives while this file manages retry budgets, state transitions, probe scheduling, hotplug, park/unpark, sense retrieval, and final SCSI completion semantics.
+- Risks: highly stateful and lock-sensitive code (`ap->lock`, `host->eh_mutex`, SCSI EH ownership); retry/fallback behavior depends on many flags (`ATA_PFLAG_*`, `ATA_EHI_*`, `ATA_DFLAG_*`); reset flow mixes host link, slave link, and PMP cases; sense-fetch failure for “successful” commands is intentionally converted to I/O error to avoid silent corruption; error-ring-based speed throttling can change NCQ/xfer mode/link speed over time.
+- Study notes: follow the main path `ata_scsi_error -> ata_scsi_cmd_error_handler -> ata_scsi_port_error_handler -> ap->ops->error_handler -> ata_eh_finish`; distinguish `eh_info` (pending requests) from `eh_context.i` (current pass state); note that per-device actions are split out from port-wide actions by `ata_eh_clear_action`; the file exports many generic helpers used by SATA/PMP layers.

@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/usb/gadget/composite.c
+
+Source group: `group-003414-944ec911fc6f`
+Grouped report: `Docs/researches/groups/group-003414-944ec911fc6f_research.md`
+
+## `sources/bpf-next/drivers/usb/gadget/composite.c`
+- Purpose: core composite-gadget framework. It glues `usb_composite_driver`, `usb_configuration`, and `usb_function` objects into one gadget, handles standard control requests on `ep0`, descriptor assembly, string ID allocation, configuration switching, suspend/resume, OS descriptors, and WebUSB/BOS support.
+- Important symbols: `config_ep_by_speed_and_alt()`/`config_ep_by_speed()` select endpoint descriptors by negotiated speed and altsetting; `usb_add_function()`, `usb_remove_function()`, `usb_add_config()`, `usb_add_config_only()` manage function/config lifecycles; `usb_interface_id()`, `usb_string_id*()`, `usb_gstrings_attach()` allocate per-device IDs and attach copied string tables; `composite_setup()` is the main standard/vendor control-request dispatcher; `bos_desc()`, `config_desc()`, `device_qual()` build BOS/config/device-qualifier replies; `usb_composite_probe()` registers the framework-facing gadget driver.
+- Dependencies/configuration: relies on `linux/usb/composite.h`, OTG/WebUSB headers, `u_os_desc.h`, and helper APIs such as `usb_descriptor_fillbuf()`, `usb_ep_autoconfig_reset()`, gadget ops like `func_wakeup`, `get_config_params`, `set_remote_wakeup`, `match_ep`. Power reporting depends on `CONFIG_USB_GADGET_VBUS_DRAW`.
+- Integration role: this is the central runtime used by function drivers like ACM/ECM/EEM and by configfs. `configfs.c` reuses `composite_dev_prepare()`, `composite_os_desc_req_prepare()`, `composite_dev_cleanup()`, and forwards UDC callbacks into `composite_*` handlers.
+- Risks: descriptor walking assumes arrays are well-formed and ordered; malformed superspeed descriptor lists can make `config_ep_by_speed_and_alt()` fail. Global/static descriptor mutation elsewhere can interact badly with reused descriptors. Delayed-status accounting (`cdev->delayed_status`) and activation/deactivation counters are stateful and lock-sensitive. OS descriptor and WebUSB request handling trusts multiple config fields to be coherent.
+- Study notes: pay attention to the request-routing precedence in `composite_setup()`; function-specific `req_match()` can override default interface/endpoint dispatch. Also note the framework’s distinction between `cdev->req` and `cdev->os_desc_req`, and the cleanup path in `__composite_unbind()`.

@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/arch/arm64/kernel/fpsimd.c
+
+Source group: `group-000732-2e5630910e6e`
+Grouped report: `Docs/researches/groups/group-000732-2e5630910e6e_research.md`
+
+## `sources/bpf-next/arch/arm64/kernel/fpsimd.c`
+Purpose: arm64 FP/SIMD, SVE, and SME state management for task switch, user traps, syscall transitions, kernel NEON use, suspend/hotplug, and vector-length policy. Key symbols are per-CPU `fpsimd_last_state`, global `vl_info[]`/`vl_config[]`, lazy state paths like `task_fpsimd_load()`, `fpsimd_save_user_state()`, `fpsimd_thread_switch()`, trap handlers `do_sve_acc()` / `do_sme_acc()` / `do_fpsimd_exc()`, and user ABI helpers such as `vec_set_vector_length()`. It depends heavily on `thread_struct` layout, thread flags (`TIF_FOREIGN_FPSTATE`, `TIF_SVE`, `TIF_SME`, `TIF_KERNEL_FPSTATE`), system capability probes, sysregs, KVM interaction, and sysctl/prctl ABI. Integration role: this is the central contract between scheduler, exception return, signal/ptrace state, CPU feature enablement, and kernel-mode SIMD users. Main risks are concurrency around lazy save/restore, state-format transitions (`FP_STATE_FPSIMD` vs `FP_STATE_SVE`), per-CPU binding correctness, and feature-conditional paths that can silently corrupt state if flags or vector lengths drift. Study notes: follow the lifecycle around `fpsimd_bind_task_to_cpu()`, `fpsimd_flush_task_state()`, and vector-length change paths first; then read the trap handlers and kernel NEON paths.

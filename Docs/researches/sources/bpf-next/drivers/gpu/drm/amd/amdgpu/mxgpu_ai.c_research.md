@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/gpu/drm/amd/amdgpu/mxgpu_ai.c
+
+Source group: `group-001352-abc599e23d42`
+Grouped report: `Docs/researches/groups/group-001352-abc599e23d42_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/amd/amdgpu/mxgpu_ai.c`
+Purpose: SR-IOV/MxGPU “AI” mailbox transport between VF driver and PF/host for access arbitration, reset, runtime notifications, bad-page handling, and RAS escalation. Important symbols: low-level mailbox helpers (`xgpu_ai_mailbox_send_ack`, `xgpu_ai_mailbox_set_valid`, `xgpu_ai_mailbox_peek_msg`, `xgpu_ai_mailbox_trans_msg`); polling helpers with explicit timeouts; request wrappers for init/fini/reset access; IRQ handlers for mailbox ACK/RCV paths; workqueue handlers for FLR and bad-page events; `xgpu_ai_virt_ops` exports the virtualization operations table. Dependencies: NBIO register offsets, IRQ framework, reset-domain scheduling, runtime virtualization helpers like `amdgpu_virt_*`, and RAS context access. Integration role: protocol glue between AMDGPU VF runtime and PF-mediated control plane. Risks: handshake logic is timing-sensitive and partly busy-waits with sleeps/delays; comments explicitly restrict some helpers to IRQ context; `IDH_REQ_GPU_INIT_DATA` is marked “Dummy” and forces version `0`; error handling often logs and continues rather than aborting. Study notes: this file is a good map of VF/PF control flow, especially how mailbox events feed deferred reset and bad-page work rather than doing heavy work in IRQ context.

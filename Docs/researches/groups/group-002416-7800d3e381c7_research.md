@@ -1,0 +1,50 @@
+## `sources/bpf-next/drivers/net/ethernet/broadcom/cnic.c`
+- Purpose: main CNIC core driver implementation for Broadcom/QLogic `bnx2` and `bnx2x` NICs. It bridges Ethernet drivers to CNIC upper-layer protocols (ULPs) such as iSCSI, FCoE, and the internal L4 connection manager, and owns hardware bring-up/teardown, DMA queues, interrupt handling, UIO exposure, and KCQ/KWQ message flow.
+- Important symbols and flows:
+  - Global registration/state: `cnic_dev_list`, `cnic_udev_list`, `cnic_dev_lock`, `cnic_lock`, `cnic_ulp_tbl[]`, `cnic_wq`.
+  - ULP lifecycle: `cnic_register_driver()`, `cnic_unregister_driver()`, `cnic_register_device()`, `cnic_unregister_device()`, `cnic_ulp_init/start/stop/exit()`, `cnic_ulp_ctl()`.
+  - Hardware abstraction split by chip family: `init_bnx2_cnic()` and `init_bnx2x_cnic()` fill `struct cnic_local` function pointers (`start_hw`, `stop_hw`, `alloc_resc`, `setup_pgtbl`, interrupt ops, close path). Most later logic dispatches through those hooks.
+  - Queueing/completions: KWQ submission via `cnic_submit_bnx2_kwqes()` or `cnic_submit_bnx2x_kwqes()`, KCQ harvesting via `cnic_get_kcqes()` and `service_kcqes()`.
+  - UIO/L2 data path support: `cnic_alloc_uio_rings()`, `cnic_init_uio()`, `cnic_init_rings()`, `cnic_shutdown_rings()`.
+  - Connection manager: `cnic_cm_*` functions allocate `cnic_sock`, resolve route/MAC, emit L4 KWQEs, and route KCQ completions back to ULP callbacks.
+  - Deferred cleanup: `cnic_delete_task()` handles delayed destroy of offloaded contexts, especially bnx2x iSCSI/FCoE teardown.
+- Dependencies visible here:
+  - Linux kernel subsystems: netdevice notifier, UIO, DMA API, workqueues, routing (`ip_route_output`, `ip6_route_output`), VLAN helpers, PCI, RCU, waitqueues.
+  - Broadcom/QLogic hardware headers: `bnx2.h`, `bnx2x*.h`, register/firmware layout macros, storm memory offsets.
+  - Storage/offload ABIs: `iscsi_if.h`, `57xx_iscsi_*`, `bnx2fc_constants.h`, plus `cnic_if.h`/`cnic_defs.h`.
+- Integration role:
+  - Upstream-facing: registers as a netdevice notifier, detects compatible `bnx2`/`bnx2x` devices via `ethtool` driver name, then attaches CNIC state to those netdevices.
+  - Downstream-facing: calls Ethernet driver hooks from `struct cnic_eth_dev` (`drv_ctl`, `drv_register_cnic`, `drv_submit_kwqes_16`, `drv_get_fc_npiv_tbl`, IRQ/status block metadata).
+  - Sideways-facing: exposes UIO memory regions and emits iSCSI netlink path requests/updates for user space assisted address resolution.
+- Risks and sharp edges:
+  - Concurrency is dense: mixed use of RTNL, mutexes, RCU, rwlocks, spinlocks, waitqueues, atomic refcounts, and many bitflag state machines (`SK_F_*`, `CTX_FL_*`, `ULP_F_*`). Ordering bugs would be hard to reason about.
+  - Many teardown paths busy-wait with `msleep()`/timeouts (`cnic_unregister_driver`, socket destroy, delete wait, ring shutdown). Failure often only logs warnings, so leaked/offline contexts are possible.
+  - Large hardware-programming surface: direct storm memory/register writes and manual context layout population mean ABI/register mismatches would be catastrophic.
+  - Error handling is asymmetric in places: some KWQE failures synthesize completion errors for recovery, others just log and continue.
+- Study notes:
+  - Read this as layered subsystems: global device/ULP registration, resource allocation, chip-family-specific queue/context setup, then CM/KWQE/KCQ protocol handling.
+  - `bnx2` and `bnx2x` share top-level orchestration but differ substantially in queue format, interrupt model, and context programming.
+  - The most ABI-relevant code is `cnic_setup_bnx2x_ctx()`, `cnic_bnx2x_*_init/offload/destroy()`, and the L4 connect/close/reset request builders.
+
+## `sources/bpf-next/drivers/net/ethernet/broadcom/cnic.h`
+- Purpose: private CNIC internal header defining queue geometry, context/DMA/id-table structures, chip-family constants, and the per-device `struct cnic_local` state used by `cnic.c`.
+- Important symbols/configuration:
+  - Queue/context constants: `KWQ_PAGE_CNT`, `KCQ_PAGE_CNT`, `KWQ_CID`, `KCQ_CID`, `MAX_KWQ_IDX`, `MAX_KCQ_IDX`, `KWQ_PG/IDX`, `KCQ_PG/IDX`, `BNX2X_NEXT_KCQE`.
+  - Connection space sizing: `MAX_CNIC_L5_CONTEXT`, `MAX_CM_SK_TBL_SZ`, `MAX_ISCSI_TBL_SZ`, `BNX2X_FCOE_L5_CID_BASE`.
+  - Default connection tuning: `DEF_KA_TIMEOUT`, `DEF_TTL`, `DEF_RCV_BUF`, `DEF_MAX_CWND`, etc. These feed CM/L4/iSCSI initialization in `cnic.c`.
+  - DMA/resource containers: `struct cnic_dma`, `struct cnic_id_tbl`, `struct cnic_ctx`, `struct cnic_iscsi`, `struct cnic_context`, `struct kcq_info`, `struct cnic_uio_dev`.
+  - Central runtime object: `struct cnic_local` stores ULP registrations, queue pointers, status blocks, socket/context tables, work items, and chip-specific function pointers.
+- Dependencies visible here:
+  - Assumes types/macros from included hardware/storage headers: `struct kwqe`, `struct kcqe`, `struct status_block_msix`, `struct host_hc_status_block_*`, `struct cnic_sock`, `struct cnic_ops`, `CHIP_IS_E*`, `BP_PORT`, `NO_FCOE`, etc.
+  - Encodes ABI-sensitive register/context offsets such as `L5_KRNLQ_*`, `BNX2_PG_CTX_MAP`, and the `CDU_RSRVD_VALUE_TYPE_A` helpers.
+- Integration role:
+  - Serves as the contract between the generic CNIC control logic and chip-family-specific programming paths.
+  - Provides the in-memory representation of CNIC-managed connection contexts and completion/work queues, which must match firmware/hardware expectations.
+- Risks and sharp edges:
+  - Many macros are tightly coupled to page size and descriptor layout; off-by-one or size drift would corrupt queue traversal.
+  - `struct cnic_local` is a large mutable state bag with many function pointers and shared fields, so readers need to track ownership carefully.
+  - ABI helper macros such as `BNX2X_HW_CID`, `CDU_RSRVD_VALUE_TYPE_A`, and storm/status-block index constants are critical and easy to misuse because they encode hardware conventions rather than obvious software abstractions.
+- Study notes:
+  - Start from `struct cnic_local`; most of `cnic.c` manipulates its fields directly.
+  - Then map queue math macros to the producer/consumer logic in `cnic_get_kcqes()`, `cnic_submit_*kwqes()`, and ring init code.
+  - The default tuning constants and context-size constants explain many “magic numbers” in the bnx2x iSCSI/FCoE setup paths.

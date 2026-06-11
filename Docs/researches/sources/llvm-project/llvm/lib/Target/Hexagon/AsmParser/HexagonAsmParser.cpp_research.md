@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/llvm/lib/Target/Hexagon/AsmParser/HexagonAsmParser.cpp
+
+Source group: `group-006501-eb7b78b63dea`
+Grouped report: `Docs/researches/groups/group-006501-eb7b78b63dea_research.md`
+
+## `sources/llvm-project/llvm/lib/Target/Hexagon/AsmParser/HexagonAsmParser.cpp`
+- Purpose: Hexagon-specific `MCTargetAsmParser` that tokenizes/parses assembly, matches instructions via TableGen-generated matcher code, builds `MCInst` packets (`Hexagon::BUNDLE`), validates them, and emits object-streamer directives and attributes.
+- Important symbols/configuration: file-scope CLI knobs control diagnostics and behavior (`mwarn-missing-parenthesis`, `merror-missing-parenthesis`, signed/unsigned mismatch warnings, noncontiguous-register warnings/errors, `hexagon-add-build-attributes`). `HexagonAsmParser` owns packet state via `MCB` and `InBrackets`. `HexagonOperand` models token/register/immediate operands and exposes a large set of matcher predicates (`iss*Imm`, `isu*Imm`, `isa30_2Imm`, etc.) used by `HexagonGenAsmMatcher.inc`.
+- Dependencies: tightly coupled to `HexagonMCInstrInfo`, `HexagonMCExpr`, `HexagonMCChecker`, `HexagonMCELFStreamer`, `HexagonTargetStreamer`, and the generated assembler matcher/register matcher include. It also depends on generic MC parser infrastructure (`MCAsmParser`, `AsmLexer`, `MCExpr`, `MCStreamer`).
+- Integration role: handles Hexagon packet syntax `{ ... }`, bundle options like `:endloop0` and `:mem_noshuf`, target directives (`.falign`, `.comm`/`.lcomm`, `.subsection`, `.attribute`), feature-gated register acceptance, and a large post-match rewrite stage in `processInstruction` that canonicalizes aliases/pseudos into encodable instructions or GP-relative constant loads.
+- Risks: parsing relies on custom token lookahead/unlex and heuristic label detection, so grammar edge cases are concentrated here. Object-output handling uses `hasRawTextSupport()` to distinguish streamer kinds and then `static_cast`s to ELF-specific streamers. Multiple opcode rewrite paths here overlap with asm printer/disassembler remapping and can drift. `tryParseRegister`’s colon/dot/noncontiguous handling is subtle and easy to regress.
+- Study notes: start with `matchAndEmitInstruction`, `parseInstruction`, and `processInstruction`; then trace how `HexagonOperand::CheckImmRange` feeds matcher constraints. The generated `HexagonGenAsmMatcher.inc` is essential context for why so many `is*Imm` helpers exist.

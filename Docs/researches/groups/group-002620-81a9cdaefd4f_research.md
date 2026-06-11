@@ -1,0 +1,73 @@
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qed/qed_mcp.c`
+- Purpose: implementation of the qed driver’s Management Controller Processor (MCP/MFW) control plane. It owns mailbox command submission, shared-memory discovery, asynchronous MFW event handling, link-state exchange, NVM access, recovery/error flows, resource locks, and feature negotiation.
+- Important symbols:
+  - Mailbox plumbing: `qed_mcp_cmd_init()`, `qed_load_mcp_offsets()`, `qed_mcp_cmd_and_union()`, `_qed_mcp_cmd_and_union()`, `qed_mcp_read_mb()`, `qed_mcp_handle_events()`.
+  - State tracking: `struct qed_mcp_cmd_elem`, pending-command list under `cmd_lock`, `drv_mb_seq`, `drv_pulse_seq`, `b_block_cmd`, `mcp_hist`.
+  - Load lifecycle: `qed_mcp_load_req()`, `__qed_mcp_load_req()`, `qed_mcp_load_done()`, `qed_mcp_unload_req()`, `qed_mcp_unload_done()`.
+  - Link and PHY: `qed_mcp_handle_link_change()`, `qed_mcp_set_link()`, `qed_mcp_read_eee_config()`, `qed_mcp_get_media_type()`, `qed_mcp_get_transceiver_data()`, `qed_mcp_trans_speed_mask()`.
+  - NVM and diagnostics: `qed_mcp_nvm_read()`, `qed_mcp_nvm_write()`, `qed_mcp_nvm_info_populate()`, `qed_mcp_send_raw_debug_data()`, mdump helpers, BIST helpers.
+  - Resource arbitration: `qed_mcp_set_resc_max_val()`, `qed_mcp_get_resc_info()`, `qed_mcp_resc_lock()`, `qed_mcp_resc_unlock()`.
+- Dependencies/configuration:
+  - Hard-coupled to firmware ABI macros/structs from `qed_mfw_hsi.h` (`public_*`, `DRV_MSG_CODE_*`, `FW_MSG_CODE_*`, section math, link/transceiver/NVM bitfields).
+  - Depends on core driver services from `qed.h`, `qed_hw.h`, `qed_cxt.h`, `qed_dcbx.h`, `qed_sriov.h`, `qed_reg_addr.h`.
+  - Compile-time behavior changes via `CONFIG_QEDE`, `CONFIG_QED_SRIOV`, `CONFIG_QED_RDMA`, `CONFIG_QED_FCOE`, `CONFIG_QED_ISCSI`, `CONFIG_QED_LL2` in `qed_get_config_bitmap()`.
+- Integration role:
+  - Central bridge between host driver state and MFW shared scratchpad/mailbox ABI.
+  - Feeds higher layers with link/UFP/DCBX/VF FLR/recovery events and pushes configuration back into firmware.
+  - Acts as the only safe path for many privileged operations: PF/VF MSI-X setup, WoL, ESwitch mode, NVM config, engine affinity, lockdown status.
+- Risks:
+  - Concurrency is subtle: command list assumes at most one live pending command at the head, enforced with `cmd_lock`; misuse elsewhere could break mailbox sequencing.
+  - Endianness matters: MFW mailbox payloads are explicitly BE in some paths (`qed_mcp_read_mb()`, driver version/MAC packing, ACK writes).
+  - Timeout paths can permanently block future mailbox traffic via `b_block_cmd`; callers must tolerate `-EBUSY` after firmware hangs.
+  - Many payload sizes are `u8`; callers must keep union payloads within `sizeof(union drv_union_data)` or commands fail.
+  - Event-unload interaction is fragile: `QED_MCP_BYPASS_PROC_BIT` / `QED_MCP_IN_PROCESSING_BIT` coordinate teardown with asynchronous MFW messages.
+- Study notes:
+  - Start from `qed_mcp_cmd_and_union()` to understand the mailbox contract, then map command codes in `qed_mfw_hsi.h`.
+  - `qed_mcp_handle_events()` is the async dispatch hub; each case points to a subsystem integration point.
+  - Shared-memory rebasing after MCP reset is handled by `qed_mcp_reread_offsets()`; reset-awareness is built into normal command flow.
+
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qed/qed_mcp.h`
+- Purpose: public MCP-facing header for the qed driver. It defines the driver-visible MCP state structures, link/NVM/resource-lock abstractions, mailbox parameter container, enums, helpers, and exported MCP API.
+- Important symbols:
+  - Link model: `struct qed_mcp_link_params`, `struct qed_mcp_link_state`, `struct qed_mcp_link_capabilities`, plus extended-speed and EEE/FEC-related masks.
+  - Driver/MFW shared state: `struct qed_mcp_info` with mailbox addresses, sequences, capabilities, link state, function info, mailbox shadows, debug sequence, and unload/event flags.
+  - Mailbox wrapper: `struct qed_mcp_mb_params` with source/destination buffers, sizes, response fields, and flags `QED_MB_FLAG_CAN_SLEEP` / `QED_MB_FLAG_AVOID_BLOCK`.
+  - Resource locking API: `enum qed_resc_lock`, `struct qed_resc_lock_params`, `struct qed_resc_unlock_params`.
+  - Exported control surface: `qed_mcp_cmd*()`, load/unload helpers, link getters/setters, NVM APIs, recovery hooks, resource APIs, capability queries, debug-data send, ESL status.
+- Dependencies/configuration:
+  - Includes `qed_hsi.h`, `qed_dev_api.h`, and Linux QED FCoE interfaces; it also relies on ABI types from `qed_mfw_hsi.h` in signatures and comments.
+  - `MCP_PF_ID_BY_REL()` / `MCP_PF_ID()` encode chip-family-specific PF numbering, which the `.c` implementation uses for section indexing.
+- Integration role:
+  - Serves as the contract between the MCP implementation and the rest of the qed driver tree.
+  - Keeps firmware-facing details mostly abstracted behind typed helpers while still exposing enough state for init, link management, recovery, and NVM consumers.
+- Risks:
+  - Comments still describe a “mutex” model for mailbox commands, but implementation uses spinlocks and mixed sleep/poll behavior; callers should trust code, not doc wording.
+  - `qed_mcp_info` is not a pure opaque handle; external users can couple themselves to internal state fields.
+  - Feature and speed masks are numerous and overlapping; mapping between “legacy” and “extended” speed capability fields needs care.
+- Study notes:
+  - Read this header alongside `qed_mcp.c`: almost every exported function here has a direct implementation there.
+  - `qed_mcp_info` is the core runtime object; understanding its fields makes the rest of the implementation much easier.
+  - For firmware ABI meaning of bitfields and payload structs, immediately cross-reference `qed_mfw_hsi.h`.
+
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qed/qed_mfw_hsi.h`
+- Purpose: firmware-host shared interface (HSI) definition for QED MFW interaction. It describes scratchpad/shared-memory layout, mailbox structures, command/response codes, link/PHY structs, port/function/global shared sections, NVM schemas, transceiver constants, DCBX/LLDP payloads, and resource-allocation ABI.
+- Important symbols/configuration:
+  - Shared-memory addressing: `SECTION_OFFSET()`, `QED_SECTION_SIZE()`, `SECTION_ADDR()`, `SECTION_OFFSIZE_ADDR()`, `enum public_sections`, `struct mcp_public_data`.
+  - Mailbox ABI: `struct public_drv_mb`, `struct public_mfw_mb`, `union drv_union_data`, `enum drv_msg_code_enum`, `enum fw_msg_code_enum`.
+  - Load negotiation: `struct load_req_stc`, `struct load_rsp_stc`, `DRV_ID_*`, `LOAD_REQ_*`, `LOAD_RSP_*`.
+  - Link/transceiver/PHY: `struct eth_phy_cfg`, `struct public_port`, `LINK_STATUS_*`, `EEE_*`, `ETH_TRANSCEIVER_*`, extended-speed and FEC definitions.
+  - Function/global/path state: `struct public_func`, `struct public_global`, `struct public_path`.
+  - NVM and flash layout: `struct nvm_cfg1*`, `enum nvm_image_type`, `struct bist_nvm_image_att`, directory/image metadata.
+  - Resource locking/allocation: `enum resource_id_enum`, `struct resource_info`, `RESOURCE_CMD_*`, `RESOURCE_OPCODE_*`.
+- Dependencies/integration:
+  - This header is the ABI contract consumed heavily by `qed_mcp.c`; the driver’s field extraction macros and command packing logic are almost entirely derived from these definitions.
+  - It also defines binary-tooling-relevant layout for firmware scratchpad/NVM images; changes here are protocol changes, not local refactors.
+- Risks:
+  - ABI sensitivity is high: offsets, sizes, and bit positions must match MFW exactly.
+  - Endianness is implicit in several data paths; the `.c` file compensates manually for mailbox data.
+  - Many structures are shared-memory views rather than ordinary in-memory objects; accidental reinterpretation or partial-copy mistakes can cause silent protocol breakage.
+  - There are multiple generations/variants encoded in one header; some fields/capabilities are present only on newer MFW/chips, so callers must gate behavior on feature bits or response codes.
+- Study notes:
+  - Treat this as the authoritative dictionary for every magic value in `qed_mcp.c`.
+  - The fastest path is: mailbox structs and command enums first, then `public_port`/`public_func`, then NVM/resource sections as needed.
+  - The `union drv_union_data` definition is especially important because it bounds mailbox payload size and explains why many `.c` helpers enforce strict payload limits.

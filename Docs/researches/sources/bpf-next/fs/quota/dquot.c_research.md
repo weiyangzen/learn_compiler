@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/fs/quota/dquot.c
+
+Source group: `group-003655-eccf9116b28f`
+Grouped report: `Docs/researches/groups/group-003655-eccf9116b28f_research.md`
+
+## `sources/bpf-next/fs/quota/dquot.c`
+- **Purpose:** Core VFS disk quota engine: dquot lifetime, cache/hash/list management, inode attachment, quota accounting, writeback/sync, quota on/off, userspace-facing quota state, and warning delivery orchestration.
+- **Important symbols/config:** Global locking model is explicit and central: `dq_list_lock`, `dq_state_lock`, `dq_data_lock`, per-dquot `dq_lock`, per-dquot `dq_dqb_lock`, plus `dquot_srcu`. Core global state includes `quota_formats`, `module_names`, `dquot_cachep`, `quota_unbound_wq`, hash table `dquot_hash`, and lists `inuse_list`, `free_dquots`, `releasing_dquots`. Exported operations include `dqget`, `dqput`, `dquot_initialize`, `dquot_transfer`, `dquot_disable`, `dquot_load_quota_sb`, `dquot_quota_sync`, and `dquot_operations`.
+- **Dependencies:** Relies on filesystem quota hooks through `sb->dq_op`, `sb->s_qcop`, `sb->s_op->quota_read/quota_write/sync_fs`, and inode-specific `get_dquots`, `get_projid`, `get_reserved_space`, `get_inode_usage`. Uses `qid_eq`/`from_kqid`, generic warning netlink via `quota_send_warning`, and format modules registered by `register_quota_format`.
+- **Integration role:** This is the quota subsystem hub. `quota.c` translates syscalls into `s_qcop` calls that land here; format backends (`quota_v1.c`, `quota_v2.c`) supply file-format-specific IO; `netlink.c` handles warning transport; inode/block allocation paths call into the exported quota accounting helpers.
+- **Risks:** Concurrency is the dominant risk area: SRCU-protected inode dquot pointers, quotaoff races, delayed release via workqueue, and strict lock ordering. `invalidate_dquots()` depends on a single waiter assumption. State transitions during partial failures can leave dirty/inactive dquots returning `-EIO`. Several paths continue after errors to preserve consistency, so caller-visible success does not always imply no quota warning or partial backend trouble.
+- **Study notes:** Trace the lifecycle `dqget -> dquot_acquire -> mark dirty -> dqput -> quota_release_workfn`. Then study inode hookup (`__dquot_initialize`, `__dquot_drop`) and the two major state-machine paths: quota enable/disable and transfer/accounting (`__dquot_alloc_space`, `dquot_alloc_inode`, `__dquot_transfer`).

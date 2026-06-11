@@ -1,0 +1,40 @@
+## `sources/llvm-project/llvm/lib/Target/X86/X86InstrAVX512.td`
+
+This chunk defines a large AVX-512 TableGen surface for X86 instruction encoding, assembly forms, scheduling, masking, and SelectionDAG pattern matching. It is a partial view focused on integer vector ops, logical ops, shifts/permutations, floating-point arithmetic, FMA, conversions, compares, reciprocal/sqrt helpers, and the start of integer truncation support.
+
+Purpose:
+- Generate EVEX AVX-512 instruction records for register, memory, broadcast-memory, masked, zero-masked, scalar, packed, rounding-control, and SAE forms.
+- Connect LLVM IR/DAG nodes such as `mul`, `smax`, `and`, `any_fadd`, `X86fmin`, `X86vshlv`, `X86cvtp2Int`, `any_sint_to_fp`, and FMA-specific nodes to concrete X86 opcodes.
+- Provide feature-gated variants for full ZMM AVX-512 and VL XMM/YMM forms through predicates like `HasAVX512`, `HasVLX`, `HasBWI`, `HasDQI`, `HasVBMI`, `HasIFMA`, and `HasFP16`.
+
+Important symbols and configuration:
+- Integer/misc multiclasses: `avx512_binop_all`, `avx512_packs_rm`, `avx512_packs_rmb`, `avx512_vpmadd`, `avx512_vptest`, `avx512_shift_*`, `avx512_var_shift_*`, `avx512_vperm_*`, `avx512_permil*`.
+- FP multiclasses: `avx512_fp_scalar`, `avx512_fp_scalar_round`, `avx512_fp_scalar_sae`, `avx512_fp_packed`, `avx512_fp_round_packed`, `avx512_fp_sae_packed`, `avx512_fp_scalef_*`, `avx512_sqrt_*`, `avx512_fp14_*`, `avx512_fp28_*`.
+- FMA multiclasses: `avx512_fma3p_213_*`, `avx512_fma3p_231_*`, `avx512_fma3p_132_*`, `avx512_fma3s_*`, plus extensive scalar FMA matching in `avx512_scalar_fma_patterns`.
+- Conversion multiclasses: `avx512_vcvtsi*`, `avx512_cvt_s_int_round`, `avx512_cvt_s_all`, `avx512_cvt_fp_scalar*`, `avx512_vcvt_fp*`, `avx512_cvt_extend`, `avx512_cvt_trunc`, and specialized half/double/int conversion families.
+- Naming convention is systematic: `Z` for 512-bit, `Z256` and `Z128` for VL forms, suffixes like `rr`, `rm`, `rmb`, `ri`, `mi`, `rrb`, `rk`, `rkz`, `mk`, `mkz` denote operand and mask/rounding forms.
+
+Dependencies:
+- Relies heavily on previously defined TableGen classes and records: `AVX512_maskable`, `AVX512_maskable_split`, `AVX512_maskable_scalar`, `AVX512_maskable_fma`, `AVX512_maskable_cvt`, `AVX512_maskable_cmp`, `AVX512`, `SI`, `I`, `Pat`, `InstAlias`.
+- Uses vector type metadata records such as `v16f32_info`, `v8f64_info`, `avx512vl_i32_info`, `v8f16x_info`, including fields like `.VT`, `.RC`, `.FRC`, `.MemOp`, `.ScalarMemOp`, `.LdFrag`, `.BroadcastLdFrag`, `.KRCWM`, `.EltSize`, `.ExeDomain`, `.Suffix`.
+- Uses scheduler descriptors such as `SchedWriteVecALU`, `SchedWriteVecIMul`, `SchedWriteFAddSizes`, `SchedWriteFMA`, `SchedWriteCvt*`, `SchedWriteFRcp`, `SchedWriteFRsqrt`, and folded/read-after-fold variants.
+- Uses encoding modifiers including `EVEX`, `EVEX_V512`, `EVEX_V256`, `EVEX_V128`, `EVEX_B`, `EVEX_RC`, `EVEX_CD8`, `REX_W`, `T8`, `TB`, `PD`, `XS`, `XD`, `T_MAP5`, `T_MAP6`, `WIG`.
+
+Integration role:
+- This is a core X86 backend description file. TableGen consumes these definitions to produce instruction enums, encoders/decoders, assembler/disassembler behavior, scheduling metadata, and instruction-selection patterns.
+- The `Pat` rules lower SelectionDAG forms into specific AVX-512 instructions, including special cases for mixed-type logical selects, scalar conversion idioms emitted by clang, `lrint`/`llrint`, NoVLX fallback sequences, and masked conversion/truncation forms.
+- `InstAlias` entries preserve assembler compatibility for ambiguous forms, especially conversion instructions where suffixes like `{x}`, `{y}`, `{z}`, `{l}`, and `{q}` distinguish register widths or memory forms.
+
+Risks:
+- Predicate gating is subtle. Incorrect `HasVLX`, `HasBWI`, `HasDQI`, `HasFP16`, or `NoVLX` placement can expose illegal instructions or prevent legal fallback selection.
+- Masked scalar forms are easy to get wrong because passthrough, zeroing, `COPY_TO_REGCLASS`, and low-lane preservation must match AVX-512 semantics.
+- Rounding/SAE forms require correct `Uses = [MXCSR]`, `mayRaiseFPException`, `EVEX_B`, and `EVEX_RC`; mistakes affect both codegen correctness and exception behavior.
+- Many conversion instructions have ambiguous memory/register widths, so aliases and explicit broadcast strings are correctness-critical for the assembler parser.
+- Several comments note duplicate-pattern avoidance by operand ordering; refactoring these patterns could reintroduce TableGen duplicate pattern conflicts.
+- EVEX compressed displacement parameters such as `EVEX_CD8<..., CD8VF/CD8VH/CD8VT1>` must match memory element scaling; wrong values break encoding.
+
+Study notes:
+- Read these definitions by family, not linearly: first understand one `multiclass`, then inspect each `defm` that instantiates it.
+- Track three axes for each instruction: vector width, element type, and feature predicate.
+- `rr`, `rm`, and `rmb` usually mean register-register, register-memory, and register-broadcast-memory; masked variants are generated by the AVX512 maskable helper classes.
+- The file intentionally mixes declarative instruction definitions with hand-written `Pat` rules for DAG cases TableGen cannot infer cleanly, especially masking, bitcasts, scalar lane operations, and NoVLX lowering.

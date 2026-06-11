@@ -1,0 +1,86 @@
+## `sources/bpf-next/drivers/net/wireless/realtek/rtw89/mac.h`
+- Purpose: central MAC-layer contract/header for `rtw89`, defining register-space constants, memory-map selectors, DLE/HFC quota types, firmware C2H classes/functions, power/error enums, and the `rtw89_mac_gen_def` vtable that abstracts AX vs BE MAC implementations.
+- Important symbols/configuration:
+  - Memory/layout constants: `MAC_MEM_DUMP_PAGE_SIZE_AX/BE`, many `*_BASE_ADDR*`, `enum rtw89_mac_mem_sel`, `rtw89_mac_mem_base_addrs()`.
+  - Hardware control enums: `rtw89_mac_hwmod_sel`, `rtw89_mac_fwd_target`, DLE port/queue/quota enums, WoW/firmware/C2H status enums, `mac_ax_err_info`.
+  - Per-chip ops surface: `struct rtw89_mac_gen_def` contains init, DLE/HFC, firmware download, efuse, scan offload, coexistence, beamforming, power, and debug hooks.
+  - Shared data shapes: `rtw89_pwr_cfg`, `rtw89_cpuio_ctrl`, `rtw89_mac_dle_dfi_*`, `rtw89_mac_size_set`, `rtw89_mac_ax_coex`, `rtw89_mac_ax_plt`.
+  - Inline register helpers normalize band/port addressing: `rtw89_mac_reg_by_idx()`, `rtw89_*_port*()`, `rtw89_write16_idx()`, `rtw89_write32_idx()`.
+  - TX-report helpers: `rtw89_tx_rpt_init()`, `rtw89_tx_rpt_skb_add()`, `rtw89_tx_rpt_skbs_purge()` manage firmware TX status sequencing and overflow fallback.
+- Dependencies:
+  - Includes `core.h`, `fw.h`, `reg.h`.
+  - Assumes `struct rtw89_dev`, `chip->mac_def`, `chip->ops`, Linux `sk_buff`, atomic/spinlock helpers, and many external functions such as `rtw89_write32*()`, `rtw89_fw_c2h_purge_obsoleted_scan_events()`.
+- Integration role:
+  - This is the common ABI between generic MAC code and generation-specific backends like `rtw89_mac_gen_be`.
+  - `mac80211.c` and other core code call the inline wrappers/prototypes here, while chip backends populate `rtw89_mac_gen_def`.
+- Risks:
+  - Heavy reliance on hardcoded register offsets, bit masks, and chip IDs; mistakes here propagate broadly.
+  - Multiple enums encode firmware/hardware protocols; mismatches with firmware or silicon revisions are high risk.
+  - `rtw89_mac_chk_preload_allow()` is hard-disabled, so preload paths exist but are currently globally suppressed.
+  - TX report queue overflow intentionally drops the old skb when sequence slots collide.
+- Study notes:
+  - Start with `rtw89_mac_gen_def`; it is the real map of what a chip backend must implement.
+  - Then trace inline helpers used by higher layers, especially band/port helpers and TX-report helpers.
+  - For backend behavior, compare this header’s function pointers/prototypes with `mac_be.c`.
+
+## `sources/bpf-next/drivers/net/wireless/realtek/rtw89/mac80211.c`
+- Purpose: mac80211 glue layer exporting `const struct ieee80211_ops rtw89_ops`; it translates kernel mac80211 callbacks into `rtw89` core/MAC/PHY/FW operations.
+- Important symbols/configuration:
+  - TX path: `rtw89_ops_tx()` queues offchannel STA traffic into `roc_queue` or sends via `rtw89_core_tx_write()` and `rtw89_core_tx_kick_off()`.
+  - Device lifecycle: `rtw89_ops_start()`, `rtw89_ops_stop()`, `rtw89_ops_config()` handle start/stop, channel config, IPS/LPS transitions, and idle handling.
+  - Interface lifecycle: `rtw89_ops_add_interface()`, `rtw89_ops_remove_interface()`, `rtw89_ops_change_interface()`, plus shared helpers `__rtw89_ops_add_iface_link()` and `__rtw89_ops_remove_iface_link()`.
+  - STA lifecycle/state machine: `__rtw89_ops_sta_add/assoc/disassoc/disconnect/remove()` wired through `rtw89_ops_sta_state()`.
+  - EDCA/MU-EDCA programming: `____rtw89_conf_tx_edca()`, `____rtw89_conf_tx_mu_edca()`, `__rtw89_conf_tx()`, `rtw89_conf_tx()`.
+  - Scan/ROC: software scan callbacks, firmware-offloaded scan (`rtw89_ops_hw_scan()`), remain-on-channel state in `rtwvif->roc`.
+  - MLO link management: `rtw89_ops_can_activate_links()`, `rtw89_ops_change_vif_links()`, `rtw89_ops_change_sta_links()`, `rtw89_vif_update_fw_links()`.
+  - PM/WoW hooks under `CONFIG_PM`: suspend/resume/wakeup/rekey data.
+- Dependencies:
+  - Includes many internal subsystems: CAM, channel context, coexistence, firmware, MAC, PHY, power save, SAR, SER, WoW, utilities.
+  - Uses mac80211/cfg80211 types and APIs extensively: `ieee80211_vif`, `ieee80211_sta`, `ieee80211_hw`, `wiphy_work`, chanctx APIs, bitrate masks, AMPDU actions.
+  - Calls out to core/MAC/FW services such as `rtw89_mac_add_vif()`, `rtw89_core_sta_link_assoc()`, `rtw89_fw_h2c_*()`, `rtw89_hw_scan_abort()`.
+- Integration role:
+  - This is the primary entry point from the Linux wireless stack into the driver.
+  - It coordinates policy/state across firmware, MAC programming, PHY updates, channel contexts, and power-save transitions.
+  - MLO-aware link add/remove logic bridges mac80211 multi-link operations to `rtw89_vif_link`/`rtw89_sta_link` instances.
+- Risks:
+  - Many callbacks begin with `rtw89_leave_ps_mode()` or related power transitions; ordering bugs can easily cause races with scanning, ROC, or suspend.
+  - Station-mode association is intentionally deferred from STA state callback to `BSS_CHANGED_ASSOC`, which is subtle and easy to break.
+  - Link-change paths rely on RCU snapshots (`snap_link_confs`) during removal; cleanup order matters.
+  - Error unwind in link/STA add paths is manual and multi-step.
+  - Key removal flushes queues before CAM deletion; any missed queue/path can leak frames under stale keys.
+- Study notes:
+  - Trace common lifecycles: add interface -> add link -> `rtw89_mac_add_vif()`, and STA state transitions -> `rtw89_core_sta_link_*()`.
+  - For MLO, focus on `rtw89_ops_change_vif_links()` and `rtw89_ops_change_sta_links()`.
+  - For runtime behavior, `rtw89_ops_configure_filter()`, `rtw89_ops_conf_tx()`, and scan callbacks are good entry points.
+
+## `sources/bpf-next/drivers/net/wireless/realtek/rtw89/mac_be.c`
+- Purpose: BE-generation MAC backend implementing the `rtw89_mac_gen_def` vtable for newer Realtek chips; it provides BE-specific memory maps, init sequences, register programming, firmware-download control, DBCC/MLO support, coexistence, beamforming setup, and diagnostics.
+- Important symbols/configuration:
+  - Static tables: `rtw89_mac_mem_base_addrs_be`, `rtw89_port_base_be`, `rtw89_mac_mu_gid_addr_be`.
+  - Capability/enable helpers: `rtw89_mac_check_mac_en_be()`, `dmac_func_en_be()`, `cmac_pwr_en_be()`, `cmac_func_en_be()`, `dbcc_enable_be()`.
+  - HFC/DLE setup: `hfc_get_mix_info_be()`, `hfc_mix_cfg_be()`, `dle_mix_cfg_be()`, `wde_quota_cfg_be()`, `ple_quota_cfg_be()`, `dle_quota_change_be()`, `dle_buf_req_be()`, `set_cpuio_be()`.
+  - Bring-up sequence: `sys_init_be()`, `trx_init_be()`, then nested `dmac_init_be()` and `cmac_init_be()` stages.
+  - CMAC/DMAC sub-init blocks: scheduler, address CAM, RX filter, NAV, TRX protocol, RMAC/TMAC, response packet control, DMA routing, MLO init.
+  - Power/firmware control: `rtw89_mac_reset_pwr_state_be()`, `rtw89_mac_disable_cpu_be()`, `rtw89_mac_fwdl_enable_wcpu_be()`, `fwdl_get_status_be()`, `rtw89_fwdl_check_path_ready_be()`.
+  - XTAL serial interface access: `rtw89_mac_write_xtal_si_be()`, `rtw89_mac_read_xtal_si_be()`.
+  - PHY/report/coex hooks: `rtw89_mac_cfg_phy_rpt_be()`, `rtw89_mac_set_edcca_mode_be()`, `rtw89_mac_cfg_ppdu_status_be()`, `rtw89_mac_cfg_gnt_v2/v3()`, `rtw89_mac_cfg_ctrl_path_v2()`, `rtw89_mac_cfg_plt_be()`.
+  - Beamforming: `rtw89_mac_bf_assoc_be()`, `rtw89_mac_init_bfee_be()`, CSI parameter/RRSC programming.
+  - Diagnostics: `rtw89_mac_dump_qta_lost_be()`, `rtw89_mac_dump_err_status_be()`, `mac_is_txq_empty_be()`.
+  - Exported backend object: `const struct rtw89_mac_gen_def rtw89_mac_gen_be`.
+- Dependencies:
+  - Includes `debug.h`, `efuse.h`, `fw.h`, `mac.h`, `reg.h`.
+  - Depends on register definitions/macros for BE chips, chip IDs `RTL8922A`/`RTL8922D`, HCI type, firmware helpers, DLE/HFC structs from `mac.h`, and poll helpers like `read_poll_timeout`.
+- Integration role:
+  - This file is the BE implementation that `chip->mac_def` points to; all generic wrappers in `mac.h` dispatch here for BE hardware.
+  - It bridges generic driver flows to exact BE register programming and silicon-revision quirks.
+  - It also defines exported helpers reused elsewhere, such as `rtw89_mac_cfg_gnt_v2/v3()`, `rtw89_mac_stop_sch_tx_v2()`, and `rtw89_mac_cfg_phy_rpt_be()`.
+- Risks:
+  - Initialization order is strict; many stages assume prior DMAC/CMAC/DLE state and poll for hardware readiness.
+  - Extensive chip-specific branching (`RTL8922A` vs `RTL8922D`, PCIe vs USB/SDIO) increases maintenance risk.
+  - DBCC band1 enable/disable changes quotas, CMAC power, BB reset, and firmware notification; partial failure can leave split state.
+  - Several routines directly manipulate low-level power and CPU boot registers; timeout handling is present but recovery paths are limited.
+  - `rtw89_wow_config_mac_be()` writes `R_BE_RX_FLTR_OPT` back using `rtw89_write32_set(..., R_BE_RX_FLTR_OPT)`, which is visually suspicious because the value being set is also the register macro.
+- Study notes:
+  - Best entry path is `trx_init_be()`; it shows the full BE MAC bring-up sequence.
+  - Then inspect `cmac_init_be()` and `dmac_init_be()` for functional partitioning.
+  - Use the final `rtw89_mac_gen_be` initializer as the map from generic hooks in `mac.h` to BE implementations.

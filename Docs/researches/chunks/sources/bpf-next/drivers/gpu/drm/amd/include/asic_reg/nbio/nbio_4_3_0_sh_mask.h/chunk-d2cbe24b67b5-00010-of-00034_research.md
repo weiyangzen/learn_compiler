@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_4_3_0_sh_mask.h`
+
+This chunk is a generated-style AMD NBIO register bitfield mask/shift header. It defines preprocessor constants for PCI/PCIe configuration-space fields under `BIF_CFG_DEV0_EPF0_VF*_0_*`, covering virtual functions `VF3` through `VF7` in this partial view. The chunk starts mid-`VF3` advanced error reporting definitions and ends mid-`VF7_STATUS`.
+
+Important symbols are entirely `#define` constants with two naming forms: `...__FIELD__SHIFT` for bit offsets and `...__FIELD_MASK` for the corresponding bit mask. Visible register groups include basic PCI config fields (`VENDOR_ID`, `DEVICE_ID`, `COMMAND`, `STATUS`, class/revision/header/BIST, BARs, ROM, interrupt fields), PCIe capability structures (`PCIE_CAP`, `DEVICE_CAP`, `DEVICE_CNTL`, `LINK_CAP`, `LINK_CNTL`, `LINK_STATUS`, `DEVICE_CAP2`, `DEVICE_CNTL2`, `LINK_CAP2`, `LINK_CNTL2`, `LINK_STATUS2`), MSI/MSI-X structures, vendor-specific enhanced capability headers, Advanced Error Reporting registers, ARI enhanced capability fields, and RTR timing data.
+
+The constants mirror hardware ABI/register layout, not runtime logic. Drivers can include this header to compose, extract, or compare bitfields when accessing ASIC registers. The repeated `VF4`, `VF5`, and `VF6` blocks have nearly identical layouts, suggesting per-virtual-function PCIe config register definitions. `VF3` is only partially visible here, and `VF7` begins but is incomplete in the chunk.
+
+Dependencies are implicit C preprocessor usage only. There are no includes, functions, structs, or type dependencies visible in this slice. Integration likely depends on companion address headers that provide register offsets, while this file provides masks and shifts.
+
+Risks are mainly correctness and maintenance risks typical of generated hardware headers: a wrong mask or shift silently corrupts register access, repeated blocks are hard to review manually, and suffixes such as `..._MASK_MASK` are syntactically valid but easy to misread because the register field itself is named `*_MASK`. Literal masks use `L`; consumers should avoid assuming signed width behavior beyond the intended register size.
+
+Study notes: treat this file as a register contract. Read field names by splitting on `__`: register name, field name, and whether it is a shift or mask. For multibit fields, apply `(value & MASK) >> SHIFT`; for writes, shift then mask. The visible PCIe/AER fields map closely to PCIe concepts such as completion timeout, ECRC, FLR, ARI, MSI/MSI-X, link training, link speed/width, and error severity/status masking.

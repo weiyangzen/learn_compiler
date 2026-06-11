@@ -1,0 +1,34 @@
+## `sources/llvm-project/llvm/test/MC/X86/avx512vbmi2vl-att.s`
+- **Purpose:** MC assembler regression for AVX-512 VBMI2 VL encodings in AT&T syntax. It checks that `llvm-mc` prints the expected mnemonic and exact EVEX byte sequence.
+- **Important symbols/configuration:** Single `RUN` line uses `llvm-mc -triple x86_64-unknown-unknown --show-encoding | FileCheck`. The file exercises `vpexpandb/w`, `vpcompressb/w`, immediate shift-double families `vpshldw/d/q` and `vpshrdw/d/q`, plus variable-count forms `vpshldvw/d/q` and `vpshrdvw/d/q`.
+- **Coverage shape:** Tests both `xmm` and `ymm` VL forms, low and high registers (`xmm1`/`xmm21`, `ymm1`/`ymm21`), masked variants with `%k2`, register and memory operands, and displacement edge cases such as `268435456(...)` and `-536870912(...)`.
+- **Dependencies:** Depends on LLVM’s X86 MC parser/encoder, EVEX encoding rules, mask-register parsing, and FileCheck string matching. The file itself is source-only; it does not rely on runtime execution.
+- **Integration role:** This is a backend encoding lockfile for the VBMI2 VL feature set. It guards TableGen/assembler changes that could break opcode selection, EVEX prefix bits, tuple-type displacement compression, or operand ordering in AT&T syntax.
+- **Risks:** The file is very repetitive and monolithic, so omissions are easy to hide. It is positive-only: it does not validate rejected forms, disassembly round-trips, or execution semantics. Some instruction families are heavily duplicated, which helps regression stability but raises maintenance cost.
+- **Study notes:** The main opcode split is visible in the checks: `0x62` for `vpexpand*`, `0x63` for `vpcompress*`, `0x70-0x73` for shift families. EVEX byte changes clearly encode vector length (`0x08` vs `0x28`) and masking (`...0a` / `...2a` style changes), making this file useful for learning how LLVM maps VL + opmask state into EVEX bits.
+
+## `sources/llvm-project/llvm/test/MC/X86/avx512vbmi_vl-intel.s`
+- **Purpose:** Small Intel-syntax MC test for `vpmultishiftqb` encodings, focused on broadcast memory forms and masking/zeroing behavior.
+- **Important symbols/configuration:** `RUN` uses Intel syntax explicitly with `-x86-asm-syntax=intel -output-asm-variant=1 --show-encoding`. The only instruction under test is `vpmultishiftqb` with `qword ptr [rcx]{1to2}`, `{1to4}`, and `{1to8}` forms across `xmm`, `ymm`, and `zmm`.
+- **Dependencies:** Exercises LLVM’s Intel parser, EVEX encoder, broadcast parsing, mask register handling (`{k1}`), and zeroing decorator parsing (`{z}`).
+- **Integration role:** Acts as a focused regression for one AVX-512 VBMI instruction family in Intel syntax, complementing larger AT&T files by pinning exact broadcast and mask encoding behavior.
+- **Risks:** Very narrow coverage: one mnemonic, one addressing base, no displacement/index variants, no register-source forms, and no negative parsing tests. It is good for precision but weak as broad feature coverage.
+- **Study notes:** The EVEX fourth byte progression is easy to read here: plain/masked/zero-masked forms differ predictably, and vector length is encoded by the `0x18`/`0x38`/`0x58` series for `xmm`/`ymm`/`zmm`. This file is a compact reference for how broadcast width scales with vector length.
+
+## `sources/llvm-project/llvm/test/MC/X86/avx512vl-att.s`
+- **Purpose:** Large AVX-512 VL encoding regression suite in AT&T syntax, covering many instruction families beyond a single extension point.
+- **Important symbols/configuration:** Uses `llvm-mc --show-encoding` and FileCheck. Visible instruction groups include `vblendmpd/ps`, `vpblendmd/mq`, `vptestm*` and `vptestnm*`, `vpmovd2m/q2m` and `vpmovm2d/q`, `vcompress*`, `vexpand*`, `vpabsd/q`, and extensive `vgather*`/`vscatter*` and `vpgather*`/`vpscatter*` forms.
+- **Coverage shape:** The file stresses `xmm` and `ymm` VL variants, high-numbered vector registers, many mask registers, merge and zero masking, broadcast decorators (`{1to2}`, `{1to4}`, `{1to8}`), compressed-displacement boundaries, and indexed gather/scatter addressing with `xmm31`/`ymm31`.
+- **Dependencies:** Depends on the X86 MC assembler’s EVEX encoding tables, tuple-type displacement compression rules, gather/scatter address-form validation, and FileCheck output stability.
+- **Integration role:** This is a broad regression anchor for the AVX-512VL assembler surface. It protects many unrelated EVEX features at once: mask destinations, broadcast semantics, memory tuple scaling, mask/vector move instructions, and indexed memory encodings for gather/scatter.
+- **Risks:** The file is huge and dense, so local failures can be hard to diagnose. Duplicate-looking cases are common, which is good for locking edge encodings but makes review difficult. It is still assembler-only: no semantic validation, no decoder coverage in this file, and no explicit invalid-form checks.
+- **Study notes:** The displacement choices are not arbitrary: pairs like `2032/2048`, `508/512`, `1016/1024`, and `4064/4096` are tuple-boundary probes for compressed displacement rules. The gather/scatter block is especially useful for studying how element size, index vector width, and destination width affect opcode selection and EVEX length bits.
+
+## `sources/llvm-project/llvm/test/MC/X86/avx512vl_bitalg-att.s`
+- **Purpose:** MC encoding regression for AVX-512 BITALG VL instructions in AT&T syntax.
+- **Important symbols/configuration:** Standard `llvm-mc --show-encoding` pipeline. The tested instructions are `vpopcntb`, `vpopcntw`, and `vpshufbitqmb`.
+- **Coverage shape:** Covers `xmm` and `ymm` forms, register and memory sources, high registers (`xmm23`/`ymm23`), mask-controlled forms with `%k2`, and memory displacement extremes. `vpshufbitqmb` also verifies mask-register destination encoding (`%k1`) and optional writemask on that result.
+- **Dependencies:** Relies on LLVM’s EVEX encoder, opmask parsing, tuple/displacement compression, and FileCheck byte matching.
+- **Integration role:** This file isolates BITALG+VL support, which is useful because these instructions mix ordinary vector destinations (`vpopcnt*`) with mask destinations (`vpshufbitqmb`) and therefore hit different encoder paths.
+- **Risks:** Coverage is narrower than the general AVX-512VL file and is positive-only. Visible tests do not explore zero-masking for `vpopcnt*`, zmm-width forms, or invalid operand combinations. `vpshufbitqmb` uses a small set of destination mask registers, so broader k-register variation is not exercised here.
+- **Study notes:** The checks make the opcode split obvious: `0x54` for `vpopcntb/w` and `0x8f` for `vpshufbitqmb`. As in the other VL tests, EVEX length/mask bits are easy to infer from the `0x08` vs `0x28` and masked-byte transitions, making this file a clean reference for BITALG VL encoding patterns.

@@ -1,0 +1,48 @@
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qlcnic/qlcnic_83xx_init.c`
+- Purpose: core 83xx bring-up, reset, firmware restart, IDC state-machine polling, POST handling, and operating-mode selection for the `qlcnic` adapter.
+- Important symbols/configuration: packed reset-template structs (`qlc_83xx_reset_hdr`, `qlc_83xx_entry_hdr`, `qlc_83xx_poll`, `qlc_83xx_rmw`), reset opcodes (`QLC_83XX_OPCODE_*`), IDC state strings and transitions, `qlcnic_83xx_idc_poll_dev_state()`, `qlcnic_83xx_restart_hw()`, `qlcnic_83xx_configure_opmode()`, `qlcnic_set_vxlan_port()`, `qlcnic_set_vxlan_parsing()`.
+- Dependencies: heavy use of hardware register access helpers (`QLCRDX`, `QLCWRX`, `QLCRD32`, `QLC_SHARED_REG_RD32/WR32`), firmware/mailbox helpers, SR-IOV helpers, DCB helpers, and delayed work; relies on `adapter->ahw`, `adapter->nic_ops`, and IDC status bits being initialized elsewhere.
+- Integration role: this is the 83xx control plane. It decides when firmware is healthy, when to detach/reattach the netdev, which function owns reset, whether to boot from flash vs host firmware file, and whether the adapter runs default NIC mode or vNIC mode.
+- Risks and study notes: concurrency is central here because many helpers optionally take the driver lock and also mutate shared IDC registers; timeout-based recovery paths may leave partially updated state; the reset-template executor trusts flash-provided instruction layout and packed endianness; `qlcnic_83xx_reset_template_checksum()` is worth close review because its success condition is non-obvious; `need_quiesce` and `quiesce` handlers are effectively placeholders.
+
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qlcnic/qlcnic_83xx_vnic.c`
+- Purpose: 83xx virtual-NIC mode support, including enabling/disabling vNIC operation, selecting management/privileged/non-privileged roles, and per-role initialization.
+- Important symbols/configuration: `qlcnic_83xx_enable_vnic_mode()`, `qlcnic_83xx_disable_vnic_mode()`, `qlcnic_83xx_set_vnic_opmode()`, `qlcnic_83xx_config_vnic_opmode()`, `qlcnic_83xx_check_vnic_state()`, and the three init paths `*_mgmt_vnic`, `*_privileged_vnic`, `*_non_privileged_vnic`.
+- Dependencies: reads/writes `QLC_83XX_VNIC_STATE` and `QLC_83XX_DRV_OP_MODE`, depends on `qlcnic_83xx_idc_ready_state_entry()` / `qlcnic_83xx_idc_vnic_pf_entry()` from the init file, and on generic helpers for PCI/NPAR/eSwitch/default offload setup.
+- Integration role: plugs into `qlcnic_83xx_configure_opmode()` by assigning `adapter->nic_ops->init_driver` and `ahw->idc.state_entry`, so later IDC polling and driver bring-up follow the right vNIC role.
+- Risks and study notes: role selection is firmware-register driven and silently treats `QLC_83XX_DEFAULT_OPMODE` as management; `vnic_wait_limit` is a simple countdown used in two places and can fail initialization due to timing rather than hard errors; management-mode init mutates global function opmode under the driver lock, so ordering against other functions matters.
+
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qlcnic/qlcnic_ctx.c`
+- Purpose: mailbox command marshalling plus RX/TX context creation/destruction and DMA ring resource management for firmware-visible queue state.
+- Important symbols/configuration: static mailbox metadata table `qlcnic_mbx_tbl`, `qlcnic_82xx_alloc_mbx_args()`, `qlcnic_82xx_issue_cmd()`, `qlcnic_82xx_fw_cmd_create_rx_ctx()`, `qlcnic_82xx_fw_cmd_create_tx_ctx()`, `qlcnic_alloc_hw_resources()`, `qlcnic_fw_create_ctx()`, `qlcnic_fw_destroy_ctx()`.
+- Dependencies: depends on CRB register layout from hardware headers, DMA-coherent allocation, mailbox semaphore helpers (`qlcnic_api_lock`), interrupt-table state in `ahw->intr_tbl`, and many adapter queue/ring structures.
+- Integration role: this file is the bridge between software queue objects and firmware contexts. Driver bring-up cannot transmit or receive until these mailbox commands succeed and the returned CRB addresses are stored into ring objects.
+- Risks and study notes: `qlcnic_82xx_alloc_mbx_args()` returns `0` even if the requested command is missing from `qlcnic_mbx_tbl`, which can leave `cmd` uninitialized; cleanup paths are complex and easy to mismatch with the interrupt mode used; all mailbox/DMA data structures rely on explicit little-endian conversions and exact layout; queue counts and MSI-X indexing are split across multi-TX and non-multi-TX paths.
+
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qlcnic/qlcnic_dcb.c`
+- Purpose: DCB/DCBX support, including firmware capability query, parsing CEE-style traffic-class/PFC/app parameters, asynchronous update handling, and exposing results via `dcbnl`.
+- Important symbols/configuration: `qlcnic_dcb_ops` vtables for 82xx vs 83xx, `qlcnic_register_dcb()`, `qlcnic_dcb_data_cee_param_map()`, `qlcnic_82xx_dcb_query_cee_param()`, `qlcnic_83xx_dcb_query_cee_param()`, `qlcnic_dcb_fill_cee_*()` helpers, and the exported `dcbnl_rtnl_ops`.
+- Dependencies: uses mailbox commands `QLCNIC_CMD_DCB_QUERY_CAP` and `QLCNIC_CMD_DCB_QUERY_PARAM`, Linux DCB core APIs (`dcb_setapp`, `dcb_getapp`, `dcbnl_cee_notify`), delayed work, and adapter generation checks (`qlcnic_82xx_check` / `qlcnic_83xx_check`).
+- Integration role: converts firmware DCB payloads into driver-owned `qlcnic_dcb_cfg` state, then wires that state into netdev DCB callbacks so user space can inspect negotiated capabilities and peer/application mappings.
+- Risks and study notes: 82xx and 83xx encode the same concepts differently, so the decode macros matter; `qlcnic_dcb_prio_count()` returns the first set priority, not a population count; `qlcnic_dcb_cee_peer_get_pg()` indexes `peer->tc_cfg[i]` inside a `k` loop, which looks suspicious; most functionality is read-mostly and gated on `QLCNIC_DCB_STATE`, so failures often degrade to “feature absent” rather than explicit errors.
+
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qlcnic/qlcnic_dcb.h`
+- Purpose: small public interface for DCB support, defining the `qlcnic_dcb` object, its ops table, state bits, and wrapper calls used by the rest of the driver.
+- Important symbols/configuration: `QLCNIC_DCB_STATE`, `QLCNIC_DCB_AEN_MODE`, `struct qlcnic_dcb_ops`, `struct qlcnic_dcb`, and inline dispatchers like `qlcnic_dcb_get_hw_capability()`, `qlcnic_dcb_query_cee_param()`, `qlcnic_dcb_enable()`.
+- Dependencies: compile-time gated by `CONFIG_QLCNIC_DCB`; otherwise `qlcnic_register_dcb()` becomes a no-op stub.
+- Integration role: provides the generation-agnostic API layer so core driver code can call DCB functions without branching on 82xx/83xx directly.
+- Risks and study notes: wrappers only validate the top-level pointer and function pointer, so callers rely on correct `ops` initialization; `qlcnic_dcb_enable()` returning `0` on `NULL` can hide missing DCB allocation instead of surfacing an error.
+
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qlcnic/qlcnic_ethtool.c`
+- Purpose: ethtool implementation for diagnostics, statistics, register dumps, EEPROM/WOL, pause settings, channels/rings, coalescing, LED identify, and firmware dump control.
+- Important symbols/configuration: stats string tables, `qlcnic_ethtool_ops`, `qlcnic_sriov_vf_ethtool_ops`, `qlcnic_ethtool_failed_ops`, `qlcnic_get_regs()`, `qlcnic_diag_test()`, `qlcnic_get_ethtool_stats()`, `qlcnic_set_dump()`, `qlcnic_set_channels()`, `qlcnic_set_ringparam()`.
+- Dependencies: broadest file in the subset; branches repeatedly on 82xx vs 83xx and depends on link helpers, loopback helpers, firmware dump helpers, DCB/eSwitch stats helpers, and hardware register accessors from other qlcnic files.
+- Integration role: this is the user-facing operational surface. It exposes internal queue/register state for debugging, drives offline tests, and lets administrators trigger firmware reset/dump paths that route back into the 83xx IDC/reset machinery.
+- Risks and study notes: many handlers have generation-specific behavior and asymmetric support; `qlcnic_set_link_ksettings()` is worth reviewing because its restart/update flow is inverted-looking; 83xx `get_eeprom()` returns success without data while `get_eeprom_len()` still reports full flash size; offline diagnostics temporarily reconfigure rings/interrupts and depend on `__QLCNIC_RESETTING` for serialization.
+
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qlcnic/qlcnic_hdr.h`
+- Purpose: low-level hardware/ABI header defining CRB hub mappings, register windows, device-state constants, bit macros, interrupt register locations, and helper macros used across the qlcnic driver.
+- Important symbols/configuration: CRB hub/agent enums, `BIT_0`..`BIT_31`, `QLCNIC_CRB_*` window macros, device state constants (`QLCNIC_DEV_*`, `QLCNIC_DEV_NPAR_*`), opmode constants (`QLCNIC_MGMT_FUNC`, `QLCNIC_PRIV_FUNC`, etc.), address split helpers (`LSW/MSW/LSD/MSD`), pause-control macros, and legacy interrupt layout `QLCNIC_LEGACY_INTR_CONFIG`.
+- Dependencies: included by hardware-facing source files and assumes Linux integer types plus `qlcnic_hw.h`; many other files use these values directly in mailbox arguments or MMIO offsets.
+- Integration role: acts as the numeric contract between driver code and adapter hardware/firmware. The reset/IDC logic, context mailbox code, and ethtool register dumping all depend on these constants being exact.
+- Risks and study notes: this file is macro-dense and easy to misuse because many values are encoded fields rather than plain constants; generated addresses combine hub and agent IDs by convention rather than type safety; duplicated concepts exist for legacy and 83xx-era state/opmode handling, so it is important to track which consumers use which namespace.

@@ -1,0 +1,115 @@
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_rx.c`
+- Purpose: core RX datapath for mlx5 Ethernet queues. It turns CQEs into `sk_buff`s, manages RX WQEs/pages, handles CQE compression, XDP/AF_XDP, MPWQE striding RQ, SHAMPO HW GRO, checksum/LRO metadata, representor/trap/IPOIB special cases, and drives RX CQ polling.
+- Important symbols/configuration:
+  - `mlx5e_rx_handlers_nic`, plus conditional `mlx5e_rx_handlers_rep` and `mlx5i_rx_handlers`: profile-specific handler tables.
+  - CQE decompression path: `mlx5e_read_*slot`, `mlx5e_decompress_*`, `mlx5e_rx_cq_process_*_cqe_comp`.
+  - WQE/page lifecycle: `mlx5e_page_alloc_fragmented`, `mlx5e_page_release_fragmented`, `mlx5e_alloc_rx_wqe`, `mlx5e_post_rx_wqes`, `mlx5e_alloc_rx_mpwqe`, `mlx5e_post_rx_mpwqes`.
+  - Packet builders: `mlx5e_skb_from_cqe_linear/nonlinear`, `mlx5e_skb_from_cqe_mpwrq_linear/nonlinear`, `mlx5e_skb_from_cqe_shampo`.
+  - Completion/metadata: `mlx5e_build_rx_skb`, `mlx5e_handle_csum`, `mlx5e_lro_update_hdr`, `mlx5e_shampo_update_hdr`, `mlx5e_skb_set_hash`.
+  - Queue setup: `mlx5e_rq_set_handlers`, `mlx5e_rq_set_trap_handlers`.
+- Dependencies:
+  - Linux networking core: `skb`, GRO/NAPI, checksum helpers, page-pool, VLAN, IPv4/IPv6/TCP/UDP.
+  - mlx5-specific CQE/WQE helpers and queue types from `en.h`, `en/txrx.h`, XSK/XDP helpers, representor/TC, devlink trap reporting.
+  - Optional accelerators via `CONFIG_*`: kTLS, IPsec, MACsec, PSP, eswitch representors, IPOIB.
+- Integration role:
+  - Main receive loop is `mlx5e_poll_rx_cq()` -> CQE decompression/dispatch -> per-RQ handler (`handle_rx_cqe`) -> skb construction -> `mlx5e_complete_rx_cqe()` -> GRO or special consumer.
+  - Connects hardware CQ/WQ ownership rules to Linux packet delivery and offload metadata propagation.
+  - `mlx5e_poll_ico_cq()` separately services internal control SQ completions for UMR/TLS support needed by MPWQE RX setup.
+- Risks:
+  - Ownership/accounting is subtle: `frag_page->frags`, `skip_release_bitmap`, `MLX5E_WQE_FRAG_SKIP_RELEASE`, and XDP/XSK fast paths must stay balanced or pages leak/double-free.
+  - CQE compression state is split across polls (`cqd->left`, `last_cqe_title`); budget handling intentionally returns “busy” mid-session, so regressions here can corrupt CQ state.
+  - MPWQE/SHAMPO paths mix header/data placement, page boundaries, and GRO aggregation; `flush`/`match` handling and `consumed_strides` gating are easy places for off-by-one bugs.
+  - Checksum logic has multiple fallback modes (`COMPLETE`, `UNNECESSARY`, `NONE`) plus tail-padding fixups and tunnel handling; feature/state mismatches can silently mis-mark packets.
+  - Doorbell ordering is explicit (`dma_wmb`, CQ DB updates, `wmb`); reordering changes could cause HW races or CQ overruns.
+- Study notes:
+  - Read in this order: `mlx5e_poll_rx_cq()` -> `mlx5e_rx_cq_process_*()` -> `mlx5e_handle_rx_cqe*()` -> `mlx5e_skb_from_cqe*()` -> `mlx5e_build_rx_skb()`.
+  - Keep cyclic RQ and linked-list striding RQ separate mentally; most complexity comes from MPWQE/XDP/SHAMPO combinations.
+  - Stats touched here map directly into RX software stats in `en_stats.{c,h}`.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_selftest.c`
+- Purpose: implements ethtool self-tests for mlx5e NICs: link state, link speed, device health, and optional IPv4/UDP loopback.
+- Important symbols/configuration:
+  - Test registry: `struct mlx5e_st`, `mlx5e_sts[]`, `MLX5E_ST_NUM`.
+  - Simple tests: `mlx5e_test_health_info`, `mlx5e_test_link_state`, `mlx5e_test_link_speed`.
+  - Loopback packet format: `struct mlx5ehdr`, `MLX5E_TEST_PKT_SIZE`, `MLX5E_TEST_MAGIC`, `mlx5e_test_get_udp_skb()`.
+  - Loopback runtime state: `struct mlx5e_lbt_priv`, `mlx5e_test_loopback_setup/cleanup/validate`, `mlx5e_test_loopback()`.
+  - Conditional gating: `#ifdef CONFIG_INET`, `mlx5e_cond_loopback()`.
+- Dependencies:
+  - ethtool self-test plumbing and `net_device` APIs.
+  - mlx5 port/vport helpers: `mlx5_query_vport_state`, `mlx5e_port_linkspeed`, `mlx5_nic_vport_query/update_local_lb`, `mlx5e_modify_tirs_lb`.
+  - Packet receive tap via `packet_type` / `dev_add_pack`, TX via `dev_queue_xmit`.
+- Integration role:
+  - `mlx5e_self_test()` runs under `priv->state_lock`, fills the caller’s result buffer in enabled-test order, and sets `ETH_TEST_FL_FAILED` if any result is nonzero.
+  - `mlx5e_self_test_fill_strings()` and `mlx5e_self_test_num()` keep the exposed test-name list aligned with runtime-available tests.
+- Risks:
+  - Loopback is skipped in switchdev or subfunction contexts (`mlx5e_cond_loopback()`), so callers must not assume a fixed test count.
+  - The wait path uses a fixed 200 ms timeout; slow environments may report false failure.
+  - `mlx5e_self_test()` holds `state_lock` while invoking tests, including the loopback transmit/wait sequence; anything needing that lock concurrently will serialize behind it.
+  - Validation is intentionally narrow: IPv4, UDP port 9, destination MAC equals local device, and magic marker; it does not prove broader datapath correctness.
+- Study notes:
+  - The loopback path temporarily enables local loopback and TIR loopback steering, injects one crafted skb, and matches it through a packet tap.
+  - Result convention is Linux ethtool-style: `0` success, nonzero/failure code otherwise.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_stats.c`
+- Purpose: stats aggregation/export implementation for mlx5e. It defines stat groups, updates software and hardware-backed counters, and fills ethtool/uAPI-facing arrays and typed stats structures.
+- Important symbols/configuration:
+  - Generic framework: `mlx5e_stats_total_num`, `mlx5e_stats_update`, `mlx5e_stats_update_ndo_stats`, `mlx5e_stats_fill`, `mlx5e_stats_fill_strings`.
+  - Group interface is macro-driven (`MLX5E_DECLARE_STATS_GRP_OP_*`, `MLX5E_DEFINE_STATS_GRP`) and instantiated for groups like `sw`, `qcnt`, `vport`, `802_3`, `phy`, `pcie`, `channels`, `ptp`, `qos`.
+  - Software aggregation:
+    - descriptor tables such as `sw_stats_desc`, `rq_stats_desc`, `sq_stats_desc`, etc.
+    - reducers like `mlx5e_stats_grp_sw_update_stats_rq_stats`, `_sq`, `_xdpsq`, `_xskrq`, `_ptp`, `_qos`.
+    - page-pool sampling via `mlx5e_stats_update_stats_rq_page_pool`.
+  - Hardware register readers:
+    - q counters via `query_q_counter`.
+    - vNIC/vport stats via `query_vnic_env` / `query_vport_counter`.
+    - port/PHY/FEC/per-priority/per-TC stats via `PPCNT`, `PMLP`, `PPHCR`.
+    - PCIe stats via `MPCNT`.
+  - Exposed typed helpers: `mlx5e_stats_pause_get`, `mlx5e_stats_eth_phy_get`, `mlx5e_stats_eth_mac_get`, `mlx5e_stats_eth_ctrl_get`, `mlx5e_stats_rmon_get`, `mlx5e_stats_ts_get`, `mlx5e_stats_fec_get`, `mlx5e_get_link_ext_stats`.
+  - Final NIC group ordering: `mlx5e_nic_stats_grps[]`; comment notes update order is reverse of listing order.
+- Dependencies:
+  - `en_stats.h` descriptors/macros and `priv->profile->stats_grps`.
+  - mlx5 command/register access helpers (`mlx5_cmd_exec_inout`, `mlx5_core_access_reg`, `MLX5_SET/GET`).
+  - Optional feature gates: TLS, IPsec, MACsec, ARFS, PTP, QoS, page-pool stats, PCIe/PHY/FEC capabilities.
+- Integration role:
+  - Central source for ethtool stats naming/value layout and for typed ethtool statistics APIs.
+  - Bridges per-channel/per-queue live counters into snapshot-style aggregated `priv->stats.*`.
+  - Honors capability bits so only supported hardware counters are exposed.
+- Risks:
+  - String/value ordering must stay exactly aligned across `get_num_stats`, `fill_strings`, and `fill_stats` for every group.
+  - Capability-dependent counters alter group sizes dynamically; any mismatch can break ethtool array indexing.
+  - Several snapshots use lockless reads plus `barrier()`/`READ_ONCE`/`smp_load_acquire`; incorrect changes risk torn or stale cross-CPU views.
+  - The `mlx5_sd_for_each_dev(i, ...)` usage in `q_counter_any()` and `qcnt` update logic is easy to misread because `i` is also used as an array index.
+  - Hardware register reads silently no-op on unsupported capabilities or command failures, so missing counters may look like zeros rather than hard errors.
+- Study notes:
+  - The file is best understood as two layers: a generic “stats group” framework, then many concrete descriptor/update blocks.
+  - `sw` group is the most relevant companion to `en_rx.c`: RX/TX datapath functions increment per-channel stats, and this file folds them into global software counters.
+  - Reverse update order matters because some higher-level groups depend on previously refreshed underlying state.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_stats.h`
+- Purpose: shared stats declarations for mlx5e. It defines descriptor macros, stats-group interfaces, concrete stats structs, and exported stats APIs used by `en_stats.c` and the rest of the driver.
+- Important symbols/configuration:
+  - Counter readers: `MLX5E_READ_CTR64_CPU/BE`, `MLX5E_READ_CTR32_CPU/BE`.
+  - Descriptor formatters: `MLX5E_DECLARE_STAT`, RX/TX/XDP/XSK/PTP/QoS naming macros.
+  - Group interface:
+    - `struct mlx5e_stats_grp`
+    - typedef `mlx5e_stats_grp_t`
+    - macro families `MLX5E_DECLARE_STATS_GRP_OP_*`, `MLX5E_DEFINE_STATS_GRP`.
+  - Concrete snapshots:
+    - aggregate/global: `struct mlx5e_sw_stats`, `mlx5e_qcounter_stats`, `mlx5e_vnic_env_stats`, `mlx5e_vport_stats`, `mlx5e_pport_stats`, `mlx5e_pcie_stats`, `mlx5e_rep_stats`, `struct mlx5e_stats`.
+    - per-queue/channel: `mlx5e_rq_stats`, `mlx5e_sq_stats`, `mlx5e_xdpsq_stats`, `mlx5e_ch_stats`, `mlx5e_ptp_cq_stats`.
+  - Helpers/macros for hardware layout offsets: `VNIC_ENV_GET`, `VPORT_COUNTER_GET`, `PPORT_*_GET`, `PCIE_PERF_GET*`, `NUM_PPORT_PRIO`.
+  - Exported APIs: stats fill/update functions plus typed ethtool stats getters.
+- Dependencies:
+  - Linux ethtool string sizing (`ETH_GSTRING_LEN`), kernel integer/byteorder helpers, and mlx5 register-field macros/types from included headers.
+  - Many struct layouts are compile-time feature-dependent (`CONFIG_MLX5_EN_TLS`, `CONFIG_MLX5_EN_ARFS`), so consumers must match configuration.
+- Integration role:
+  - Serves as the ABI contract inside the driver for stat names, layout offsets, and per-group callbacks.
+  - Keeps `en_stats.c` mostly table-driven by pairing struct field layout with descriptor arrays.
+  - `mlx5e_stats_copy_rep_stats()` adapts representor-specific counters into generic `rtnl_link_stats64`.
+- Risks:
+  - Descriptor offsets rely on struct layout staying stable; adding/reordering fields without updating tables in `en_stats.c` breaks stat export silently.
+  - Many stats structs are directly touched from datapath; cacheline annotations (`cqes ____cacheline_aligned_in_smp`) suggest performance sensitivity.
+  - `struct mlx5e_sw_stats` contains `rx_mcast_packets`, but the visible `sw_stats_desc` excerpt in `en_stats.c` does not expose it; this kind of divergence is worth checking when auditing stats completeness.
+- Study notes:
+  - Read this header alongside `en_stats.c`: the header provides naming/layout machinery, while the `.c` file supplies descriptor tables and register queries.
+  - The macroized group API is the key abstraction; every stats family plugs into the same `num_stats` / `fill_strings` / `fill_stats` / `update_stats` shape.

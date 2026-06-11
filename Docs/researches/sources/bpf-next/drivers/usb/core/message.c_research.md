@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/usb/core/message.c
+
+Source group: `group-003405-8fc9e7817a94`
+Grouped report: `Docs/researches/groups/group-003405-8fc9e7817a94_research.md`
+
+## `sources/bpf-next/drivers/usb/core/message.c`
+- Purpose: central synchronous USB messaging layer plus a large amount of usbcore state-management logic. It wraps URB submission for blocking control/bulk/interrupt I/O, implements scatter-gather helpers, string/descriptor fetches, endpoint/interface/configuration changes, async set-config work, and CDC functional-descriptor parsing.
+- Important symbols: `usb_start_wait_urb()` is the core blocking wait helper; `usb_control_msg*()`, `usb_bulk_msg*()`, `usb_interrupt_msg()` are exported synchronous APIs; `usb_sg_init()/wait()/cancel()` implement multi-URB SG I/O; `usb_get_descriptor()`, `usb_string()`, `usb_cache_string()` handle descriptor/string retrieval with retries and quirks; `usb_set_interface()`, `usb_set_configuration()`, `usb_reset_configuration()` drive device reconfiguration; `cdc_parse_cdc_header()` parses CDC class-specific descriptors into `usb_cdc_parsed_header`.
+- Dependencies/configuration: heavily depends on URB helpers, host-controller bandwidth/LPM hooks (`usb_hcd_alloc_bandwidth`, `usb_disable_lpm`, `usb_unlocked_enable_lpm`), sysfs interface helpers, OF/ACPI companion handling, workqueues, and quirk flags such as `USB_QUIRK_DELAY_CTRL_MSG`, `USB_QUIRK_NO_SET_INTF`, `USB_QUIRK_STRING_FETCH_255`.
+- Integration role: this is the glue between drivers using simple synchronous APIs and the asynchronous HCD/URB machinery; it also owns key lifecycle transitions for interfaces/endpoints so higher-level enumeration/binding code can rely on consistent `usb_device`/`usb_interface` state.
+- Risks: many paths rely on delicate lock and ordering rules around `bandwidth_mutex`, device locks, runtime LPM, and interface unregister; `usb_control_msg_recv()` treats short reads as failure (`-EREMOTEIO`); `usb_sg_*` cancellation logic assumes HCD queue-stop semantics; `usb_set_interface()` has a manual fallback for single-altsetting devices that stall `SET_INTERFACE`, which is compatibility logic rather than a spec-clean path.
+- Study notes: read this file in clusters rather than top-to-bottom: blocking URB API, SG API, string/descriptor helpers, endpoint enable/disable, interface/configuration transitions, then async config and CDC parsing.

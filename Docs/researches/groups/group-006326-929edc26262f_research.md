@@ -1,0 +1,137 @@
+## `sources/llvm-project/llvm/lib/DebugInfo/LogicalView/Core/LVType.cpp`
+- Purpose: implements `LVType` behavior for LogicalView’s DWARF-like type model: kind naming, name/reference resolution, comparison support, parameter extraction, reporting, and printing. It also provides specialized behavior for typedefs, enumerators, imports, template params, and subranges.
+- Important symbols/configuration:
+  - `LVType::kind()` maps internal boolean flags (`getIsBase()`, `getIsConst()`, etc.) to printable kind strings. Ordering matters because it picks the first matching kind.
+  - `LVType::Dispatch` is a static `LVTypeKind -> member predicate` table, likely used elsewhere for generic kind filtering/querying.
+  - `resolveName()` has a compare-sensitive path guarded by `options().getAttributeArgument()`: template parameters may be expanded to their real target type to avoid false diffs.
+  - `parametersMatch()` and `getParameters()` treat only template-parameter entries as “parameters”, and optionally normalize them to real type/scope targets.
+  - `LVTypeDefinition::resolveExtra()` computes underlying typedef targets when `getAttributeUnderlying()` is enabled and propagates typedef names to anonymous aggregates.
+  - `LVTypeParam::encodeTemplateArgument()` is central for reconstructing instantiated template spellings, including nested/template-template cases.
+  - `LVTypeSubrange::resolveExtra()` converts DWARF subrange attributes into printable names like `[count]` or `[lower..upper]`.
+- Dependencies:
+  - Uses `LVElement` base behavior heavily (`resolveName`, `equals`, `print`, `resolveFullname`, `generateName`).
+  - Interacts with `LVScope`, `LVCompare`, `LVReader`, and option/pattern facilities (`options()`, `patterns()`).
+  - Relies on DWARF-style tags/flags already attached in headers or constructors.
+- Integration role: this is the normalization and presentation layer for type nodes after parsing. Readers/visitors populate raw type graphs; this file makes them comparable, printable, and name-stable across debug formats.
+- Risks:
+  - Kind selection is precedence-based; multiple flags on one object would silently collapse to the first match.
+  - `LVTypeDefinition::getUnderlyingType()` walks typedef chains until non-typedef but assumes sane acyclic graphs.
+  - Template resolution changes behavior under `getAttributeArgument()`, so compare output can differ materially from preservation mode.
+  - `LVTypeParam::encodeTemplateArgument()` assumes `getTypeAsType()` is non-null in several branches.
+- Study notes:
+  - Read `resolveName()` and `encodeTemplateArgument()` together; they explain how LogicalView balances preserving original template params vs canonicalizing for diffing.
+  - The typedef and subrange subclasses show the general pattern: parse-time structure lives elsewhere; `resolveExtra()`/`printExtra()` shape final view text here.
+
+## `sources/llvm-project/llvm/lib/DebugInfo/LogicalView/LVReaderHandler.cpp`
+- Purpose: top-level orchestration for input handling. It detects file/container format, constructs the appropriate reader (`LVDWARFReader` or `LVCodeViewReader`), handles archives/fat binaries/PDBs, and optionally prints or compares resulting logical views.
+- Important symbols/configuration:
+  - `process()` runs the full pipeline: `createReaders()`, `printReaders()`, `compareReaders()`.
+  - `createReader(...)` dispatches on `ObjectFile`/`PDBFile` and object format: COFF -> `LVCodeViewReader`, ELF/MachO/Wasm -> `LVDWARFReader`.
+  - `handleBuffer()` is the main format switch:
+    - PDB: prefers matching `.exe`/`.dll` or `.o`/`.obj`/`.lib`, otherwise loads the PDB directly.
+    - PE/COFF executable: resolves associated PDB and re-enters `handleFile`.
+    - other binaries: goes through `createBinary()` then `handleObject(...)`.
+  - `searchForExe()` validates an `.exe`/`.dll` candidate by checking that its discovered PDB path matches the requested PDB path.
+  - `compareReaders()` compares readers pairwise if compare execution is enabled and at least two views exist.
+- Dependencies:
+  - LLVM object model: `ObjectFile`, `Archive`, `MachOUniversalBinary`, `createBinary`, `identify_magic`.
+  - PDB APIs: `loadDataForPDB`, `loadDataForEXE`, `NativeSession::searchForPdb`.
+  - LogicalView reader classes and `LVCompare`.
+- Integration role: this is the front door from CLI/input list into LogicalView. It hides container and debug-format differences and builds a uniform reader list for later print/compare passes.
+- Risks:
+  - `handleObject(..., StringRef Buffer, ...)` derives `FileFormatName` from the first line of a raw buffer; the `if (Pos)` / `substr(0, Pos - 1)` logic is fragile for `Pos == 0` and may trim incorrectly.
+  - Several fallback paths intentionally `consumeError` and keep searching, which is practical but can hide why a preferred match failed.
+  - Pairwise compare ignores an odd trailing reader if the reader count is odd.
+- Study notes:
+  - The key split is “container/file detection” here vs “semantic debug parsing” in the concrete readers.
+  - For CodeView/PDB flows, note the two-step association: PDB may need an executable/object for richer address and section context.
+
+## `sources/llvm-project/llvm/lib/DebugInfo/LogicalView/Readers/LVBinaryReader.cpp`
+- Purpose: shared binary-reader utilities for symbol-table correlation, section/address mapping, target/disassembler setup, instruction decoding, and merging disassembled instructions with source line records.
+- Important symbols/configuration:
+  - `LVSymbolTable` stores symbol name -> `{Scope, Address, SectionIndex, IsComdat}` and supports late reconciliation between object symbols and logical scopes.
+  - `mapVirtualAddress(const ObjectFile&)` / overload for `COFFObjectFile` collect executable text sections, identify `.text`/`CODE`/`.code`, record section ranges, and trigger symbol-range mapping.
+  - `loadGenericTargetInfo()` initializes LLVM MC machinery (`MCRegisterInfo`, `MCAsmInfo`, `MCSubtargetInfo`, `MCInstrInfo`, `MCDisassembler`, `MCInstPrinter`) needed for disassembly.
+  - `createInstructions(...)` decodes machine code bytes into `LVLineAssembler` entries if `options().getPrintInstructions()` is enabled.
+  - `processLines(...)` merges debug-line records and instruction lines by address, then assigns them to lexical scopes via section range maps.
+  - COMDAT-specific logic in `processLines(LVLines*, LVSectionIndex)` buckets zero-address groups and matches them against section sizes.
+  - `includeInlineeLines(...)` merges previously collected inlinee line sets into a compile unit’s line stream and annotates call lines.
+- Dependencies:
+  - LLVM object/disassembly stack (`object::SectionRef`, `MCDisassembler`, `MCInstPrinter`, target registry).
+  - Compile-unit/public-name/range abstractions exposed by LogicalView (`CompileUnit`, `LVRange`, `LVLine`, `LVScope`).
+  - Reader options such as `getPrintInstructions()`, `getPrintLines()`, `getWarningLines()`.
+- Integration role: concrete readers use this base layer once they have symbol/line/range metadata. It is what turns raw address-bearing debug data into a mixed source+instruction logical line tree attached to scopes.
+- Risks:
+  - `createInstructions()` compensates for size mismatches by using `Size + 1`; that is pragmatic but signals imperfect upstream size data.
+  - Section lookup differs between COFF and non-COFF (`SectionIndex` semantics differ), so bugs here can misplace disassembly.
+  - COMDAT bucket matching by section size is heuristic; equal-sized groups/sections are explicitly called “unlikely” but possible.
+  - `processLines()` mutates and moves stored instruction vectors; ordering/lifetime is subtle.
+- Study notes:
+  - The most important flow is: symbol table -> section mapping -> disassembly -> line merge -> scope assignment.
+  - `LVBinaryReader` does not parse debug formats directly; it supplies the address/range/instruction substrate both DWARF and CodeView readers can reuse.
+
+## `sources/llvm-project/llvm/lib/DebugInfo/LogicalView/Readers/LVCodeViewReader.cpp`
+- Purpose: CodeView/PDB reader implementation. It loads type streams, symbol streams, line tables, inlinee data, and target/disassembly context, then builds logical scopes and lines from COFF object files or PDBs.
+- Important symbols/configuration:
+  - `getSymbolKindName()` and `formatRegisterId()` are formatting helpers used in diagnostics and register naming.
+  - Relocation helpers (`cacheRelocations`, `resolveSymbol`, `resolveSymbolName`, `printRelocatedField`, `getLinkageName`) recover symbol names from COFF relocation sites, which is critical for line-table and scope association.
+  - `isSystemEntry()` heuristically marks compiler/runtime-generated entities as system/internal based on name patterns.
+  - `initializeFileAndStringTables()` preloads CodeView file checksum and string tables from `.debug$S` subsections.
+  - `loadTypeServer()` supports `/Zi` objects by loading external PDB type servers and validating GUIDs.
+  - `loadPrecompiledObject()` supports `/Yc`/`/Yu` precompiled-header object files by reconstructing a combined type stream from `.debug$P`.
+  - `traverseTypeSection()` chooses among inline types, type-server PDB, or precompiled-object type sources.
+  - `traverseSymbolSection()` parses `.debug$S` subsections, defers line-table processing until all prerequisite subsections are seen, then creates lines/instructions and merges them per function.
+  - `createScopes(COFFObjectFile&)` and `createScopes(PDBFile&)` are the two main ingestion pipelines.
+  - `processModule()` finalizes one PDB module’s accumulated lines/ranges/public names/instructions.
+- Dependencies:
+  - LLVM CodeView parsing (`CVTypeVisitor`, `CVSymbolVisitor`, `DebugLinesSubsectionRef`, `DebugInlineeLinesSubsectionRef`).
+  - PDB Native streams (`TpiStream`, `DbiStream`, `GlobalsStream`, `SymbolStream`, `NativeSession`).
+  - `LVBinaryReader` facilities for target loading, address mapping, instruction creation, and line processing.
+  - `LVLogicalVisitor`, `LVTypeVisitor`, `LVSymbolVisitor` for semantic translation.
+- Integration role: this file is the format-specific coordinator for Microsoft debug info. It bridges raw CodeView/PDB records into the generic LogicalView object graph and hands off address-aware work to `LVBinaryReader`.
+- Risks:
+  - Much of the object-file path depends on relocation-based symbol resolution; malformed or nonstandard relocations can break linkage-name association.
+  - Type-server and precompiled-header support depend on external files being present and matching signatures/GUIDs.
+  - `isSystemEntry()` is heuristic string matching, so false positives/negatives can alter visibility.
+  - Line processing is deferred and stateful (`CULines`, module switching, inlinee accumulation); ordering bugs would be hard to diagnose.
+- Study notes:
+  - Separate the three layers mentally:
+    1. raw subsection/type/symbol traversal,
+    2. semantic object creation via visitors,
+    3. address/line/instruction post-processing.
+  - The COFF path is relocation-heavy; the PDB path is module-stream-heavy.
+
+## `sources/llvm-project/llvm/lib/DebugInfo/LogicalView/Readers/LVCodeViewVisitor.cpp`
+- Purpose: semantic translation layer for CodeView. It defines the shared state (`LVShared`) plus three cooperating visitors:
+  - `LVTypeVisitor` for collecting type metadata and forward refs,
+  - `LVSymbolVisitor` for building scopes/symbols from symbol streams,
+  - `LVLogicalVisitor` for materializing/finalizing LogicalView elements from CodeView records.
+- Important symbols/configuration:
+  - `LVShared` centralizes cross-visitor state: `ForwardReferences`, `LineRecords`, `NamespaceDeduction`, `StringRecords`, `TypeRecords`, and optional internal tag tracking.
+  - `LVForwardReferences` remaps forward declarations to definitions by `TypeIndex` and name.
+  - `LVNamespaceDeduction` infers namespace components from scoped names by subtracting known aggregate names from unresolved lexical components.
+  - `LVTypeRecords` stores `TypeIndex -> (kind, LVElement*)` and name->index tables separately for TPI vs IPI streams.
+  - `LVTypeVisitor` mainly records enough metadata to defer actual object construction until symbols or higher-level traversal need it.
+  - `LVSymbolVisitor` interprets CodeView symbol records into DWARF-like LogicalView entities:
+    - compile units (`S_COMPILE2/3`),
+    - procedures (`S_GPROC32*`, `S_LPROC32*`, `S_THUNK32`),
+    - locals/params (`S_LOCAL`, `S_BPREL32`, `S_REGREL32*`),
+    - location ranges (`S_DEFRANGE*`),
+    - inline sites (`S_INLINESITE`),
+    - data/constants/UDTs.
+  - `LVLogicalVisitor` finalizes composite types and members (`LF_CLASS`, `LF_ENUM`, `LF_ARRAY`, `LF_MODIFIER`, `LF_POINTER`, `LF_FIELDLIST`, method/member records, etc.) into the generic LogicalView hierarchy.
+  - `createElement(...)` is the crosswalk from CodeView record kinds to LogicalView node classes and DWARF tags.
+  - `inlineSiteAnnotation()` decodes `InlineSiteSym` binary annotations into line records and address ranges for inlined scopes.
+- Dependencies:
+  - LLVM CodeView type/symbol record definitions and deserializers.
+  - LogicalView core classes (`LVScope`, `LVSymbol`, `LVType`, `LVLine`).
+  - `LVCodeViewReader` services for namespace/system checks, type/line creation, symbol-table lookups, linear address conversion, and compile-unit ownership.
+- Integration role: this file is where CodeView stops being raw records and becomes LogicalView’s normalized, DWARF-shaped model. The reader drives traversal; these visitors decide what each record means structurally.
+- Risks:
+  - Namespace deduction is heuristic and name-based; nested types, templates, and MSVC-specific omissions are handled with workarounds and may still mis-scope edge cases.
+  - `getTrueType()` masks suspicious high bits from some Microsoft PDB type indices; that is a compatibility hack.
+  - Many flows depend on delayed finalization (`getElement` + `finishVisitation` + `setIsFinalized`), so reentrancy/order errors would be subtle.
+  - Several places assume missing records imply “system” or “unsupported” rather than hard failure, which keeps parsing going but can hide fidelity gaps.
+- Study notes:
+  - Read in this order: `LVShared` helpers -> `LVTypeVisitor` collection pass -> `LVSymbolVisitor` scope/symbol pass -> `LVLogicalVisitor` finalization pass.
+  - The design is intentionally split between “record discovery” and “object realization”; understanding `TypeIndex` remapping/finalization is key to following the file.

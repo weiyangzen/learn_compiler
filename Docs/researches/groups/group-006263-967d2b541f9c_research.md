@@ -1,0 +1,53 @@
+## `sources/llvm-project/llvm/lib/AsmParser/AsmParserContext.cpp`
+- Purpose: implements `AsmParserContext` lookups between parsed IR objects and source locations, in both directions.
+- Important symbols:
+  - `getFunctionLocation`, `getBlockLocation`, `getInstructionOrArgumentLocation` return `std::optional<FileLocRange>` from forward maps.
+  - `getFunctionAtLocation`, `getBlockAtLocation`, `getInstructionOrArgumentAtLocation`, `getValueReferencedAtLocation` query inverse location indexes by either `FileLocRange` or single `FileLoc`.
+  - `addFunctionLocation`, `addBlockLocation`, `addInstructionOrArgumentLocation` insert into both forward maps and inverse interval maps; `addValueReferenceAtLocation` only populates the inverse reference map.
+  - `getInstructionOrArgumentLocation` and `addInstructionOrArgumentLocation` assert the `Value*` is an `Instruction` or `Argument`.
+- Dependencies: relies on declarations/types from `llvm/AsmParser/AsmParserContext.h`, LLVM IR classes (`Function`, `BasicBlock`, `Instruction`, `Argument`, `Value`), and inverse interval-like containers exposing `find`, `lookup`, `insert`, `stop`, and dereference.
+- Integration role: this is parser-side source mapping support for `.ll` parsing, likely used by diagnostics, editor tooling, or source-to-IR correlation after parsing.
+- Risks:
+  - Range lookups assume `Query.Start` lands in the correct stored interval and then only verify `It.stop() <= Query.End`; correctness depends on `FileLocRange` end semantics and inverse-map behavior.
+  - `addValueReferenceAtLocation` always returns `true` and does not mirror the duplicate-check pattern used by the other adders.
+  - Assertions enforce value kind only in debug builds.
+- Study notes: read this together with the header to understand the exact container types and `FileLocRange` inclusivity/exclusivity rules; the implementation itself is intentionally thin and data-structure driven.
+
+## `sources/llvm-project/llvm/lib/AsmParser/CMakeLists.txt`
+- Purpose: defines the `LLVMAsmParser` component library build for the LLVM IR assembly parser.
+- Important configuration:
+  - Sources: `AsmParserContext.cpp`, `LLLexer.cpp`, `LLParser.cpp`, `Parser.cpp`.
+  - `ADDITIONAL_HEADER_DIRS` exposes `${LLVM_MAIN_INCLUDE_DIR}/llvm/ASMParser`.
+  - `DEPENDS intrinsics_gen` means generated intrinsic metadata must exist before this target builds.
+  - `LINK_COMPONENTS` declares `BinaryFormat`, `Core`, `Support`, and `TargetParser`.
+- Dependencies: this library is built with LLVM’s `add_llvm_component_library` CMake macro and participates in LLVM’s component-link model rather than ad hoc target wiring.
+- Integration role: this is the aggregation point showing that the lexer, parser, and context support ship as one library component.
+- Risks:
+  - Build coupling to `intrinsics_gen` means parser code can depend on generated IR/intrinsic definitions.
+  - Component link lists must stay aligned with implementation includes/usages; mismatches tend to surface as LLVM component link failures.
+- Study notes: use this file as the module boundary map first; it identifies the core implementation files worth reading in order.
+
+## `sources/llvm-project/llvm/lib/AsmParser/LLLexer.cpp`
+- Purpose: implements the hand-written lexer for LLVM `.ll` textual IR, converting a character stream into `lltok::Kind` tokens plus typed payloads (`StrVal`, `UIntVal`, `TyVal`, `APSIntVal`, `APFloatVal`).
+- Important symbols and behavior:
+  - Diagnostics: `Error` records only same-or-higher-priority messages, preserving lexer errors over later parser errors; `Warning` prints directly through `SourceMgr`.
+  - Numeric helpers: `atoull`, `HexIntToVal`, `HexToIntPair`, `FP80HexToIntPair` parse decimal/hex forms with overflow checks and targeted error text.
+  - String/name handling: `UnEscapeLexed`, `ReadString`, `ReadVarName`, `LexVar`, `LexQuote`, `LexDollar`, `LexExclaim` handle escaped names, metadata names, quoted strings, COMDAT names, and label forms.
+  - Main dispatcher: `LexToken` skips whitespace/comments and routes by leading character to token-specific lexers.
+  - Identifier classification: `LexIdentifier` multiplexes labels, integer/byte types, a very large keyword table, LLVM types, instructions, DWARF/debug tokens, summary-index keywords, and special hex literal forms.
+  - Numeric literal classification: `LexDigitOrNegative`, `LexPositive`, `Lex0x`, `LexFloatStr` distinguish integers, labels, decimal floats, hex floats, IEEE bit-pattern constants, and special `inf`/`nan` spellings.
+- Dependencies:
+  - LLVM support/data types: `StringRef`, `Twine`, `APInt`, `APSInt`, `APFloat`, `all_of`, `hexDigitValue`.
+  - LLVM IR types/instructions: `IntegerType`, `ByteType`, `PointerType`, `Instruction`, `Type`.
+  - Diagnostics/context: `SourceMgr`, `SMDiagnostic`, `LLVMContext`.
+  - Token definitions and lexer interface come from `llvm/AsmParser/LLLexer.h`; attribute keywords are extended via `llvm/IR/Attributes.inc`.
+- Integration role: this is the front edge of textual IR parsing. It normalizes raw source into parser-consumable tokens and semantic payloads, and it embeds grammar knowledge for IR syntax, attribute names, calling conventions, debug records, and summary-index constructs.
+- Risks:
+  - The lexer is heavily pointer-based (`CurPtr`, `TokStart`) with frequent rewinds; subtle off-by-one or malformed-token paths can be fragile.
+  - The enormous manual keyword list must stay synchronized with parser expectations, IR feature additions, and token enums.
+  - Many token classes are distinguished by local spelling heuristics (`i`/`b` type widths, `cc1234`, `[usf]0x...`), so grammar evolution can easily create ambiguities or maintenance debt.
+  - Comment handling is simple C-style/non-nested scanning; malformed input relies on targeted recovery rather than structural robustness.
+- Study notes:
+  - Best reading path is `LexToken` first, then `LexIdentifier`, then the numeric/string helpers.
+  - Track which payload field each token kind sets; parser behavior will depend on that contract.
+  - The macro blocks (`KEYWORD`, `TYPEKEYWORD`, `INSTKEYWORD`, `DWKEYWORD`) are the compact map from textual IR spelling to parser token space.

@@ -1,0 +1,7 @@
+# Research: sources/systemtap/interactive.cxx
+
+Source group: `group-007651-8e8ce225964e`
+Grouped report: `Docs/researches/groups/group-007651-8e8ce225964e_research.md`
+
+## `sources/systemtap/interactive.cxx`
+**Purpose:** Implements SystemTap’s readline-driven interactive shell, including command dispatch, option handling, probe-name completion, script editing/loading/saving, and execution of compiler/runtime passes. **Important symbols:** `cmdopt` is the polymorphic command/option base; `command_vec`, `option_vec`, and `script_vec` hold global interactive state; `match_item`/`probe_map` build the probe-completion trie; `forked_passes_0_4`, `forked_parse_pass`, and `forked_semantic_pass` isolate parse/semantic work. **Dependencies/integration:** Tied directly to `systemtap_session`, parser/semantic passes, remote targets, readline/history, optional SQLite sample lookup, and optional NSS server-management hooks; `run_cmd` bridges interactive editing to the normal `passes_0_4` + `pass_5_*` pipeline. **Risks/study notes:** State is process-global and not cleaned up (`new`-allocated commands/options persist), `edit_cmd` truncates lines at 2048 bytes, `sample_cmd` heap-allocates a `load_cmd` without delete, and `target_pid_opt` visibly validates PID with `val > 5`, which looks suspiciously restrictive; the completion tree and pass-forking behavior are the main control-flow areas to study first.

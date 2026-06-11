@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/clang/test/CodeGen/RISCV/andes-intrinsics/policy/non-overloaded/nds_vfpmadt.c
+
+Source group: `group-005177-d6252bc780cd`
+Grouped report: `Docs/researches/groups/group-005177-d6252bc780cd_research.md`
+
+## `sources/llvm-project/clang/test/CodeGen/RISCV/andes-intrinsics/policy/non-overloaded/nds_vfpmadt.c`
+Purpose: exhaustive CodeGen coverage for non-overloaded Andes `__riscv_nds_vfpmadt_vf_*` wrappers, checking Clang lowers fp32-scalar + fp16-vector packed-math intrinsics to `llvm.riscv.nds.vfpmadt*`. Configuration is tightly scoped to `riscv64`, `+zve64x`, and `+xandesvpackfph`, with `mem2reg` simplifying IR before `FileCheck`. Important symbols are the `_tu/_tum/_tumu/_mu` families across LMULs `mf4`..`m8`, plus explicit-rounding `_rm_*` variants using `__RISCV_FRM_RNE`; the checks show implicit rounding encoded as `i64 7`, explicit RNE as `i64 0`, and masked policy operands encoded as trailing `i64 2/0/1`. Dependency-wise this is entirely on `<andes_vector.h>` declarations and LLVM intrinsic spellings such as `@llvm.riscv.nds.vfpmadt.mask.nxv8f16.f32.i64`. Integration role: this is a contract test between the public Andes C intrinsic API and Clang/LLVM RVV lowering. Risks/study notes: the file is highly repetitive and auto-generated, so drift is most likely in suffix/policy encoding, LMUL-to-mask pairing, or intrinsic name mangling rather than algorithmic behavior.

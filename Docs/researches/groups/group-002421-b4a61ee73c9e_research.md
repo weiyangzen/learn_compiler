@@ -1,0 +1,177 @@
+## `sources/bpf-next/drivers/net/ethernet/brocade/bna/bna_tx_rx.c`
+- Purpose: core BNA control-plane implementation for Rx filter (`rxf`), Rx objects, and Tx objects. It owns firmware message construction, resource sizing/initialization, and multiple FSMs that drive start/stop/fail/configure sequencing.
+- Important symbols/configuration:
+  - `bna_ib_coalescing_timeo_set()` updates interrupt-block doorbell state; reused by Rx/Tx coalescing and DIM.
+  - Rx filter FSM states: `stopped`, `cfg_wait`, `started`, `last_resp_wait`; events `RXF_E_*`.
+  - Rx FSM states: `stopped`, `start_wait`, `rxf_start_wait`, `started`, `rxf_stop_wait`, `stop_wait`, `cleanup_wait`, `failed`, `quiesce_wait`.
+  - Tx FSM mirrors Rx lifecycle and adds priority/bandwidth-update handling via `TX_E_BW_UPDATE`, `prio_stop_wait`, `prio_cleanup_wait`.
+  - Resource helpers: `bna_rx_res_req()`, `bna_tx_res_req()`, `bna_rx_create()/destroy()`, `bna_tx_create()/destroy()`.
+  - DIM policy: `bna_rx_dim_update()` plus exported `bna_napi_dim_vector`.
+- Dependencies:
+  - Heavy reliance on `bna_types.h` object layouts and enum indices into `struct bna_res_info`.
+  - Firmware ABI is encoded through `bfi_*` request/response structs and message IDs (`BFI_ENET_H2I_*`).
+  - Uses Linux list API, byte-order helpers, and BFA FSM / work-completion infrastructure (`bfa_fsm_*`, `bfa_wc_*`, `bfa_msgq_*`).
+- Integration role:
+  - Sits between OS-facing `bnad.c` callbacks and firmware message queue.
+  - Exposes the object lifecycle and configuration APIs that the Linux netdev glue calls when queues, multicast/VLAN state, MTU, or coalescing change.
+  - Establishes DMA queue page tables and doorbells that datapath code later uses directly.
+- Risks:
+  - Config application is intentionally serialized one firmware operation at a time; callers must tolerate delayed convergence and callback timing.
+  - Cleanup path semantics differ sharply between `BNA_HARD_CLEANUP` and `BNA_SOFT_CLEANUP`; misuse can leak programmed hardware state or skip required deletes.
+  - Resource array indices are ABI-like; wrong `res_info[...]` population would corrupt queue/page-table setup.
+  - Queue bookkeeping is list-heavy and stateful; multicast handle refcounting and pending/active queue transitions are easy bug surfaces.
+- Study notes:
+  - Read in layers: `rxf` config sequencing first, then Rx/Tx FSMs, then resource setup/creation helpers.
+  - The file is also the best map for what firmware commands exist for Rx/Tx/filter control.
+  - `bna_rx_res_req()` and `bna_tx_res_req()` are key for understanding the memory contract expected from the OS glue.
+
+## `sources/bpf-next/drivers/net/ethernet/brocade/bna/bna_types.h`
+- Purpose: shared type/enum contract for the BNA core. This is the central structural definition file for control objects, queue contexts, resource descriptors, callbacks, and module-global state.
+- Important symbols/configuration:
+  - Resource indexing enums: `bna_mod_res_req_type`, `bna_tx_res_req_type`, `bna_rx_mem_type`. These indices are consumed directly by `res_info[...]` lookups elsewhere.
+  - Lifecycle/event enums for Tx/Rx/RxF FSMs and mode/status flags (`BNA_*_F_*`, `BNA_RXMODE_*`, `BNA_RSS_F_*`).
+  - Queue/control structs: `bna_tcb`, `bna_txq`, `bna_rcb`, `bna_rxq`, `bna_ccb`, `bna_cq`, `bna_ib`.
+  - Object/module structs: `bna_tx`, `bna_rx`, `bna_rxf`, `bna_tx_mod`, `bna_rx_mod`, `bna`, CAM modules.
+  - Config structs: `bna_tx_config`, `bna_rx_config`, `bna_rss_config`, `bna_hds_config`.
+- Dependencies:
+  - Pulls in `cna.h`, hardware definitions, CEE/message-queue headers, and Linux list/DMA types indirectly through included headers.
+  - Struct members embed firmware message structs (`bfi_enet_*`) and BFA objects, so layout depends on those headers.
+- Integration role:
+  - Defines the binary/layout contract used by `bna_tx_rx.c`, `bnad.c`, debugfs, ethtool, and likely other BNA modules.
+  - Separates OS-private glue (`struct bnad *`, callback hooks, `priv`) from firmware-facing queue/control state.
+- Risks:
+  - Many structs assume “must be first” `list_head` placement for casting/list operations.
+  - Changing enum order would silently break resource array indexing and queue/resource allocation.
+  - Several fields are shared across interrupt, NAPI, workqueue, and control paths; concurrency assumptions are outside the type system.
+- Study notes:
+  - Treat this as the schema for the driver.
+  - When reading other files, resolve every `res_info[index]`, `flags`, and callback through this header first.
+  - `struct bna` shows ownership boundaries: firmware/port/enet modules plus Tx/Rx/CAM modules.
+
+## `sources/bpf-next/drivers/net/ethernet/brocade/bna/bnad.c`
+- Purpose: Linux netdev/PCI driver glue for the BNA core. It handles PCI bring-up/teardown, firmware/IOC orchestration, netdev entry points, DMA mapping, NAPI, interrupt registration, queue refill/completion, and resource allocation.
+- Important symbols/configuration:
+  - Module params: `bnad_msix_disable`, `bnad_ioc_auto_recover`, `bna_debugfs_enable`.
+  - Datapath helpers: `bnad_txcmpl_process()`, `bnad_cq_process()`, `bnad_start_xmit()`, Rx refill/cleanup routines.
+  - Resource lifecycle: `bnad_setup_tx()/destroy_tx()`, `bnad_setup_rx()/destroy_rx()`, `bnad_res_alloc()/free()`, per-object `*_res_alloc()/free()`.
+  - Interrupt paths: `bnad_msix_tx`, `bnad_msix_rx`, `bnad_msix_mbox_handler`, `bnad_isr`.
+  - Netdev operations: open/stop, MTU, MAC, VLAN, feature toggles, Rx mode updates.
+  - Timers: IOC heartbeat/timeouts, DIM timer, stats timer.
+- Dependencies:
+  - Depends on BNA core APIs from `bna.h` and type contracts from `bnad.h`.
+  - Uses Linux networking, PCI, DMA, NAPI, workqueue, timer, firmware, and ethtool APIs extensively.
+  - Firmware/event completion plumbing uses `struct completion` plus BNA callbacks.
+- Integration role:
+  - Adapts Linux networking semantics to BNA object model: creates BNA Tx/Rx objects, supplies callback vectors, and translates link/ring/coalescing/VLAN/multicast changes into BNA calls.
+  - Owns actual skb/page DMA lifetime, so it is the datapath endpoint even though queue descriptors are created by the BNA core.
+  - Probe/remove path sequences firmware image availability, PCI enablement, BNA init, IRQ setup, IOC enable, and netdev registration.
+- Risks:
+  - Concurrency is intricate: `bna_lock` protects BNA state/FW interaction, `conf_mutex` serializes configuration, NAPI/workqueue/IRQ paths manipulate shared queue state.
+  - Tx/Rx cleanup relies on flag protocols (`BNAD_TXQ_FREE_SENT`, `BNAD_RXQ_STARTED`, `BNAD_RXQ_POST_OK`); incorrect ordering would race DMA unmap or repost.
+  - `bnad_start_xmit()` is strict about skb shape and queue space; malformed segment accounting or DMA failures drop frames silently after stats updates.
+  - MSI-X fallback logic mutates queue counts based on available vectors; setup code must stay aligned with those counts.
+- Study notes:
+  - For datapath understanding, start with `bnad_start_xmit()` and `bnad_cq_process()`.
+  - For control-plane sequencing, follow `bnad_open()/bnad_stop()` and `bnad_pci_probe()/bnad_pci_remove()`.
+  - The callback set passed into `bna_tx_create()` / `bna_rx_create()` is the bridge between BNA FSMs and Linux datapath operations.
+
+## `sources/bpf-next/drivers/net/ethernet/brocade/bna/bnad.h`
+- Purpose: private Linux-driver header for `bnad.c`, debugfs, and ethtool code. It defines OS-facing control structures, queue-local unmap bookkeeping, runtime flags, and exported helper prototypes.
+- Important symbols/configuration:
+  - Queue limits/defaults: `BNAD_TXQ_DEPTH`, `BNAD_RXQ_DEPTH`, max queue/path counts, MTU, wake/refill thresholds.
+  - `struct bnad`: top-level driver instance, combining netdev/PCI state, BNA core, timers, locks, resource arrays, queue info, stats, and debugfs state.
+  - Datapath-private structures: `bnad_tx_unmap`, `bnad_rx_unmap`, `bnad_rx_unmap_q`, `bnad_rx_ctrl`, `bnad_tx_info`, `bnad_rx_info`.
+  - Config/run flags: `BNAD_CF_*`, `BNAD_RF_*`; queue flag bits `BNAD_TXQ_*`, `BNAD_RXQ_*`.
+  - Macros like `BNAD_FRAME_SIZE()`, `BNAD_NUM_TXQ`, `BNAD_NUM_RXP`, and `bnad_enable_rx_irq_unsafe()`.
+- Dependencies:
+  - Includes Linux networking/workqueue/firmware headers and `bna.h`.
+  - The unmap structures assume BFI vector-count limits and BNA queue structs defined in lower layers.
+- Integration role:
+  - Gives Linux glue code a place to store per-queue DMA metadata and async-completion state that the BNA core intentionally does not know about.
+  - Declares cross-file helpers used by debugfs and ethtool modules.
+- Risks:
+  - Many dimensions are fixed-size arrays keyed by compile-time maxima, while runtime counts are smaller; loops must honor runtime fields.
+  - `bnad_enable_rx_irq_unsafe()` is intentionally lock/ordering-sensitive and only safe when queue state is valid.
+  - `struct bnad` mixes control-plane, datapath, and debugfs fields, so lifetime ordering matters during teardown.
+- Study notes:
+  - Read this after `bna_types.h` to understand what is OS-private versus shared BNA core state.
+  - The `*_info` and `*_unmap*` structs are the key additions that make the abstract BNA queues usable with skbs/pages.
+
+## `sources/bpf-next/drivers/net/ethernet/brocade/bna/bnad_debugfs.c`
+- Purpose: debugfs interface for firmware trace collection, saved crash trace retrieval, register read/write, and compact driver-info export.
+- Important symbols/configuration:
+  - Per-open state: `struct bnad_debug_info`.
+  - Debugfs handlers for `fwtrc`, `fwsave`, `regrd`, `regwr`, `drvinfo`.
+  - Register-range validation: `bna_reg_offset_check()` with ASIC-specific address masks.
+  - Root layout: `/sys/kernel/debug/bna/pci_dev:<name>/...`.
+- Dependencies:
+  - Uses `debugfs`, `simple_read_from_buffer`, `fixed_size_llseek`, `memdup_user_nul`, and BFA query APIs (`bfa_nw_ioc_debug_*`, `bfa_nw_cee_get_attr`, `bfa_nw_flash_get_attr`).
+  - Accesses hardware registers through `bfa_ioc_bar0(ioc)` and `readl()/writel()`.
+- Integration role:
+  - Exposes low-level observability and direct register access for support/debugging without altering the normal netdev control path.
+  - Reuses `bnad_cb_completion()` for async firmware/flash/CEE info retrieval.
+- Risks:
+  - `regwr` writes arbitrary device registers; this is powerful but dangerous and effectively bypasses normal driver invariants.
+  - Debug handlers take locks around hardware/FW access, but users can still trigger expensive or disruptive operations at runtime.
+  - `bnad->regdata` is shared per device, not per file instance; concurrent `regrd` users could interfere.
+- Study notes:
+  - `drvinfo` path is useful for seeing how asynchronous BFA management queries are wrapped into a synchronous file read.
+  - Register window validation logic documents the driver’s assumptions about CT/CT2 BAR layout.
+
+## `sources/bpf-next/drivers/net/ethernet/brocade/bna/bnad_ethtool.c`
+- Purpose: ethtool support for link settings, coalescing, ring sizes, pause frames, statistics, EEPROM/flash access, and driver info.
+- Important symbols/configuration:
+  - Static stat-string tables and per-object string generators (`bnad_get_txf_strings`, `bnad_get_rxf_strings`, etc.).
+  - Coalescing handlers toggle DIM via `BNAD_CF_DIM_ENABLED` and update hardware timers through BNA helpers.
+  - Ringparam setters destroy/recreate Rx/Tx objects when queue depths change.
+  - EEPROM/flash helpers use BFA flash APIs and partition lookup by offset.
+  - `bnad_ethtool_ops` wires the feature set into netdev.
+- Dependencies:
+  - Linux ethtool API, netdev helpers, completion primitives, BFA flash/IOC/CEE management calls.
+  - Depends on stats layout in `struct bfi_enet_stats` and on BNA rid bitmaps (`bna_tx_rid_mask`, `bna_rx_rid_mask`).
+- Integration role:
+  - User-space management surface for tuning queue depth and interrupt moderation, observing detailed per-queue/hardware counters, and updating firmware/flash partitions.
+  - Coordinates with `bnad.c` lifecycle helpers to safely reconfigure live queues.
+- Risks:
+  - Ring-size changes are disruptive: queues are torn down and rebuilt, then MAC/VLAN/multicast state is restored manually.
+  - Stats string/count generation must stay exactly aligned with the actual fill order; otherwise ethtool output becomes inconsistent.
+  - Flash update paths trust partition discovery and firmware callbacks; misuse can brick or desynchronize device firmware.
+- Study notes:
+  - `bnad_get_ethtool_stats()` is the clearest map of how software stats, hardware stats, and per-queue counters are combined.
+  - `bnad_set_coalesce()` shows the interaction between manual coalescing settings and adaptive DIM mode.
+
+## `sources/bpf-next/drivers/net/ethernet/brocade/bna/cna.h`
+- Purpose: small shared CNA header providing generic includes, firmware filenames, a common FSM fault macro, and a few top-level constants.
+- Important symbols/configuration:
+  - `bfa_sm_fault(__event)` logs state-machine assertion failures with file/line/event.
+  - Firmware image names: `CNA_FW_FILE_CT`, `CNA_FW_FILE_CT2`.
+  - `FC_SYMNAME_MAX` constant and exported `bfa_version[]`.
+- Dependencies:
+  - Pulls core Linux kernel/PCI/timer/interrupt headers used widely by this driver family.
+- Integration role:
+  - Acts as a thin common layer included by both BNA core and Linux glue files.
+  - The firmware filename constants are consumed by module metadata and firmware-loading code.
+- Risks:
+  - Minimal by itself; the main operational effect is that FSM faults are logging-only here, not hard assertions.
+- Study notes:
+  - This file is mostly contextual scaffolding; its main value is showing shared firmware naming and diagnostic conventions.
+
+## `sources/bpf-next/drivers/net/ethernet/brocade/bna/cna_fwimg.c`
+- Purpose: firmware image loader/cache for CNA adapters, with per-ASIC image selection and host-endian conversion.
+- Important symbols/configuration:
+  - Global firmware cache: `bfi_fw`, `bfi_image_ct_cna`, `bfi_image_ct2_cna`, and their sizes.
+  - `cna_read_firmware()` requests a firmware blob, caches its data pointer, records word count, and converts each `u32` from little-endian to host order in place.
+  - `cna_get_firmware_buf()` selects CT vs CT2 firmware based on PCI device/ASIC helpers.
+  - `bfa_cb_image_get_chunk()` and `bfa_cb_image_get_size()` expose firmware to other BFA/BNA layers.
+- Dependencies:
+  - Linux firmware loader, PCI device handle, `bfi.h` ASIC enums, and ASIC identification helpers (`BFA_PCI_DEVICE_ID_CT2`, `bfa_asic_id_ct()`).
+- Integration role:
+  - Used during probe before core initialization; supplies the firmware image backing later IOC/BFA initialization.
+  - Exports a cached global image rather than per-device copies.
+- Risks:
+  - The code mutates the firmware buffer returned by the firmware loader during endian conversion; that assumes the buffer is writable and shared-use is safe.
+  - Firmware state is global, so mixed-device lifetimes share one cached image per ASIC type.
+  - `bfi_fw` is also global and released at module exit, so ownership is module-wide rather than device-scoped.
+- Study notes:
+  - This is small but ABI-relevant: it defines the exact endian assumption for on-disk firmware.
+  - Cross-check with module metadata in `bnad.c` and firmware names in `cna.h` when tracing firmware bring-up.

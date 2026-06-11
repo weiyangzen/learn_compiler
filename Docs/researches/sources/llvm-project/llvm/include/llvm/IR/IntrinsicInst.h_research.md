@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/llvm/include/llvm/IR/IntrinsicInst.h
+
+Source group: `group-006205-62d8901f9685`
+Grouped report: `Docs/researches/groups/group-006205-62d8901f9685_research.md`
+
+## `sources/llvm-project/llvm/include/llvm/IR/IntrinsicInst.h`
+- Purpose: Declares the typed C++ wrapper layer over `CallInst` for LLVM intrinsics so passes can use `isa`/`cast`/`dyn_cast` against semantic categories like debug intrinsics, memory intrinsics, VP intrinsics, constrained FP intrinsics, profiling intrinsics, GC/statepoint projections, and newer structured/convergence intrinsics.
+- Important symbols/configuration: `IntrinsicInst` is the root wrapper and centralizes `getIntrinsicID()`, commutativity/associativity checks, assume-like classification, and `classof`; notable sub-hierarchies are `DbgVariableIntrinsic`/`DbgDeclareInst`/`DbgValueInst`/`DbgAssignIntrinsic`, `VPIntrinsic` plus `VPReductionIntrinsic`/`VPCastIntrinsic`/`VPCmpIntrinsic`/`VPBinOpIntrinsic`, `ConstrainedFPIntrinsic`, `MinMaxIntrinsic`, `BinaryOpIntrinsic`, the CRTP memory wrappers (`MemIntrinsicBase`, `MemTransferBase`, `MemSetBase`) and concrete memory classes, `InstrProf*`, `GCProjectionInst`/`GCRelocateInst`, `ConvergenceControlInst`, `StructuredAllocaInst`, and `StructuredGEPInst`.
+- Dependencies: Heavily coupled to LLVM IR core types (`CallInst`, `Function`, `Value`, `Type`, `Module`), debug metadata (`DILocalVariable`, `DIExpression`, `DIArgList`, `DIAssignID`, `DILabel`), alignment/FP environment helpers, and `Intrinsic::ID` definitions from `Intrinsics.h`.
+- Integration role: This header is the ergonomic bridge between raw intrinsic calls in IR and higher-level optimization/codegen logic; many methods are pure operand-position accessors, while `LLVM_ABI` declarations mark behavior implemented elsewhere that must stay consistent with the intrinsic definitions and verifier rules.
+- Risks: Many classifications are hard-coded `switch` lists and fixed operand indices, so adding or changing an intrinsic requires synchronized updates; several APIs assume exact operand shapes via `assert`/`llvm_unreachable`; debug-location handling is subtle because kill locations can be represented by empty metadata, empty `DIArgList`, or `undef`/`poison`.
+- Study notes: Read this as the consumer-facing semantic map for intrinsics defined elsewhere; the most fragile parts are debug-info wrappers, VP parameter-position helpers, and the memory-intrinsic class lattice, which encode ABI-like operand conventions directly in C++.

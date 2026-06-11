@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/fs/smb/client/connect.c
+
+Source group: `group-003660-88ce5f94dec8`
+Grouped report: `Docs/researches/groups/group-003660-88ce5f94dec8_research.md`
+
+## `sources/bpf-next/fs/smb/client/connect.c`
+- Purpose: core CIFS/SMB connection lifecycle code for TCP/RDMA transport, demultiplexing inbound PDUs, reconnect handling, session/tcon matching/reuse, mount-time session/tcon acquisition, and teardown.
+- Important symbols: `cifs_reconnect()`/`__cifs_reconnect()` drive reconnect state transitions (`CifsNeedReconnect`, `CifsNeedNegotiate`); `cifs_demultiplex_thread()` is the receive loop; `cifs_get_tcp_session()`, `cifs_get_smb_ses()`, `cifs_get_tcon()` implement layered reuse/allocation; `cifs_sb_tlink()` and the `tlink_tree` manage multiuser per-UID tcon links; `cifs_mount*()` coordinates mount setup.
+- Configuration and feature gates: heavy `#ifdef` branching for DFS (`CONFIG_CIFS_DFS_UPCALL`), witness/SWN, SMB Direct/RDMA (`CONFIG_CIFS_SMB_DIRECT`), keyring creds (`CONFIG_KEYS`), legacy Unix extensions, and lockdep socket reclassification. Timeouts like `TLINK_IDLE_EXPIRE`, `MAX_STATUS_IO_TIMEOUT`, echo intervals, and credit limits materially affect behavior.
+- Dependencies: relies on `server->ops` and `server->vals` for dialect-specific behavior, `dns_resolve_*` for host resolution, DFS cache/walk helpers, SWN/witness helpers, RDMA helpers, NLS/fs context structures, and CIFS global session/tcon lists protected by `cifs_tcp_ses_lock` plus per-object spinlocks/mutexes.
+- Integration role: this file is the hub joining transport state, SMB session state, tree connects, mount context parsing, DFS failover, multichannel follow-up work, and superblock/tlink lifetime rules. Other files feed it paths (`dir.c`), DFS referral decisions (`dfs*.c`), and hostname resolution (`dns_resolve.c`).
+- Risks: concurrency is the main hazard here. The code mixes global locks, per-server/session/tcon locks, delayed work, kthreads, wait queues, and refcounts; wrong ordering would cause deadlocks or UAFs. Reconnect paths also mutate shared state while pending MIDs are moved/callbacked. DFS reconnect can swap hostname/IP mid-flight. Negative-session-response handling over RFC1001 is subtle and easy to regress.
+- Study notes: trace the layering in order: `cifs_get_tcp_session` -> `cifs_get_smb_ses` -> `cifs_get_tcon` -> `mount_setup_tlink`; then study receive/reconnect path: `cifs_demultiplex_thread` -> `is_smb_response`/`standard_receive3` -> `handle_mid`; then follow teardown: `cifs_put_tcon` -> `__cifs_put_smb_ses` -> `cifs_put_tcp_session` -> `clean_demultiplex_info`.

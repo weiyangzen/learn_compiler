@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/clk/samsung/clk-exynos7870.c
+
+Source group: `group-001175-91dbd196caa5`
+Grouped report: `Docs/researches/groups/group-001175-91dbd196caa5_research.md`
+
+## `sources/bpf-next/drivers/clk/samsung/clk-exynos7870.c`
+- Purpose: Common Clock Framework support for Exynos7870, split into CMU domains `MIF`, `DISPAUD`, `FSYS`, `G3D`, `ISP`, `MFCMSCL`, and `PERI`. This is a large data-driven clock tree plus one shared platform-driver probe path.
+- Important symbols/config: `mif_cmu_info` is the root distribution block in this excerpt, with three PLLs, fixed-factor halvings, extensive mux/div/gate stages, and many exported `gout_mif_cmu_*` clocks. Downstream domains define their own local mux/div/gate trees on top of those exports. `exynos7870_cmu_probe()` selects the right `samsung_cmu_info` from `exynos7870_cmu_of_match[]` and calls `exynos_arm64_register_cmu()`. `core_initcall(exynos7870_cmu_init)` registers the platform driver.
+- Dependencies: `linux/clk-provider.h`, OF/platform headers, `clk.h`, `clk-exynos-arm64.h`, and `dt-bindings/clock/samsung,exynos7870-cmu.h`. The implementation relies on Samsung CCF helper macros and arm64 CMU registration glue.
+- Integration role: `MIF` is the central provider for bus, display/audio, ISP, FSYS, and peripheral clocks; later CMUs consume those by name (`gout_mif_cmu_*`). `DISPAUD`, `ISP`, and `FSYS` also model local PLL or PHY-like fixed clocks where needed. `PERI` is almost entirely a gate fanout from MIF-provided peripheral bus and serial clocks.
+- Risks: maintenance cost is high because many symbolic register names alias the same offsets with different semantic meanings; correctness depends on matching the right bit index in each `GATE`/`MUX` entry. The topology is heavily rate-propagating (`CLK_SET_RATE_PARENT`) and many paths are `CLK_IS_CRITICAL`, so rate changes or disable operations can ripple across domains. String-based inter-domain parent references mean registration mismatches are a real hazard. Several fixed-rate PHY/input clocks are hardcoded locally, so hardware variation would not be tolerated by this model.
+- Study notes: start with `MIF`; most other domains are thin wrappers around its exported clocks. Then examine `DISPAUD` and `ISP`, which show the common pattern of “upstream user clock or local PLL” muxing. `FSYS` here is notable for being mostly gate-only. This file uses a conventional platform driver, unlike the Exynos7 file’s `CLK_OF_DECLARE`-only style.

@@ -1,0 +1,182 @@
+## `sources/bpf-next/net/vmw_vsock/Makefile`
+- Purpose: Kbuild wiring for the `net/vmw_vsock` subsystem, splitting the AF_VSOCK core, diagnostics, and transport backends behind Kconfig symbols.
+- Important configuration:
+  - `CONFIG_VSOCKETS` builds the core `vsock.o` aggregate from `af_vsock.o`, `af_vsock_tap.o`, `vsock_addr.o`, plus `vsock_bpf.o` when `CONFIG_BPF_SYSCALL` is enabled.
+  - `CONFIG_VSOCKETS_DIAG` builds `vsock_diag.o` from `diag.o`.
+  - Transport objects are gated separately: VMCI, virtio, virtio common, Hyper-V, and loopback.
+- Dependencies/integration:
+  - The core object is intentionally transport-agnostic; transports are loadable peers that register into the core at runtime.
+  - `vmw_vsock_virtio_transport.o` and `vmw_vsock_virtio_transport_common.o` are split, so backend-specific queue/device handling and shared virtio protocol logic are separated at build time too.
+- Risks:
+  - Feature availability is heavily Kconfig-dependent; missing one transport/common symbol can silently remove runtime capabilities.
+  - BPF support changes the object composition of `vsock.o`, so ABI/behavior around `sk_prot` can differ by config.
+- Study notes:
+  - This file is the map of module boundaries: core AF_VSOCK, observability (`diag`), and three transport families.
+  - The `*-y` aggregates show which compilation units form each final module object.
+
+## `sources/bpf-next/net/vmw_vsock/af_vsock.c`
+- Purpose: Main AF_VSOCK protocol-family implementation. It owns socket lifecycle, bind/connect/listen/accept/send/recv/poll/ioctl behavior, global bound/connected lookup tables, transport assignment, misc device ioctl, and per-netns sysctls.
+- Important symbols/configuration:
+  - `struct proto vsock_proto` defines the protocol instance; BPF can replace `sk_prot` via `.psock_update_sk_prot`.
+  - Global transport pointers `transport_h2g`, `transport_g2h`, `transport_dgram`, `transport_local` are serialized by `vsock_register_mutex`.
+  - Addressing/lookup tables: `vsock_bind_table`, `vsock_connected_table`, `vsock_table_lock`, plus helpers like `vsock_find_bound_socket_net()` and `vsock_find_connected_socket_net()`.
+  - Socket state model reuses TCP states (`TCP_CLOSE`, `TCP_SYN_SENT`, `TCP_ESTABLISHED`, `TCP_CLOSING`, `TCP_LISTEN`).
+  - Namespace controls: `/proc/sys/net/vsock/ns_mode`, `child_ns_mode`, and `g2h_fallback`.
+- Dependencies:
+  - Relies on `net/af_vsock.h` types/APIs, `struct vsock_transport` callbacks, per-netns vsock state in `net->vsock`, and optional BPF hooks.
+  - Integrates with transport modules through `vsock_core_register()` / `vsock_core_unregister()` and per-socket `vsk->transport`.
+- Integration role:
+  - This is the dispatch layer between userspace socket syscalls and whichever transport is appropriate for a peer CID.
+  - It exports core helpers used by transports: socket table operations, pending/accept queue helpers, connected-socket iteration, transport registration, and recv/send wrappers.
+- Risks:
+  - Concurrency is subtle: bound/connected tables use `vsock_table_lock`, sockets use `lock_sock()`, and pending/accept cleanup relies on refcount discipline.
+  - `vsock_assign_transport()` can reassign an already-bound socket during connect, so transport `release()`/`destruct()` must leave socket state consistent.
+  - Namespace behavior is security-relevant: local/global mode affects CID visibility and isolation; transports without namespace context fall back to global treatment.
+  - Connect timeout and pending-connection cleanup use delayed work; incorrect refcount handling would become UAF/leak territory.
+- Study notes:
+  - Read in layers: global tables and lookup, socket creation/release, bind/connect/listen/accept flow, send/recv flow, then sysctl/device/registration code.
+  - The long top comment is operational design documentation and matches the actual queue/refcount model closely.
+  - DGRAM support is transport-pluggable but much thinner; stream/seqpacket paths are the primary complexity center.
+
+## `sources/bpf-next/net/vmw_vsock/af_vsock_tap.c`
+- Purpose: Packet-tap support for AF_VSOCK monitoring devices, modeled after netlink tap delivery.
+- Important symbols:
+  - Global tap registry: `vsock_tap_all` guarded by `vsock_tap_lock` and traversed with RCU.
+  - Public API: `vsock_add_tap()`, `vsock_remove_tap()`, `vsock_deliver_tap()`.
+  - Only devices of type `ARPHRD_VSOCKMON` are accepted.
+- Dependencies:
+  - Consumes `struct vsock_tap` from `net/af_vsock.h`, SKB cloning, netdevice tx (`dev_queue_xmit()`), and RCU/network synchronization (`synchronize_net()`).
+- Integration role:
+  - Used by transports/common protocol code to mirror synthesized monitoring packets to all registered vsock monitor devices.
+  - Decouples packet capture from transport internals through a `build_skb(void *opaque)` callback.
+- Risks:
+  - Delivery stops on first tap transmit error in `__vsock_deliver_tap()`, so one failing monitor can suppress delivery to later taps.
+  - Module refcounting is manual (`__module_get`/`module_put`) and depends on correct add/remove symmetry.
+- Study notes:
+  - The tap layer does not interpret vsock protocol itself; transports build the monitor SKB shape.
+  - RCU protects readers while add/remove still uses a spinlock for list mutation.
+
+## `sources/bpf-next/net/vmw_vsock/diag.c`
+- Purpose: `sock_diag(7)`/netlink dump support for AF_VSOCK sockets.
+- Important symbols:
+  - `sk_diag_fill()` serializes one socket into `struct vsock_diag_msg`.
+  - `vsock_diag_dump()` walks both `vsock_bind_table` and `vsock_connected_table`, with callback resume state stored in `cb->args`.
+  - `vsock_diag_handler` registers family `AF_VSOCK` with dump-only support.
+- Dependencies:
+  - Requires the core global tables and helpers from `af_vsock.c`, plus `linux/vm_sockets_diag.h` message formats and generic sock_diag/netlink infrastructure.
+- Integration role:
+  - Exposes live AF_VSOCK socket state to userspace tooling without transport-specific parsing.
+  - Avoids `sk_lock` during serialization because lock ordering forbids taking it under `vsock_table_lock`.
+- Risks:
+  - Snapshot consistency is best-effort; fields are read locklessly while only table membership/lifetime is protected.
+  - Connected sockets still present in the bound table are skipped in the second pass, so table semantics must stay aligned with core behavior.
+- Study notes:
+  - Good entry point for understanding how the core tables represent socket visibility.
+  - Namespace filtering is strict here: only sockets in the querying netns are reported.
+
+## `sources/bpf-next/net/vmw_vsock/hyperv_transport.c`
+- Purpose: Hyper-V guest-to-host AF_VSOCK transport built on VMBus “Hyper-V Sockets”.
+- Important symbols/configuration:
+  - Transport-private state is `struct hvsock`, stored in `vsk->trans`.
+  - Fixed/default ring sizing constants and MTU: `RINGBUFFER_HVS_*`, `HVS_MTU_SIZE`, `HVS_CLOSE_TIMEOUT`.
+  - Service-ID mapping embeds the vsock port into a GUID shaped like `srv_id_template`.
+  - `hvs_transport` implements only stream callbacks; datagram methods all return `-EOPNOTSUPP`.
+- Dependencies:
+  - Heavily tied to Hyper-V/VMBus APIs: channel open/close, packet iterators, connect requests, suspend/resume callbacks.
+  - Registers into core as `VSOCK_TRANSPORT_F_G2H`; stream allowance only accepts `VMADDR_CID_HOST` and only in global namespace mode.
+- Integration role:
+  - Handles active connects from guest to host and passive connections offered by host-side Hyper-V Sockets, translating them into AF_VSOCK state transitions.
+  - Uses core helpers like `vsock_find_bound_socket()`, `vsock_create_connected()`, `vsock_assign_transport()`, `vsock_insert_connected()`, and accept queue helpers.
+- Risks:
+  - Receive path state (`recv_desc`, partial payload offsets) is packet-iterator sensitive; malformed descriptors become `-EIO`.
+  - Graceful close is timeout-driven; `close_work_scheduled` and extra socket refs must stay balanced.
+  - Local CID is reported as `VMADDR_CID_ANY`, reflecting Hyper-V’s model rather than a stable guest CID, which is easy to misread.
+- Study notes:
+  - This backend is byte-stream only and simpler than virtio/VMCI in protocol surface, but tightly coupled to VMBus mechanics.
+  - Connection establishment differs by direction: host-initiated offers attach to listening sockets; guest-initiated connects use GUID synthesis plus `vmbus_send_tl_connect_request()`.
+
+## `sources/bpf-next/net/vmw_vsock/virtio_transport.c`
+- Purpose: Virtio device-facing backend for vsock transport, managing virtqueues, device lifecycle, and packet submission/reception around shared virtio-vsock protocol logic.
+- Important symbols/configuration:
+  - Singleton device state `the_virtio_vsock` is RCU-protected and mutex-serialized; only one virtio-vsock device per guest is supported.
+  - `struct virtio_vsock` owns RX/TX/EVENT virtqueues, work items, locks, queued-reply accounting, guest CID, and seqpacket feature state.
+  - `virtio_transport` is a `struct virtio_transport` wrapper whose embedded `transport` is registered with the core as `VSOCK_TRANSPORT_F_G2H`.
+  - Feature bit `VIRTIO_VSOCK_F_SEQPACKET` gates `seqpacket_allow`.
+- Dependencies:
+  - Uses virtio core APIs, `linux/virtio_vsock.h`, shared helpers from `virtio_transport_common.c`, and tap delivery helpers.
+  - Depends on the core AF_VSOCK socket registry for reset-on-device-loss and packet dispatch.
+- Integration role:
+  - Handles device probe/remove/freeze/restore, queue fill/drain, TX fast path vs queued work path, event processing, and handing received protocol packets to `virtio_transport_recv_pkt()`.
+  - Force-feeds `NULL` netns into RX dispatch, explicitly treating virtio transport as global-only today.
+- Risks:
+  - Concurrency is layered: RCU for global device pointer, per-queue mutexes, workqueue serialization, and reply backpressure via `queued_replies`.
+  - Reset/removal paths must stop work, reset the device, detach unused buffers, flush queued work, and only then free state.
+  - Fast-path TX uses `mutex_trylock()` inside RCU and falls back to queueing; ordering assumptions matter for preserving packet order.
+- Study notes:
+  - Device plumbing lives here; protocol/credit/state-machine logic mostly lives in `virtio_transport_common.c`.
+  - RX throttling on queued replies is a key design detail: it prevents consuming requests when there is no capacity to send mandatory replies.
+
+## `sources/bpf-next/net/vmw_vsock/virtio_transport_common.c`
+- Purpose: Shared virtio-vsock protocol implementation: packet building/parsing, credit accounting, socket close/reset semantics, RX/TX queue logic, seqpacket framing, and tap packet synthesis.
+- Important symbols/configuration:
+  - `struct virtio_transport` is assumed to wrap a `struct vsock_transport`; `virtio_transport_get_ops()` recovers it from the core transport pointer.
+  - Credit flow uses `buf_alloc`, `fwd_cnt`, `tx_cnt`, `peer_buf_alloc`, `peer_fwd_cnt`, and helpers like `virtio_transport_get_credit()` / `virtio_transport_put_credit()`.
+  - Payload path centers on `virtio_transport_send_pkt_info()`, which fragments large sends into SKBs and optionally uses MSG_ZEROCOPY.
+  - Close handling uses `VSOCK_CLOSE_TIMEOUT` and delayed work to convert graceful shutdown into eventual reset/cleanup.
+- Dependencies:
+  - Consumes core AF_VSOCK helpers, shared virtio-vsock SKB/header helpers from `linux/virtio_vsock.h`, and tap APIs from `af_vsock_tap.c`.
+  - Exported symbols are called by `virtio_transport.c` and likely other virtio-like backends.
+- Integration role:
+  - This is the protocol state machine for connected virtio vsock sockets: connect/response/reset/shutdown/control/data handling and buffered RX/TX bookkeeping.
+  - It bridges socket semantics (`sendmsg`, `recvmsg`, `poll`, `SO_RCVLOWAT`, linger, zerocopy) onto virtio packet/credit rules.
+- Risks:
+  - Credit/accounting bugs would directly cause stalls, overruns, or deadlocks; there are multiple counters updated under different locks.
+  - Seqpacket correctness depends on `VIRTIO_VSOCK_SEQ_EOM`/`EOR` flags and `msg_count` tracking.
+  - Small-packet coalescing in `virtio_transport_recv_enqueue()` optimizes memory but mutates message boundaries carefully; mistakes here would corrupt seqpacket framing.
+  - Close path removes sockets from lookup tables before userspace necessarily releases them, intentionally allowing quick reconnects on reused ports.
+- Study notes:
+  - Read this file as the transport-neutral virtio protocol engine; `virtio_transport.c` just supplies device I/O.
+  - The tap builder converts virtio headers into `vsockmon` records, which is useful for understanding observability format.
+
+## `sources/bpf-next/net/vmw_vsock/vmci_transport.c`
+- Purpose: VMware VMCI-based vsock transport implementing datagram support and stream control-plane/queue-pair setup over VMCI datagrams/events.
+- Important symbols/configuration:
+  - `struct vmci_transport` is both the per-socket private state type and the static backend transport object name; per-socket access goes through `vmci_trans(vsk)`.
+  - Control-plane packets use `struct vmci_transport_packet` with types like `REQUEST`, `NEGOTIATE`, `OFFER`, `ATTACH`, `RST`, `SHUTDOWN`, `WAITING_*`, and their `*2` protocol-negotiating variants.
+  - `PROTOCOL_OVERRIDE` and helpers `vmci_transport_old_proto_override()` / `vmci_transport_new_proto_supported_versions()` influence protocol-version negotiation.
+  - Cleanup of detached resources is deferred through `vmci_transport_cleanup_work` and `vmci_transport_cleanup_list`.
+- Dependencies:
+  - Deeply coupled to VMCI APIs: datagram handles, queue pairs, event subscription, context IDs, privilege checks, and peer ownership queries.
+  - Uses notification-ops indirection from `vmci_transport_notify.h` to abstract protocol-version-specific stream flow control.
+- Integration role:
+  - Provides both DGRAM transport support and stream connect/listen/connected state handling for VMware environments.
+  - Registers as DGRAM always, then dynamically registers host-to-guest or guest-to-host stream capability through `vmci_register_vsock_callback()`.
+- Risks:
+  - The listen/connecting handshake is complex and split across async bottom-half, workqueue, and event callbacks; ordering bugs would surface as stuck connects or leaked pending sockets.
+  - Security policy is transport-specific: “trusted” sockets and restricted VM contexts alter whether datagrams/streams are allowed.
+  - Resource lifetime is nontrivial: detach subscriptions, queue-pair handles, datagram handles, and callback-visible `sk` pointers all need careful teardown.
+  - Old/new protocol negotiation fallback behavior is compatibility-critical and easy to regress.
+- Study notes:
+  - This is the most protocol-heavy backend in the subset; understanding `REQUEST/NEGOTIATE/OFFER/ATTACH` is key.
+  - The file mixes transport registration, control-packet encoding, socket state machine, and resource cleanup; tracing the connect handshake end-to-end is the most effective reading path.
+
+## `sources/bpf-next/net/vmw_vsock/vmci_transport.h`
+- Purpose: Public transport-local definitions for the VMCI backend: packet formats, protocol-version constants, notify-state structs, and per-socket transport state layout.
+- Important symbols/configuration:
+  - Protocol constants: `VMCI_TRANSPORT_PACKET_VERSION`, control resource IDs, `VSOCK_PROTO_INVALID`, `VSOCK_PROTO_PKT_ON_NOTIFY`, `VSOCK_PROTO_ALL_SUPPORTED`.
+  - `enum vmci_transport_packet_type` defines the on-wire control message taxonomy, including legacy and version-negotiated request/negotiate forms.
+  - `struct vmci_transport_packet` is the stream control-plane ABI on top of `struct vmci_datagram`.
+  - `union vmci_transport_notify` and `const struct vmci_transport_notify_ops *notify_ops` support pluggable notify protocol behavior.
+  - `vmci_trans(_vsk)` is the key cast macro from generic `vsk->trans` to VMCI-private state.
+- Dependencies:
+  - Pulls in VMCI kernel headers, `net/vsock_addr.h`, and `net/af_vsock.h`.
+  - Declares helper functions implemented in `vmci_transport.c` and used by notify code.
+- Integration role:
+  - Acts as the boundary between generic AF_VSOCK core and VMCI-specific implementation/notify submodules.
+  - Encodes the structures whose fields are manipulated throughout `vmci_transport.c`.
+- Risks:
+  - Header-defined packet layout is effectively transport ABI; field changes would break peer compatibility.
+  - `struct vmci_transport` stores a raw `struct sock *` plus a protecting spinlock, so misuse outside its locking rules is dangerous.
+- Study notes:
+  - Read this first when studying `vmci_transport.c`; it defines the vocabulary for packet types, negotiation, and per-socket state.
+  - The distinction between control packets here and raw datagram payloads is central: stream sockets use this packet ABI, datagrams do not.

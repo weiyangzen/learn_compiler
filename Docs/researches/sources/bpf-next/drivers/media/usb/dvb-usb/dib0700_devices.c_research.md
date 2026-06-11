@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/media/usb/dvb-usb/dib0700_devices.c
+
+Source group: `group-002251-254c38939361`
+Grouped report: `Docs/researches/groups/group-002251-254c38939361_research.md`
+
+## `sources/bpf-next/drivers/media/usb/dvb-usb/dib0700_devices.c`
+- Purpose: giant board-support file for `dib0700` USB bridge devices. It binds specific USB IDs to frontend/tuner attach paths, GPIO reset/power sequences, AGC/PLL tables, PID-filter hooks, RC behavior, and streaming endpoints via `dib0700_devices[]`.
+- Important symbols: `force_lna_activation` module param; per-adapter scratch state `struct dib0700_adapter_state`; many static tuner/demod config tables (`dib7000p_config`, `dib8000_config`, `dib9000_config`, `dib0070_config`, `dib0090_config`, AGC/bandwidth tables); attach callbacks such as `bristol_frontend_attach`, `stk7700p_frontend_attach`, `stk807x_frontend_attach`, `stk9090m_frontend_attach`, `xbox_one_attach`; PID filter shims (`stk7700p_pid_filter`, `stk80xx_pid_filter`, `dib90x0_pid_filter`); RC polling helper `dib0700_rc_query_old_firmware`.
+- Dependencies: heavily coupled to bridge/core helpers from `dib0700.h` and frontend/tuner drivers included at top (`dib3000mc`, `dib7000m/p`, `dib8000`, `dib9000`, `mt2060`, `mt2266`, `xc2028`, `xc5000`, `xc4000`, `s5h1411`, `lgdt3305`, `mxl5007t`, `mn88472`, `tda18250`, `dib0070`, `dib0090`). Uses firmware APIs (`request_firmware`), I2C, rc-core, and Linux USB descriptors.
+- Integration role: this is the concrete hardware description layer consumed by the generic DVB-USB library. `dib0700_usb_id_table[]` matches devices, and `dib0700_devices[]` provides per-product `dvb_usb_device_properties` including adapter count, attach functions, stream endpoint, RC maps/protocols, and firmware filename.
+- Risks: reset timing and GPIO order are board-specific and fragile; many callbacks mutate frontend `ops.tuner_ops.set_params` or save/replace methods, so ordering matters; several attach paths rely on firmware (`dib9090.fw`, `XC2028_DEFAULT_FIRMWARE`) and run-time I2C enumeration; failures may leak partially initialized state if detach/release paths are missed; some comments admit unvalidated configs or FIXME/generalization gaps.
+- Study notes: read in three passes: first the attach callbacks and their GPIO/I2C flow, then the static config tables tied to each family (`stk7700*`, `dib7070/7770`, `dib807x/809x`, `tfe7090/7790/8096`), then the bottom `dib0700_devices[]` mapping to see which paths are actually used by each USB product.

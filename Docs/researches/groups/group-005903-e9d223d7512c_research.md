@@ -1,0 +1,39 @@
+## `sources/llvm-project/clang/test/OpenMP/parallel_master_taskloop_simd_collapse_messages.cpp`
+- Purpose: negative semantic/parser test for `#pragma omp parallel master taskloop simd collapse(...)` in Clang. It validates diagnostics for malformed syntax, non-constant expressions, non-positive values, duplicate clauses, wrong symbol kinds, and insufficient associated loop nests.
+- Important symbols/configuration: `tmain<T,S,N,ST>` is the templated stress harness; `foo`, `foobool`, and forward-declared `S1`/`S` are used to force value-vs-type and constant-expression failures. `RUN:` lines cover `-fopenmp` and `-fopenmp-simd` under default, C++98, and C++11 modes.
+- Dependencies: relies on Clang’s `-verify` expected diagnostics machinery and OpenMP clause parsing/semantic analysis. `-Wuninitialized` is enabled because some expressions intentionally use unresolved/uninitialized state.
+- Integration role: guards the OpenMP front-end path for the combined `parallel master taskloop simd` directive, especially the rule that `collapse(N)` requires exactly `N` tightly nested `for` loops and an integral constant expression.
+- Risks covered: regression risk in parser recovery (`expected ')'`, extra tokens), semantic checks for positivity and consteval-ness, and template-instantiation diagnostic quality (`expected-note` on `tmain` instantiations).
+- Study notes: compare the template cases (`collapse(N)`, `collapse(ST)`, ternary expressions) with the concrete `main` cases to see where errors are emitted at parse time versus after template substitution.
+
+## `sources/llvm-project/clang/test/OpenMP/parallel_master_taskloop_simd_final_messages.cpp`
+- Purpose: negative test for the `final(...)` clause on `parallel master taskloop simd`, checking clause syntax, duplicate-clause rejection, type/value lookup errors, and parser recovery.
+- Important symbols/configuration: `tmain<T,S>` and `main` mirror each other; `z`, `argv`, `foobool`, `S1`, and template parameter `S` are used to create accepted expressions, value/type confusion, and malformed expressions. `-ferror-limit 100` keeps all expected diagnostics visible.
+- Dependencies: Clang `-verify` plus OpenMP front-end handling of `final`, under both `-fopenmp` and `-fopenmp-simd`.
+- Integration role: validates that `final` is parsed as a single expression-bearing clause on this combined directive and that duplicate `final` clauses are rejected consistently in template and non-template code.
+- Risks covered: parser error recovery around incomplete expressions (`final(`, `final(argc`), acceptance of arbitrary scalar expressions (`argc > 0 ? ...`), and correct distinction between expressions and types (`final(S)`, `final(S1)`).
+- Study notes: unlike `collapse`/`grainsize`, this file is mostly about expression form and clause multiplicity, not loop-structure rules or positivity constraints.
+
+## `sources/llvm-project/clang/test/OpenMP/parallel_master_taskloop_simd_firstprivate_codegen.cpp`
+- Purpose: LLVM IR/codegen regression test for `firstprivate` on `parallel master taskloop simd`, including full OpenMP lowering and the `-fopenmp-simd` fallback path.
+- Important symbols/configuration: template `S<T>` supplies non-trivial constructors/destructor so the test can observe copy construction and destruction of firstprivate class objects and arrays. `tmain<T>()`, `main()`, lambda (`LAMBDA`), blocks (`BLOCKS`), and VLA/array mode (`ARRAY`) cover multiple capture forms. `RUN:` lines emit LLVM IR, PCH round-trips, and use `FileCheck` with many prefixes.
+- Dependencies: Clang OpenMP lowering, LLVM IR generation, Darwin x86_64 target, runtime entry points such as `__kmpc_fork_call`, `__kmpc_master`, `__kmpc_taskgroup`, `__kmpc_omp_task_alloc`, `__kmpc_taskloop`, plus helper functions `.omp_task_entry`, `.omp_task_dup`, `.omp_task_destructor`, and `.omp_task_privates_map`.
+- Integration role: verifies that true OpenMP mode emits task allocation, captured shared context, firstprivate storage inside task-private structs, copy/destructor hooks, and task duplication support; verifies that `-fopenmp-simd` lowers only to a local SIMDized loop without task/runtime calls.
+- Risks covered: alignment preservation (`t_var` with `aligned(128)`), array/class copy construction, destructor ordering for arrays and objects, threadprivate/static capture handling, lambda/block capture mapping, and distinction between task-based lowering vs SIMD-only lowering.
+- Study notes: the comments before the `CHECK` blocks explain the intended lowering pipeline clearly. The most useful comparison is `CHECK` vs `SIMD-ONLY*`: full OpenMP creates task/runtime machinery, while SIMD-only directly expands the loop and firstprivate copies in the current function.
+
+## `sources/llvm-project/clang/test/OpenMP/parallel_master_taskloop_simd_firstprivate_messages.cpp`
+- Purpose: semantic diagnostics test for `firstprivate(...)` on `parallel master taskloop simd`, covering syntax, allowed variable kinds, constructor accessibility, threadprivate restrictions, interaction with other clauses, and uninitialized warnings.
+- Important symbols/configuration: a wide set of helper types model failure modes: incomplete `S1`, copy-restricted `S3`, private-copy-ctor `S4`/`S5`, valid-copy `S6`; `h` and `A::x` are `threadprivate`; allocator handles are declared to test `allocate(...)` interaction and warnings. `foomain<I,C>` replays many checks in a template context.
+- Dependencies: Clang `-verify`, OpenMP semantic analysis for `firstprivate`, `allocate`, `lastprivate`, `private`, `reduction`, and loop iteration variable classification. `-Wuninitialized` is integral to the `xxx()` test.
+- Integration role: this is the broad correctness net for front-end firstprivate analysis on the combined directive, ensuring the clause accepts only variables that are copyable, complete, non-threadprivate, and not in conflicting data-sharing categories.
+- Risks covered: invalid expressions instead of variable names, incomplete and const-copy-hostile types, private constructors, duplicate/conflicting data-sharing (`private` + `firstprivate`, reduction + firstprivate), illegal use on loop iteration variables, and allocator trait warnings specific to this directive.
+- Study notes: the file distinguishes “plain semantic validity” from “OpenMP data-sharing legality.” The `firstprivate(i)` failures on loop vars are especially important because the diagnostic cites the predetermined `linear` behavior of the associated loop variable.
+
+## `sources/llvm-project/clang/test/OpenMP/parallel_master_taskloop_simd_grainsize_messages.cpp`
+- Purpose: negative test for `grainsize(...)` on `parallel master taskloop simd`, checking parsing, expression validity, positivity requirements, duplicate-clause rejection, and mutual exclusion with `num_tasks`.
+- Important symbols/configuration: `tmain<T,S>` and `main` supply both templated and concrete paths; `foobool`, `z`, `argv`, `S1`, and template parameter `S` produce accepted scalar expressions and expected failures. `RUN:` lines cover OpenMP default behavior and explicit `-fopenmp-version=51`, plus SIMD-only mode.
+- Dependencies: Clang `-verify`, OpenMP clause semantics for `grainsize` and `num_tasks`, including the rule that only one of those clauses may appear on the same directive.
+- Integration role: protects a taskloop-specific scheduling control on the combined directive, especially around strict positivity and clause exclusivity semantics.
+- Risks covered: parser recovery for missing parens/tokens, lookup errors for type names used as values, rejecting `0`/`-1`, and ensuring the front end preserves the OpenMP rule that `grainsize` and `num_tasks` are mutually exclusive.
+- Study notes: this file is structurally parallel to `final_messages.cpp`, but adds taskloop-specific numeric validation and the `num_tasks` exclusivity check, which is the key semantic difference.

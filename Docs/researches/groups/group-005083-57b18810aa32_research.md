@@ -1,0 +1,32 @@
+## `sources/llvm-project/clang/test/CIR/CodeGenOpenACC/loop-reduction-clause-default-ops.cpp`
+- Purpose: regression test for Clang CIR OpenACC lowering of `#pragma acc loop reduction(...)` when the reduced object is a user-defined record, an array of records, or a bounded array section. It validates both recipe initialization and combiner generation.
+- Configuration: the `RUN:` lines drive `clang_cc1` with `-fopenacc -emit-cir -fclangir` and verify emitted CIR text with `FileCheck`. The warning suppression is incidental test plumbing for OpenACC parsing.
+- Important symbols: `DefaultOperators` models mixed-field reductions (`int`, `unsigned`, `float`, `double`, `bool`); `DefaultOperatorsNoFloats` narrows coverage to bitwise-legal fields. `acc_loop<T>()` is the main template under test; `uses()` forces instantiation with `DefaultOperators`.
+- Core behaviors checked:
+  - Scalar record reductions for `+`, `*`, `max`, `min`, `&&`, `||` and scalar no-float record reductions for `&`, `|`, `^`.
+  - Array reductions over `T[5]` using `cir.for`, `array_to_ptrdecay`, and `cir.ptr_stride` to combine elementwise.
+  - Array-section reductions like `someVarArr[2]` lowered with explicit bounds operands of type `!acc.data_bounds_ty`, using `acc.get_lowerbound`/`acc.get_upperbound`.
+  - Record-field combination is fully expanded with `cir.get_member`, per-field load/op/store, and correct typed initial values.
+- Dependencies and integration role: this file sits at the CIR/FileCheck layer, not runtime execution. It depends on stable CIR op names and OpenACC lowering contracts such as `acc.reduction.recipe`, reduction operator tags (`<add>`, `<mul>`, `<max>`, etc.), and the ABI-ish mangled naming scheme in recipe symbols (`@reduction_*__ZTS...`, `__ZTSA5_...`, `__Bcnt1__...`).
+- Notable lowering details:
+  - `bool` fields are not combined with native boolean arithmetic for `+`, `*`, `&`, `|`, `^`, `max`, `min`; they are cast through integer form and then cast back.
+  - Logical reductions on numeric fields use truthiness casts (`int_to_bool`, `float_to_bool`) and then cast the boolean result back to the original storage type.
+  - Identity values are type-specific and encoded explicitly: zero/one for arithmetic, extreme finite constants for `max`/`min`, all-ones for bitwise-and, and `false`/`true` for logical or min/max bool cases.
+- Risks: this test is intentionally brittle against CIR textual churn. Small changes in constant spelling, recipe naming, `cir.ternary` structure, or index/u64 conversion strategy for bounds will fail it even if semantics stay correct. The `[1:1]` section forms are only instantiated, not explicitly checked in the visible `FileCheck` patterns.
+- Study notes: use this file to understand how CIR currently decomposes aggregate OpenACC reductions into fieldwise recipes, how array sections are modeled through bound operands, and how Clang encodes mixed-type logical/bitwise semantics for aggregates.
+
+## `sources/llvm-project/clang/test/CIR/CodeGenOpenACC/loop-reduction-clause-float.cpp`
+- Purpose: focused CIR OpenACC lowering test for `float` reductions, covering scalar `float`, full `float[5]` arrays, and bounded array sections. It is the primitive-type counterpart to the aggregate test.
+- Configuration: same `clang_cc1`/`FileCheck` harness as the other file, targeting textual CIR emission under OpenACC.
+- Important symbols: `acc_loop<T>()` is instantiated only through `uses()` with `T = float`. `someVar` exercises scalar recipes; `someVarArr` exercises whole-array and bounded-section recipes.
+- Core behaviors checked:
+  - Scalar recipes for `+`, `*`, `max`, `min`, `&&`, `||`.
+  - Whole-array recipes where initialization is either `#cir.zero` or explicit constant arrays, and combination is emitted as a counted `cir.for` over five elements.
+  - Section recipes such as `someVarArr[2]`, where init and combiner take a bounds operand and iterate from lowered bound to upper bound.
+- Dependencies and integration role: this test verifies primitive float lowering in CIR without record expansion. It depends on OpenACC reduction recipe generation, CIR float constants/casts, `!acc.data_bounds_ty` for slices, and recipe symbol naming like `@reduction_add__ZTSf`, `@reduction_*__ZTSA5_f`, and `__Bcnt1__` for bounded sections.
+- Notable lowering details:
+  - `max`/`min` use explicit finite float extremes rather than abstract intrinsics.
+  - Logical reductions convert float values to boolean with `float_to_bool`, perform short-circuit-style `cir.ternary`, then cast the boolean result back with `bool_to_float`.
+  - Section initialization is scalar-per-element inside a loop, unlike some whole-array cases that use a single constant aggregate store.
+- Risks: this test is also highly text-sensitive. It locks in exact constant formatting, loop structure, bounds conversion through `builtin.unrealized_conversion_cast`, and the current choice to re-materialize logical reductions via casts and ternaries. The visible prompt again shows `[1:1]` uses without corresponding explicit `FileCheck` assertions.
+- Study notes: this file is the simpler reference for reading CIR OpenACC reduction recipes before moving to aggregate cases. Compare it with the record test to isolate which lowering patterns are generic to reductions and which are specific to aggregate decomposition.

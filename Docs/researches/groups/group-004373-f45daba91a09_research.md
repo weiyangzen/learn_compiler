@@ -1,0 +1,184 @@
+## `sources/bpf-next/sound/soc/mediatek/mt8195/mt8195-afe-pcm.c`
+- Purpose: main MT8195 AFE platform driver. It owns the core `mtk_base_afe` instance, registers memif FE DAIs, large internal DAPM routing tables, memif/IRQ descriptors, regmap policy, runtime PM, and the platform probe/remove flow.
+- Important symbols/config:
+  - `mt8195_afe_hardware`: generic PCM limits for the AFE platform.
+  - `mt8195_afe_rates`, `mt8195_afe_fs_timing()`: sample-rate to register encoding table.
+  - `mt8195_memif_fs()` / `mt8195_irq_fs()`: memif/IRQ timing selection, with ETDM-specific overrides for `DL10`, `UL8`, `UL3`.
+  - `mt8195_afe_channel_merge`, `mt8195_afe_found_cm()`, `mt8195_afe_config_cm()`, `mt8195_afe_enable_cm()`: channel-merge hardware used for selected uplink memifs (`UL9`, `UL2`, `UL10`).
+  - `mt8195_memif_dai_driver[]`: FE DAI definitions for `DL*`/`UL*`.
+  - `mt8195_memif_widgets[]`, `mt8195_memif_routes[]`, `mt8195_memif_controls[]`: the internal audio crossbar, muxes, and timing-selection controls exposed to ALSA.
+  - `memif_data[]`: per-memif register layout, enable bits, FS fields, channel count fields, MSB address fields.
+  - `irq_data_array[]` and `mt8195_afe_memif_const_irqs[]`: static IRQ topology for each memif.
+  - `mt8195_afe_irq_handler()`: dispatches period elapsed callbacks by reading AFE IRQ status and clearing ASYS/AFE IRQ banks separately.
+  - `mt8195_afe_pcm_dev_probe()`: full bring-up sequence including reserved memory, DMA mask, clock init, reset, memif/irq population, sub-DAI registration, runtime PM, regmap init, register patches/defaults, and component registration.
+- Dependencies:
+  - Shared MediaTek AFE helpers from `../common/mtk-afe-platform-driver.h` and `../common/mtk-afe-fe-dai.h`.
+  - MT8195-specific clock helpers (`mt8195-afe-clk.h`) and register macros (`mt8195-reg.h`).
+  - Sub-DAI registration callbacks from `mt8195-dai-adda.c`, `mt8195-dai-etdm.c`, `mt8195-dai-pcm.c`.
+- Integration role: this is the hub file. Other MT8195 DAI files contribute sub-DAIs, but this file creates the top-level component, common memif plumbing, IRQ mapping, and the internal routing namespace (`Ixxx`/`Oxxx`) that the sub-DAIs connect to.
+- Risks:
+  - DAPM widgets/routes and mixer tables are massive and string/bit-position driven; small edits can silently break routing.
+  - `DL8`/`DL10` have paired-clock prepare/enable ordering with `udelay(1)`; fragile if reused incorrectly.
+  - Runtime PM depends on the large `mt8195_is_volatile_reg()` list being correct; cache/restore bugs are possible if a register is misclassified.
+  - Static memif-to-IRQ mapping and hardcoded defaults make porting/revision support sensitive to SoC register changes.
+- Study notes:
+  - Start from `probe()`, then `memif_data[]`, then `mt8195_memif_dai_driver[]`, then the DAPM route graph.
+  - The `Ixxx` nodes are internal sources, `Oxxx` nodes are internal sinks/mixers, and the BE DAI files attach to that namespace.
+
+## `sources/bpf-next/sound/soc/mediatek/mt8195/mt8195-audsys-clk.c`
+- Purpose: registers the audsys local gate clocks as Linux `clk` objects so AFE code and DAPM clock supplies can request them by name.
+- Important symbols/config:
+  - `struct afe_gate`: compact description of each gate clock.
+  - `GATE_AUD0...GATE_AUD6` macros: map clock IDs to `AUDIO_TOP_CON*` registers and bits.
+  - `aud_clks[]`: complete clock inventory, including core AFE clocks, DMIC/ADDA clocks, memif gates, ETDM/I2S/TDM gates, and GASRC clocks.
+  - `mt8195_audsys_clk_register()`: loops over `aud_clks[]`, calls `clk_register_gate()`, then publishes `clk_lookup` entries for `devm_clk_get()`/DAPM usage.
+  - `mt8195_audsys_clk_unregister()`: unregisters gates and drops lookups.
+- Dependencies:
+  - Linux common clock framework.
+  - `mt8195-audsys-clkid.h` enum ordering.
+  - `mt8195-reg.h` for gate register offsets.
+  - `afe->base_addr` and `afe_priv->lookup` from the core AFE object.
+- Integration role: provides the named clock supplies used by other MT8195 files, especially DAPM widgets like `SND_SOC_DAPM_CLOCK_SUPPLY("aud_dac")`, `aud_pcmif`, `aud_hdmi_out`, memif clocks, and GASRC blocks.
+- Risks:
+  - Registration errors are logged and skipped, so later users may fail much later with missing clocks.
+  - Mid-loop `-ENOMEM` on `clk_lookup` allocation returns immediately; previously registered clocks/lookups are not explicitly unwound until the devm action is installed at the end.
+  - Clock names are ABI-like within the driver stack; renaming breaks DAPM supply lookup.
+- Study notes:
+  - Match `CLK_AUD_*` IDs here with `MT8195_CLK_AUD_*` consumers in other files.
+  - The parent clock names (`top_a1sys_hp`, `top_apll*`, `top_audio_h`, etc.) show which domains each audio block depends on.
+
+## `sources/bpf-next/sound/soc/mediatek/mt8195/mt8195-audsys-clk.h`
+- Purpose: minimal public header for audsys clock registration.
+- Important symbols/config:
+  - `int mt8195_audsys_clk_register(struct mtk_base_afe *afe);`
+- Dependencies:
+  - Expects `struct mtk_base_afe` to be visible from included common headers in callers.
+- Integration role: lets the broader MT8195 AFE clock code call into the local audsys gate-registration unit without exposing internal tables.
+- Risks:
+  - Header is intentionally thin; correctness depends entirely on external include ordering for `struct mtk_base_afe`.
+- Study notes:
+  - This is only an interface seam; all behavior lives in `mt8195-audsys-clk.c`.
+
+## `sources/bpf-next/sound/soc/mediatek/mt8195/mt8195-audsys-clkid.h`
+- Purpose: shared enum of audsys gate clock IDs.
+- Important symbols/config:
+  - `enum { CLK_AUD_AFE, ..., CLK_AUD_GASRC19, CLK_AUD_NR_CLK }`
+- Dependencies:
+  - Ordering must stay aligned with `aud_clks[]` and any `afe_priv->lookup[]` or ID-based consumers.
+- Integration role: stable index space for the audsys gate array and clock lookup storage.
+- Risks:
+  - Pure ordinal ABI inside the driver; inserting/reordering entries without updating users will misbind clocks.
+- Study notes:
+  - Compare this enum directly against `aud_clks[]` to understand clock coverage.
+
+## `sources/bpf-next/sound/soc/mediatek/mt8195/mt8195-dai-adda.c`
+- Purpose: implements the analog ADDA backends: playback `DL_SRC` and capture `UL_SRC1`/`UL_SRC2`, including MTKAIF setup, mic-type switching, gain control, and hires clock gating.
+- Important symbols/config:
+  - `struct mtk_dai_adda_priv { bool hires_required; }`: per-DAI runtime state used by DAPM conditional routes.
+  - `mt8195_adda_mtkaif_init()`: programs MTKAIF protocol/delay registers using `afe_priv->mtkaif_params`.
+  - DAPM event handlers:
+    - `mtk_adda_mtkaif_cfg_event()`
+    - `mtk_adda_dl_event()`
+    - `mtk_adda_ul_event()`
+    - `mtk_adda6_ul_event()`
+    - `mtk_audio_hires_event()`
+  - `mtk_afe_adda_hires_connect()`: conditional route hook that enables hires clock supplies only when `hw_params` marked the stream as hires.
+  - Controls:
+    - `ADDA_DL_Gain`
+    - `MTKAIF_DMIC`
+    - `MTKAIF_ADDA6_ONLY`
+  - `mtk_dai_da_configure()` / `mtk_dai_ad_configure()`: rate-dependent register programming for playback/capture.
+  - `mtk_dai_adda_hw_params()`: sets `hires_required` and applies DA/AD configuration.
+- Dependencies:
+  - `afe_priv->mtkaif_params`, which are filled by machine-driver calibration logic in `mt8195-mt6359.c`.
+  - Clock helpers for switching `AUDIO_HIRES`.
+  - Shared ADDA rate helpers from `../common/mtk-dai-adda-common.h`.
+- Integration role: BE DAI implementation behind the machine driver’s `DL_SRC_BE`, `UL_SRC1_BE`, and `UL_SRC2_BE`; also injects internal graph nodes `I168-I171` and `O176/O177` that memif routing uses.
+- Risks:
+  - MTKAIF calibration failure is tolerated and only logged; audio may still run with suboptimal timing.
+  - `MTKAIF_DMIC` and `MTKAIF_ADDA6_ONLY` are global mutable flags, so concurrent use of both capture paths depends on shared state.
+  - Hires clock routing depends on `hw_params` updating `hires_required` before DAPM path evaluation.
+- Study notes:
+  - Read alongside `mt8195_mt6359_mtkaif_calibration()` in the machine driver; that explains where `mtkaif_phase_cycle[]` comes from.
+  - The `ADDA Enable` / `Playback Enable` / `Capture Enable` supplies are the key DAPM sequencing points.
+
+## `sources/bpf-next/sound/soc/mediatek/mt8195/mt8195-dai-etdm.c`
+- Purpose: implements ETDM/TDM/I2S-style digital interfaces, including `ETDM1/2 IN`, `ETDM1/2/3 OUT`, and the special `DPTX` playback path sharing `ETDM3_OUT`.
+- Important symbols/config:
+  - `struct mtk_dai_etdm_priv`: per-port state for master/slave mode, format, inversion, slots, MCLK settings, cowork/sync topology, disabled input channels, and enable refcount.
+  - `get_etdm_reg()`, `get_etdm_dir()`, `get_etdm_fs_timing()`: core register/timing translation helpers.
+  - `mtk_dai_etdm_parse_of()`: parses DT properties for always-on MCLK, multi-pin mode, cowork source, and per-channel disable maps.
+  - `mt8195_etdm_sync_mode_configure()`: programs cowork/slave sync source selection.
+  - `mtk_dai_etdm_mclk_configure()`: chooses parent APLL and divider rate for interface MCLK.
+  - `mtk_dai_etdm_configure()`, `mtk_dai_etdm_in_configure()`, `mtk_dai_etdm_out_configure()`: main hardware programming path.
+  - `mt8195_afe_enable_etdm()` / `mt8195_afe_disable_etdm()`: refcounted EN bit control.
+  - DPTX-specific helpers:
+    - `mtk_dai_hdmitx_dptx_hw_params()`
+    - `mtk_dai_get_dptx_ch_en()`
+    - `mtk_dai_get_dptx_wlen()`
+  - DAPM: large `I012-I019`, `I072-I095`, `O048-O095`, HDMI/DPTX mux widgets.
+- Dependencies:
+  - MT8195 clock helpers and top-clock IDs.
+  - Core memif namespace from `mt8195-afe-pcm.c` (`DL10`, `UL8`, `UL3`, `I046...`).
+  - Device-tree properties on the AFE node.
+- Integration role: provides the machine driver’s external digital BE interfaces, speaker/headset codec links, HDMI audio path, and DP audio path. It is the main bridge between internal memifs and external serial audio buses.
+- Risks:
+  - Cowork mode is complex: one interface can borrow timing from another, and `DPTX` shares private state with `ETDM3_OUT`; state coupling is easy to misread.
+  - `ETDM1_OUT` rejects standalone slave mode, so bad machine constraints can fail at runtime.
+  - DAI advertises wide rate support, but configuration depends on valid BCK/MCLK divisibility and format constraints.
+  - DT-driven channel-disable and cowork-source configuration is not deeply validated beyond basic bounds checks.
+- Study notes:
+  - First trace `init_etdm_priv_data()` and `mtk_dai_etdm_parse_of()`, then follow `startup` -> `hw_params` -> `trigger`.
+  - `DPTX` is not a separate hardware block end-to-end; it reuses `ETDM3_OUT` state and adds `AFE_DPTX_CON` programming.
+
+## `sources/bpf-next/sound/soc/mediatek/mt8195/mt8195-dai-pcm.c`
+- Purpose: backend driver for the PCM interface (`PCM1`) with playback/capture routing, clock-domain selection, and PCM bus format programming.
+- Important symbols/config:
+  - `struct mtk_dai_pcmif_priv`: stores master/slave, LRCK/BCK polarity, and format.
+  - `mtk_dai_pcm_rates[]` and `mtk_dai_pcm_mode()`: PCM mode encoding for supported rates.
+  - `mtk_dai_pcm_configure()`: programs `PCM_INTF_CON1/2` based on runtime rate, sample bits, format, inversion, and master/slave mode.
+  - `mtk_dai_pcm_prepare()`: only reconfigures when neither playback nor capture widget is active.
+  - `mtk_dai_pcm_set_fmt()`: accepts `I2S`, `DSP_A`, `DSP_B` and inversion/provider flags.
+  - DAPM widgets/routes: `I002/I003`, `O000/O001`, `PCM_EN`, `aud_asrc11`, `aud_asrc12`, `aud_pcmif`.
+- Dependencies:
+  - `mt8195_afe_fs_timing()` from the core AFE file.
+  - Clock supply names registered by audsys clock code.
+- Integration role: machine-driver BE `PCM1_BE`; provides a smaller serial audio/modem-style interface connected to internal nodes `I002/I003` and `O000/O001`.
+- Risks:
+  - Advertised `SNDRV_PCM_RATE_8000_48000` is broader than `mtk_dai_pcm_mode()` support; `12k`/`24k` are exposed by the rate mask but have no mapping and will fail at configure time.
+  - Slave-mode comment explicitly says ASRC setup is still TODO.
+  - Format enum includes `EIAJ`, but `set_fmt()` never selects it.
+- Study notes:
+  - This file is much simpler than ETDM; use it to understand the basic MediaTek DAI pattern before reading ETDM.
+  - Configuration is deferred to `prepare()`, not `hw_params()`.
+
+## `sources/bpf-next/sound/soc/mediatek/mt8195/mt8195-mt6359.c`
+- Purpose: machine driver for MT8195 boards using MT6359, with optional external codecs/amps (`rt5682`, `rt1011`, `rt1019`, `max98390`), HDMI/DP codec hookup, jack creation, FE/BE DAI-link topology, and SOF integration.
+- Important symbols/config:
+  - `mt8195_mt6359_mtkaif_calibration()`: runtime MTKAIF phase calibration using `topckgen` monitor registers; writes results into `afe_priv->mtkaif_params`.
+  - `mt8195_mt6359_init()`: sets MTKAIF protocol and performs calibration once on first MT6359 BE init.
+  - Codec-specific init/hw_params helpers:
+    - `mt8195_rt5682_init()` / `mt8195_rt5682_etdm_hw_params()`
+    - `mt8195_rt1011_init()` / `mt8195_rt1011_etdm_hw_params()`
+    - `mt8195_rt1019_init()`
+    - `mt8195_max98390_init()`
+    - `mt8195_dptx_codec_init()`
+    - `mt8195_hdmi_codec_init()`
+  - `mt8195_mt6359_dai_links[]`: full FE/BE graph, including SOF BE links.
+  - `g_sof_conn_streams[]` and `mt8195_sof_priv`: maps AFE/SOF bridge streams and BE fixup behavior.
+  - `mt8195_mt6359_soc_card_probe()` and `_legacy_probe()`: mutate predeclared DAI links based on detected codecs/compatible mode.
+  - `mt8195_pcm_constraints[]`: constrains regular playback/capture and HDMI/DP streams to specific channel counts and 48 kHz.
+- Dependencies:
+  - AFE component name `AFE_PCM_NAME`.
+  - Common MediaTek soundcard/SOF helpers.
+  - External codec drivers and their DAI names.
+  - The AFE probe’s `topckgen` lookup for calibration.
+- Integration role: top-level board policy layer. It binds the CPU DAIs from the AFE driver to real codecs, chooses ops/fixups, creates user-visible jacks/widgets, and adapts the topology for legacy or modern DT descriptions.
+- Risks:
+  - Probe logic relies heavily on string comparisons of DAI-link names and codec DAI names; refactors are brittle.
+  - Calibration failure is non-fatal; the driver continues with `mtkaif_calibration_ok = false`.
+  - Global static `snd_soc_card`/DAI-link structures are mutated during probe, which is convenient for one-card systems but makes the statefulness non-obvious.
+  - User-visible stream constraints are much tighter than many BE capabilities; the machine policy intentionally narrows the hardware.
+- Study notes:
+  - Read this after the AFE/DAI files: FE names here must match memif DAI names, and BE names must match the backend DAI registrations.
+  - The SOF path is additive, not separate: it reuses the same card and internal routing nodes (`SOF_DMA_*` widgets to `I/O` nodes).

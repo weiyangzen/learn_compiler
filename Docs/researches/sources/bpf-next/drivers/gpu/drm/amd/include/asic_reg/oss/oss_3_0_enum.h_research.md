@@ -1,0 +1,18 @@
+# Research: sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/oss/oss_3_0_enum.h
+
+Source group: `group-001516-5f7fd2595a49`
+Grouped report: `Docs/researches/groups/group-001516-5f7fd2595a49_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/oss/oss_3_0_enum.h`
+
+Purpose: generated-style AMD OSS 3.0 register enum header that assigns stable numeric encodings for hardware-facing fields used by the DRM/AMDGPU driver. It is a pure definition file: no functions, no macros beyond the include guard, and no logic beyond enum-to-value mappings.
+
+Important symbols/configuration: the file groups many register field domains into typed enums. Major families are interrupt and perf routing (`IH_CLIENT_ID`, `IH_PERF_SEL`, `SRBM_PERFCOUNT1_SEL`, `SDMA_PERF_SEL`), graphics/index selection (`SYS_GRBM_GFX_INDEX_SEL`, `SRBM_GFX_CNTL_SEL`), surface/address tiling and memory layout (`SurfaceEndian`, `ArrayMode`, `PipeTiling`, `BankTiling`, `GroupInterleave`, `RowTiling`, `TileSplit`, `PipeConfig`, `NumBanks`, `BankWidth`, `MacroTileAspect`), render/depth/color formats (`ColorTransform`, `CompareRef`, `DepthFormat`, `ZFormat`, `StencilFormat`, `ColorFormat`, `SurfaceFormat`, `BUF_DATA_FORMAT`, `IMG_DATA_FORMAT`, `BUF_NUM_FORMAT`, `IMG_NUM_FORMAT`), debug fabric IDs (`DebugBlockId` plus legacy/reduced variants `DebugBlockId_OLD`, `_BY2`, `_BY4`, `_BY8`, `_BY16`), cache/memory policy (`GATCL1RequestType`, `TCC_CACHE_POLICIES`, `MTYPE`), perf monitor modes (`PERFMON_COUNTER_MODE`, `PERFMON_SPM_MODE`), and memory power-state control (`MEM_PWR_FORCE_CTRL*`, `MEM_PWR_DIS_CTRL`, `MEM_PWR_SEL_CTRL*`). Several enums encode hardware ABI directly through explicit hex constants, including reserved holes that must remain stable.
+
+Dependencies: standalone C header with only an include guard. Its real dependency is semantic rather than textual: code elsewhere must interpret these exact values as register bitfield encodings for OSS 3.0 hardware. The old and compressed debug-block enums imply consumers may choose alternate encodings depending on hardware aggregation/granularity.
+
+Integration role: this header is part of the ASIC register description layer under `include/asic_reg`; driver code and low-level tooling can use symbolic names instead of raw literals when programming registers, decoding perf/debug streams, configuring tiling/surface formats, or matching interrupt sources. Because the values are explicit, this file acts as ABI glue between software and silicon/register documentation.
+
+Risks: correctness depends entirely on exact numeric fidelity. Renaming is mostly safe, but changing values, removing reserved entries, or reordering implicit enums would silently break MMIO programming and debug/perf decoding. The file contains typos and legacy baggage (`RESEVERED0`, mixed naming styles, many `RESERVED_*` entries), which increases the chance of misuse by humans. Similar-looking enums such as `ColorFormat` vs `SurfaceFormat` or `BUF_*` vs `IMG_*` should not be interchanged. Multiple debug ID schemes (`DebugBlockId`, `OLD`, `BY2`...`BY16`) suggest hardware- or mode-specific selection; using the wrong family would corrupt trace/debug interpretation.
+
+Study notes: treat this as a machine-readable hardware vocabulary, not business logic. Read it by domain rather than top-to-bottom: interrupts/perf, tiling/addressing, formats, debug IDs, power control. The repeated naming patterns expose hardware structure: `*_VF0..VF15` indicate per-virtual-function perf counters, `ADDR_*` families correspond to address library/tile configuration, and the compressed `DebugBlockId_BY*` enums appear to subsample the full debug-block space at different grouping factors.

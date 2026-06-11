@@ -1,0 +1,11 @@
+# Research: sources/bpf-next/drivers/phy/rockchip/phy-rockchip-typec.c
+
+Source group: `group-002987-7338dc48e6ca`
+Grouped report: `Docs/researches/groups/group-002987-7338dc48e6ca_research.md`
+
+## `sources/bpf-next/drivers/phy/rockchip/phy-rockchip-typec.c`
+- **Purpose:** RK3399 Type-C PHY driver coordinating a dual-PLL USB3/DisplayPort combo PHY based on extcon cable state and Type-C polarity. It exposes separate child PHYs for USB3 and DP, but both share one hardware block and one mode state machine.
+- **Important symbols/configuration:** `rockchip_typec_phy` tracks MMIO base, GRF regmap, clocks/resets, extcon handle, current `mode`, and `flip` orientation. `rockchip_usb3phy_port_cfg` describes per-instance GRF offsets/bits for orientation, USB3-to-USB2 fallback, external PSM clock select, pipe status, host disable/port select, and DP muxing. `tcphy_get_mode()` interprets extcon state to choose among disconnect, USB-only, DP-only, and combined mode. `usb3_pll_cfg[]` / `dp_pll_cfg[]` are static PLL programming tables.
+- **Dependencies/integration role:** Depends on extcon properties `EXTCON_PROP_USB_SS` and `EXTCON_PROP_USB_TYPEC_POLARITY`, generic PHY child nodes named `dp-port` and `usb3-port`, GRF syscon phandle `rockchip,grf`, and three resets (`uphy`, `uphy-pipe`, `uphy-tcphy`). The driver uses one mutex to serialize both PHY consumers because mode changes require full shared reconfiguration.
+- **Risks:** Mode decisions are entirely extcon-driven; missing or inconsistent extcon properties can force fallback or fail power-on. DP AUX calibration is full of undocumented “magic” and explicit comments admitting unclear behavior, so it is fragile. USB3 and DP power-on paths can reinitialize the whole PHY, meaning consumer sequencing matters. Runtime PM is only enabled/disabled at probe/remove in visible code; there are no runtime callbacks here.
+- **Study notes:** Start with the high-level comment at the top; the implementation follows it closely. Then trace the two power paths separately: USB3 power-on mostly negotiates shared mode and waits for pipe readiness; DP power-on additionally toggles DP mode states A2/A0 and runs AUX calibration. The per-port GRF config table is essential because the same logic supports two RK3399 PHY instances by matching MMIO base addresses.

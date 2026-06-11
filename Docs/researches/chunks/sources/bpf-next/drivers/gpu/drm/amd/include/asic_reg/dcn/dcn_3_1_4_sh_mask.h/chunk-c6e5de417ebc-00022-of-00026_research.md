@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dcn/dcn_3_1_4_sh_mask.h`
+
+**Purpose:** Partial register bitfield mask/shift header for AMD DCN 3.1.4 display hardware. This chunk defines preprocessor constants for packing/unpacking MMIO register fields, mostly Display Writeback output gamma RAM, host VM display control, HPO DisplayPort stream/link/symbol encoders, APG audio packet generators, DME metadata engines, VPG generic packet blocks, and DP DPHY SYM32 blocks.
+
+**Important symbols/configuration:** Defines paired `__SHIFT` and `_MASK` macros. Visible groups include `DWB_OGAM_RAMB_*` gamma LUT region/start/end/offset fields; `DCHVM_*` host VM clock/memory/RIOMMU control/status fields; `DP_STREAM_ENC0/1_*` clock/input/audio/FIFO fields; `APG0/1_*` audio reset, enable, CRC, status, memory power fields; `DME5/6_*` metadata DB/status/power fields; `VPG5/6_*` generic packet, ISRC, MPEG info, frame/immediate update fields; `DP_SYM32_ENC0/1_*` video stream, MSA, SDP/GSP, audio, metadata, CRC, memory power fields; `DP_LINK_ENC0/1_*`; and `DP_DPHY_SYM320/321_*` link PHY control/status, VC rate/SAT, test-pattern, error, symbol override, and CRC fields.
+
+**Dependencies:** This header has no visible functions or includes in the chunk. It is intended to be consumed by AMDGPU/DC register access code that combines masks and shifts with generated register address headers and register read/write helpers.
+
+**Integration role:** These constants are ABI-adjacent hardware interface definitions: driver logic uses them to set exact bit positions in display engine registers. The repeated `ENC0/ENC1`, `APG0/APG1`, `VPG5/VPG6`, `DME5/DME6`, and `DP_DPHY_SYM320/321` patterns map similar hardware instances to instance-specific macro prefixes.
+
+**Risks:** Bitfield values are hardware-contract data; incorrect masks/shifts can silently misprogram clocks, stream routing, audio packets, metadata, CRC, or power states. The chunk begins mid-definition and ends mid-token (`#define DP_DP`), so this view is incomplete and should not be treated as syntactically complete. Large repetitive blocks are prone to copy/paste or generator errors, especially where instance numbers differ from functional block numbers.
+
+**Study notes:** Read macro names as `REGISTER__FIELD__SHIFT` and `REGISTER__FIELD_MASK`. Most single-bit fields use masks like `0x00000001L`; multi-bit fields expose width and position through the mask. Repeated GSP controls `0..14` share identical layouts, which likely allows table-driven programming in users of the header. For debugging display bring-up, the most operationally relevant visible fields are enable/reset/status bits, FIFO error/status bits, metadata pending/taken bits, CRC valid/result fields, and DPHY error status bits.

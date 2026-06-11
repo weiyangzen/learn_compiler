@@ -1,0 +1,14 @@
+# Research: sources/lttng-tools/src/bin/lttng-sessiond/modules-domain-orchestrator.cpp
+
+Source group: `group-007320-fc6f6e1cc371`
+Grouped report: `Docs/researches/groups/group-007320-fc6f6e1cc371_research.md`
+
+## `sources/lttng-tools/src/bin/lttng-sessiond/modules-domain-orchestrator.cpp`
+- Purpose: concrete kernel-domain orchestrator for `lttng-sessiond`; owns the kernel tracer session fd, creates/enables/disables channels and events, manages metadata/stream lifecycles, pushes runtime objects to the consumer daemon, and bridges channel lifecycle into the notification and hotplug subsystems.
+- Important symbols: `create_tracer_session()` wraps `kernctl_create_session()` plus session naming/creation time/output format setup; `make_kernel_abi_context()` maps config-layer context enums to `lttng_kernel_abi_context`; `to_modules_tracker_type()` maps process-attribute trackers; `start()/stop()/rotate()/clear()/open_packets()/record_snapshot()` are the top-level orchestration entry points.
+- Runtime model: `_stream_groups` is keyed by `recording_channel_configuration*`, so identity is pointer-based, not name-based; each group holds tracer fds plus consumer/notification/hotplug state flags. Metadata is tracked separately in `_metadata_stream_group`.
+- Consumer integration: `_send_metadata_to_consumer()` and `_send_stream_group_to_consumer()` build `lttcomm_consumer_msg` payloads, send channels then streams, and register data channels with `notification_thread_command_add_channel()`. Teardown mirrors this by unregistering hotplug, explicitly destroying consumer stream groups in no-monitor mode, and removing published channels from the notification thread.
+- Kernel ABI dependencies: heavy use of `kernctl_*` ioctls (`create_channel`, `create_event`, `create_stream`, `start_session`, tracker operations, metadata/statedump regeneration). Several code paths translate kernel errno values into domain-specific exceptions/macros.
+- Behavioral details: snapshot sessions enforce `LTTNG_EVENT_MMAP`; repeated event enables reuse existing runtime handles; repeated context add with `-EEXIST` is intentionally ignored; many mutating operations call `kernel_wait_quiescent()` after tracer changes.
+- Risks: correctness depends on pointer stability of config objects; notification-thread registration happens after consumer channel send, so partial failures can leave cross-subsystem state asymmetrical; destructor intentionally swallows teardown failures, which avoids crashes but can mask leaks/stale state; `rotate()` asserts metadata exists, so callers must only rotate sessions that opened metadata.
+- Study notes: trace the lifecycle in order `create_channel -> start -> _open_streams -> _send_stream_groups_to_consumer -> hotplug registration -> stop/destructor`; hotplug handling only sends newly opened unsent streams, which explains the per-stream `sent_to_consumer` bookkeeping.

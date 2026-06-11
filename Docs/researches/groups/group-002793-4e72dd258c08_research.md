@@ -1,0 +1,41 @@
+## `sources/bpf-next/drivers/net/wireless/intel/ipw2x00/ipw2100.c`
+
+- **Purpose:** Full Linux PCI driver for Intel PRO/Wireless 2100 hardware. It owns device bring-up/teardown, firmware and microcode download, DMA ring management, interrupt handling, wireless extension/ioctl plumbing, sysfs diagnostics, suspend/resume, and security/radio control.
+- **Core architecture:** The file is built around shared firmware/host rings:
+  - TX path uses host-managed pending/free lists plus a firmware-visible TBD ring (`tx_free_list`, `tx_pend_list`, `msg_free_list`, `msg_pend_list`, `fw_pend_list`).
+  - RX path uses an RBD ring plus a separate status queue; ISR/tasklet drains firmware-produced entries and refills SKBs.
+  - Command traffic is serialized through `ipw2100_hw_send_command()` and `STATUS_CMD_ACTIVE`, with completion signaled by RX command-status frames.
+- **Important state and symbols:**
+  - Driver identity/module params: `DRV_NAME`, `DRV_VERSION`, `debug`, `network_mode`, `channel`, `associate`, `disable`.
+  - Locking/status: `priv->low_lock` protects queues/ring/register sequencing; `action_mutex`/`adapter_mutex` serialize higher-level control flows; status bits like `STATUS_RUNNING`, `STATUS_ENABLED`, `STATUS_ASSOCIATED`, `STATUS_RESET_PENDING`, `STATUS_RF_KILL_*`.
+  - Firmware lifecycle: `ipw2100_get_firmware()`, `ipw2100_ucode_download()`, `ipw2100_fw_download()`, `ipw2100_download_firmware()`, `ipw2100_release_firmware()`.
+  - Device lifecycle: `ipw2100_up()`, `ipw2100_down()`, `ipw2100_start_adapter()`, `ipw2100_hw_stop_adapter()`, `ipw2100_power_cycle_adapter()`, `schedule_reset()`.
+  - Queue primitives: `ipw2100_tx_send_commands()`, `ipw2100_tx_send_data()`, `__ipw2100_tx_process()`, `__ipw2100_rx_process()`, `ipw2100_alloc_skb()`.
+  - Control plane: many firmware command wrappers (`ipw2100_set_essid`, `ipw2100_set_channel`, `ipw2100_set_tx_rates`, `ipw2100_configure_security`, etc.).
+- **Hardware/firmware interaction:**
+  - MMIO/NIC indirect access helpers (`read_register*`, `write_register*`, `read_nic_*`, `write_nic_*`, `read_nic_memory`, `write_nic_memory`) abstract raw register and SRAM access.
+  - Firmware “ordinals” are a major interface for statistics/config discovery (`ipw2100_get_ordinal`, `ipw2100_set_ordinal`, `ipw2100_initialize_ordinals`).
+  - Firmware images are mode-specific (`ipw2100-1.3.fw`, `-i`, optional `-p`) with a packed header describing firmware/microcode slices.
+- **Kernel dependencies visible here:**
+  - PCI/DMA/IRQ/workqueue/tasklet/power-management APIs from core kernel.
+  - Wireless stack dependencies are legacy-heavy: `libipw`, Wireless Extensions (`iw_handler`, `wireless_send_event`), plus some cfg80211/wiphy registration for bands/ciphers/rfkill.
+  - Local headers `ipw2100.h` and `ipw.h` clearly supply register maps, command IDs, structs, status bits, and cipher arrays.
+- **Integration role in the tree:**
+  - Registers as a `pci_driver` with large Intel subsystem ID table.
+  - Exposes a `net_device`, ethtool ops, wireless extension handlers, sysfs debug attributes, firmware requests, PM callbacks, and rfkill state into the rest of the kernel networking stack.
+  - Uses `alloc_libipw()`/`free_libipw()` and delegates RX/security encode/decode flows into `libipw`.
+- **Diagnostics/config surface:**
+  - Rich sysfs/debug surface: `registers`, `hardware`, `memory`, `ordinals`, `stats`, `internals`, `bssinfo`, `fatal_error`, `rf_kill`, etc.
+  - Optional verbose debug infrastructure under `CONFIG_IPW2100_DEBUG`, including command/status name tables and memory dumps.
+- **Notable risks / sharp edges visible in this file:**
+  - TX/RX correctness depends on subtle ring/list invariants and mixed lock/workqueue/tasklet ordering; this is high-maintenance concurrency code.
+  - `ipw2100_tx_send_data()` breaks out on DMA mapping error mid-fragment loop but still proceeds with queue/accounting updates; partial descriptor construction looks risky.
+  - `ipw2100_rx_allocate()` error unwind unmaps with `sizeof(struct ipw2100_rx_packet)` instead of the RX buffer object size used for mapping (`sizeof(struct ipw2100_rx)`), which is suspicious.
+  - `ipw2100_wx_set_wap()` stores the requested BSSID into `mandatory_bssid_mac`, but later setup/reset logic uses `priv->bssid` for `CFG_STATIC_BSSID`; reset persistence may be inconsistent.
+  - Firmware command path uses timeout-driven reset recovery; stalled firmware can cascade into repeated resets/backoff.
+  - The file mixes legacy Wireless Extensions, `libipw`, and modern `wiphy` registration, so interface behavior is split across old/new APIs.
+- **Study notes:**
+  - Read in this order for comprehension: top-of-file theory comment -> register/NIC access helpers -> firmware download/startup -> queue alloc/init -> ISR/tasklet RX/TX processing -> command wrappers -> `ipw2100_up/down` lifecycle -> PCI probe/remove -> wireless extension handlers.
+  - The most important mental model is the separation between host-side packet objects/lists and firmware-visible descriptor rings.
+  - Ordinals are effectively the driver’s firmware ABI for runtime state; many higher-level features are thin wrappers around ordinal reads/writes.
+  - Reset handling (`schedule_reset`, `ipw2100_reset_adapter`, hang/RF-kill work) is central to resilience and explains much of the surrounding status bookkeeping.

@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/dma/ppc4xx/adma.c
+
+Source group: `group-001268-8fefb01e09ef`
+Grouped report: `Docs/researches/groups/group-001268-8fefb01e09ef_research.md`
+
+## `sources/bpf-next/drivers/dma/ppc4xx/adma.c`
+- **Purpose:** DMAengine driver for AMCC PPC440SP(e) async DMA/XOR/RAID-6 hardware. It manages three engines (`DMA0`, `DMA1`, `XOR`) and exposes `memcpy`, `interrupt`, `xor`, `pq`, `pq_val`, and `xor_val` operations depending on engine capabilities.
+- **Important symbols/configuration:** Global engine state is spread across `ppc440spe_adma_devices[]`, `ppc440spe_adma_chan_list`, `ppc440spe_rxor_state`, `chan_last_sub[]`, `chan_first_cdb[]`, `xor_last_linked`, `xor_last_submit`, and RAID-6 sysfs toggles (`driver_attr_devices`, `driver_attr_enable`, `driver_attr_poly`). Descriptor preparation is split across many helpers such as `ppc440spe_desc_init_*`, `ppc440spe_desc_set_*`, `ppc440spe_adma_prep_dma_*`, and `ppc440spe_chan_append()`.
+- **Dependencies:** Heavy use of Linux `dmaengine`/`async_tx`, device tree (`of_*`), coherent DMA allocation, IRQ APIs, PowerPC DCR access, and register/descriptor layouts from local headers `adma.h`, `dma.h`, `xor.h`. The driver also depends on the generic DMAengine core via `../dmaengine.h`.
+- **Integration role:** Probe configures per-engine MMIO/DCR state, allocates coherent descriptor pools, registers one `dma_device` per engine, and wires IRQ/tasklet cleanup. Runtime path is descriptor-centric: software slots are grouped, linked into per-channel queues, then pushed either into DMA FIFOs (`DMA0/1`) or XOR linked-command chains (`XOR`).
+- **Notable behavior:** There are two different RAID-6 execution styles: WXOR on DMA0/1 and RXOR/Biskup-style chaining on DMA2/XOR. Channel selection is exported via `ppc440spe_async_tx_find_best_channel()`, which ranks channels by capability, idleness, and whether sources fit RXOR constraints.
+- **Risks:** The file is highly stateful and relies on shared globals rather than per-device isolation; that makes concurrency, ordering, and multi-engine interactions fragile. Many invalid states end in `BUG()`/`BUG_ON()`, so malformed descriptor state or unexpected hardware behavior can panic the kernel. RXOR support is especially delicate because only one RXOR transaction is allowed globally and block size is programmed through shared MQ DCR state.
+- **Study notes:** The core ideas to follow are: slot allocation/freeing, group transactions vs single-slot ops, DMA FIFO vs XOR linked-list submission, interrupt-driven cleanup in `__ppc440spe_adma_slot_cleanup()`, and the sysfs-controlled RAID-6 enable/test flow in `enable_store()` plus `ppc440spe_test_raid6()`.

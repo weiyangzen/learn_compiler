@@ -1,0 +1,60 @@
+## `sources/bpf-next/drivers/net/ethernet/broadcom/bnge/bnge_txrx.c`
+- Purpose: main fast-path implementation for the `bnge` NIC driver. It handles MSI-X interrupt entry, NAPI polling, completion queue walking, RX packet assembly, TPA/GRO aggregation, TX completion cleanup, TX descriptor submission, and a small amount of async HWRM event handling.
+- Important symbols/configuration:
+  - IRQ/NAPI: `bnge_msix()`, `bnge_napi_poll()`, `__bnge_poll_cqs()`, `__bnge_poll_work()`, `__bnge_poll_cqs_done()`.
+  - RX normal path: `bnge_rx_pkt()`, `bnge_rx_skb()`, `bnge_copy_skb()`, `bnge_rx_vlan()`, `bnge_deliver_skb()`.
+  - RX aggregation/TPA: `bnge_tpa_start()`, `bnge_tpa_agg()`, `bnge_tpa_end()`, `bnge_abort_tpa()`, `bnge_reuse_rx_agg_bufs()`, `__bnge_rx_agg_netmems()`, `bnge_rx_agg_netmems_skb()`.
+  - Reset/fault hooks: `bnge_sched_reset_rxr()`, `bnge_sched_reset_txr()`. Both only mark fault/reset state and contain `TODO` reset scheduling.
+  - TX path: `bnge_start_xmit()`, `__bnge_tx_int()`, `bnge_tx_int()`, `bnge_txr_db_kick()`, `bnge_get_gso_hdr_len()`, `bnge_features_check()`.
+  - Async/HWRM: `bnge_async_event_process()`, `bnge_hwrm_update_token()`, `bnge_hwrm_handler()`.
+  - Feature-dependent code: GRO/tunnel logic is under `#ifdef CONFIG_INET`; RX checksum enable checks `NETIF_F_RXCSUM`; VLAN receive insertion depends on `BNGE_HW_FEATURE_VLAN_ALL_RX`.
+- Dependencies visible here:
+  - Linux net core/NAPI/SKB APIs: `napi_schedule`, `napi_gro_receive`, `napi_build_skb`, `napi_alloc_skb`, `skb_add_rx_frag_netmem`, `skb_set_hash`, `eth_type_trans`, `__vlan_hwaccel_put_tag`, `netif_txq_try_stop`, `__netif_txq_completed_wake`.
+  - DMA/page-pool APIs: `dma_map_single`, `dma_unmap_single`, `dma_sync_single_for_cpu/device`, `skb_frag_dma_map`, `page_pool_dma_sync_netmem_for_cpu`, `page_pool_free_va`, `netmem_dma_unmap_page_attrs`.
+  - Driver-local contracts from headers: ring index macros, completion-validity checks, doorbell helpers, TX opaque encoding, HWRM structures, and allocator helpers like `bnge_alloc_rx_data()`, `bnge_alloc_rx_netmem()`, `__bnge_alloc_rx_frag()`.
+- Integration role:
+  - RX CQ/NQ processing is split: NQ notifications mark CQ work; CQ walkers consume completions and set event bits; `__bnge_poll_work_done()` rings RX/TX doorbells after packet/completion handling.
+  - RX uses either copybreak (`bnge_copy_skb`) or zero-copy/page-pool-backed `napi_build_skb`, then optionally attaches aggregate fragments from separate RX agg rings.
+  - TPA state is tracked in `rxr->rx_tpa[]` plus an `agg_id` indirection map; start/agg/end completions are correlated entirely by that state machine.
+  - TX submission encodes ring/index/BD count in `tx_bd_opaque`; TX completions later recover `tx_hw_cons` from either opaque or coalesced completion fields.
+  - Async HWRM completions share the completion path with TX/RX/NQ events and wake pending control-plane waiters via RCU-protected token lookup.
+- Risks:
+  - Reset handling is intentionally incomplete: both RX and TX fault paths only set flags and log, so persistent ring corruption may not recover.
+  - The RX/TPA paths rely heavily on exact producer/consumer ordering (`rx_next_cons`, `tx_cons`, `cp_raw_cons`) and bitmap bookkeeping; off-by-one or missed reuse would be difficult to diagnose.
+  - Several OOM/error paths partially unwind page ownership and descriptor state. The code is careful, but the mixed reuse/allocate/fallback flow is a hotspot for leaks or double reuse.
+  - `bnge_start_xmit()` mutates descriptor flags after initial writes (`NO_CMPL`, `PACKET_END`) and depends on the later doorbell barrier in `bnge_txr_db_kick()`. This is correct-looking but ordering-sensitive.
+  - `bnge_force_rx_discard()` intentionally corrupts completion error bits to drive buffer recycling in netpoll mode; that coupling is subtle and should be studied before changing RX error logic.
+- Study notes:
+  - Start with `bnge_napi_poll()` and follow the control flow into `__bnge_poll_work()` and `bnge_rx_pkt()`/`bnge_tx_int()`.
+  - For RX, study the three ownership transitions separately: head buffer reuse, aggregated page/netmem reuse, and TPA temporary ownership in `bnge_tpa_info`.
+  - For TX, map descriptor layout as: long BD, extension BD, then one BD per frag; completion frees head mapping first, then each frag mapping, then consumes the skb.
+  - The `event` bitmask is important: packet handling and doorbell updates are decoupled, so state changes do not immediately ring hardware.
+  - TPA/GRO logic assumes hardware-provided header offsets and segment metadata; `bnge_gro_func()` mainly reconstructs Linux header pointers rather than parsing packets deeply.
+
+## `sources/bpf-next/drivers/net/ethernet/broadcom/bnge/bnge_txrx.h`
+- Purpose: small TX/RX fast-path contract header. It provides ring arithmetic, completion-validity tests, TX opaque packing/unpacking, relaxed doorbell helpers, and public prototypes used by the surrounding driver.
+- Important symbols/configuration:
+  - TX availability: `bnge_tx_avail()` computes free descriptors from `tx_prod - tx_cons` masked by `bn->tx_ring_mask`.
+  - Doorbell helpers: `bnge_writeq_relaxed()` uses a 32-bit lock workaround and `bnge_db_write_relaxed()` composes `db_key64 | DB_RING_IDX(...)`.
+  - TX opaque encoding: `SET_TX_OPAQUE`, `TX_OPAQUE_IDX`, `TX_OPAQUE_RING`, `TX_OPAQUE_BDS`, `TX_OPAQUE_PROD`. This is the key contract between TX submission and TX completion.
+  - Descriptor/ring constants: `TX_MAX_BD_CNT`, `TX_MAX_FRAGS`, `BNGE_MIN_TX_DESC_CNT`.
+  - Ring math macros: `RX_RING`, `RX_AGG_RING`, `RX_IDX`, `TX_RING`, `TX_IDX`, `CP_RING`, `CP_IDX`, `RING_RX`, `NEXT_RX`, `RING_RX_AGG`, `NEXT_RX_AGG`, `SW_TX_RING`, `NEXT_TX`, `ADV_RAW_CMP`, `NEXT_RAW_CMP`, `RING_CMP`, `NEXT_CMP`.
+  - Validity/type extraction: `TX_CMP_VALID`, `RX_CMP_VALID`, `RX_AGG_CMP_VALID`, `NQ_CMP_VALID`, `TX_CMP_TYPE`, `RX_CMP_TYPE`, `RX_CMP_ITYPES`, `RX_CMP_CFA_CODE`.
+- Dependencies visible here:
+  - Pulls ABI layout from `<linux/bnge/hsi.h>`, which clearly defines descriptor/completion field masks and shifts used throughout the `.c` file.
+  - Depends on `bnge_netdev.h` for `struct bnge_net`, ring-info structs, and doorbell metadata types.
+  - Architecture dependency is explicit in `bnge_writeq_relaxed()`: 32-bit systems serialize split 64-bit MMIO writes with `bd->db_lock`.
+- Integration role:
+  - This header is the low-level indexing/bitfield layer used by the RX/TX implementation; most fast-path code in `bnge_txrx.c` is written in terms of these macros.
+  - The completion-validity macros encode the driver’s phase-bit scheme via `bn->cp_bit`; all CQ/NQ walking logic depends on them.
+  - TX completion accounting depends on `SET_TX_OPAQUE` and `TX_OPAQUE_PROD` agreeing exactly on ring index and number-of-BDs semantics.
+- Risks:
+  - These macros assume power-of-two ring masks and precise descriptor counts/page layout. Any mismatch in ring sizing elsewhere would silently break indexing.
+  - `TX_OPAQUE_BDS` is only 8 bits; `TX_MAX_BD_CNT` is 32 here, so current limits fit, but the encoding is a hard ABI constraint.
+  - The validity macros are compact but non-obvious; changing completion-bit semantics or mask names in HSI headers would be easy to get wrong.
+  - `bnge_tx_avail()` uses unsigned wraparound arithmetic intentionally; correctness depends on producer/consumer monotonicity and masking discipline in callers.
+- Study notes:
+  - Read this file first when tracing the `.c` fast path; it explains nearly all index and completion math.
+  - Treat `SET_TX_OPAQUE` plus `TX_OPAQUE_PROD` as a paired protocol, not independent helpers.
+  - The ring macros distinguish raw monotonic counters from masked hardware indices; that distinction is central to understanding CQ walking and doorbell writes.
+  - The 32-bit `writeq` fallback is ABI/tooling-relevant because it preserves MMIO correctness across architectures.

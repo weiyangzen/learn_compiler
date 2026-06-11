@@ -1,0 +1,70 @@
+## `sources/llvm-project/llvm/lib/Target/VE/VEInstrIntrinsicVL.gen.td`
+- Auto-generated TableGen pattern file that maps `int_ve_vl_*` intrinsics onto VE machine instructions with `Pat<...>` rules. It is the bulk isel bridge for VE vector-length-aware intrinsics.
+- The visible structure is highly systematic: most operations appear in register, immediate, masked, and passthrough forms. Common axes are:
+  - address/immediate selection via `i64:$sy` vs `simm7:$I`/`uimm6:$N`/`uimm7:$N`
+  - masked vs unmasked forms via `v256i1` or `v512i1`
+  - passthrough vectors via trailing `v256f64:$pt`
+  - explicit vector length via `i32:$vl`
+- Important symbols/configuration:
+  - `LO7` and `ULO7` encode signed/unsigned immediate packing into instruction operands.
+  - `RD_NONE` and `RD_RZ` select floating-point conversion rounding modes.
+  - `CC_*` constants drive floating-point mask-generation predicates.
+  - Type conventions matter: many integer/vector intrinsics are represented through `v256f64` carriers, while masks use `v256i1` or `v512i1`.
+- Coverage is broad: vector loads/stores/scatters/gathers, broadcasts, integer and FP arithmetic, comparisons, shifts, merges, mask ops, reductions, conversions, control-register ops, fences, and cache/prefetch variants. This suggests the VE backend exposes a near-1:1 intrinsic-to-instruction mapping for VL operations.
+- Dependencies visible from the file:
+  - relies on intrinsic names such as `int_ve_vl_vaddul_vvvl`
+  - relies on instruction defs like `VADDULvvl`, `VLDrrl`, `VFMADDvvvl`, `VFMKLvl`
+  - relies on operand classes and helper fragments defined elsewhere in VE TableGen files
+  - is included by `VEInstrIntrinsicVL.td`
+- Integration role: generated selection patterns keep the intrinsic ABI stable while letting SelectionDAG choose exact VE opcodes for register/immediate/masked forms without custom C++ lowering for each intrinsic.
+- Risks:
+  - width confusion between `v256i1` and `v512i1` is easy, especially in packed/pseudo-vector (`PV*`) families.
+  - immediate handling depends on correct `LO7`/`ULO7` selection; signed/unsigned mixups would silently misencode.
+  - operand order is repetitive and easy to break in the generator, especially for store/scatter/FMA forms where machine operand order differs from intrinsic order.
+  - passthrough/mask semantics are encoded positionally; mismatches would cause wrong inactive-lane behavior.
+- Study notes:
+  - Read this as generated families, not individual hand-authored logic.
+  - Compare one intrinsic family end-to-end, e.g. `vaddul`, `vfaddd`, `vfmk*`, to learn the naming scheme.
+  - `PV*` names generally indicate packed/paired behavior and often switch to `v512i1` masks.
+
+## `sources/llvm-project/llvm/lib/Target/VE/VEInstrIntrinsicVL.td`
+- Hand-written front layer for VE VL intrinsic patterns. It contains the small set of bespoke patterns that do not fit the generator cleanly, then includes the generated file.
+- Important hand-written patterns:
+  - `int_ve_vl_pack_f32p` and `int_ve_vl_pack_f32a` build packed 64-bit values from 32-bit memory loads using `LDUrii`, `LDLZXrii`, `ORrr`, `MULULrr`, and constant materialization.
+  - `extract_vm512*` / `insert_vm512*` use `EXTRACT_SUBREG` and `INSERT_SUBREG` with `sub_vm_even` / `sub_vm_odd` to split and reassemble `v512i1`.
+  - `vmrgw` patterns add `i32` scalar forms by explicitly widening with `i2l`.
+  - `vmv`, `lsv`, and `lvs*` patterns also bridge scalar width/type mismatches through `i2l` and `l2f`.
+- Dependencies visible here:
+  - depends on address fragments like `ADDRrii`/`MEMrii`
+  - depends on subregister names `sub_vm_even` and `sub_vm_odd`
+  - depends on machine ops such as `VMRGWrvml`, `VMVrvl`, `LSVrr_v`, `LVSvr`
+  - includes `VEInstrIntrinsicVL.gen.td`, making this file the assembly point for all VL intrinsic patterns
+- Integration role: this is the curated wrapper around the generated intrinsic matcher. It handles irregular cases and type/packing shims, then delegates the large regular surface to the generated include.
+- Risks:
+  - subregister odd/even mapping is easy to invert; these patterns are correctness-critical for `v512i1` packing.
+  - the pack patterns encode constants and bit-layout assumptions inline; mistakes here would produce silently wrong packed values.
+  - manual widening/narrowing (`i2l`, `l2f`, `f2l`) means these rules are sensitive to exact scalar interpretation, not just bitwidth.
+- Study notes:
+  - Start here before the generated file; it reveals the exceptions to the general intrinsic scheme.
+  - The comments clearly separate “written by hand” from “automatically generated,” which is useful when tracing backend behavior.
+
+## `sources/llvm-project/llvm/lib/Target/VE/VEInstrPatternsVec.td`
+- Defines generic SelectionDAG-to-instruction patterns for VE vector operations and `VEC_*`-style nodes, separate from the intrinsic-specific VL matcher.
+- Important symbols/configuration:
+  - `repl_f32` / `repl_i32` patterns show how packed 32-bit values are duplicated into a 64-bit lane using shifts and `ORrr`.
+  - direct mask load/store patterns map `load/store` of `v256i1` and `v512i1` to `LDVM*` / `STVM*`; the comment says non-frameindex cases use custom lowering instead.
+  - multiclasses `vbrd_elem32`, `vbrd_elem64`, `extract_insert_elem32`, `extract_insert_elem64`, and their `patterns_*` wrappers factor repeated broadcast/extract/insert logic across element types.
+  - `Mask_Binary` abstracts boolean mask ops (`ANDM`, `ORM`, `XORM`).
+  - packing/unpacking rules cover `v256i1`/`v512i1` and `v256*.32`/`v512*.32`, mainly via `EXTRACT_SUBREG`, `INSERT_SUBREG`, `COPY_TO_REGCLASS`, and `VSHFvvil`.
+- Dependencies visible here:
+  - depends on SDNodes/pattern operators like `vec_broadcast`, `extractelt`, `insertelt`, `vec_pack`, `vec_unpack_lo`, `vec_unpack_hi`, `load`, `store`, `and`, `or`, `xor`
+  - depends on VE register classes/fragments like `V64`, `sub_vm_even`, `sub_vm_odd`, `l2i`, `i2l`, `l2f`, `f2l`
+  - depends on immediate transformers `LO7`, `LO7FP`, `ULO7`
+- Integration role: this file captures reusable, non-intrinsic vector isel behavior for VE. It complements `VEInstrIntrinsicVL*.td` by handling generic DAG nodes, type shims, and packing semantics that arise outside explicit intrinsics.
+- Risks:
+  - the `vec_unpack_lo/hi` handling for masks vs 32-bit packed vectors uses opposite-looking odd/even conventions; this is a likely source of confusion.
+  - `COPY_TO_REGCLASS` and `VSHFvvil` based pack/unpack rules depend on exact lane layout; backend changes in register interpretation would be fragile here.
+  - the comment about mask load/store being partly pseudo-instruction-based and partly custom-lowered means behavior is split across TableGen and C++ lowering paths.
+- Study notes:
+  - This file is good for learning VE lane-layout conventions.
+  - The multiclasses are the key abstraction: understand one expansion path and most element-type variants become mechanical.

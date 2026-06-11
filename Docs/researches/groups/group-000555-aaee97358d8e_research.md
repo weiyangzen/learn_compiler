@@ -1,0 +1,69 @@
+## `sources/binutils-gdb/opcodes/lm32-asm.c`
+- Purpose: CGEN-generated LM32 assembler front end. It parses textual operands/instructions into `CGEN_FIELDS`, selects a matching `CGEN_INSN`, and delegates final encoding to insert handlers.
+- Important symbols/config: `parse_imm`, `parse_hi16`, `parse_lo16`, `parse_gp16`, `parse_got16`, `parse_gotoff_hi16`, `parse_gotoff_lo16` implement LM32-specific immediate/relocation syntax. `lm32_cgen_parse_operand` is the operand switchboard. `lm32_cgen_build_insn_regex` builds mnemonic/syntax regexes for fast prefiltering. `lm32_cgen_assemble_insn` is the main entry point.
+- Dependencies: relies on CGEN parse helpers such as `cgen_parse_signed_integer`, `cgen_parse_address`, `cgen_parse_keyword`; BFD relocation constants like `BFD_RELOC_HI16`, `BFD_RELOC_GPREL16`, `BFD_RELOC_LM32_16_GOT`; opcode/insert tables initialized by `lm32_cgen_init_opcode_table` and `lm32_cgen_init_ibld_table`.
+- Integration role: bridges assembly syntax to the LM32 opcode database from `lm32-opc.c` and bitfield insertion logic from `lm32-ibld.c`. Regex prechecks reduce full parse attempts over hashed candidate instructions.
+- Risks/study notes: generated file, so durable fixes belong in the CGEN source. Parsing is mostly all-or-nothing with limited backtracking. `parse_imm` enforces 16-bit signed fit via manual masking rules; relocation wrappers accept special forms like `hi(...)`/`lo(...)`/`gp(...)` and return generic “missing `)`” or expectation errors, which are good checkpoints when tracing assembler failures.
+
+## `sources/binutils-gdb/opcodes/lm32-desc.c`
+- Purpose: CGEN-generated LM32 CPU description implementation. It defines machine/ISA metadata, attribute tables, register/CSR keywords, operand/field tables, and CPU descriptor construction/teardown.
+- Important symbols/config: `lm32_cgen_opval_h_gr` and `lm32_cgen_opval_h_csr` hold register/CSR keyword maps; `lm32_cgen_ifld_table`, `lm32_cgen_operand_table`, and `lm32_cgen_insn_table` define the architectural schema; `lm32_cgen_cpu_open` and `lm32_cgen_cpu_close` allocate and free a `CGEN_CPU_TABLE`.
+- Dependencies: uses CGEN core types (`CGEN_CPU_TABLE`, bitsets, tables), BFD machine naming via `bfd_lookup_arch` callers, regex cleanup for instruction regexes compiled elsewhere, and `xmalloc`/`free`.
+- Integration role: central descriptor factory for both assembler and disassembler paths. Rebuild helpers select hardware/operand subsets by mach/ISA and expose instruction sizing/endian metadata consumed by decoding/encoding code.
+- Risks/study notes: LM32 only exposes one ISA/mach here, but the code is generic and supports multiple selections. `lm32_cgen_cpu_open` aborts if endianness is unspecified. Cleanup frees compiled regex storage for both macro and normal instruction tables; any future change adding extra allocations must be mirrored here.
+
+## `sources/binutils-gdb/opcodes/lm32-desc.h`
+- Purpose: generated public description header for LM32. It defines architecture constants, enums, attribute indices/accessors, operand/field/hardware/instruction type identifiers, and core `cgen_fields`-adjacent declarations used across opcodes code.
+- Important symbols/config: `CGEN_ARCH lm32`, `CGEN_MIN_INSN_SIZE`/`CGEN_MAX_INSN_SIZE` both 4, `CGEN_INT_INSN_P 1`, `CGEN_MNEMONIC_OPERANDS`, opcode enum `OPCODES`, operand enum `CGEN_OPERAND_TYPE`, field enum `IFIELD_TYPE`, and attribute accessor macros like `CGEN_ATTR_CGEN_OPERAND_SIGNED_VALUE`.
+- Dependencies: pulls in `opcode/cgen.h` after defining LM32-specific enums/macros so generic CGEN code can specialize correctly. Declares extern tables produced in `lm32-desc.c`.
+- Integration role: shared ABI contract across `lm32-asm.c`, `lm32-dis.c`, `lm32-ibld.c`, `lm32-opc.c`, and semantic consumers. Most switch statements in this subset key off the enums defined here.
+- Risks/study notes: `CGEN_MNEMONIC_OPERANDS` affects hashing/parsing assumptions even though LM32 syntax is mostly conventional; worth keeping in mind when tracing mnemonic matching. Any enum reorder would ripple through generated tables and switch dispatchers.
+
+## `sources/binutils-gdb/opcodes/lm32-dis.c`
+- Purpose: CGEN-generated LM32 disassembler front end. It reads instruction bytes, finds a matching `CGEN_INSN`, extracts operands, and prints assembly syntax.
+- Important symbols/config: `lm32_cgen_print_operand` dispatches per-operand rendering; `print_normal`, `print_address`, `print_keyword` handle scalar/address/keyword formatting; `print_insn_normal` walks syntax templates; `print_insn_lm32` is the external entry point with CPU-descriptor caching.
+- Dependencies: uses `disassemble_info` callbacks for memory reads, printing, and address formatting; depends on opcode tables from `lm32_cgen_init_opcode_table` and extraction handlers from `lm32_cgen_init_ibld_table`; BFD arch/mach lookup seeds the descriptor.
+- Integration role: mirror image of `lm32-asm.c`. It decodes with `lm32-ibld.c`, renders with syntax from `lm32-opc.c`, and caches `CGEN_CPU_DESC` instances by ISA/mach/endian to avoid rebuilding tables every instruction.
+- Risks/study notes: unknown instructions print `*unknown*` and fall back to default instruction width. Branch/call operands are printed through `print_address` with `PCREL_ADDR`, so target computation correctness depends on extraction logic in `lm32-ibld.c`. Descriptor cache keys compare ISA/mach/endian, but `prev_insn_endian` is tracked separately only during creation.
+
+## `sources/binutils-gdb/opcodes/lm32-ibld.c`
+- Purpose: CGEN-generated LM32 instruction builder/extractor. It owns the bitfield-level encode/decode path between `CGEN_FIELDS` and raw instruction words.
+- Important symbols/config: `insert_normal` and `extract_normal` are generic bitfield helpers with signed/range handling. `lm32_cgen_insert_operand` and `lm32_cgen_extract_operand` map LM32 operand enums to concrete bit positions and transformations. `lm32_cgen_init_ibld_table` wires function tables into `CGEN_CPU_DESC`.
+- Dependencies: uses field metadata from `lm32-desc.h`, syntax scanning from CGEN macros, and target byte-order helpers such as `cgen_get_insn_value`/`cgen_put_insn_value`. PC-relative math uses `pc` and arithmetic shifts for branch/call immediates.
+- Integration role: shared backend for assembler insertion and disassembler extraction. `lm32-asm.c` parses textual operands into `fields`; this file materializes them into instruction bits. `lm32-dis.c` goes the other direction.
+- Risks/study notes: LM32 is configured with `CGEN_INT_INSN_P`, so many paths operate on integral instruction values rather than byte arrays. Branch/call encoding shifts by 2 and stores signed offsets; extraction reconstructs absolute targets from encoded displacement plus `pc`. Range checking is centralized in `insert_normal`, making it the first place to inspect operand overflow errors.
+
+## `sources/binutils-gdb/opcodes/lm32-opc.c`
+- Purpose: generated LM32 opcode/syntax database. It defines instruction formats, opcode base values, syntax strings, alias entries, and assembler/disassembler hash initialization.
+- Important symbols/config: `CGEN_IFMT` instances like `ifmt_add`, `ifmt_addi`, `ifmt_bi` define masks and field layouts; `lm32_cgen_insn_opcode_table` maps each instruction to syntax plus base encoding; alias instructions such as `ret`, `mv`, `mva`, `lwgprel`, `lwgotoff` are present as normal instruction entries flagged elsewhere; `lm32_cgen_init_opcode_table` compiles per-insn regexes and installs hash callbacks.
+- Dependencies: consumes ifield definitions from `lm32-desc.h`, regex builder from `lm32-asm.c`, and `CGEN_INSN` storage allocated by `lm32-desc.c`. Hash behavior is partially overridden by `lm32-opc.h`.
+- Integration role: canonical source for syntax and opcode matching used by both assembler and disassembler. The assembler hashes mnemonics and regex-matches syntax; the disassembler hashes top opcode bits and checks masks/base values.
+- Risks/study notes: macro-insn tables are empty here, so aliasing is represented as ordinary table entries rather than expansion programs. Many aliases reuse the same binary formats as base instructions; distinguishing canonical vs alias output depends on instruction attributes and disassembly lookup policy, not on separate encodings.
+
+## `sources/binutils-gdb/opcodes/lm32-opc.h`
+- Purpose: generated LM32 opcode header exposing instruction enum values, `MAX_INSNS`, disassembler hash tuning, and the `struct cgen_fields` layout shared by parser/extractor/printer code.
+- Important symbols/config: `CGEN_VERBOSE_ASSEMBLER_ERRORS` enables richer assembler diagnostics; `CGEN_DIS_HASH_SIZE 64` and `CGEN_DIS_HASH(buf,value) ((value >> 26) & 0x3f)` key disassembly lookup on the top 6 opcode bits; `enum cgen_insn_type` enumerates real and alias entries; `struct cgen_fields` stores parsed/extracted operands.
+- Dependencies: included by all LM32 implementation files. The field layout must stay aligned with switch statements in `lm32-asm.c`/`lm32-ibld.c` and operand definitions in `lm32-desc.c`.
+- Integration role: low-level ABI for the generated LM32 opcode subsystem. Hash macros directly affect `lm32-opc.c`’s initialization and `lm32-dis.c`’s candidate lookup performance.
+- Risks/study notes: because aliases are in the same enum/table space as real instructions, code that assumes contiguous “real instruction only” numbering would be fragile. The empty `CGEN_INIT_*` macros confirm there is no LM32-specific per-stage setup in this generated layer.
+
+## `sources/binutils-gdb/opcodes/lm32-opinst.c`
+- Purpose: generated semantic operand-instance table for LM32. It annotates each instruction with input/output operand roles, hardware kinds, modes, and special flags such as conditional references.
+- Important symbols/config: `sfmt_*_ops` arrays describe operand usage per semantic format; `lm32_cgen_opinst_table` maps every `CGEN_INSN_TYPE` to one of those arrays; `lm32_cgen_init_opinst_table` attaches the opinst pointer to each instruction descriptor.
+- Dependencies: uses hardware enums from `lm32-desc.h`, modes from CGEN, and instruction numbering from `lm32-opc.h`. It does not perform encoding/decoding itself; it is metadata for higher-level semantic consumers.
+- Integration role: useful for simulators, analyzers, or other CGEN clients that need operand read/write sets independent of syntax. Examples include branches marking `pc` as output and loads/stores expressing memory operands explicitly.
+- Risks/study notes: some semantic names are verbose synthesized expressions like `h_memory_SI_add__SI_r0_ext__SI_trunc__HI_imm`; those are generated artifacts, not hand-maintained APIs. Aliases usually reuse the semantic format of their underlying base instruction, which is helpful when comparing canonical vs alias behavior.
+
+## `sources/binutils-gdb/opcodes/loongarch-coder.c`
+- Purpose: hand-written LoongArch opcode utility layer for parsing operand format strings, encoding/decoding split immediates, splitting argument lists, and expanding macro templates.
+- Important symbols/config: `loongarch_decode_imm` and `loongarch_encode_imm` translate between bit-field specs like `10:10<<2` and integer immediates. `loongarch_parse_format` validates and tokenizes operand format strings into escape codes and bitfield slices. `loongarch_foreach_args` walks arguments and invokes a caller-supplied helper to accumulate an instruction word.
+- Dependencies: depends on `opcode/loongarch.h` for `insn_t`, `MAX_ARG_NUM_PLUS_2`, and LoongArch opcode metadata. Uses standard library parsing helpers (`strtol`, `atoi`) and heap allocation for string helpers.
+- Integration role: shared infrastructure under LoongArch assembler/disassembler/macro-expansion code. It separates format-string interpretation from architecture policy by using callback hooks (`helper`, `map`, macro helper).
+- Risks/study notes: format parsing is strict and returns `-1` on malformed patterns; callers need to propagate that cleanly. `loongarch_expand_macro_with_format_map` allocates a fixed `1024 + 6 * len_str` buffer based on comments/assumptions rather than exact sizing, so this is a notable place to inspect if macro expansion rules evolve. Signed-width handling in `loongarch_bits_imm_needed` is subtle and worth testing around negative edge cases.
+
+## `sources/binutils-gdb/opcodes/loongarch-dis.c`
+- Purpose: hand-written LoongArch disassembler implementation. It selects opcodes by binary format, applies user options, and prints operands with styled output.
+- Important symbols/config: `get_loongarch_opcode_by_binfmt` lazily initializes per-ASE opcode hash tables and resolves aliases, including a special skip rule for `amswap.w` aliasing when `rd != rj`. `parse_loongarch_dis_options` recognizes `no-aliases` and `numeric`. `dis_one_arg` decodes each format operand and updates branch metadata. `print_insn_loongarch` is the public entry point.
+- Dependencies: uses LoongArch opcode/ASE tables and register-name arrays from `opcode/loongarch.h`, `disassemble_info` styled-print/read-memory hooks, and helper routines from `loongarch-coder.c` such as `loongarch_decode_imm`, `loongarch_split_args_by_comma`, and `loongarch_foreach_args`.
+- Integration role: architecture-specific disassembly frontend for GNU opcodes. It combines binary opcode selection with operand-format-driven printing and disassembler UI options.
+- Risks/study notes: option parsing runs only once via static `not_init_yet`, so disassembler-option changes after first use will not take effect in-process. The function temporarily stores `&insn` in `info->private_data` for operand callbacks, which is fine synchronously but is implicit coupling. Alias display behavior depends on both global `loongarch_dis_show_aliases` and opcode-table `INSN_DIS_ALIAS` flags, so canonical-vs-alias output bugs should be traced through both layers.

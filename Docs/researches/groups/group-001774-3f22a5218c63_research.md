@@ -1,0 +1,78 @@
+## `sources/bpf-next/drivers/gpu/drm/radeon/ci_dpm.c`
+- Purpose: main dynamic power management implementation for CIK-era Radeon GPUs in this subset. It builds SMC-resident DPM/thermal/power tables, parses VBIOS power states, programs memory timing and PCIe/SCLK/MCLK policies, and drives runtime state transitions through SMC messages and MMIO/SMC register writes.
+- Important symbols/configuration:
+  - ASIC-specific Powertune presets: `defaults_hawaii_xt`, `defaults_hawaii_pro`, `defaults_bonaire_xt`, `defaults_saturn_xt`.
+  - DIDT programming table: `didt_config_ci[]`, consumed by `ci_program_pt_config_registers()`.
+  - Core private accessors/state helpers: `ci_get_pi()`, `ci_get_ps()`, `ci_update_current_ps()`, `ci_update_requested_ps()`.
+  - SMC control path: `ci_send_msg_to_smc*()`, `ci_start_dpm()`, `ci_stop_dpm()`, `ci_dpm_start_smc()`, `ci_dpm_stop_smc()`.
+  - Table builders/uploaders: `ci_init_smc_table()`, `ci_populate_all_graphic_levels()`, `ci_populate_all_memory_levels()`, `ci_populate_smc_*_level()`, `ci_populate_pm_base()`, `ci_populate_initial_mc_reg_table()`.
+  - Runtime transitions: `ci_dpm_enable()`, `ci_dpm_disable()`, `ci_dpm_set_power_state()`, `ci_dpm_force_performance_level()`.
+  - Thermal/fan control: `ci_thermal_*`, `ci_fan_ctrl_*`, `ci_enable_power_containment()`, `ci_enable_smc_cac()`, `ci_enable_thermal_based_sclk_dpm()`.
+  - VBIOS/PPLIB parsing: `ci_parse_power_table()`, `ci_parse_pplib_non_clock_info()`, `ci_parse_pplib_clock_info()`, `ci_get_vbios_boot_values()`.
+- Dependencies:
+  - Uses `struct ci_power_info` and related types from `ci_dpm.h`.
+  - Depends heavily on AtomBIOS/PowerPlay data and helper APIs: `radeon_atom_*`, `r600_*`, `si_*`, `cik_*`, plus SMC SRAM helpers from `ci_smc.c`.
+  - Relies on `SMU7_*` table layouts and extensive register/macro definitions from included Radeon/CIK headers.
+- Integration role:
+  - This is the policy layer above low-level SMC SRAM access. It translates parsed firmware/VBIOS state into SMU7 binary tables, uploads them, then toggles features in the correct order during init, late enable, disable, and per-state updates.
+  - It also bridges display/video subsystems into DPM decisions: vblank gating, UVD/VCE enable masks, display-gap programming, PCIe performance requests, and memory timing changes.
+- Risks / sharp edges visible in code:
+  - `ci_populate_mvdd_value()` always returns `-EINVAL`, even after assigning a voltage; callers therefore cannot observe success. In `ci_populate_smc_acpi_level()` this forces `MinMvdd = 0`.
+  - `ci_find_dpm_states_clocks_in_dpm_table()` contains `if (CISLAND_MINIMUM_ENGINE_CLOCK != CISLAND_MINIMUM_ENGINE_CLOCK)`, which is always false, so the non-OD SCLK table-update path is effectively dead here.
+  - Many flows depend on counts and tables lining up exactly (`cac_leakage_table`, voltage dependencies, MC timing tables). Several checks exist, but mismatches still often degrade to generic `-EINVAL`.
+  - `ci_populate_dw8()` reads `TdcWaterfallCtl` from SRAM, then overwrites the result with a preset unconditionally; the read currently acts only as an address/probe validation.
+  - PCIe enable-mask upload is disabled under `#if 0`; runtime trimming computes a PCIe mask but does not upload it through the normal mask path.
+  - A large amount of logic is ASIC/revision-specific and register-sensitive; special patching for `0x67B0/0x67B1` rev 0 suggests known hardware errata paths.
+- Study notes:
+  - Read top-down in this order: init path (`ci_dpm_init` -> `ci_dpm_enable`), SMC table construction (`ci_init_smc_table` and helpers), then runtime state switch (`ci_dpm_set_power_state`).
+  - Keep three data domains separate: parsed VBIOS power states (`radeon_ps`/`ci_ps`), software DPM tables (`ci_dpm_table`), and SMC-resident binary tables (`SMU7_Discrete_*`).
+  - Endianness matters: most SMC tables are written in big-endian field form before `ci_copy_bytes_to_smc()`.
+  - Memory-clock handling is the most coupled area: it touches voltage dependencies, PLL calculation, stutter/strobe flags, MC register tables, and arb timing uploads.
+
+## `sources/bpf-next/drivers/gpu/drm/radeon/ci_dpm.h`
+- Purpose: internal header defining CI-family DPM state, table formats, constants, flags, and the SMC helper API boundary used by `ci_dpm.c` and `ci_smc.c`.
+- Important symbols/configuration:
+  - Core software power-state types: `struct ci_pl`, `struct ci_ps`, `struct ci_dpm_level`, `struct ci_single_dpm_table`, `struct ci_dpm_table`.
+  - Memory-controller support structures: `struct ci_mc_reg_entry`, `struct ci_mc_reg_table`.
+  - Leakage / ULV / boot-state bookkeeping: `struct ci_ulv_parm`, `struct ci_leakage_voltage`, `struct ci_vbios_boot_state`.
+  - Large per-device private state: `struct ci_power_info`, which aggregates parsed tables, SMC offsets/tables, feature caps, runtime flags, thermal/fan state, and cached current/requested PS copies.
+  - Powertune/DIDT config metadata: `enum ci_pt_config_reg_type`, `struct ci_pt_config_reg`, `struct ci_pt_defaults`.
+  - Update flags and feature bits: `DPMTABLE_*`, `POWERCONTAINMENT_FEATURE_*`, voltage-control mode defines.
+  - Tuning defaults/constants: `CISLAND_TARGETACTIVITY_DFLT`, `CISLAND_MCLK_TARGETACTIVITY_DFLT`, `CISLAND_MINIMUM_ENGINE_CLOCK`, PCIe performance request constants.
+- Dependencies:
+  - Pulls in `ppsmc.h`, `radeon.h`, and `smu7_discrete.h`; many members are direct `SMU7_Discrete_*` table types.
+  - Exposes prototypes for low-level SMC SRAM and clock/reset helpers implemented in `ci_smc.c`.
+- Integration role:
+  - Serves as the shared contract between the high-level DPM policy code and the SMC access layer.
+  - `struct ci_power_info` is the central anchor stored in `rdev->pm.dpm.priv`; nearly every runtime path in `ci_dpm.c` reads or mutates it.
+- Risks / sharp edges visible in definitions:
+  - `struct ci_power_info` is very broad and mixes persistent capability flags, parsed firmware data, transient runtime state, and binary upload buffers; this increases coupling and makes partial initialization/error unwinding fragile.
+  - Many fields depend on table-count conventions inherited from firmware (`SMU7_MAX_LEVELS_*`, `MAX_AC_TIMING_ENTRIES`, `SMU7_DISCRETE_MC_REGISTER_ARRAY_SIZE`); misuse can silently truncate or reject states.
+  - Boolean capability flags are numerous and interdependent; correctness depends on call sites setting them consistently before feature enable.
+- Study notes:
+  - Start with `struct ci_power_info`; it explains most of what `ci_dpm.c` is trying to build and manage.
+  - The header is also the quickest map of which subsystems exist in this implementation: voltage control, PCIe, ULV, CAC/powertune, MC timing, thermal/fan, and SMC table upload.
+
+## `sources/bpf-next/drivers/gpu/drm/radeon/ci_smc.c`
+- Purpose: low-level CI SMC support layer. It provides SRAM read/write/copy primitives, firmware upload, and basic SMC reset/clock/start state control.
+- Important symbols/configuration:
+  - Address validation/setup: `ci_set_smc_sram_address()`.
+  - Bulk SRAM writer: `ci_copy_bytes_to_smc()`, including BE packing and tail-byte read-modify-write.
+  - Lifecycle controls: `ci_start_smc()`, `ci_reset_smc()`, `ci_stop_smc_clock()`, `ci_start_smc_clock()`, `ci_is_smc_running()`.
+  - Boot helper: `ci_program_jump_on_start()` writes a 4-byte jump instruction at SMC address `0x0`.
+  - Firmware upload: `ci_load_smc_ucode()`, supporting both “new_fw” headered blobs and legacy family-specific offsets/sizes.
+  - Scalar SRAM accessors: `ci_read_smc_sram_dword()`, `ci_write_smc_sram_dword()`.
+- Dependencies:
+  - Uses Radeon register macros and firmware metadata from `radeon_ucode.h`, `ppsmc.h`, `cikd.h`, and `ci_dpm.h`.
+  - Synchronizes indirect SMC SRAM access with `rdev->smc_idx_lock`.
+- Integration role:
+  - This file is the mechanism layer beneath `ci_dpm.c`: all SMC table uploads, firmware header reads, and soft-register writes flow through these helpers.
+  - It encapsulates the indirect indexed SRAM path and the endian/locking rules required for safe SMC memory access.
+- Risks / sharp edges visible in code:
+  - Strict alignment/range checks reject non-4-byte-aligned SRAM accesses; callers must handle packed structures carefully.
+  - `ci_program_jump_on_start()` passes `sizeof(data)+1` as the SRAM limit for address `0x0`; it works for the 4-byte write but is unusually narrow and worth verifying if reused as a pattern.
+  - Firmware upload assumes size is 4-byte aligned and writes directly with auto-increment; malformed firmware metadata would be fatal.
+  - `ci_is_smc_running()` uses a heuristic (`!CK_DISABLE && pc_c >= 0x20100`) rather than an explicit state bit.
+- Study notes:
+  - This file is small but foundational: understand its locking and BE SRAM layout before reading the table-construction code in `ci_dpm.c`.
+  - The distinction between MMIO register space and indirect SMC SRAM space is central; these helpers only cover the latter plus a few SMC control registers.

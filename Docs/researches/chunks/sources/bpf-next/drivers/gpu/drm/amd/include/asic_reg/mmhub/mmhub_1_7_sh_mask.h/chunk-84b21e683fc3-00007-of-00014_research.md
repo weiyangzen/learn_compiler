@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/mmhub/mmhub_1_7_sh_mask.h`
+
+**Purpose:** Partial view of an AMDGPU MMHUB 1.7 register shift/mask header. It defines C preprocessor constants for packing and extracting bitfields in 32-bit MMHUB-related hardware registers. The visible chunk is declarative only: no functions, structs, includes, or executable logic.
+
+**Important symbols/configuration:** The chunk is dominated by `#define` pairs following the pattern `REGISTER__FIELD__SHIFT` and `REGISTER__FIELD_MASK`. Visible register groups include `MMEA1_GMI_*`, `MMEA1_IO_*`, `MMEA1_ADDRNORM*`, `MMEA1_ADDRDEC*`, `MMEA1_SDP_*`, `MMEA1_PERFCOUNTER*`, `MMEA1_EDC_*`, and `MMEA1_DSM_*`. These cover GMI/IO client-to-group maps, group-to-VC maps, lazy request accumulation, CAM/reorder controls, priority aging/queuing/fixed/urgency controls, address normalization and decoding, arbitration, credits, latency sampling, perf counters, EDC counts, and DSM/error-injection controls.
+
+**Dependencies:** This chunk has no visible include dependencies. Its consumers are expected to be C code or other headers that program AMD MMHUB registers using these symbolic constants. The constants use `L`-suffixed 32-bit-looking masks such as `0xFFFFFFFFL`, `0x80000000L`, and packed field masks.
+
+**Integration role:** This file is ABI/binary-tooling relevant because the constants encode hardware register layouts. Driver code can use the `SHIFT` values and `MASK` values to compose MMIO register writes or decode reads without hard-coding bit positions. Naming indicates the `MMEA1` instance and separates DRAM, GMI, IO, SDP, address normalization, address decode, performance, EDC, and DSM control surfaces.
+
+**Risks:** Correctness depends entirely on the generated mask/shift values matching the hardware spec. A one-bit error can silently misprogram hardware arbitration, address decode, performance counters, or error-injection behavior. The visible chunk starts mid-context and ends mid-definition at `MMEA1_DSM_CNTL2__GMIWR_DATAMEM_ENABLE_ERROR_INJECT_MASK`, so this excerpt alone is not syntactically complete. Because the masks use `long` literals, consumers should avoid assumptions about signedness/width in expressions, especially around high-bit masks like `0x80000000L`.
+
+**Study notes:** Treat this as generated register metadata, not hand-written control flow. Useful patterns: 2-bit client group fields packed across 32 CIDs, 3-bit group priority/VC fields, 4-bit address selection fields, 8-bit threshold/limit fields, and single-bit enable/mode flags. Address normalization registers expose base/limit/offset fields shifted at `0xc`, while address decode blocks repeat for `ADDRDEC0`, `ADDRDEC1`, and `ADDRDEC2` with CS/SECCS variants.

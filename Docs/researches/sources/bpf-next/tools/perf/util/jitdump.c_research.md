@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/tools/perf/util/jitdump.c
+
+Source group: `group-004555-805eeb81e261`
+Grouped report: `Docs/researches/groups/group-004555-805eeb81e261_research.md`
+
+## `sources/bpf-next/tools/perf/util/jitdump.c`
+Processes `jitdump` files into synthesized perf `MMAP2` events and companion ELF files for symbolization. `struct jit_buf_desc` carries session/output/nsinfo state, buffered JIT records, pending debug/unwinding payloads, endian/timestamp mode, and code-load accounting; helper paths open/validate the dump, parse `jr_*` records, emit ELF images via `jit_write_elf()`, and inject perf events. Dependencies include perf session/event machinery, namespace handling, symbol/DSO tracking, ELF/JIT dump format headers, TSC conversion, and filesystem/syscalls. Integration role: `jit_process()` detects marker mmaps (`jit-<pid>.dump`), optionally suppresses later anonymous mappings for already-processed PIDs, then injects repiped mappings so downstream perf tooling sees normal DSOs instead of opaque JIT memory. Risks: file-format parsing and byte swapping, namespace PID translation, handling of arch timestamps vs `CLOCK_MONOTONIC`, ownership of pending debug/unwinding blobs across record ordering, and a suspicious `jit_open()` extra-header read path that reallocates then uses `bs - bsz` after updating `bsz`. Study notes: understand the record types in `jitdump.h`, then follow `jit_detect -> jit_inject -> jit_process_dump -> jit_repipe_code_load/move`.

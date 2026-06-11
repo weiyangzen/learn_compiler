@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_7_2_0_offset.h`
+
+Partial chunk of a generated AMDGPU NBIO 7.2.0 register-offset header. It defines C preprocessor constants for PCIe/BIF PLR configuration/decode register offsets and their register-base index macros. The chunk starts mid-definition in the `BIFPLR1_0` area and ends mid-definition in `BIFPLR5_0`, so boundaries are incomplete.
+
+Important symbols are the `regBIFPLR{1..5}_0_*` macros and paired `regBIFPLR{1..5}_0_*_BASE_IDX` macros. Every visible `*_BASE_IDX` is `5`. Visible address blocks include `nbio_pcie0_bifplr2_cfgdecp` through `nbio_pcie0_bifplr5_cfgdecp`, with comments giving base addresses `0x11102000`, `0x11103000`, `0x11104000`, and `0x11105000`. The register constants themselves progress by PLR instance, for example `BIFPLR2_0` around `0x400800`, `BIFPLR3_0` around `0x400c00`, `BIFPLR4_0` around `0x401000`, and `BIFPLR5_0` around `0x401400`.
+
+The register families cover PCI/PCIe config-space style fields: vendor/device IDs, command/status, class/revision, bridge windows, interrupt fields, MSI/MSI map, SSID, PCIe capability registers, virtual channel capability/resource registers, device serial number, Advanced Error Reporting logs/status/masks, secondary PCIe capability, lane equalization, ACS, multicast, L1 PM substate, DPC, root port PIO error reporting, ESM, data link feature, 16GT PHY/link controls, lane margining, CCIX, and CCIX ESM/transition controls.
+
+Several macros intentionally alias the same numeric offset because they name packed fields within the same register dword: examples include `VENDOR_ID`/`DEVICE_ID`, `COMMAND`/`STATUS`, `DEVICE_CNTL`/`DEVICE_STATUS`, `LINK_CNTL`/`LINK_STATUS`, capability-list/header pairs, control/status pairs, and lane margining control/status pairs. Lane-related registers also group multiple lanes per dword, such as 16GT equalization controls where lanes 0-3 share one offset, 4-7 share the next, and so on.
+
+Dependencies are purely preprocessor-level in the visible chunk: no includes, functions, structs, or type definitions appear here. Its integration role is to provide symbolic register addresses for AMDGPU/NBIO code that includes this generated ASIC register header and performs register access elsewhere.
+
+Risks and study notes: treat the duplicate offsets as intentional field aliases, not copy-paste errors. Manual edits are high risk because the register sequence is large, repetitive, and hardware-specific. The uniform `BASE_IDX 5` is part of the addressing contract for these macros. Since the chunk is truncated at both ends, do not assume it contains full guard macros, include dependencies, all PLR instances, or the complete `BIFPLR5_0` block.

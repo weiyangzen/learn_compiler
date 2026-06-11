@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/tools/testing/selftests/hid/tests/test_sony.py
+
+Source group: `group-004619-4d650bc5bcf9`
+Grouped report: `Docs/researches/groups/group-004619-4d650bc5bcf9_research.md`
+
+## `sources/bpf-next/tools/testing/selftests/hid/tests/test_sony.py`
+- Purpose: selftests for Sony/PlayStation HID drivers, covering PS3 `hid_sony` and PS4/PS5 `hid_playstation` behavior for gamepad input, IMU calibration, battery reporting, and controller touchpad multitouch.
+- Important symbols/configuration: `PS3_MODULE`, `PS4_MODULE`, `PS5_MODULE` select kernel modules; `SonyBaseTest` extends `BaseTest.TestGamepad` and adds `SonyPS4ControllerTest` with shared PS4/PS5 sensor, battery, and touchpad tests; `CalibratedPS4Controller*` and `CalibratedPS5Controller*` hardcode processed calibration coefficients so tests remain stable even if hid-tools/device defaults drift; concrete `TestPS*` classes instantiate `hidtools.device.sony_gamepad` devices and attach `application_matches`.
+- Dependencies: local `.base.application_matches` and `KernelModule`, `.test_gamepad.BaseTest`, Sony device models from `hidtools.device.sony_gamepad`, `BusType`, `libevdev`, `pytest`, and logging.
+- Integration role: these tests validate that hid-tools Sony device emulators, kernel calibration paths, and evdev/power-supply export all line up. PS4/PS5 reuse the same behavioral suite because both expose accelerometer, gyroscope, battery, and touchpad collections; PS3 is separate because it uses `hid_sony` and LED/ready-state behavior.
+- Risks: `test_accelerometer` and especially `test_gyroscope` rely on tolerance windows around kernel calibration math, so small calibration-path changes can fail tests without a true regression; battery assertions branch on `BusType.BLUETOOTH`, so USB vs Bluetooth semantics differ; evdev node lookup by literal names (`"Accelerometer"`, `"Touch Pad"`) couples tests to collection naming; as shown, `test_led` is indented inside the `start_controller` fixture, which would make it a nested function rather than a collected test.
+- Study notes: the useful logic is concentrated in `SonyPS4ControllerTest`; the touchpad tests are a smaller Sony-specific analogue of the generic multitouch tests, using `PSTouchPoint`; the calibration mixins are key because they intentionally duplicate kernel-processed values to decouple selftests from future calibration-data changes; PS3’s autouse fixture shows a device-specific bring-up requirement: a synthetic PS button press is needed before normal event handling.

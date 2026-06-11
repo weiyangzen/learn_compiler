@@ -1,0 +1,13 @@
+## `sources/libabigail/tests/data/test-diff-suppr/test45-abi.xml`
+
+**Purpose:** Partial libabigail ABI XML fixture describing exported ABI for Linux wireless/cfg80211-related compilation units. It records struct/union/enum layouts, pointer/qualified/function types, variables, and ELF-visible function declarations for ABI diff and suppression tests.
+
+**Important symbols/configuration:** The chunk covers `abi-instr` entries for `net/wireless/core.c`, `radiotap.c`, `util.c`, `reg.c`, `scan.c`, and the start of `nl80211.c`, all with `address-size='64'` and `language='LANG_C89'`. Key ABI types include cfg80211 request/config structs such as `cfg80211_scan_request`, `cfg80211_connect_params`, `cfg80211_assoc_request`, `cfg80211_ibss_params`, `cfg80211_csa_settings`, `cfg80211_nan_func`, `cfg80211_pmsr_request`, radiotap iterator/header structs, IEEE 802.11 management frame unions, and nl80211 enums/attrs. It also records exported symbols like `wiphy_new_nm`, `wiphy_register`, `ieee80211_radiotap_iterator_init`, `ieee80211_channel_to_frequency`, `cfg80211_get_bss`, `cfg80211_inform_bss_data`, `__cfg80211_alloc_event_skb`, and `cfg80211_vendor_cmd_reply`.
+
+**Dependencies:** This XML depends heavily on prior `type-id-*` definitions outside the chunk. Many fields reference kernel networking, cfg80211, nl80211, sk_buff, net_device, channel, station, and regulatory domain types by ID. UAPI enums from `include/uapi/linux/nl80211.h` are embedded alongside internal kernel structs from `include/net/cfg80211.h` and `include/linux/ieee80211.h`.
+
+**Integration role:** The file is test input for libabigail, not executable code. Its role is to provide a stable ABI snapshot with exact byte/bit sizes, member offsets, ELF symbol IDs, source paths, and line metadata so diff/suppression logic can detect or ignore ABI changes.
+
+**Risks:** Manual edits are fragile because type IDs, pointer aliases, member offsets, enum values, flexible/infinite arrays, and ELF symbol names must remain internally consistent. Several structs include bit-level offsets and packed/flexible members, so small layout changes may alter test behavior. The chunk is partial, so referenced type IDs cannot be fully resolved from this view alone.
+
+**Study notes:** Read this as generated ABI metadata. Focus on `<abi-instr>` boundaries, `<class-decl>` sizes/member offsets, `<enum-decl>` numeric stability, and `<function-decl>` parameter/return type IDs. For ABI investigations, exported function declarations and public struct layouts are the highest-signal parts; anonymous unions/structs and pointer typedef runs mainly provide the type graph needed by libabigail.

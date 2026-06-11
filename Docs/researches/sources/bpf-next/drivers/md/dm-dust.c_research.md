@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/md/dm-dust.c
+
+Source group: `group-002078-d6086241b91a`
+Grouped report: `Docs/researches/groups/group-002078-d6086241b91a_research.md`
+
+## `sources/bpf-next/drivers/md/dm-dust.c`
+Purpose: the `dust` test target simulates medium read errors on configured logical blocks and can also make a block survive a limited number of failed writes before being cleared. Important symbols/config: `struct badblock` stores an RB-tree node plus block number and `wr_fail_cnt`; `struct dust_device` stores badblock tree, block geometry (`blksz`, `sect_per_block[_shift]`), start offset, and toggles `fail_read_on_bb`/`quiet_mode`. Dependencies: device-mapper core, rbtrees, block-sector math, ioctl forwarding. Integration role: `dust_ctr()` validates block size and target max I/O len, `dust_map()` remaps bios to the underlying device and checks the current block against the badblock tree, `dust_message()` is the control plane for adding/removing/querying/listing/clearing bad blocks and toggling behavior. Risks: most behavior is message-driven, so correctness depends on runtime commands; reads/writes only consult the tree when `fail_read_on_bb` is enabled; writes can mutate the tree by consuming `wr_fail_cnt` or deleting the bad block entirely. Study notes: pay attention to the unit conversion boundary: message APIs operate in “blocks”, while I/O path converts sectors to blocks via `sect_per_block_shift`.

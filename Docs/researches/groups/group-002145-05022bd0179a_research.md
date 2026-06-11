@@ -1,0 +1,47 @@
+## `sources/bpf-next/drivers/media/i2c/ov5648.c`
+- Purpose: V4L2 I2C subdevice driver for OmniVision OV5648, exposing multiple RAW Bayer modes, 8-bit and 10-bit bus codes, manual/auto image controls, and runtime-PM-managed streaming.
+- Important symbols/configuration: `ov5648_mode`, `ov5648_pll1_config`, `ov5648_pll2_config`, `ov5648_sensor`, `ov5648_modes[]`, `ov5648_mbus_codes[]`, `ov5648_link_freq_menu[]`, and the large register/mask set for crop, timing, PLL, ISP, AWB, MIPI, and test pattern control.
+- Dependencies: Linux I2C/clk/regulator/GPIO/runtime PM APIs plus V4L2 subdev, controls, fwnode endpoint parsing, media pad/entity helpers, and CSI-2 endpoint metadata (`num_data_lanes`, `link_frequencies`).
+- Integration role: parses firmware endpoint, sets power rails/clock/GPIOs, derives MIPI link frequency and pixel rate from selected mode and bus code, configures hardware only when powered, then exports format/frame-size/frame-interval enumeration and streaming through the media graph.
+- Risks: `ov5648_read()` / `ov5648_write()` only treat `< 0` as failure and do not reject short I2C transfers; `ov5648_g_volatile_ctrl()` switches on `V4L2_CID_EXPOSURE_AUTO` / `V4L2_CID_AUTOGAIN` while the volatile flags are set on `exposure` / `gain`; `ov5648_state_mipi_configure()` logs missing link-frequency matches but can still continue without hard failure.
+- Study notes: this file is unusually self-contained and documents mode math and clock trees well; the core flow is `probe -> state_init -> runtime resume -> sensor_init -> state_configure -> s_stream`, with mode programming split cleanly into geometry, binning/subsampling, and PLL setup.
+
+## `sources/bpf-next/drivers/media/i2c/ov5670.c`
+- Purpose: OV5670 V4L2 sensor driver for fixed 10-bit GRBG output, multiple full-FOV subsampled modes, runtime PM, ACPI/OF discovery, and a conventional analogue/digital gain plus exposure control set.
+- Important symbols/configuration: `supported_modes[]`, `ov5670_mode`, `ov5670_reg_list`, `link_freq_configs[]`, `mipi_data_rate_840mbps[]`, `OV5670_FIXED_PPL`, `OV5670_VTS_30FPS`, and the per-mode register tables encoding crop/output/timing.
+- Dependencies: I2C transfer helpers, clk/regulator bulk, optional GPIOs, ACPI `acpi_dev_state_d0()`, V4L2 subdev/control/fwnode APIs, and CSI-2 endpoint parsing with lane count affecting pixel-rate math.
+- Integration role: startup is table-driven: identify chip, software-reset, load PLL table for selected link frequency, load mode table, configure MIPI lane register, replay control values, then assert `MODE_STREAMING`; pad ops provide nearest-mode selection and read-only crop reporting from a fixed analog crop rectangle.
+- Risks: only one Bayer order and one link-frequency family are supported; `ov5670_stop_streaming()` intentionally suppresses stop errors from callers; `set_selection` is wired to `get_selection`, so crop is informational only and not configurable despite selection hooks being present.
+- Study notes: the driver is mode-table heavy and logic-light; the key dynamic parts are control propagation (`VBLANK` updates exposure range), runtime PM sequencing, and `set_pad_format()` updating `link_freq`, `pixel_rate`, `vblank`, and `hblank` together.
+
+## `sources/bpf-next/drivers/media/i2c/ov5675.c`
+- Purpose: OV5675 V4L2 sensor driver for two 10-bit GRBG modes, 2-lane CSI-2, runtime PM, ACPI/OF matching, and basic image controls including flips and grouped digital gain updates.
+- Important symbols/configuration: `supported_modes[]`, `link_freq_configs[]`, `mipi_data_rate_900mbps[]`, `to_pixel_rate()`, `to_pixels_per_line()`, `OV5675_REG_GROUP_ACCESS`, and grouped digital gain writes via `OV5675_REG_MWB_{R,G,B}_GAIN`.
+- Dependencies: I2C raw register access, regulator bulk APIs, sensor clock, reset GPIO, V4L2 subdev/control/fwnode helpers, and firmware validation in `ov5675_get_hwcfg()` for 2 lanes and required link frequencies.
+- Integration role: powers on early in probe, validates chip ID, installs controls/media entity, and later starts streaming by writing link-frequency PLL setup, mode register table, replaying V4L2 controls, and finally switching mode-select to streaming.
+- Risks: `ov5675_set_ctrl()` ignores return values from `ov5675_set_ctrl_hflip()` and `ov5675_set_ctrl_vflip()`; `VBLANK` writes `height + ctrl->val + 10`, so control semantics are sensor-specific and not obviously symmetric with the control range; only two static modes exist.
+- Study notes: compared with `ov5670.c`, this file is narrower but more explicit about grouped register commits and flip register semantics; the digital-gain path is noteworthy because it writes manual white-balance gain registers instead of the nominal `OV5675_REG_DIGITAL_GAIN`.
+
+## `sources/bpf-next/drivers/media/i2c/ov5693.c`
+- Purpose: OV5693 low-level driver using the V4L2 CCI/regmap helpers, with dynamic crop/format state, optional 2x binning, fixed 10-bit Bayer output, and runtime autosuspend.
+- Important symbols/configuration: `ov5693_global_regs[]`, embedded `ov5693_mode` state inside `struct ov5693_device`, `__ov5693_calc_vts()`, crop/format register macros, fixed `OV5693_LINK_FREQ_419_2MHZ` and `OV5693_PIXEL_RATE`, and test-pattern bit tables.
+- Dependencies: `v4l2-cci.h` regmap-style register access, bulk regulators, clk/GPIO/runtime PM, V4L2 controls with fwnode property import, and subdev state APIs for TRY/ACTIVE crop and format handling.
+- Integration role: probe powers up immediately, verifies the sensor, seeds active crop/format defaults, then uses pad ops to let users change crop and select either native or 2x binned output; resume replays global settings and mode programming before streaming can restart.
+- Risks: `ov5693_g_volatile_ctrl()` uses `V4L2_CID_EXPOSURE_ABSOLUTE` / `V4L2_CID_AUTOGAIN`, but the created controls are `V4L2_CID_EXPOSURE` / `V4L2_CID_ANALOGUE_GAIN`; `ov5693_get_fmt()` always returns active `mode.format` and ignores TRY-state storage; `VBLANK` control minimum is set from `OV5693_TIMING_MIN_VTS`, which is a raw VTS quantity rather than obvious blanking lines.
+- Study notes: this is the most stateful file in the set: crop, output size, binning, VTS, and control ranges are recalculated together, and mode programming is not table-driven beyond the global register block.
+
+## `sources/bpf-next/drivers/media/i2c/ov5695.c`
+- Purpose: OV5695 V4L2 subdevice driver with several fixed mode tables, manual power sequencing, runtime PM, and standard exposure/gain/test-pattern controls for 10-bit Bayer capture.
+- Important symbols/configuration: `ov5695_global_regs[]`, `supported_modes[]`, `ov5695_find_best_fit()`, `OV5695_PIXEL_RATE`, `OV5695_LINK_FREQ_420MHZ`, and mode metadata (`max_fps`, `hts_def`, `vts_def`, `exp_def`) that drive control ranges.
+- Dependencies: raw I2C transfer helpers, ordered regulator enables/disables, mandatory reset GPIO, legacy sensor-clock acquisition, V4L2 subdev/control/media-entity APIs, and no explicit firmware endpoint validation in the visible code.
+- Integration role: probe powers the device, checks chip ID, registers controls/entity, and later streaming replays the global table, then the selected mode table, then control values, then writes `OV5695_MODE_STREAMING`.
+- Risks: digital gain programming overwrites `ret` with the second register write, so failure on the low-byte write can be lost; `ov5695_1296x972_regs[]` contains an explicit `0x0100 = 0x01` stream-on inside the mode table while other modes do not; hardware assumptions like lane count/bits-per-sample are compile-time constants rather than validated from firmware here.
+- Study notes: this file is closer to an older table-driven sensor driver style than the newer CCI-based ones; most dynamic behavior is limited to nearest-mode selection and control range updates derived from the chosen mode.
+
+## `sources/bpf-next/drivers/media/i2c/ov6211.c`
+- Purpose: recent OV6211 monochrome sensor driver for a single `400x400` `Y8` CSI-2 mode at 120 fps, using V4L2 CCI helpers and the modern `enable_streams` / `disable_streams` pad API path.
+- Important symbols/configuration: `supported_modes[]` with one mode, `ov6211_400x400_120fps_mode[]`, `OV6211_LINK_FREQ_480MHZ`, `OV6211_REG_PRE_ISP`, saved `pre_isp` state, and the single-format `ov6211_update_pad_format()` path (`MEDIA_BUS_FMT_Y8_1X8`).
+- Dependencies: CCI regmap, runtime PM, bulk regulators, optional reset GPIO, XVCLK validation, fwnode link-frequency bitmap checking, V4L2 control/fwnode/subdev-finalize helpers, and media entity registration.
+- Integration role: probe powers on the part to read chip ID and baseline `PRE_ISP`, installs controls, finalizes subdev state, and later starts streaming by software reset, bulk mode-table write, control replay, and `MODE_STREAMING`; `.s_stream` is delegated to `v4l2_subdev_s_stream_helper`.
+- Risks: there is no driver-local mutex in the visible struct, and `ctrl_handler.lock` is never explicitly assigned before `sd.state_lock = ov6211->ctrl_handler.lock`; pixel-rate is derived as `link_freq / bpp`, which is different from the lane-aware formula used by most Bayer drivers in this group; only one mode and one format are implemented.
+- Study notes: this is the cleanest single-mode implementation in the set and also the most “modern” in subdev API usage; preserving `pre_isp` before toggling the test-pattern bit is a small but important detail to avoid clobbering unrelated register state.

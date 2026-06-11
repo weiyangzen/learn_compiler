@@ -1,0 +1,117 @@
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qed/qed_dev.c`
+- Purpose: central device lifecycle and hardware-control implementation for the `qed` PF/VF driver. It owns early hardware discovery, firmware/MCP handshakes, resource sizing/allocation, QM setup, LLH filter management, doorbell recovery, bandwidth/WFQ/coalescing knobs, and shutdown/recovery paths.
+- Important symbols/configuration:
+  - Doorbell recovery: `qed_db_recovery_add/del/execute`, `struct qed_db_recovery_entry`, per-`hwfn` `db_recovery_info`, `wmb()` around doorbell writes, VF short-circuit.
+  - LLH/NIG filtering: `qed_llh_*` family, `struct qed_llh_info`, shadow tables with refcounts, MAC/protocol filter programming via `qed_llh_access_filter()`, engine affinity in CMT via `qed_llh_set_ppfid_affinity()` / `qed_llh_set_roce_affinity()`.
+  - QM/resource model: `qed_init_qm_*`, `qed_alloc_qm_data()`, `qed_qm_reconf()`, PQ/VPORT/RL counts derived from personality flags (`PQ_FLAGS_*`) and MFW resource allocations.
+  - Device lifecycle: `qed_hw_prepare()`, `qed_hw_init()`, `qed_hw_stop()`, `qed_hw_remove()`, `qed_resc_alloc/free/setup()`, `qed_final_cleanup()`.
+  - Hardware/runtime tuning: `qed_hw_init_pf_doorbell_bar()` for DPI/EDPM sizing, `qed_set_[rt]xq_coalesce()`, `qed_configure_pf_[min|max]_bandwidth()`, `qed_configure_vport_wfq()`.
+- Dependencies:
+  - Heavy internal coupling to context manager (`qed_cxt_*`), SPQ/EQ/CONSQ (`qed_sp*`, `qed_eq_*`), interrupt/IGU/PTT (`qed_int_*`, `qed_ptt_*`), MCP/firmware mailbox (`qed_mcp_*`), DMAE (`qed_dmae_*`), LL2, SR-IOV/VF flows, and protocol modules (`fcoe`, `iscsi`, `rdma`, `nvmetcp`, `ooo`).
+  - Uses many HSI/register definitions from `qed_hsi.h`, `qed_iro_hsi.h`, `qed_reg_addr.h`, and personality/resource macros from `qed.h`.
+- Integration role:
+  - This is the driver’s orchestration layer. Other protocol modules rely on it for resource IDs, queue indices, LLH programming, PTT access, doorbell handling, and load/unload sequencing.
+  - Devlink recovery and protocol bring-up eventually funnel back into these lifecycle and recovery functions.
+- Risks:
+  - LLH shadow state must stay consistent with hardware; add/remove refcount mismatches can silently diverge.
+  - Many paths special-case PF vs VF and CMT vs single-engine; wrong assumptions here alter register ownership and affinity.
+  - Resource computation is constrained by firmware responses, ILT limits, PQ granularity of 8, and personality-specific queue counts; failures degrade features like multi-TC RoCE.
+  - Doorbell recovery stores caller-owned `db_data` pointers; stale memory or missed `qed_db_recovery_del()` can cause invalid replay.
+  - Stop/init paths rely on precise MCP load/unload ordering and may continue after partial failures to prevent illegal DMA/host access.
+- Study notes:
+  - Read in order: resource discovery (`qed_get_hw_info`/`qed_hw_get_resc`) -> allocation (`qed_resc_alloc`) -> runtime init (`qed_hw_init_*`) -> stop/remove.
+  - For queueing behavior, track `qed_get_pq_flags()` into `qed_init_qm_get_num_*()` and then `qed_init_qm_pq_params()`.
+  - For LLH, separate shadow bookkeeping from actual register programming.
+
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qed/qed_dev_api.h`
+- Purpose: exported internal driver API for device/resource management, PTT access, DMAE, queue/vport/resource translation, LLH filter operations, cleanup, coalescing, and doorbell recovery.
+- Important symbols/configuration:
+  - Driver load/init parameters: `struct qed_drv_load_params`, `struct qed_hw_init_params`, `enum qed_override_force_load`.
+  - Lifecycle entry points: `qed_init_struct()`, `qed_resc_alloc/free/setup()`, `qed_hw_prepare/init/stop/remove()`, fastpath-only stop/start.
+  - Access primitives: `qed_ptt_acquire[_context]()` / `qed_ptt_release()`, DMAE helpers, `qed_chain_alloc/free()`.
+  - Resource translation helpers: `qed_fw_l2_queue()`, `qed_fw_vport()`, `qed_fw_rss_eng()`.
+  - LLH control API: engine affinity, MAC/protocol filter add/remove.
+  - Recovery/tuning API: `qed_final_cleanup()`, `qed_set_queue_coalesce()`, `qed_db_recovery_add/del()`.
+- Dependencies:
+  - Pulls in `qed_if.h`, `qed_chain.h`, `qed_int.h`, and kernel types; consumers need core `qed` structs and enums from the broader driver headers.
+- Integration role:
+  - Declares the contract consumed by sibling protocol modules such as FCoE, LL2, RDMA, VF support, and possibly upper-layer clients through `qed_if`.
+  - Encodes which parts of `qed_dev.c` are intended as reusable service surfaces rather than local helpers.
+- Risks:
+  - Several APIs require strict acquire/release or blocking-context discipline (`qed_ptt_acquire_context`, coalescing, cleanup).
+  - Some comments expose hardware coupling, e.g. coalescing range granularity and non-unique doorbell addresses.
+- Study notes:
+  - This header is the best index of the device-management surface area; map each prototype back to `qed_dev.c` when tracing behavior.
+
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qed/qed_devlink.c`
+- Purpose: devlink integration for the `qed` driver, including firmware fatal health reporting, dump/recovery hooks, runtime parameter registration, and firmware/board version exposure.
+- Important symbols/configuration:
+  - `enum qed_devlink_param_id` defines a driver-specific runtime bool param `iwarp_cmt`.
+  - Health reporter path: `qed_report_fatal_error()`, `qed_fw_fatal_reporter_dump()`, `qed_fw_fatal_reporter_recover()`, `qed_fw_reporters_create/destroy()`.
+  - Info exposure: `qed_devlink_info_get()` publishes board serial number plus stored MFW version and running app FW version.
+  - Registration: `qed_devlink_register()` allocates devlink, registers params, creates reporter, then registers device; unregister path tears down in reverse.
+- Dependencies:
+  - Linux devlink core, `qed_dbg_all_data_size()` / `qed_dbg_all_data()` for binary dump capture, `qed_recovery_process()` for health recovery, and `common_dev_info`/`hw_info.part_num` fields populated elsewhere.
+- Integration role:
+  - Bridges driver-internal fatal error handling into standard kernel management interfaces.
+  - Exposes a control plane knob (`cdev->iwarp_cmt`) and operational metadata without touching data path logic.
+- Risks:
+  - Debug dump allocates a monolithic `vzalloc()` buffer sized by firmware debug helpers; large dumps can fail under memory pressure.
+  - `qed_dl_param_get/set()` ignore `id` because only one param exists; safe now but brittle if more params are added without dispatching.
+  - Recovery is unconditional through `qed_recovery_process()`, so caller expectations depend on that global recovery machinery.
+- Study notes:
+  - Follow fatal-error flow from a hardware/firmware detection site into `qed_report_fatal_error()`, then into reporter dump/recover callbacks.
+
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qed/qed_devlink.h`
+- Purpose: small header declaring the devlink registration and firmware reporter interfaces.
+- Important symbols/configuration:
+  - `qed_devlink_register()` / `qed_devlink_unregister()`.
+  - `qed_fw_reporters_create()` / `qed_fw_reporters_destroy()`.
+  - `qed_report_fatal_error()` as the bridge from internal error detection to devlink health.
+- Dependencies:
+  - `linux/qed/qed_if.h` for `struct qed_dev` and `enum qed_hw_err_type`, `net/devlink.h` for devlink types.
+- Integration role:
+  - Keeps devlink support loosely coupled from the rest of the driver; users only need this header to attach lifecycle and fatal-error reporting.
+- Risks:
+  - Minimal on its own; correctness depends entirely on the lifecycle ordering in `qed_devlink.c`.
+- Study notes:
+  - Treat this as the devlink-facing API surface; implementation details are all in `qed_devlink.c`.
+
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qed/qed_fcoe.c`
+- Purpose: FCoE offload implementation for `qed`, covering PF start/stop ramrods, per-connection allocation/offload/destroy, stats retrieval, and export of the FCoE operations table.
+- Important symbols/configuration:
+  - Connection object: `struct qed_fcoe_conn` stores ICID/FW CID, DMA-backed PBL/page addresses for SQ/xferq/confq, MACs, FC IDs, timers, queue selection, and terminate params.
+  - Slowpath commands: `qed_sp_fcoe_func_start()`, `qed_sp_fcoe_func_stop()`, `qed_sp_fcoe_conn_offload()`, `qed_sp_fcoe_conn_destroy()` build SPQ ramrods with protocol-specific context.
+  - Memory/connection lifecycle: `qed_fcoe_allocate_connection()`, `qed_fcoe_acquire_connection()`, `qed_fcoe_release_connection()`, free-list in `struct qed_fcoe_info`, hash table wrappers `qed_fcoe_acquire_conn()` / `qed_fcoe_release_conn()`.
+  - Stats path: `_qed_fcoe_get_tstats()`, `_qed_fcoe_get_pstats()`, `qed_get_protocol_stats_fcoe()`.
+  - Exported ops: `qed_get_fcoe_ops()` returns a `qed_fcoe_ops` table wired to common ops, LL2 ops, start/stop, connection management, and stats.
+- Dependencies:
+  - Uses `qed_dev_api.h` services for queue indices, PTT, and device info; `qed_cxt_*` for CID/task contexts; `qed_sp_*` for ramrods; MCP func info for WWPN/WWNN; LL2/common ops tables; Linux DMA API and hash/list primitives.
+  - Controlled by `CONFIG_QED_FCOE` at the header level, but this implementation assumes the protocol/personality and resources are already provisioned by `qed_dev.c`.
+- Integration role:
+  - Acts as the storage-protocol module layered on top of common `qed` services. Upper-layer FCoE clients acquire the ops table and interact through opaque handles/doorbells rather than raw hardware resources.
+  - Depends on `QED_FLAG_STORAGE_STARTED` and `cdev->connections` ownership to coordinate runtime state with the common device object.
+- Risks:
+  - Connection handle bookkeeping spans both a hash table on `cdev` and CID ownership in context manager; mismatches leak resources or orphan entries.
+  - DMA allocation rollback paths are careful but nontrivial; partial failure in multi-page queue setup is easy to regress.
+  - Locking protects free-list/CID operations, but hash-table lifecycle is not globally serialized here; callers must obey start/stop/connection ordering.
+  - Function start validates `num_cqs` against feature counts derived earlier; mis-sized resources fail late during protocol bring-up.
+- Study notes:
+  - Read in sequence: exported ops -> start/stop -> acquire/release/offload/destroy -> SPQ ramrod builders.
+  - The connection object mostly mirrors ramrod payload layout; comparing field assignments to the HSI structs clarifies firmware ABI expectations.
+
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qed/qed_fcoe.h`
+- Purpose: FCoE module interface and compile-time feature gate.
+- Important symbols/configuration:
+  - `struct qed_fcoe_info` contains the free-list and spinlock used by `qed_fcoe.c`.
+  - Public hooks: `qed_fcoe_alloc()`, `qed_fcoe_setup()`, `qed_fcoe_free()`, `qed_get_protocol_stats_fcoe()`.
+  - `#if IS_ENABLED(CONFIG_QED_FCOE)` provides real declarations; otherwise inline stubs return `-EINVAL` or no-op.
+- Dependencies:
+  - Includes `qed.h`, HSI/MCP/SP headers, `linux/qed/qed_fcoe_if.h`, and kernel list/spinlock/slab support.
+- Integration role:
+  - Lets common device code call protocol setup/free/stats without scattering `#ifdef` logic across the driver.
+  - Defines the protocol-private per-`hwfn` state shape used by allocation/setup logic.
+- Risks:
+  - Stubbed-out behavior means callers must tolerate `-EINVAL` or empty stats when FCoE is not built.
+- Study notes:
+  - This header is the compile-time seam between generic `qed` resource management and optional FCoE protocol support.

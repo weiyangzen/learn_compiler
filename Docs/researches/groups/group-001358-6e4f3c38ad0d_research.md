@@ -1,0 +1,84 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/amdgpu/sdma_v7_0.c`
+- Purpose: SDMA 7.0 IP block implementation for AMDGPU. It wires firmware loading, ring setup, IB emission, VM PTE/PDE updates, buffer copy/fill helpers, interrupt handling, reset/recovery, and debug state dumping into the generic `amd_ip_funcs`, `amdgpu_ring_funcs`, `amdgpu_buffer_funcs`, and VM-PTE callback tables.
+- Important symbols/config:
+  - Firmware declarations: `MODULE_FIRMWARE("amdgpu/sdma_7_0_0.bin")`, `sdma_7_0_1.bin`.
+  - Register mapping helpers/constants: `SDMA1_REG_OFFSET`, hypervisor decode window range, `sdma_v7_0_get_reg_offset()`.
+  - Core lifecycle: `sdma_v7_0_early_init()`, `sw_init()`, `hw_init()`, `start()`, `hw_fini()`, `soft_reset()`.
+  - Ring operations: `sdma_v7_0_ring_funcs`, especially `emit_ib`, `emit_fence`, `emit_mem_sync`, `emit_hdp_flush`, `emit_vm_flush`, `preempt_ib`, `reset`.
+  - VM update helpers: `sdma_v7_0_vm_copy_pte()`, `vm_write_pte()`, `vm_set_pte_pde()`, exported through `sdma_v7_0_vm_pte_funcs`.
+  - Buffer ops: `sdma_v7_0_emit_copy_buffer()`, `emit_fill_buffer()`, with compression/DCC-related flag handling.
+  - MQD setup: `sdma_v7_0_mqd_init()` initializes `struct v12_sdma_mqd`.
+- Dependencies:
+  - Deeply coupled to AMDGPU core types and helpers: `amdgpu_ring_*`, `amdgpu_ib_*`, `amdgpu_irq_*`, `amdgpu_sdma_*`, `amdgpu_bo_*`, `amdgpu_gmc_emit_flush_gpu_tlb()`, `amdgpu_mes_reset_legacy_queue()`.
+  - Hardware-specific register headers: `gc_12_0_0_*`, `hdp_6_0_0_offset.h`, `irqsrcs_gfx_12_0_0.h`, `nbio_v4_3.h`, `v12_structs.h`.
+  - MES/user queue integration via `mes_userqueue.h` and `amdgpu_userq_fence.h`.
+- Integration role:
+  - Exposes `sdma_v7_0_ip_block` and `sdma_v7_0_ip_funcs` for IP discovery/registration.
+  - Installs SDMA rings as the memory-manager buffer engine via `adev->mman.buffer_funcs_ring = &adev->sdma.instance[0].ring`.
+  - Provides reset/test hooks used by scheduler and GPU recovery paths.
+  - Optionally enables user queues when firmware version is high enough and `disable_uq` is false.
+- Risks:
+  - Several stubs/no-ops: `sdma_v7_0_rlc_stop()`, `sdma_v7_0_ctx_switch_enable()`, `sdma_v7_0_rlc_resume()`, clock/power gating hooks, illegal-inst IRQ handler. Visible functionality is incomplete for compute queues and gating.
+  - `sdma_v7_0_wait_for_idle()` hardcodes reads of instances 0 and 1 instead of iterating `num_instances`; that is brittle if topology changes.
+  - Microcode load allocates per-instance BOs and can return early on failure; cleanup relies on callers, so partial-init paths merit attention.
+  - BE comments indicate possible unverified endianness behavior for pointer shadowing/doorbells.
+- Study notes:
+  - Good entry points: `sdma_v7_0_start()`, `sdma_v7_0_gfx_resume_instance()`, and `sdma_v7_0_ring_funcs`.
+  - The ring packet writers show the SDMA packet ABI directly; use them to understand packet shapes and required alignments.
+  - `sdma_reg_list_7_0` plus dump/print helpers show the debug surface the driver expects to inspect after failures.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/amdgpu/sdma_v7_0.h`
+- Purpose: Minimal public declaration header for SDMA 7.0.
+- Important symbols/config:
+  - Exports `sdma_v7_0_ip_funcs`.
+  - Exports `sdma_v7_0_ip_block`.
+- Dependencies:
+  - Assumes consumers already see definitions of `struct amd_ip_funcs` and `struct amdgpu_ip_block_version`.
+- Integration role:
+  - Lets other AMDGPU compilation units reference the SDMA 7.0 IP block descriptor without including the implementation file.
+- Risks:
+  - No local includes or compile-time guards beyond the header guard; correct inclusion order depends on surrounding AMDGPU headers.
+- Study notes:
+  - This header is intentionally thin; all substantive behavior lives in `sdma_v7_0.c`.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/amdgpu/sdma_v7_1.c`
+- Purpose: SDMA 7.1 implementation, structurally similar to 7.0 but adapted to GC 12.1 register layouts and multi-XCC/instance-mask operation. It adds XCP suspend/resume hooks and revises packet/register handling where the ABI changed.
+- Important symbols/config:
+  - Firmware declaration: `MODULE_FIRMWARE("amdgpu/sdma_7_1_0.bin")`.
+  - Register addressing: `sdma_v7_1_get_reg_offset()` uses `GET_INST(SDMA0, instance)`, `xcc_id`, and `num_inst_per_xcc`; normal register writes/waits normalize offsets through `soc_v1_0_normalize_xcc_reg_offset()`.
+  - Instance-scoped lifecycle: `sdma_v7_1_inst_start()`, `inst_enable()`, `inst_gfx_resume()`, `inst_load_microcode()`, `inst_free_ucode_buffer()`.
+  - Ring functions: `sdma_v7_1_ring_funcs`; compared with 7.0, there is no `.emit_hdp_flush` entry.
+  - VM helpers: `sdma_v7_1_vm_set_pte_pde()` explicitly programs PTE/PDE MTYPE/snoop bits and documents walker-fetch assumptions.
+  - XCP hooks: `sdma_v7_1_xcp_resume()`, `sdma_v7_1_xcp_suspend()`, exported as `sdma_v7_1_xcp_funcs`.
+- Dependencies:
+  - AMDGPU core plus GC 12.1 register/IRQ headers: `gc_12_1_0_*`, `irqsrcs_gfx_12_1_0.h`, `soc_v1_0.h`.
+  - Uses topology helpers/macros not present in 7.0 path: `GET_INST`, `for_each_inst`, `NUM_XCC`, `GENMASK`, `AMDGPU_MAX_SDMA_INSTANCES`.
+  - Optional user queue hookup under `CONFIG_DRM_AMDGPU_NAVI3X_USERQ`.
+- Integration role:
+  - Supports per-instance bring-up/shutdown and XCC-aware ring naming/VM hub assignment (`sdmaX.Y` names, `AMDGPU_GFXHUB(xcc_id)`).
+  - Hooks into generic AMDGPU reset/test infrastructure similarly to 7.0, but with explicit XCP integration.
+  - Uses full-instance masks in `hw_init()` and `sdma.sdma_mask` in cleanup/suspend flows.
+- Risks:
+  - Same visible incompleteness as 7.0 for `inst_rlc_stop()`, `inst_rlc_resume()`, clock/power gating, illegal-inst IRQ processing.
+  - `sdma_v7_1_gfx_resume_instance()` calls `sdma_v7_1_inst_ctx_switch_enable(adev, true, i)` and `inst_enable(..., i)` in the SR-IOV path; those helpers expect an instance mask, so passing raw index values is suspicious for nonzero instances.
+  - `sdma_v7_1_soft_reset()` builds `inst_mask = GENMASK(NUM_XCC(adev->sdma.sdma_mask) - 1, 0)` and then iterates `for_each_inst`; this appears XCC-count-based rather than instance-count-based and deserves verification against macro semantics.
+  - IRQ processing depends on `gfx.funcs->ih_node_to_logical_xcc`; fallback only warns and may misroute fences.
+- Study notes:
+  - Compare `sdma_v7_1_get_reg_offset()`, `ring_emit_wreg()`, and trap IRQ decoding with 7.0 to see the main architectural delta: XCC-aware addressing and interrupt routing.
+  - The VM/PTE packet helpers are a good place to study SDMA 7.1’s changed packet payload shapes: `ring_emit_mem_sync()` now emits 5 payload DWs, and `vm_copy_pte()` omits the extra trailing zero seen in 7.0.
+  - `sdma_v7_1_set_ring_funcs()` is the key bridge from physical SDMA instance numbering to logical XCC assignment.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/amdgpu/sdma_v7_1.h`
+- Purpose: Public declaration header for SDMA 7.1 objects, including XCP hooks.
+- Important symbols/config:
+  - Exports `sdma_v7_1_ip_funcs`.
+  - Exports `sdma_v7_1_ip_block`.
+  - Exports `sdma_v7_1_xcp_funcs`.
+- Dependencies:
+  - Requires external visibility of `struct amd_ip_funcs`, `struct amdgpu_ip_block_version`, and `struct amdgpu_xcp_ip_funcs`.
+- Integration role:
+  - Allows other AMDGPU subsystems to bind both the standard IP block descriptor and the instance-mask-based XCP suspend/resume callbacks.
+- Risks:
+  - Same as `sdma_v7_0.h`: header is declaration-only, so correctness depends on consistent upstream type definitions and include ordering.
+- Study notes:
+  - Presence of `sdma_v7_1_xcp_funcs` is the main difference from the 7.0 header and signals explicit cross-chip-partition lifecycle support.

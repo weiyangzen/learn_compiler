@@ -1,0 +1,230 @@
+## `sources/bpf-next/net/sunrpc/xprtrdma/rpc_rdma.c`
+- Purpose: client-side RPC-over-RDMA message construction and reply decoding. It chooses inline vs chunked transfer modes, encodes Read/Write/Reply chunk lists, builds Send SGEs, decodes replies, and hands completions back to the generic SUNRPC transport.
+- Important symbols:
+  - `rpcrdma_set_max_header_sizes()` derives `re_max_inline_send` / `re_max_inline_recv` from endpoint inline limits and worst-case header size.
+  - `rpcrdma_args_inline()`, `rpcrdma_results_inline()`, `rpcrdma_nonpayload_inline()` decide whether request args or reply payload/non-payload can stay inline.
+  - `rpcrdma_encode_read_list()`, `rpcrdma_encode_write_list()`, `rpcrdma_encode_reply_chunk()` marshal the protocol chunk lists after registering MRs via `rpcrdma_mr_prepare()`.
+  - `rpcrdma_prepare_send_sges()` and helpers (`*_pullup`, `*_mapped`, `*_readch`) build the actual `ib_sge` array for the Send WR.
+  - `rpcrdma_marshal_req()` is the top-level request path; `rpcrdma_reply_handler()` / `rpcrdma_complete_rqst()` are the top-level reply path.
+- Dependencies:
+  - Heavy use of XDR helpers (`xdr_stream`, `xdr_reserve_space`, `xdr_inline_decode`), kernel page APIs, and RDMA verbs DMA mapping.
+  - Depends on xprtrdma internals from `xprt_rdma.h`: MR pool management, FRWR mapping/unmapping, send context pool, reply buffer lifecycle, stats, and tracepoints.
+  - Optional backchannel logic is gated by `CONFIG_SUNRPC_BACKCHANNEL`.
+- Integration role:
+  - Sits between generic client RPC requests (`struct rpc_rqst`) and the lower-level verbs/FRWR layers in `verbs.c` / transport send paths.
+  - Maintains transport-level credit/congestion window via `rpcrdma_update_cwnd()` and `rpcrdma_reset_cwnd()`.
+  - Reply fixup path (`rpcrdma_inline_fixup`) reconstructs `rq_rcv_buf` from inline receive data and already-completed RDMA Write/Reply chunk placement.
+- Risks / constraints:
+  - Several protocol combinations are explicitly unsupported or only partially supported, especially mixed Read/Write/Reply list combinations.
+  - Many flows assume exact ownership and ordering of send completions, local invalidation completions, and pinned request lifetime via `kref`.
+  - Inline/non-inline decisions depend on device SGE limits and inline thresholds; off-by-one or buffer-size mistakes become wire-format or DMA faults.
+  - Sparse receive pages are lazily allocated only for specific callers; failure returns `-ENOBUFS`.
+- Study notes:
+  - Follow `rpcrdma_marshal_req()` first; it is the control-flow hub for request mode selection.
+  - Then study `rpcrdma_prepare_send_sges()` together with MR preparation to understand how wire encoding and DMA setup are coupled.
+  - On reply handling, compare `rpcrdma_decode_msg()` vs `rpcrdma_decode_nomsg()` to see the inline vs reply-chunk receive model.
+
+## `sources/bpf-next/net/sunrpc/xprtrdma/svc_rdma.c`
+- Purpose: server-side module init/exit and sysctl/statistics plumbing for the RPC/RDMA service transport.
+- Important symbols/configuration:
+  - Global tunables: `svcrdma_ord`, `svcrdma_max_requests`, `svcrdma_max_bc_requests`, `svcrdma_max_req_size`.
+  - Per-CPU counters: `svcrdma_stat_read`, `svcrdma_stat_recv`, `svcrdma_stat_sq_starve`, `svcrdma_stat_write`.
+  - `svcrdma_parm_table[]` exposes `/proc/sys/sunrpc/svc_rdma/*`.
+  - `svc_rdma_init()` allocates the workqueue `svcrdma_wq`, initializes sysctls/counters, and registers `svc_rdma_class`.
+  - `svc_rdma_cleanup()` unregisters transport class, tears down sysctls/counters, and destroys the workqueue.
+- Dependencies:
+  - Sysctl core (`proc_dointvec_minmax`, `register_sysctl`), percpu counters, workqueue API, and SUNRPC service registration (`svc_reg_xprt_class`).
+- Integration role:
+  - Provides global configuration and async execution infrastructure used by the rest of the server RDMA transport, especially deferred context cleanup paths in send/read-write code.
+- Risks / constraints:
+  - Init/unwind ordering matters: counter init failures unwind partially initialized state manually.
+  - Stats named `rdma_stat_rq_*` / `sq_*` placeholders are effectively unused compatibility knobs backed by fixed zero bounds.
+- Study notes:
+  - This file is mostly control-plane setup, not protocol logic.
+  - Keep `svcrdma_wq` in mind; later files queue async cleanup/release work onto it.
+
+## `sources/bpf-next/net/sunrpc/xprtrdma/svc_rdma_backchannel.c`
+- Purpose: server-side support for reverse-direction RPCs over an established RPC/RDMA connection: processing backchannel replies and sending backchannel calls.
+- Important symbols:
+  - `svc_rdma_handle_bc_reply()` matches incoming reverse-direction replies by XID, copies inline reply data into the waiting client-side `rpc_rqst`, updates backchannel credits, and completes the request.
+  - `rpcrdma_bc_send_request()` builds a minimal RDMA_MSG header with empty chunk lists and sends a reverse-direction call.
+  - `xprt_rdma_bc_allocate()` / `xprt_rdma_bc_free()` manage per-call buffers for the client-side RPC engine embedded in the server.
+  - `xprt_setup_rdma_bc()` constructs the synthetic `rpc_xprt` used for backchannel traffic and binds it to `svc_xprt->xpt_bc_xprt`.
+  - `xprt_rdma_bc_procs` and `xprt_rdma_bc` register the backchannel transport class/ops.
+- Dependencies:
+  - Reuses service-side send infrastructure (`svc_rdma_send_ctxt_get`, `svc_rdma_map_reply_msg`, `svc_rdma_post_send`) but presents a client-style `rpc_xprt_ops` surface to SUNRPC backchannel logic.
+- Integration role:
+  - Bridges server transport state (`svcxprt_rdma`) with client-side RPC request machinery for callbacks/reverse RPCs.
+  - Tightly coupled with backchannel detection in client `rpc_rdma.c` and server receive classification in `svc_rdma_recvfrom.c`.
+- Risks / constraints:
+  - Does not support chunks for backchannel sends; assumes small fully-inline traffic.
+  - `svc_rdma_bc_sendto()` may still block on SQ availability despite comments minimizing blocking.
+  - Buffer allocation assumes `rq_callsize <= PAGE_SIZE`; larger backchannel requests are rejected.
+- Study notes:
+  - Treat this as a special-purpose adapter layer, not the main fast path.
+  - The backchannel credit window is maintained separately via `rb_bc_max_requests` / `rb_bc_srv_max_requests`.
+
+## `sources/bpf-next/net/sunrpc/xprtrdma/svc_rdma_pcl.c`
+- Purpose: parsed chunk list (PCL) support on the server: allocate, populate, order, and walk Read/Write/Reply chunk metadata extracted from incoming transport headers.
+- Important symbols:
+  - `pcl_free()` tears down parsed chunk lists.
+  - `pcl_alloc_call()`, `pcl_alloc_read()`, `pcl_alloc_write()` convert raw XDR chunk encodings into `svc_rdma_chunk` objects and segment arrays.
+  - `pcl_lookup_position()` / `pcl_insert_position()` maintain Read chunks sorted by `ch_position`.
+  - `pcl_process_nonpayloads()` walks an `xdr_buf` while skipping already-RDMA-placed result payload regions, invoking an actor on the remaining inline regions.
+- Dependencies:
+  - Uses `xdr_decode_read_segment`, `xdr_decode_rdma_segment`, list helpers, and xdr subsegment extraction.
+  - Consumers in send path use `pcl_process_nonpayloads()` to decide what still needs inline Send or Reply chunk Write coverage.
+- Integration role:
+  - Shared metadata layer between header decode (`svc_rdma_recvfrom.c`), RDMA Read construction (`svc_rdma_rw.c`), and reply/send encoding (`svc_rdma_sendto.c`).
+- Risks / constraints:
+  - `pcl_alloc_read()` explicitly lacks overlap checking for chunk ranges.
+  - Allocation sizes depend on previously counted segment/chunk counts being trustworthy.
+  - `pcl_process_nonpayloads()` assumes 4-byte XDR alignment in both `xdr->len` and `ch_position`.
+- Study notes:
+  - This file is the semantic model of chunk lists; understanding `ch_position`, `ch_length`, and `ch_payload_length` is important for the rest of server-side RDMA logic.
+
+## `sources/bpf-next/net/sunrpc/xprtrdma/svc_rdma_recvfrom.c`
+- Purpose: server-side receive path. It converts Receive completions and later RDMA Read completions into a fully assembled `svc_rqst->rq_arg` RPC Call message.
+- Important symbols:
+  - Receive context lifecycle: `svc_rdma_recv_ctxt_alloc()`, `svc_rdma_recv_ctxt_get()`, `svc_rdma_recv_ctxt_put()`, `svc_rdma_recv_ctxts_destroy()`.
+  - Receive posting/completion: `svc_rdma_post_recvs()`, `svc_rdma_refresh_recvs()`, `svc_rdma_wc_receive()`.
+  - Header decode and validation: `svc_rdma_xdr_decode_req()`, `xdr_check_read_list()`, `xdr_check_write_list()`, `xdr_check_reply_chunk()`.
+  - Read completion assembly: `svc_rdma_read_complete_*()` and `svc_rdma_read_complete()`.
+  - Main entry: `svc_rdma_recvfrom()`.
+- Dependencies:
+  - Consumes parsed chunk list helpers from `svc_rdma_pcl.c`.
+  - Delegates RDMA Read execution to `svc_rdma_process_read_list()` in `svc_rdma_rw.c`.
+  - Uses generic svc transport queueing flags (`XPT_DATA`, `svc_xprt_enqueue`, `svc_xprt_received`).
+  - Backchannel reply detection defers to `svc_rdma_handle_bc_reply()`.
+- Integration role:
+  - This is the main inbound service datapath: Receive CQ -> queued receive context -> protocol header validation -> either immediate request delivery, deferred RDMA Reads, or backchannel reply handling.
+  - Also computes `rc_inv_rkey` when remote invalidation is safe.
+- Risks / constraints:
+  - Many validation routines leave the decode stream in an undefined state on failure; callers must abort cleanly.
+  - Header parsing assumes the complete transport header is in the inline receive buffer head iovec.
+  - Reverse-direction reply detection depends on fixed-layout assumptions: `rdma_msg`, empty chunk lists, and RPC direction field at a fixed offset.
+  - Error handling often closes the connection after malformed read-list or posting failures, preferring replay over partial progress.
+- Study notes:
+  - Read the long file comment first; it accurately explains the two-phase receive model.
+  - The split between `sc_rq_dto_q` and `sc_read_complete_q` is central: first queue is Receive completions, second is fully pulled long-message completions.
+
+## `sources/bpf-next/net/sunrpc/xprtrdma/svc_rdma_rw.c`
+- Purpose: server-side RDMA Read/Write engine using `rdma_rw_ctx`. It constructs and posts WR chains for inbound Read chunks and outbound Write/Reply chunks.
+- Important symbols:
+  - Context cache: `svc_rdma_rw_ctxt`, `svc_rdma_get_rw_ctxt()`, `svc_rdma_put_rw_ctxt()`, `svc_rdma_destroy_rw_ctxts()`.
+  - Chunk context lifecycle: `svc_rdma_cc_init()`, `svc_rdma_cc_release()`.
+  - Outbound write helpers: `svc_rdma_prepare_write_list()`, `svc_rdma_prepare_reply_chunk()`, `svc_rdma_prepare_write_chunk()`, `svc_rdma_xb_write()`.
+  - Inbound read helpers: `svc_rdma_process_read_list()`, `svc_rdma_build_read_segment()`, `svc_rdma_build_read_segment_contig()`, `svc_rdma_read_multiple_chunks()`, `svc_rdma_read_call_chunk()`.
+  - Completion handlers: `svc_rdma_write_done()`, `svc_rdma_reply_done()`, `svc_rdma_wc_read_done()`.
+  - SQ coordination for read/write WR chains uses `svc_rdma_post_chunk_ctxt()`.
+- Dependencies:
+  - RDMA core R/W API (`rdma_rw_ctx_init_bvec`, `rdma_rw_ctx_wrs`, `rdma_rw_ctx_destroy_bvec`), server chunk metadata, and send queue accounting helpers from `svc_rdma_sendto.c`.
+  - Uses `svcrdma_wq` for async release of write info objects.
+- Integration role:
+  - Supplies the actual data-movement WRs that complement the control/header work done by recv/send files.
+  - Bridges logical chunk semantics to page/bvec/DMA layouts.
+- Risks / constraints:
+  - Large amounts of state are spread across `wi_seg_no`, `wi_seg_off`, `rc_curpage`, `rc_pageoff`, `rc_page_count`, and `rc_readbytes`; correctness depends on careful monotonic progression.
+  - Contiguous-page fast path aggressively replaces `rq_pages[]`; cleanup correctness depends on later ownership transfer into recv contexts.
+  - Error codes distinguish protocol-space errors (`-E2BIG`, `-EINVAL`) from local resource failures (`-ENOMEM`, `-EIO`), and callers use that distinction for whether to send `RDMA_ERROR`.
+  - Completion ordering assumptions are important: one completion per posted `rdma_rw_ctx`, and deferred close on flush/error.
+- Study notes:
+  - For incoming long messages, start at `svc_rdma_process_read_list()`.
+  - For outgoing replies with Write/Reply chunks, start at `svc_rdma_prepare_write_list()` plus `svc_rdma_prepare_reply_chunk()`.
+  - The contiguous allocation fast path is an optimization layer, not required for understanding core protocol semantics.
+
+## `sources/bpf-next/net/sunrpc/xprtrdma/svc_rdma_sendto.c`
+- Purpose: server-side reply transmission path. It encodes the RPC/RDMA reply header, prepares optional RDMA Writes/Reply chunk WRs, maps inline send payload, and posts the Send.
+- Important symbols:
+  - Send context lifecycle: `svc_rdma_send_ctxt_alloc()`, `svc_rdma_send_ctxt_get()`, `svc_rdma_send_ctxt_put()`, `svc_rdma_send_ctxts_destroy()`.
+  - SQ accounting/fairness: `svc_rdma_sq_wait()`, `svc_rdma_wake_send_waiters()`, `svc_rdma_post_send_err()`, `svc_rdma_wc_send()`, `svc_rdma_post_send()`.
+  - Header encoding: `svc_rdma_encode_read_list()`, `svc_rdma_encode_write_list()`, `svc_rdma_encode_reply_chunk()`.
+  - Payload prep: `svc_rdma_map_reply_msg()`, `svc_rdma_pull_up_needed()`, `svc_rdma_pull_up_reply_msg()`, `svc_rdma_save_io_pages()`.
+  - Main entry: `svc_rdma_sendto()`.
+  - ULP hook: `svc_rdma_result_payload()` tags result payload regions for Write chunks.
+- Dependencies:
+  - Consumes parsed chunk metadata and write/reply WR chains from `svc_rdma_rw.c`.
+  - Uses XDR encode helpers, RDMA DMA mapping, and generic service transport close/deferred-close APIs.
+- Integration role:
+  - This is the main outbound service datapath: ULP reply `xdr_buf` -> optional RDMA Write/Reply chunk offload -> inline/pull-up Send -> send completion cleanup.
+  - Implements server-side flow-control use of `rdma->sc_fc_credits`.
+- Risks / constraints:
+  - Send queue fairness relies on ticket counters; every waiter must advance `sc_sq_ticket_tail` on both success and close.
+  - Pull-up mode changes payload ownership/layout by copying non-payload inline data into the transport header buffer.
+  - The code assumes send completion occurs after all chained Write WRs, and that CQ handlers do not race in a way that frees pages before DMA unmap.
+  - Reply-chunk overflow (`-E2BIG`) is converted into an `RDMA_ERROR` reply after already-posted Write WRs are preserved.
+- Study notes:
+  - `svc_rdma_sendto()` is the high-level control point.
+  - `pcl_process_nonpayloads()` is the key abstraction for understanding what stays inline when Write/Reply chunks are present.
+
+## `sources/bpf-next/net/sunrpc/xprtrdma/svc_rdma_transport.c`
+- Purpose: server transport class implementation: listener creation, connection acceptance, CM/QP setup, endpoint teardown, and integration with the generic `svc_xprt` switch.
+- Important symbols/configuration:
+  - `svc_rdma_ops` and `svc_rdma_class` register the service transport.
+  - `svc_rdma_create_xprt()` initializes `svcxprt_rdma`, queues, locks, waitqueues, and congestion-control flag.
+  - `svc_rdma_create_listen_id()` and `svc_rdma_listen_handler()` manage listening RDMA CM IDs.
+  - `handle_connect_req()` builds a child transport from `RDMA_CM_EVENT_CONNECT_REQUEST`.
+  - `svc_rdma_accept()` performs the heavy connection setup: PD/CQ/QP allocation, resource sizing, receive posting, and `rdma_accept()`.
+  - `svc_rdma_free()` drains queues/work and releases QP/CQ/PD/CM resources.
+- Dependencies:
+  - RDMA CM and verbs, SUNRPC service transport core, notification hooks (`rpcrdma_rn_register`), and all send/recv/rw helper modules.
+  - Configuration globals from `svc_rdma.c`: `svcrdma_max_req_size`, `svcrdma_max_requests`, `svcrdma_ord`, etc.
+- Integration role:
+  - Owns connection-level server resource sizing and lifetime.
+  - Binds the recv/send paths from sibling files into the service transport interface (`xpo_recvfrom`, `xpo_sendto`, `xpo_result_payload`, `xpo_release_ctxt`).
+- Risks / constraints:
+  - `svc_rdma_accept()` has a long failure path with mixed CM/QP/CQ/PD teardown; resource ordering matters.
+  - Resource sizing is device-capability-dependent and truncates user-configured maxima.
+  - `svc_rdma_has_wspace()` is intentionally approximate: any waiters imply no write space.
+  - Listener `ADDR_CHANGE` handling replaces the listener CM ID and asks the caller to destroy the old one.
+- Study notes:
+  - Start with `svc_rdma_accept()` to understand how server endpoints are provisioned.
+  - Then map the ops table to the concrete datapath files: recvfrom, sendto, result payload, release ctxt.
+
+## `sources/bpf-next/net/sunrpc/xprtrdma/transport.c`
+- Purpose: client transport-class implementation for SUNRPC over RDMA. It exposes `rpc_xprt_ops`, module registration, tunables, address formatting, slot/buffer allocation, connect/disconnect, send_request, and stats.
+- Important symbols/configuration:
+  - Tunables: `xprt_rdma_slot_table_entries`, `xprt_rdma_max_inline_read`, `xprt_rdma_max_inline_write`, `xprt_rdma_memreg_strategy`, `xprt_rdma_pad_optimize`.
+  - `xprt_setup_rdma()` allocates `rpcrdma_xprt`, formats addresses, creates buffer pools, initializes delayed connect worker, and sets `max_payload`.
+  - `xprt_rdma_connect_worker()` runs `rpcrdma_xprt_connect()` asynchronously and wakes pending tasks.
+  - Request/resource hooks: `xprt_rdma_alloc_slot()`, `xprt_rdma_free_slot()`, `xprt_rdma_allocate()`, `xprt_rdma_free()`.
+  - I/O hook: `xprt_rdma_send_request()` marshals the request and kicks `frwr_send()`.
+  - `xprt_rdma_print_stats()` exports transport and RDMA-specific counters.
+  - Registration: `xprt_rdma_init()` / `xprt_rdma_cleanup()`.
+- Dependencies:
+  - Delegates actual connection and verbs resource work to `verbs.c`.
+  - Uses generic SUNRPC xprt APIs for congestion, backlog, reconnect, rpcbind, timers, and optional backchannel hooks.
+  - Sysctl tunables are only built under `CONFIG_SUNRPC_DEBUG`.
+- Integration role:
+  - This is the top client-facing transport glue that the generic RPC scheduler calls.
+  - It converts scheduler/request lifecycle into xprtrdma-specific request buffers, marshaling, send posting, and reconnect behavior.
+- Risks / constraints:
+  - `xprt_rdma_send_request()` treats several failures as connection-fatal to preserve credit accounting.
+  - `xprt_rdma_alloc_slot()` contains a subtle backlog recheck to close a race between buffer return and sleeping.
+  - `xprt_rdma_free()` assumes MR cleanup may still be needed if a request terminates abnormally.
+- Study notes:
+  - The key control flow is `xprt_setup_rdma()` -> `xprt_rdma_connect()` -> `xprt_rdma_send_request()`.
+  - For wire-format details, this file defers almost entirely to `rpc_rdma.c` and `verbs.c`.
+
+## `sources/bpf-next/net/sunrpc/xprtrdma/verbs.c`
+- Purpose: low-level client RDMA verbs/CM/buffer management. It owns endpoint creation/destruction, CM event handling, send/receive completion handling, buffer pools, request/reply objects, send context ring, MR pool, and receive posting.
+- Important symbols:
+  - Connection lifecycle: `rpcrdma_ep_create()`, `rpcrdma_xprt_connect()`, `rpcrdma_xprt_disconnect()`, `rpcrdma_cm_event_handler()`, `rpcrdma_update_cm_private()`.
+  - Completion handlers: `rpcrdma_wc_send()`, `rpcrdma_wc_receive()`.
+  - Send context ring: `rpcrdma_sendctxs_create()`, `rpcrdma_sendctx_get_locked()`, `rpcrdma_sendctx_put_locked()`.
+  - Buffer/request/reply object management: `rpcrdma_buffer_create()`, `rpcrdma_req_create()`, `rpcrdma_req_setup()`, `rpcrdma_rep_create()`, `rpcrdma_post_recvs()`.
+  - MR pool management: `rpcrdma_mrs_create()`, `rpcrdma_mrs_refresh()`, `rpcrdma_mrs_destroy()`, `rpcrdma_mr_get()`.
+  - DMA buffers: `rpcrdma_regbuf_alloc*()`, `__rpcrdma_regbuf_dma_map()`, `rpcrdma_regbuf_realloc()`.
+- Dependencies:
+  - RDMA CM, CQ/QP/PD APIs, FRWR helpers (`frwr_*`), generic RPC transport disconnect/credit logic, and reply decoding in `rpc_rdma.c`.
+- Integration role:
+  - This is the resource and completion substrate under the client transport and marshaling layers.
+  - It turns transport-level max requests/inline thresholds into concrete CQ/QP/PD resources and object pools.
+- Risks / constraints:
+  - Lifetime is heavily reference-counted (`rpcrdma_ep_get/put`) and intertwined with CM disconnect events and outstanding receives.
+  - The send context ring is lock-free/wait-free only because caller/completion serialization assumptions hold; breaking those assumptions would corrupt ring state.
+  - `rpcrdma_post_recvs()` uses `re_receiving` as a critical-section gate to coordinate with disconnect/drain.
+  - Connection teardown assumes prior draining so all req/rep/MR objects are back on known lists.
+- Study notes:
+  - To understand client resource lifetime, read `rpcrdma_xprt_connect()` and `rpcrdma_xprt_disconnect()` together.
+  - To understand request send completion reuse, study the send context ring implementation before the higher-level marshal/send code.

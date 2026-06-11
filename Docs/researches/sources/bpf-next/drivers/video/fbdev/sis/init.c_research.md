@@ -1,0 +1,16 @@
+# Research: sources/bpf-next/drivers/video/fbdev/sis/init.c
+
+Source group: `group-003499-55b4e6dc10b1`
+Grouped report: `Docs/researches/groups/group-003499-55b4e6dc10b1_research.md`
+
+## `sources/bpf-next/drivers/video/fbdev/sis/init.c`
+
+- **Purpose:** Core mode-setting engine for SiS/XGI fbdev hardware. It selects a BIOS-style mode ID, initializes chipset-specific lookup tables into `struct SiS_Private`, detects bridge/LVDS/TV/ROM layout state, then programs CRT1 and optionally CRT2 by writing sequencer, CRTC, attribute, graphics, DAC, FIFO, and bridge registers.
+- **Main entry points:** `SiSInitPtr()` picks the 300 vs 315-family table set; `SiSSetMode()` is the top-level mode switch path; `SiS_GetModeID*()` map resolution/depth/output constraints to legacy mode numbers; `SiS_SearchModeID()` resolves those numbers into table indices.
+- **Important symbols/config:** `InitCommonPointer()`, `InitTo300Pointer()`, `InitTo310Pointer()` bind many static tables from headers/`300vtbl.h`/`310vtbl.h`. `CONFIG_FB_SIS_300` and `CONFIG_FB_SIS_315` compile large family-specific branches. `SiS_Pr->UseCustomMode`, `SiS_Pr->SiS_VBInfo`, `SiS_Pr->SiS_VBType`, `SiS_Pr->SiS_SysFlags`, and `SiS_Pr->SiS_ROMNew` drive most decisions.
+- **Hardware programming helpers:** `SiS_SetReg*`/`SiS_GetReg*` wrap indexed I/O port access via `outb/inb/outw/outl`. `SiSRegInit()` derives all VGA/bridge/video port addresses from `IOAddress`. `SiS_SetCRT1Group()` orchestrates the CRT1 programming sequence through `SiS_SetSeqRegs()`, `SiS_SetCRTCRegs()`, `SiS_SetATTRegs()`, `SiS_SetGRCRegs()`, `SiS_SetCRT1CRTC()`, `SiS_SetCRT1Offset()`, `SiS_SetCRT1VCLK()`, FIFO setup, mode regs, DAC load, and optional framebuffer clear.
+- **Bridge/output detection:** `SiSSetLVDSetc()` infers LVDS/Trumpion/Chrontel/Conexant wiring from CR registers; `SiS_GetVBType()` probes SiS30x bridge revision/features from Part4 registers; `SiS_GetSysFlags()` distinguishes chip subvariants like M650/651/652/653 and 760 LFB/UMA behavior.
+- **ROM usage:** `SiSDetermineROMLayout661()` and `SiSDetermineROMUsage()` decide whether BIOS tables are safe to use and which layout/version offsets apply. This affects LCD table sizing and EMI/PWD offsets for 661+ chips.
+- **Performance/timing paths:** FIFO tuning is split by family: `SiS_SetCRT1FIFO_300()`, `_630()`, `_310()`. Timing synthesis for custom/LCDA paths is handled by `SiS_CalcCRRegisters()`, `SiS_CalcLCDACRT1Timing()`, and `SiS_Generic_ConvertCRData()`.
+- **Dependencies/integration:** Depends heavily on data tables from `init.h` and family-specific `300vtbl.h`/`310vtbl.h`, Linux I/O primitives, `fb_var_screeninfo`, and many externally defined helpers/macros such as `sisfb_read_nbridge_pci_dword()`, `SiS_GetVBInfo()`, `SiS_SetCRT2Group()`, `SiS_DisableBridge()`, `SiS_GetRatePtr()`, and chip-classification macros from included headers.
+- **Risks:** Extremely stateful, register-order-sensitive code with many magic constants and chipset-specific exceptions. ROM-layout heuristics and bridge probes are brittle. Array indexing via `Depth` and mode-table indices assumes caller-supplied enums are valid. Several branches intentionally reuse unsupported-mode data as fallback, which is pragmatic but easy to misread as real support.

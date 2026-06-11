@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/gpu/drm/i915/display/intel_hotplug_irq.c
+
+Source group: `group-001663-1b37d7438444`
+Grouped report: `Docs/researches/groups/group-001663-1b37d7438444_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/i915/display/intel_hotplug_irq.c`
+Purpose: platform-specific hotplug register tables, IRQ decode/ack paths, and HPD enable programming across generations from i9xx through XE_LPDP/PICA. Important symbols: static HPD bit tables (`hpd_*` arrays), `intel_hpd_init_pins()` selecting north/PCH mappings, per-platform IRQ handlers (`i9xx_hpd_irq_handler()`, `ibx_hpd_irq_handler()`, `icp_irq_handler()`, `xelpdp_pica_irq_handler()`, etc.), and per-platform `*_hpd_irq_setup` / `*_hpd_enable_detection` implementations gathered behind `struct intel_hotplug_funcs`. Dependencies: MMIO helpers (`intel_de_*`), display generation/PCH feature macros, AUX/GMBUS IRQ forwarding, encoder enumeration, and the platform-independent core in `intel_hotplug.c`. Integration role: this file translates raw interrupt/IIR/register state into `pin_mask`/`long_mask` for `intel_hpd_irq_handler()`, and programs interrupt enables/detection registers according to the active platform. Risks/study notes: much of the logic depends on exact register polarity/mask tables and generation quirks such as DG1/MTP HPD inversion, SHPD filter programming, CNP workarounds, and GMCH edge-triggered ack behavior; `intel_hotplug_irq_init()` is the main generation switch worth reading first.

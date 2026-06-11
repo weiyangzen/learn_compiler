@@ -1,0 +1,75 @@
+## `sources/bpf-next/drivers/usb/host/xhci.c`
+- Purpose: primary xHCI host-controller implementation file. It drives controller lifecycle, interrupt enablement, device slot management, endpoint/ring setup, URB enqueue/dequeue, suspend/resume, bandwidth accounting, stream support, hub updates, and `hc_driver` registration.
+- Important symbols/configuration:
+  - Module params: `link_quirk` and `quirks` inject default controller workarounds.
+  - Lifecycle/control: `xhci_handshake()`, `xhci_quiesce()`, `xhci_halt()`, `xhci_start()`, `xhci_reset()`, `xhci_run()`, `xhci_stop()`, `xhci_shutdown()`, `xhci_gen_setup()`.
+  - Register programming helpers: `xhci_portsc_writel/readl()`, `xhci_set_cmd_ring_deq()`, `xhci_set_doorbell_ptr()`, `xhci_set_dev_notifications()`, `xhci_enable_interrupter()`, `xhci_set_interrupter_moderation()`.
+  - PM paths: `xhci_suspend()` / `xhci_resume()` save/restore registers, clear command rings, reinit after power loss, and manage root-hub polling and compliance-mode timer.
+  - Transfer/device paths: `xhci_urb_enqueue()/dequeue()`, `xhci_alloc_dev()`, `xhci_setup_device()`, `xhci_add_endpoint()`, `xhci_drop_endpoint()`, `xhci_check_bandwidth()`, `xhci_alloc_streams()/free_streams()`, `xhci_discover_or_reset_device()`.
+  - Driver binding: `xhci_hc_driver` table and `xhci_init_driver()` expose the implementation to bus-specific frontends.
+- Dependencies:
+  - Linux USB core and HCD framework (`usb_hcd`, URBs, root-hub helpers, PM/runtime PM).
+  - MMIO and DMA APIs (`readl/writel`, DMA map/unmap, IOMMU checks).
+  - Internal xHCI subsystems declared in `xhci.h`: rings, memory/context allocation, debugfs, tracepoints, sideband, DbC, hub logic, vendor quirks.
+- Integration role:
+  - This is the behavioral center of the xHCI stack. Bus glue layers supply quirks/reset hooks, while this file owns generic controller semantics and wires them into `struct hc_driver`.
+  - It exports multiple symbols for reuse by other xHCI translation units and bus-specific drivers.
+- Risks:
+  - Heavy concurrency: many paths mix `spin_lock_irqsave`, completions, timers, delayed work, and mutexes; state bugs around `xhc_state`, `ep_state`, and command completion handling are plausible.
+  - Hardware-quirk density is high; behavior depends on many `XHCI_*` flags, so regressions can be vendor- and suspend-path-specific.
+  - Resource accounting is duplicated in software (`num_active_eps`, bandwidth tables, TT activity) and must stay consistent across success, failure, reset, and resume paths.
+  - Error cleanup is complex in URB cancel/reset/streams flows; stale ring pointers and partially transitioned endpoint states are explicit concerns in the code.
+- Study notes:
+  - Read this alongside `xhci.h` first, then the ring/memory helpers referenced here (`xhci_queue_*`, `xhci_mem_*`, ring helpers) to resolve control/data flow.
+  - Useful mental split: controller lifecycle, device/endpoint state transitions, transfer submission/cancellation, bandwidth/streams, and PM recovery.
+
+## `sources/bpf-next/drivers/usb/host/xhci.h`
+- Purpose: central xHCI ABI and driver contract header. It defines register layouts, TRB/context formats, software state structures, quirk bits, inline register helpers, debug decoders, and cross-file function prototypes.
+- Important symbols/configuration:
+  - Hardware register/ABI structs: `xhci_cap_regs`, `xhci_op_regs`, `xhci_run_regs`, `xhci_intr_reg`, `xhci_port_regs`, `xhci_doorbell_array`.
+  - Context/TRB formats: `xhci_slot_ctx`, `xhci_ep_ctx`, `xhci_input_control_ctx`, `xhci_stream_ctx`, `union xhci_trb`, completion-code constants, TRB type constants.
+  - Core runtime structs: `xhci_hcd`, `xhci_virt_device`, `xhci_virt_ep`, `xhci_ring`, `xhci_td`, `xhci_command`, `xhci_interrupter`, bandwidth tables and TT bookkeeping.
+  - Quirk surface: `xhci_hcd::quirks` bit assignments (`XHCI_EP_LIMIT_QUIRK`, `XHCI_SW_BW_CHECKING`, `XHCI_ZERO_64B_REGS`, `XHCI_SG_TRB_CACHE_SIZE_QUIRK`, etc.) materially steer behavior in `xhci.c`.
+  - Inline helpers with semantic weight: `hcd_to_xhci()`, `xhci_hcd_is_usb3()`, `xhci_link_chain_quirk()`, `xhci_read_64()/write_64()`, `xhci_urb_suitable_for_idt()`, and debug decoders such as `xhci_decode_trb()`.
+- Dependencies:
+  - Includes USB core headers and xHCI-specific companion headers (`xhci-ext-caps.h`, `pci-quirks.h`, `xhci-port.h`, `xhci-caps.h`).
+  - Assumes Linux kernel bitfield, endian, timer, HCD, radix tree, DMA, and completion primitives.
+- Integration role:
+  - Shared contract for all xHCI implementation files; this header defines both the hardware-facing memory layout and the internal state model that other translation units mutate.
+  - The prototypes expose subsystem boundaries: memory/context management, command/ring building, hub handling, PM, interrupts, and sideband/device-bandwidth queries.
+- Risks:
+  - Many structs are hardware-layout-sensitive; incorrect size/alignment or bit definitions would corrupt MMIO/DMA protocol.
+  - The header centralizes software shadow state that may diverge from hardware state by design; callers must honor comments about latency and ownership.
+  - Quirk proliferation makes it easy to add incompatible behavior if new code ignores helper predicates such as `xhci_link_chain_quirk()` or HCD/USB2/USB3 role helpers.
+- Study notes:
+  - Treat this as the vocabulary for the whole subsystem. Understanding endpoint index/flag conventions, ring/TRB encoding, and `xhci_hcd` state fields makes `xhci.c` much easier to follow.
+  - The inline decode helpers are valuable for reverse-mapping logs/trace output to hardware state.
+
+## `sources/bpf-next/drivers/usb/image/Kconfig`
+- Purpose: Kconfig menu for legacy USB imaging-class drivers in this directory.
+- Important symbols/configuration:
+  - `CONFIG_USB_MDC800`: tristate for Mustek MDC800 camera driver; help text documents manual device-node expectation and user-space dependency (`gphoto`).
+  - `CONFIG_USB_MICROTEK`: tristate for Microtek X6USB-family scanner driver; depends on `SCSI` because the device is exposed as a SCSI generic device.
+- Dependencies:
+  - Pure build-time configuration; `USB_MICROTEK` is explicitly gated by `SCSI`.
+- Integration role:
+  - Feeds the directory `Makefile` object selection and controls whether `mdc800.o` / `microtek.o` are built in or as modules.
+- Risks:
+  - Help text reflects older userspace/device-node assumptions; operational guidance may be stale even if the config symbol remains valid.
+  - `USB_MICROTEK`’s SCSI dependency is easy to miss if only enabling USB-related options.
+- Study notes:
+  - This file is configuration metadata only; behavior lives in the driver objects named here.
+
+## `sources/bpf-next/drivers/usb/image/Makefile`
+- Purpose: Kbuild mapping from config symbols to driver objects for the USB image subdirectory.
+- Important symbols/configuration:
+  - `obj-$(CONFIG_USB_MDC800) += mdc800.o`
+  - `obj-$(CONFIG_USB_MICROTEK) += microtek.o`
+- Dependencies:
+  - Directly consumes the Kconfig symbols from the sibling `Kconfig`.
+- Integration role:
+  - Minimal build glue: if a symbol is `y` or `m`, Kbuild includes the corresponding object in the built-in archive or module set.
+- Risks:
+  - No logic here beyond symbol-to-object mapping; correctness depends entirely on symbol names matching Kconfig and source filenames.
+- Study notes:
+  - Useful mainly to confirm compilation units in this directory; no runtime behavior is defined here.

@@ -1,0 +1,28 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dcn/dcn_4_1_0_sh_mask.h` (partial chunk)
+
+- Purpose: this chunk is a dense register bitfield map for DCN 4.1.0 display/PHY control. It defines `__SHIFT` and `__MASK` macros only, so its job is to let driver code encode and decode hardware register fields without hard-coded bit positions.
+- Visible structure: the namespace is highly regular: `REGISTER__FIELD__SHIFT` and `REGISTER__FIELD__MASK`. Most fields sit in 16-bit registers, with many masks ending at `0xFFFFL` or reserving upper bits.
+- Major register families in this slice:
+  - `DPCSSYS_CR0_SUPX_*`: shared/superblock control for retuning, analog bandgap, MPLLA/MPLLB overrides, PMIX, and status.
+  - `DPCSSYS_CR0_LANEX_DIG_ASIC_*`: per-lane digital override and observed ASIC state for TX/RX request, power state, rate, width, loopback, equalization, and acknowledgements.
+  - `DPCSSYS_CR0_LANEX_DIG_TX_PWRCTL_*` and `...RX_PWRCTL_*`: TX/RX power-state recipes (`P0`, `P0S`, `P1`, `P2`) plus timing registers for staged bring-up.
+  - `...RX_VCOCAL_*`, `...RX_CDR_*`, `...RX_ADPTCTL_*`: receiver VCO calibration, clock/data recovery tuning, adaptive equalization, slicer/DAC control, and status readback.
+  - `...RX_STAT_*` and `...LBERT_*`: pattern match/statistics capture and loopback BERT support.
+  - `...DIG_ANA_*` / `...ANA_*`: analog TX/RX override knobs for term codes, EQ legs, VCO, DACs, scope, signal detect, ATB/measurement muxing, and miscellaneous analog trim/control.
+- Important symbols/configuration:
+  - Override patterns dominate: many registers pair a value field with an `*_OVRD_EN` bit, which implies software can either force a setting or leave hardware FSMs in control.
+  - Reserved-field macros are pervasive. That is a strong sign callers must preserve or clear only documented bits when composing writes.
+  - There are mirrored A/B PLL blocks (`MPLLA`, `MPLLB`) and mirrored TX/RX analog/digital blocks; this chunk is easy to misuse via copy/paste if lane or PLL selection is wrong.
+  - Power/timing configuration is explicit: `*_PWRUP_TIME_*`, `*_RESET_TIME`, `*_FAST_*`, `*_ALLOW_RXDET`, `*_ALLOW_VBOOST`, `*_FAST_START` indicate sequencing matters, not just steady-state values.
+- Dependencies visible in the chunk: none beyond the C preprocessor. There are no includes, types, helper macros, or inline functions here; this file is purely a constant-definition layer meant for external register access code.
+- Integration role: this header is the bitfield contract between low-level AMD DCN PHY programming code and the hardware register layout. Code elsewhere will combine these masks/shifts with register addresses and MMIO helpers to drive link bring-up, calibration, adaptation, diagnostics, and lab/override modes.
+- Risks:
+  - Writing raw literals instead of mask/shift composition can easily corrupt reserved bits.
+  - Override bits can bypass hardware automation; incorrect use could break calibration, power sequencing, or lane training.
+  - Some names visibly look typo-prone or inconsistent, such as `SHIFT_MASTER_LANE_ORVD_EN`, `ASM1_DON`, and mixed reserved labels; grep-based maintenance needs care.
+  - Many fields are narrow and adjacent; incorrect signed/unsigned handling or missing masking would silently spill into neighboring controls.
+- Study notes:
+  - Read these macros by subsystem, not alphabetically: `SUPX` shared analog/PLL, `LANEX` per-lane digital, then analog TX/RX.
+  - Treat `OVRD_IN`, `OVRD_OUT`, `ASIC_IN`, `ASIC_OUT`, `STAT`, and `CTL` as semantic categories: forced inputs, forced outputs, observed hardware state, status, and controller knobs.
+  - The receiver side is especially calibration-heavy in this chunk: VCOCAL, CDR, ADPTCTL, statistics, and slicer/DAC tuning form a coherent receive-training/control surface.
+  - The file is data, not logic; understanding it depends on tracing which driver paths consume each register family.

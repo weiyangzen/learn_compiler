@@ -1,0 +1,74 @@
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/ivytown/uncore-io.json`
+- Purpose: enumerates Ivytown uncore `R2PCIe` PMU events for PCIe/ring traffic, queueing, credits, and NACK behavior; this is a data table consumed by `perf` rather than executable logic.
+- Important symbols/configuration: every record carries `EventName`, `EventCode`, optional `UMask`, `Counter` availability, `PerPkg=1`, and `Unit=R2PCIe`. The event families are coherent: `UNC_R2_CLOCKTICKS`, `UNC_R2_IIO_CREDITS_*`, `UNC_R2_RING_{AD,AK,BL,IV}_USED.*`, ingress `UNC_R2_RxR_*`, and egress `UNC_R2_TxR_*`.
+- Dependencies/integration: depends on perf’s x86 PMU event parser understanding Intel uncore JSON fields and mapping `R2PCIe` to the hardware PMU unit. The `Counter` masks matter because some events are restricted to counters `0` or `0,1`, while ring-usage events usually allow `0-3`.
+- Integration role: supplies the symbolic event catalog that higher-level tooling can expose as `perf stat -e ...`; the ring-direction/polarity variants encode hardware filter selections via `UMask` instead of separate runtime parameters.
+- Risks: several metrics are easy to misuse because similarly named events count different things: `*_ACQUIRED` is count-based, `*_USED` is cycle-based, `*_REJECT` is backpressure, and ring `*_USED` semantics differ for `IV` versus `AD/AK/BL` sinking/sending behavior. Counter restrictions also mean naive grouping can force multiplexing or fail scheduling.
+- Study notes: the file is organized around three main hardware models: credit flow into IIO, ring occupancy by direction/virtual ring/polarity, and ingress/egress queue health. The `UMask` bit patterns (`0x33`, `0xcc`, etc.) are worth recognizing because they encode combined directional filters.
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/ivytown/uncore-memory.json`
+- Purpose: defines Ivytown integrated memory controller (`iMC`) uncore events covering DRAM command mix, queue occupancy, major modes, power/throttle states, rank/bank-level accesses, and write/read pipeline behavior.
+- Important symbols/configuration: common schema fields are `EventCode`, `UMask`, `Counter=0,1,2,3`, `PerPkg=1`, `Unit=iMC`. Major event families are `UNC_M_ACT_COUNT`, `UNC_M_CAS_COUNT`, `UNC_M_PRE_COUNT`, `UNC_M_MAJOR_MODES`, `UNC_M_POWER_*`, `UNC_M_RPQ_*`, `UNC_M_WPQ_*`, and the dense `RD_CAS_RANKx.BANKy` / `WR_CAS_RANKx.BANKy` matrices.
+- Dependencies/integration: relies on perf’s uncore PMU support for the `iMC` unit and on event consumers understanding that many formulas require pairing counters, e.g. occupancy plus not-empty or inserts to derive average queue occupancy/latency. Rank/bank filters are encoded as distinct symbolic events instead of free-form filters.
+- Integration role: this is the low-level source for memory-bandwidth, latency, throttling, and topology-aware studies. It also feeds higher-level metrics elsewhere through names like `UNC_M_CAS_COUNT.RD/WR`.
+- Risks: the table mixes cycle counters, event counters, occupancy accumulators, and state residency counters under similar naming. Some descriptions are duplicated or slightly inconsistent, e.g. `UNC_M_ACT_COUNT.BYP` says “Activate due to Write”, and the `WMM_TO_RMM.*` descriptions look copy/pasted. Consumers must trust encodings more than prose when descriptions conflict.
+- Risks: the rank/bank explosion is ABI-relevant because each symbolic name hardcodes bank selection in `UMask`; tools that auto-generate menus must handle hundreds of near-duplicate entries without collapsing distinct events.
+- Study notes: the most useful conceptual split is command traffic (`ACT/CAS/PRE/REFRESH`), controller scheduling state (`READ/WRITE/PARTIAL/ISOCH` modes), queues (`RPQ/WPQ`), power management (`CKE`, `DLLOFF`, `PPD`, throttling), and physical locality (`RANKx.BANKy`).
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/ivytown/uncore-power.json`
+- Purpose: captures Ivytown `PCU` uncore power-management events for package/core C-states, frequency/voltage transitions, thermal/current/power constraints, and occupancy-style power state tracking.
+- Important symbols/configuration: all events use `Unit=PCU`, `PerPkg=1`, usually `Counter=0-3`. Notable families are per-core transition/delayed-abort/demotion events, `UNC_P_FREQ_*`, `UNC_P_PKG_C_STATE_RESIDENCY_*`, `UNC_P_POWER_STATE_OCCUPANCY.*` with explicit `Filter: occ_sel=...`, and voltage/prochot transition counters.
+- Dependencies/integration: depends on perf supporting PCU uncore programming and extra filter strings such as `occ_sel=1/2/3`. The occupancy events are notable because the filter is not expressed through `UMask`; parsers must preserve the literal filter text.
+- Integration role: provides the raw package-level power telemetry later consumed by dashboards or metrics for residency, throttling causes, and uncore frequency limiting. The separate per-core event names avoid runtime core-id filters for several behaviors.
+- Risks: many entries are repetitive per core, so naming/index mistakes would be hard to spot. `UNC_P_PKG_C_EXIT_LATENCY` and `UNC_P_PKG_C_EXIT_LATENCY_SEL` share the same `EventCode`, suggesting either an alias or an incomplete selector story. Some interpretations depend on external programming state, especially frequency-band and occupancy filters.
+- Study notes: group the file into four lenses: core C-state management, package C-state residency, uncore frequency limiters (`MAX_*` and `MIN_*`), and transition costs (`FREQ_TRANS`, `VOLT_TRANS`, `TOTAL_TRANSITION_CYCLES`). `UNC_P_CLOCKTICKS` is the wall-time anchor for PCU analysis.
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/ivytown/virtual-memory.json`
+- Purpose: exposes core PMU events for TLB behavior and page walks on Ivytown: DTLB load/store misses, ITLB misses, EPT walks, and TLB flushes.
+- Important symbols/configuration: event families are `DTLB_LOAD_MISSES.*`, `DTLB_STORE_MISSES.*`, `ITLB.*`, `ITLB_MISSES.*`, `EPT.WALK_CYCLES`, and `TLB_FLUSH.*`. Most entries include `SampleAfterValue`, showing they are intended to be sampling-friendly defaults in perf.
+- Dependencies/integration: uses standard core PMU encodings (`EventCode`/`UMask`) rather than uncore `Unit` tags. These events plug directly into perf’s generic x86 event machinery and later into topdown-like metrics that estimate TLB costs.
+- Integration role: supports virtual-memory performance diagnosis, especially distinguishing STLB hits from true page walks and separating load, store, and instruction-side misses.
+- Risks: there are semantic aliases: `DTLB_LOAD_MISSES.DEMAND_LD_WALK_COMPLETED` and `DTLB_LOAD_MISSES.WALK_COMPLETED` share encoding, as do the corresponding `*_WALK_DURATION` pairs. Tooling should not assume unique encodings map to unique semantics.
+- Study notes: the useful mental model is “L1 TLB miss but STLB hit” versus “full walk” versus “walk duration”. `EPT.WALK_CYCLES` is the virtualization-specific hook and should be read separately from guest-visible TLB events.
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/jaketown/cache.json`
+- Purpose: describes Jaketown core cache/offcore events spanning L1D, L2, LLC-hit/miss retired-load attribution, lock behavior, request queues, and offcore response MSR-programmed filters.
+- Important symbols/configuration: early sections define ordinary `EventCode`/`UMask` cache events (`L1D.*`, `L2_*`, `LONGEST_LAT_CACHE.*`, `MEM_LOAD_UOPS_*`, `MEM_UOPS_RETIRED.*`, `OFFCORE_REQUESTS*`). The offcore-response section is special: it uses paired `EventCode: 0xB7, 0xBB`, explicit `MSRIndex: 0x1a6,0x1a7`, and `MSRValue` bitmasks to program response filters.
+- Dependencies/integration: depends on perf’s support for both normal programmable counters and Intel offcore-response MSR programming. Some events also use `PEBS=1`, `AnyThread=1`, `CounterMask`, or precise `Counter` pinning such as `L1D_PEND_MISS.*` on counter `2`.
+- Integration role: this is the main cache/memory hierarchy event source for Jaketown. Higher-level analysis can derive locality, snoop behavior, offcore pressure, and data-source attribution from these names.
+- Risks: offcore-response entries are ABI-sensitive because the symbolic event name and the `MSRValue` together define semantics; any parser that strips the MSR fields would silently break meaning. The file also mixes counts, cycle residency, occupancy-style outstanding counts, and PEBS-capable retired events under related names.
+- Risks: some names expose subtle distinctions users often miss, e.g. `OFFCORE_REQUESTS` vs `OFFCORE_RESPONSE`, `MEM_LOAD_UOPS_RETIRED.LLC_HIT` vs `MEM_LOAD_UOPS_LLC_HIT_RETIRED.XSNP_*`, and `L2_RQSTS` versus `L2_TRANS`.
+- Study notes: read in layers: private-cache events first (`L1D`, `L2`), then retired load/store attribution, then outstanding/offcore request pressure, then offcore-response filter programming for precise source/response slicing.
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/jaketown/counter.json`
+- Purpose: small topology/config table declaring how many fixed and generic counters exist per PMU `Unit` on Jaketown.
+- Important symbols/configuration: each object maps `Unit` to `CountersNumFixed` and `CountersNumGeneric`. Examples: `core` has `3` fixed and `4` generic; `UBOX` and `IRP` expose only `2` generic; `R3QPI` exposes `3`.
+- Dependencies/integration: this file is consumed by perf’s PMU-events infrastructure to validate grouping/schedulability against hardware counter availability for each unit.
+- Integration role: acts as capacity metadata for all the per-unit event JSON files. Without this table, event definitions alone would not tell perf how many simultaneous counters a PMU supports.
+- Risks: mismatches between this file and per-event `Counter` constraints would cause confusing scheduling or multiplexing behavior. It is metadata, but practically ABI-relevant because user-visible group feasibility depends on it.
+- Study notes: this file is the shortest path to understanding why some uncore groups fail: not all units have four counters, and fixed counters are only declared for `core`.
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/jaketown/floating-point.json`
+- Purpose: defines Jaketown core FP/SIMD execution and assist events, including x87/SSE/AVX computational mix and costly transition/assist cases.
+- Important symbols/configuration: main families are `FP_ASSIST.*`, `FP_COMP_OPS_EXE.*`, `OTHER_ASSISTS.*`, and `SIMD_FP_256.*`. `CounterMask=1` on `FP_ASSIST.ANY` makes it cycle-oriented, while the computational events are throughput-style uop counts.
+- Dependencies/integration: standard core PMU event format; later metric formulas reference these names directly, especially `FP_COMP_OPS_EXE.*` and `SIMD_FP_256.*` for flop and FP-mix estimates.
+- Integration role: provides the raw inputs for identifying denormal/assist pathologies, AVX-SSE transition penalties, and the scalar-versus-vector composition used in topdown/HPC metrics.
+- Risks: the file counts executed FP computational uops, not architectural floating-point instructions, so downstream metrics may overcount fused or packed work. The distinction between assist counts and assist cycles is also important for diagnosis.
+- Study notes: separate “work done” (`FP_COMP_OPS_EXE`, `SIMD_FP_256`) from “pain paid” (`FP_ASSIST`, `OTHER_ASSISTS`). `OTHER_ASSISTS.AVX_TO_SSE` and `SSE_TO_AVX` are particularly useful when code mixes vector widths poorly.
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/jaketown/frontend.json`
+- Purpose: enumerates Jaketown frontend/decode/fetch events: branch resteers, DSB/MITE behavior, i-cache misses, IDQ delivery, microcode-sequencer interaction, and undelivered-uop accounting.
+- Important symbols/configuration: key families are `BACLEARS.*`, `DSB2MITE_SWITCHES.*`, `DSB_FILL.*`, `ICACHE.*`, `IDQ.*`, `IDQ_UOPS_NOT_DELIVERED.*`, and `INSTS_WRITTEN_TO_IQ.*`. Several entries rely on `CounterMask`, `EdgeDetect`, or `Invert`, which materially change semantics from raw event counts.
+- Dependencies/integration: standard core PMU consumption, but many later metrics depend on these exact symbolic names, especially `IDQ_UOPS_NOT_DELIVERED.CORE`, `DSB2MITE_SWITCHES.PENALTY_CYCLES`, `IDQ.MS_*`, and `BACLEARS.ANY`.
+- Integration role: this file is the raw frontend input set for topdown analysis of fetch bandwidth, fetch latency, DSB coverage, branch resteers, and microcode-switch costs.
+- Risks: many events are derived from the same base event with different `CounterMask`/`Invert` combinations, so parsers or hand-transcriptions that drop modifiers will produce wrong semantics. The `IDQ` family also mixes cycles, occurrences, and uops under very similar names.
+- Study notes: a good study path is delivery source (`DSB`, `MITE`, `MS`), switch penalties (`DSB2MITE`, `MS_SWITCHES`), starvation (`IDQ.EMPTY`, `IDQ_UOPS_NOT_DELIVERED.*`), then raw fetch structures (`ICACHE`, `BACLEARS`).
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/jaketown/jkt-metrics.json`
+- Purpose: defines derived Jaketown metrics as expressions over raw PMU events and MSRs, spanning power residency, uncore frequency, SMI visibility, and a full topdown-style performance taxonomy.
+- Important symbols/configuration: each metric has `MetricName`, `MetricExpr`, groups, and often `MetricThreshold`. Expressions reference raw events from multiple files, e.g. `UNC_M_CAS_COUNT.*`, `FP_COMP_OPS_EXE.*`, `SIMD_FP_256.*`, `IDQ_*`, `DTLB_*`, and `BACLEARS.ANY`. Some metrics declare `MetricConstraint` such as `NO_GROUP_EVENTS` or `NO_GROUP_EVENTS_SMT`.
+- Dependencies/integration: this file sits above the event catalog and depends on the event names being stable across the raw JSON files. It also depends on perf’s metric-expression engine supporting conditional expressions, aliases like `#SMT_on`, and synthetic sources such as `msr@tsc@`, `duration_time`, and `#num_dies`.
+- Integration role: converts low-level events into user-facing ratios and diagnoses: topdown L1-L5 nodes, memory-bandwidth/latency heuristics, FP mix, residency percentages, and system-level bandwidth/frequency summaries.
+- Risks: the formulas are approximate heuristics, not architectural truths. Several metrics explicitly warn about overcounting, SMT sensitivity, or overlapping categories. Because expressions name raw events textually, renaming an event in the source catalogs would break metric resolution.
+- Risks: there is cross-unit coupling inside expressions, e.g. core events mixed with uncore `UNC_M_*` or cbox clocks. Grouping constraints and multiplexing accuracy therefore matter more here than for raw event use.
+- Study notes: read this file in two passes. First, treat it as a dependency graph from raw event names to user metrics. Second, identify the metric families: residency/power, topdown L1-L5, memory hierarchy, frontend pathologies, and FP/HPC summaries.

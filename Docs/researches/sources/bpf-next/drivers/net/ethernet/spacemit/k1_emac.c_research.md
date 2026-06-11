@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/net/ethernet/spacemit/k1_emac.c
+
+Source group: `group-002652-8120a4ad1868`
+Grouped report: `Docs/researches/groups/group-002652-8120a4ad1868_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/spacemit/k1_emac.c`
+Purpose: complete native SpacemiT K1 Ethernet MAC driver implementing descriptor-ring DMA, NAPI polling, MDIO/PHY management, statistics, multicast/promisc filtering, PM, and DT-based delay/syscon setup. Important symbols: `struct emac_priv`, `struct emac_desc_ring`, RX/TX resource alloc/free paths, TX fragment mapping (`emac_tx_map_frag`, `emac_tx_mem_map`), RX refill/clean (`emac_alloc_rx_desc_buffers`, `emac_rx_clean_desc`), hardware bring-up/down (`emac_init_hw`, `emac_up`, `emac_down`), and statistics extension logic (`emac_stats_update`) that synthesizes 64-bit counters from 32-bit hardware registers. Dependencies/integration: uses `k1_emac.h` register/descriptor definitions, platform clocks/reset/syscon APMU, DT properties (`spacemit,apmu`, `phy-handle`, `tx-internal-delay-ps`, `rx-internal-delay-ps`), runtime PM, PHYLIB, and standard netdev/ethtool interfaces. Risks/study notes: descriptors store 32-bit buffer addresses even though software tracks `u64 dma_addr`; RX checksum offload is not surfaced beyond `CHECKSUM_NONE`; stats reads can fail when PHY refclk stops; and suspend/resume reuses `emac_open`/`emac_stop`, so clock/runtime-PM ordering is worth checking closely.

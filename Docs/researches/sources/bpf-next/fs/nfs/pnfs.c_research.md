@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/fs/nfs/pnfs.c
+
+Source group: `group-003615-57455bf23ef0`
+Grouped report: `Docs/researches/groups/group-003615-57455bf23ef0_research.md`
+
+## `sources/bpf-next/fs/nfs/pnfs.c`
+- Purpose: pNFS client control plane. It manages layout driver registration/selection, per-inode layout headers and layout segments, layoutget/layoutreturn/layoutcommit flows, fallback decisions between MDS and DS I/O, and bulk invalidation/recovery on recalls, reboot, or errors.
+- Important symbols/configuration: global driver registry guarded by `pnfs_spinlock`; layout driver preference table `ld_prefs`; layout header lifecycle `pnfs_get_layout_hdr`, `pnfs_put_layout_hdr`, `pnfs_destroy_layout*`; layout stateid sequencing via `pnfs_seqid_is_newer`, `pnfs_barrier_update`, `pnfs_set_layout_stateid`; segment invalidation/return paths `pnfs_mark_matching_lsegs_invalid`, `pnfs_mark_matching_lsegs_return`; layout acquisition `pnfs_update_layout`, `pnfs_layout_process`; pNFS I/O integration `pnfs_generic_pg_init_read/write`, `pnfs_generic_pg_readpages/writepages`; layoutcommit and ROC helpers `pnfs_layoutcommit_inode`, `pnfs_roc`, `pnfs_roc_done`, `pnfs_roc_release`; optional `pnfs_report_layoutstat` behind `CONFIG_NFS_V4_2`.
+- Dependencies: local headers `internal.h`, `pnfs.h`, `delegation.h`, `nfs42.h`, `nfs4_fs.h`, `iostat.h`, `nfs4trace.h`; RPC/NFSv4 procedures such as `nfs4_proc_layoutget`, `nfs4_proc_layoutreturn`, `nfs4_proc_layoutcommit`; generic pageio engine from `pagelist.c`; deviceid support from `pnfs_dev.c`.
+- Integration role: this file is the bridge between generic NFS I/O and layout-driver-specific DS I/O. It decides when layouts exist, when they are valid, when to route I/O through DS vs MDS, and how to recover when DS/layout assumptions break.
+- Risks: state-machine complexity is high. Correctness depends on `inode->i_lock`, refcounts, bit flags, and ordering around layoutreturn/layoutget serialization. Several paths intentionally fall back to MDS or retry with `-EAGAIN`/`-EBUSY`; subtle mistakes could leak lsegs, deadlock on wait bits, or use stale stateids. Error handling around first-layoutget serialization and reboot recovery is especially delicate.
+- Study notes: start with `pnfs_update_layout` for the “obtain usable layout” path, then `pnfs_layout_process` for installing server replies, and `_pnfs_return_layout`/`pnfs_layoutcommit_inode` for teardown. The read/write fast path is comparatively small; most complexity is lifecycle and recovery.

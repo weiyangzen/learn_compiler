@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/llvm/test/tools/llvm-mca/X86/Generic/resources-avx512vbmi2.s
+
+Source group: `group-007109-d7ceb5707390`
+Grouped report: `Docs/researches/groups/group-007109-d7ceb5707390_research.md`
+
+## `sources/llvm-project/llvm/test/tools/llvm-mca/X86/Generic/resources-avx512vbmi2.s`
+Purpose: large regression matrix for AVX-512 VBMI2 ZMM instructions, covering compress/expand byte/word ops plus many shift-double families (`vpshld*`, `vpshrd*`, immediate and variable-count forms). Important symbols/configuration include masked and zero-masked variants, memory destinations for `vpcompress*`, memory sources for `vpexpand*`, and broadcast forms for dword/qword shift variants (`{1to16}`, `{1to8}`). Integration role: this is a broad scheduler/semantic guard for Generic X86 instruction descriptors, especially around `MayLoad`/`MayStore` and `HasSideEffects (U)` flags on compress/expand. Risks: this is the most brittle file in the set because it encodes a very large surface area of exact tables; also, the unmasked register forms of `vpcompress*` and `vpexpand*` are expected to report `HasSideEffects`, so any semantic-model cleanup here will break many checks. Study notes: `vpcompress*`/`vpexpand*` are cheap 1-cycle port-5 ops with side-effect distinctions, while all `vpshld*`/`vpshrd*` families are uniform 1-uOp/5-cycle/throughput-1.00 operations on `SBPort0`, with memory and broadcast forms only adding load-port pressure.

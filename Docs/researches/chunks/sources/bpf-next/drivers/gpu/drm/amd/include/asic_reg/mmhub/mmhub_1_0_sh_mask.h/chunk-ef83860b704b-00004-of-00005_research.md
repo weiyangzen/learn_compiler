@@ -1,0 +1,15 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/mmhub/mmhub_1_0_sh_mask.h`
+
+This chunk is a generated-style C header defining bit shifts and masks for AMD MMHUB 1.0 hardware registers. It contains no functions or types; its purpose is to provide symbolic constants for register field extraction/composition in the AMD DRM GPU driver.
+
+Important symbols are grouped by hardware address blocks and register names. The visible sections cover `mmhub_pctldec`, `mmhub_l1tlb_vml1dec`, `mmhub_l1tlb_vml1pldec`, `mmhub_l1tlb_vml1prdec`, `mmhub_utcl2_atcl2dec`, `mmhub_utcl2_vml2pfdec`, and `mmhub_utcl2_vml2vcdec`. Each field generally has paired macros like `REGISTER__FIELD__SHIFT` and `REGISTER__FIELD_MASK`, for example `VM_L2_CNTL__ENABLE_L2_CACHE__SHIFT` plus `VM_L2_CNTL__ENABLE_L2_CACHE_MASK`.
+
+Major configuration areas visible here include MMHUB power/deep-sleep controls (`PCTL_MISC`, `PCTL_MMHUB_DEEPSLEEP`, `PCTL_PG_*`), register-save engine controls (`PCTL{0,1,2}_RENG_*`, `PCTL*_STCTRL_REGISTER_SAVE_*`), L1 TLB status/performance counters (`MC_VM_MX_L1_*`), ATC L2 translation/cache controls (`ATC_L2_*`), VM L2 cache/protection fault controls (`VM_L2_*`), VM context controls for contexts 0 through 15, and VM invalidate engines 0 through 17 with semaphore/request/ack/address-range fields.
+
+Dependencies are implicit: users of this header need matching register address definitions from adjacent AMD asic register headers, plus common AMDGPU register helper macros that write masked fields. This file itself only supplies numeric constants, so correctness depends on consumers pairing these masks with the correct MMIO register offsets.
+
+Integration role is ABI/hardware-facing rather than application-facing. These macros encode the contract between the driver and the GPU’s MMHUB register layout. They are likely used by VM setup, TLB invalidation, GPU fault handling, clock/power gating, and performance counter code.
+
+Risks are mostly hardware-programming risks. Incorrect masks or shifts can silently corrupt unrelated register fields. Many repeated families, such as `VM_CONTEXT{0..15}_CNTL`, `VM_INVALIDATE_ENG{0..17}_REQ`, and `_ACK`, are mechanically similar, so copy/paste or generation drift is easy to miss. Several masks span high bits such as `0x80000000L`; users should preserve unsigned-width expectations when combining values. The provided chunk starts and ends mid-file, so include guards, license text, earlier register families, and trailing definitions are not visible.
+
+Study notes: read these macros as register-field metadata, not behavior. The naming convention is `REGISTER__FIELD__SHIFT` for bit position and `REGISTER__FIELD_MASK` for field width/location. The repeated invalidate-engine macros show the driver can target per-VMID invalidation, select flush type, invalidate L2 PTE/PDE and L1 PTE caches, clear fault status, then observe acknowledgements. The VM context controls define enable/depth/block-size and per-fault interrupt/default behavior, which are central to GPU virtual memory setup.

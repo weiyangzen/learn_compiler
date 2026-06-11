@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dcn/dcn_3_1_6_offset.h`
+
+This chunk is a generated-style AMD DCN 3.1.6 register-offset header. It contains only C preprocessor constants mapping display hardware register names to MMIO/register-offset values, plus paired `*_BASE_IDX` constants. The visible portion covers DisplayPort, HDMI/DIG, AFMT audio, VPG generic packet, DME, AUX, I2C/DDC, DIO misc, DCIO, GPIO, and UNIPHY register blocks.
+
+Important symbols are the large families of `#define reg...` constants. Repeated instance groups include `regDP1_*` through `regDP4_*` for DisplayPort link/video/secondary packet/MST/DSC controls, `regDIG1_*` through `regDIG4_*` for digital frontend/backend and HDMI/TMDS controls, `regAFMT0_*` through `regAFMT4_*` for audio formatting, `regVPG0_*` through `regVPG4_*` for generic packet/metadata handling, and `regDP_AUX0_*` through `regDP_AUX4_*` for DP AUX transactions. Most visible `*_BASE_IDX` values are `2`, likely selecting a register aperture/index used by AMD register access macros.
+
+Dependencies are implicit rather than expressed in this chunk: consumers must include this header alongside matching mask/shift headers and AMDGPU/DC register access helpers. These macros are raw names and numeric offsets; they do not provide typing, bitfield layout, validation, or access semantics by themselves.
+
+Its integration role is ABI/binary-tooling-relevant: these constants define the contract between the driver and DCN 3.1.6 display hardware. Higher-level display code can use symbolic register names while programming precise offsets for link training, stream setup, audio packets, AUX/I2C/DDC, GPIO/HPD, DCIO clocking, and PHY routing.
+
+Risks are typical for generated hardware headers. A wrong offset or wrong instance mapping can silently program the wrong register, causing display bring-up failures, link-training bugs, audio/metadata breakage, or power/PHY side effects. The chunk starts mid-file and ends mid-definition at `regDCIO_UNIPHY5_UNIPHY_MACRO_CNTL_RESERVED31`, so include guards, provenance comments, earlier DP0/DIG0 blocks, and later definitions are not visible here. The many repeated instance blocks make copy/paste or generator drift hard to detect manually.
+
+Study notes: observe the regular offset stride between instances, for example DP2/DP3/DP4 blocks advance by `0x100`, DIG blocks similarly step by instance, AFMT/VPG/DME groups align around each DIG instance, and AUX blocks step through compact ranges. The `addressBlock` comments are useful anchors for understanding which hardware sub-block a register family belongs to. Treat `RESERVED` UNIPHY macro registers carefully: visible names expose addressability but not meaning.

@@ -1,0 +1,108 @@
+## `sources/llvm-project/clang/lib/CodeGen/CGOpenMPRuntime.h`
+- Purpose: primary OpenMP codegen interface for Clang CodeGen. It defines the host/runtime abstraction layer used to lower OpenMP directives, outlining, reductions, tasks, target offload, threadprivate handling, loop scheduling, and device-specialized overrides.
+- Important symbols:
+  - `PrePostActionTy` and `RegionCodeGenTy`: generic wrapper for directive body emission, with optional enter/exit hooks around region codegen.
+  - `OMPTaskDataTy`: packed per-task lowering state for private/firstprivate/lastprivate/reduction operands, depend clauses, final/schedule/priority values, and taskloop/task-reduction flags.
+  - `ReductionCodeGen`: helper that computes lvalues, sizes, base decls, initialization/cleanup, and declare-reduction integration for reduction items.
+  - `CGOpenMPRuntime`: large virtual interface for emitting nearly every OpenMP runtime interaction.
+  - RAII helpers such as `DisableAutoDeclareTargetRAII`, `NontemporalDeclsRAII`, `UntiedTaskLocalDeclsRAII`, `LastprivateConditionalRAII` manage codegen-side stacks and mode toggles.
+  - `CGOpenMPSIMDRuntime`: specialization that overrides many operations to emit SIMD-only behavior instead of full runtime orchestration.
+- Configuration/state carried by `CGOpenMPRuntime`:
+  - Owns `llvm::OpenMPIRBuilder OMPBuilder` and numerous caches/maps: debug locations, UDR/UDM functions, lastprivate-conditional metadata, untied task stacks, internal globals, emitted target decl tracking, deferred globals, nontemporal decl stacks.
+  - Tracks OpenMP requires/runtime state via `HasRequiresUnifiedSharedMemory`, `RequiresAtomicOrdering`, `HasEmittedTargetRegion`, and `HasEmittedDeclareTargetRegion`.
+  - Stores ABI-relevant runtime types (`KmpTaskTQTy`, `KmpDependInfoTy`, `KmpTaskAffinityInfoTy`, `KmpDimTy`, `KmpRoutineEntryPtrTy`, `KmpCriticalNameTy`).
+- Dependencies visible here:
+  - Clang AST OpenMP nodes (`OMPExecutableDirective`, `OMPLoopDirective`, `OMPDependClause`, `OMPDeclareReductionDecl`, `OMPDeclareMapperDecl`, `OMPRequiresDecl`).
+  - Core CodeGen types (`CodeGenFunction`, `CodeGenModule`, `Address`, `LValue`).
+  - LLVM OpenMP IR builder/runtime enums and LLVM IR types.
+- Integration role:
+  - This header is the extension seam between generic OpenMP lowering and target-specific runtimes. GPU/device runtimes override methods such as `emitTargetOutlinedFunction`, `emitParallelCall`, reduction lowering, target data mapping, and address translation.
+  - The API couples AST-driven semantic info to runtime ABI calls like `__kmpc_*`, offload entry creation, and outlined helper generation.
+- Risks / sharp edges:
+  - Very stateful design: multiple per-function stacks/maps must be kept balanced via RAII and `functionFinished`; leaks or mismatched push/pop would miscompile later regions.
+  - Many methods depend on subtle directive-kind distinctions and clause combinations; incorrect override selection can change ABI or execution mode.
+  - Target/device handling mixes semantic policy, runtime ABI contracts, and IRBuilder use, so refactors risk host/device regressions.
+- Study notes:
+  - Read this as the contract first, then match implementations in target-specific files like `CGOpenMPRuntimeGPU.cpp`.
+  - Pay attention to method families: outlining, loop scheduling, reduction/task reduction, target/offload, threadprivate/declare target, and lastprivate conditional support.
+
+## `sources/llvm-project/clang/lib/CodeGen/CGOpenMPRuntimeGPU.cpp`
+- Purpose: GPU-specialized implementation of the OpenMP runtime lowering layer for target devices, covering execution mode selection, GPU reductions, data-sharing/globalization, and device-specific runtime calls.
+- Important symbols and flows:
+  - `NVPTXActionTy`: `PrePostActionTy` subclass that wraps runtime enter/exit calls and optionally branches around conditional regions.
+  - `ExecutionRuntimeModesRAII`: temporarily switches `CGOpenMPRuntimeGPU::ExecutionMode` during kernel emission.
+  - `CheckVarsEscapingDeclContext`: AST visitor that finds locals/parameters whose storage must be globalized for generic GPU data sharing; tracks escaped VLAs and delayed VLA cases.
+  - `supportsSPMDExecutionMode` / `hasNestedSPMDDirective`: directive-kind analysis that selects SPMD vs generic/non-SPMD kernel lowering.
+  - `emitSPMDKernel` / `emitNonSPMDKernel`: top-level target kernel emission paths, wiring kernel init/deinit and region hooks.
+  - `emitGenericVarsProlog` / `emitGenericVarsEpilog`: allocate/free shared storage via `__kmpc_alloc_shared` / `__kmpc_free_shared`, remap escaped locals, and handle escaped VLAs.
+  - `emitReduction`: GPU reduction lowering using `llvm::OpenMPIRBuilder::createReductionsGPU`, with Clang-generated per-item combiner callbacks.
+  - `createParallelDataSharingWrapper`: builds a wrapper around outlined parallel regions so worker threads receive shared arguments from the runtime-side shared-variable list.
+- Dependencies visible here:
+  - Includes `CGOpenMPRuntimeGPU.h`, `CodeGenFunction.h`, debug info, OpenMP AST nodes/clauses/directives, CUDA target info, and LLVM OpenMP device/grid constants.
+  - Relies heavily on base-class hooks from `CGOpenMPRuntime` and on `OMPBuilder` runtime helpers.
+- Integration role:
+  - Implements the concrete device behavior promised by `CGOpenMPRuntime`: target kernel outlining, parallel/teams calls, reduction codegen, parameter translation for address spaces, function prologs, default schedule selection, and `requires unified_shared_memory` validation.
+  - Bridges Clang AST semantics to GPU runtime ABI symbols such as `__kmpc_parallel_60`, `__kmpc_barrier`, `__kmpc_get_shared_variables`, `__kmpc_alloc_shared`, and hardware-thread helper entry points.
+- Configuration and policy visible here:
+  - Constructor configures `OpenMPIRBuilder` for target-device codegen, default address space, runtime CC, and optional global tuning flags for debug and oversubscription assumptions.
+  - `CurrentDataSharingMode` switches to `DS_CUDA` under `OpenMPCUDAMode`; otherwise generic data sharing may globalize escaping locals.
+  - `processRequiresDirective` rejects `unified_shared_memory` for older NVIDIA architectures by parsed `OffloadArch`.
+- Risks / sharp edges:
+  - Escaped-variable globalization is AST-pattern-sensitive; missed cases can silently mis-handle captured references or VLAs.
+  - Execution-mode selection is directive-specific and uses `llvm_unreachable` for unexpected kinds; enum drift would be dangerous.
+  - GPU reduction correctness depends on builder/runtime algorithm contracts, address-space casts, and per-item combiner generation.
+  - Manual address-space rewriting in `translateParameter`, `getParameterAddress`, and outlined-call adaptation is ABI-sensitive.
+- Study notes:
+  - Read in this order: execution-mode selection, kernel init/deinit, globalization visitor/prolog/epilog, parallel wrapper, then reduction path.
+  - The long reduction comment is effectively design documentation for the runtime/compiler split and is central to understanding why helper callbacks and scratchpad paths exist.
+
+## `sources/llvm-project/clang/lib/CodeGen/CGOpenMPRuntimeGPU.h`
+- Purpose: declaration of the GPU-specific OpenMP runtime subclass, specializing generic OpenMP lowering for NVPTX/AMDGCN-style target devices.
+- Important symbols:
+  - Enums `ExecutionMode` (`EM_SPMD`, `EM_NonSPMD`, `EM_Unknown`) and `DataSharingMode` (`DS_CUDA`, `DS_Generic`) define the two major policy axes for device lowering.
+  - Private helpers: `emitNonSPMDKernel`, `emitSPMDKernel`, `emitKernelInit`, `emitKernelDeinit`, `emitGenericVarsProlog`, `emitGenericVarsEpilog`, `syncCTAThreads`, `createParallelDataSharingWrapper`.
+  - State holders:
+    - `WrapperFunctionsMap` maps outlined parallel functions to sharing wrappers.
+    - `FunctionGlobalizedDecls` stores remapped locals/escaped params/VLA allocations per function.
+    - `TeamsReductions` and `TeamAndReductions` coordinate non-SPMD team reduction buffering/globalization.
+    - `IsInTTDRegion`, `CurrentExecutionMode`, `CurrentDataSharingMode` drive contextual lowering decisions.
+  - `MappedVarData` / `FunctionData` define the per-function bookkeeping schema for generic data-sharing remaps.
+- Dependencies visible here:
+  - Inherits from `CGOpenMPRuntime`; directly depends on `CodeGenFunction` and OpenMP statement declarations.
+  - Exposes target-device overrides for many base hooks: thread counts, barriers, reductions, teams/parallel calls, parameter translation, function prolog, schedule defaults, lambda capture adjustments, and allocator-address-space handling.
+- Integration role:
+  - This header is the specialization boundary between generic OpenMP codegen and GPU implementation. It advertises which generic hooks are materially different on GPU targets and what extra state is needed to make that work.
+  - It also documents policy choices: device `num_teams` is grid-config driven, `proc_bind` is ignored, and generic data sharing may require local-variable globalization.
+- Risks / sharp edges:
+  - The class carries significant mutable per-function/per-region state; nested target/teams/parallel lowering must preserve invariants.
+  - `getAddressOfLocalVariable` and VLA/globalization paths mean normal local-variable assumptions do not hold on GPUs in generic mode.
+- Study notes:
+  - Use this file as a map for `CGOpenMPRuntimeGPU.cpp`: every major behavior in the `.cpp` corresponds to one of these overrides or private helpers.
+  - The comments around `DataSharingMode` and wrapper/globalization structures explain the conceptual reason the `.cpp` has so much remapping logic.
+
+## `sources/llvm-project/clang/lib/CodeGen/CGPointerAuth.cpp`
+- Purpose: common IR-generation support for pointer authentication, including discriminator computation, signing/auth/resigning flows, constant signed pointers, and vtable/function/member-function pointer policy.
+- Important symbols and logic:
+  - `CodeGenModule::getPointerAuthOtherDiscriminator`: resolves schema “other” discrimination from type, declaration, or constant sources.
+  - `getPointerAuthDeclDiscriminator`: memoized stable 16-bit discriminator from mangled names; special-cases LLDB asm labels to recover the original C++ mangling.
+  - `getFunctionPointerAuthInfo`, `getMemberFunctionPointerAuthInfo`, `getPointerAuthInfoForType/PointeeType`: derive default signing policy from pointee/type categories.
+  - `CodeGenFunction::EmitPointerAuthInfo` overloads: materialize concrete auth info, including address discrimination blending via `llvm.ptrauth_blend`.
+  - `EmitOrigPointerRValue` and `emitLoadOfOrigPointerRValue`: recover a pointer value plus its current auth state, trying to avoid unnecessary load/resign churn.
+  - `emitPointerAuthResign` and `emitPointerAuthResignCall`: central transformation path for auth/sign/resign, with null-preserving control flow and `llvm.ptrauth.resign` usage when both sides are sign-and-auth.
+  - `EmitPointerAuthQualify`, `EmitPointerAuthUnqualify`, `EmitPointerAuthCopy`: storage-qualification-aware helpers for stores/copies.
+  - Constant helpers: `getConstantSignedPointer`, `getFunctionPointer`, `getMemberFunctionPointer`.
+  - Vtable support: `computeVTPointerAuthentication`, `getVTablePointerAuthentication`, `getVTablePointerAuthInfo`.
+  - Address/LValue integration: `authPointerToPointerCast`, `getAsNaturalAddressOf`, `Address::getResignedAddress`, `LValue::emitResignedPointer`.
+- Dependencies visible here:
+  - Uses CodeGen ABI/mangling facilities, constant emission helpers, LLVM ptrauth intrinsics/constants, and LLVM value-tracking for known-nonzero checks.
+  - Integrates with Clang type/attribute machinery, especially pointer-auth qualifiers and `VTablePointerAuthenticationAttr`.
+- Integration role:
+  - Centralizes pointer-auth policy so the rest of CodeGen can ask for “natural” or qualified pointer forms without duplicating discriminator/signing logic.
+  - Connects frontend schema/qualifier attributes to LLVM IR intrinsics and constant encodings, which is ABI-critical for ARM pointer-authenticated platforms.
+- Risks / sharp edges:
+  - Correctness hinges on matching key/discriminator/authentication-mode policy at every load/store/cast boundary; small mismatches cause authentication failures rather than ordinary miscompiles.
+  - Null handling is subtle: `emitPointerAuthResign` explicitly avoids sending null through resign paths when required.
+  - LLDB mangling special-case shows discriminator stability depends on cross-tool agreement, not just local AST identity.
+- Study notes:
+  - The core mental model is “pointer value + current auth policy -> resign to destination policy only when needed.”
+  - Focus on the distinction between abstract schema (`PointerAuthSchema` / qualifiers) and concrete `CGPointerAuthInfo` with an actual discriminator value.

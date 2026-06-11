@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/fs/f2fs/segment.h
+
+Source group: `group-003581-3a5fb2fadf07`
+Grouped report: `Docs/researches/groups/group-003581-3a5fb2fadf07_research.md`
+
+## `sources/bpf-next/fs/f2fs/segment.h`
+- **Purpose:** Public segment-manager definitions and inline helpers shared across F2FS. It defines address/segment geometry macros, allocation/GC enums, core metadata structures, and fast-path helpers for free/dirty/SIT/current-segment accounting.
+- **Important symbols/configuration:** Geometry macros like `GET_SEGNO()`, `START_BLOCK()`, `GET_SEC_FROM_SEG()`, `GET_ZONE_FROM_SEG()`, `GET_SUM_BLOCK()`; policy enums `LFS`/`SSR`/`AT_SSR`, GC modes, `dirty_type`, and IPU policy bits. Core structs are `seg_entry`, `sec_entry`, `sit_info`, `free_segmap_info`, `dirty_seglist_info`, `curseg_info`, and `sit_entry_set`. Inline mutators such as `__set_free()`, `__set_inuse()`, `__set_test_and_free()`, `set_ckpt_valid_blocks()`, `check_block_count()`, and capacity helpers (`f2fs_usable_segs_in_sec()`, `has_not_enough_free_secs()`) encode key invariants. Zoned capacity macros (`CAP_BLKS_PER_SEC`, `CAP_SEGS_PER_SEC`) change accounting when `CONFIG_BLK_DEV_ZONED` is enabled.
+- **Dependencies:** Relies on broader F2FS types/macros from `f2fs.h` and on raw on-disk formats such as `struct f2fs_sit_entry`, summary blocks, checkpoint data, and block-address validators. Also ties into Linux VM/writeback through helpers like `nr_pages_to_write()` and block-device write-hint enums.
+- **Integration role:** This header is the contract between the segment manager and the rest of the filesystem: callers use it to translate addresses, inspect free/dirty/valid state, decide whether checkpoint/GC pressure exists, and access/update current segment metadata.
+- **Risks:** Many helpers are tiny but stateful; misuse can silently corrupt free-space accounting. The meaning of free/used bits is inverted from casual expectation in places (`free_segmap` tracks in-use with set bits after init). Large-section and zoned-device branches change semantics of “usable” blocks/sections, so code that ignores `CAP_*` helpers can overcount space.
+- **Study notes:** Treat this file as the invariant map for `segment.c`. Focus first on structure layouts and the inline setters/getters, then on the space-pressure helpers (`__get_secs_required()`, `has_not_enough_free_secs()`) because they explain many allocation and checkpoint decisions in the implementation.

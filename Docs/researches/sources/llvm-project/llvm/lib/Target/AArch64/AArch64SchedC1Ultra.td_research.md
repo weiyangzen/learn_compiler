@@ -1,0 +1,14 @@
+# Research: sources/llvm-project/llvm/lib/Target/AArch64/AArch64SchedC1Ultra.td
+
+Source group: `group-006413-47991ab5ee82`
+Grouped report: `Docs/researches/groups/group-006413-47991ab5ee82_research.md`
+
+## `sources/llvm-project/llvm/lib/Target/AArch64/AArch64SchedC1Ultra.td`
+- Purpose: defines a `SchedMachineModel` for C1 Ultra and then supplies a very large, instruction-by-instruction scheduling map for AArch64 scalar, FP/ASIMD, SVE, BF16, crypto, and memory ops.
+- Important configuration: `C1UltraModel` sets `IssueWidth = 10`, `MicroOpBufferSize = 320`, `LoadLatency = 4`, `MispredictPenalty = 10`, `LoopMicroOpBufferSize = 16`, and `CompleteModel = 1`. `UnsupportedFeatures` explicitly excludes several ISA extensions via `SMEUnsupported.F` plus `HasSVE2p1`, `HasSVEB16B16`, `HasCPA`, `HasMTE`, `HasCSSC`, `HasMOPS`, `HasMOPS_GO`.
+- Resource model: the file decomposes the core into branch (`C1UUnitB`), integer single-cycle/multicycle (`S*`, `M*`), vector (`V0..V5`), load/store (`LS0/LS1/L23/D`), and flag/CME resources, then aggregates them into `ProcResGroup`s such as `C1UUnitI`, `C1UUnitV0134`, `C1UUnitL`, and `C1UUnitSA`.
+- Key symbols: the `C1UWrite_*` family is the main vocabulary for latency/resource tuples; `C1URd_*` and `SchedReadAdvance` entries model forwarding; `SchedWriteVariant` entries such as `C1UWrite_MAOrMul`, `C1UWrite_ArithI`, `C1UWrite_LdrQ`, and `C1UWrite_StrQ` switch behavior based on predicates like `IsReg3ZeroPred`, `IsCheapLSL`, `FPIsQForm`, and `SameZRegDstSrcPred`.
+- Dependencies: relies heavily on LLVM TableGen scheduler primitives (`SchedMachineModel`, `ProcResource`, `ProcResGroup`, `WriteRes`, `SchedAlias`, `InstRW`, `instregex`) and on backend-wide abstract write/read types (`WriteI`, `WriteLD`, `ReadAdrBase`, etc.) plus predicate helpers defined elsewhere.
+- Integration role: this is the backend’s concrete mapping from generic AArch64 instruction classes and exact mnemonics/regexes to C1 Ultra execution resources, including special forwarding for FMA, vector dot/matrix ops, predicate ops, gather/scatter, and complex structured loads/stores.
+- Risks: several core numbers are explicitly copied from other models (`Neoverse-V3`, `Cortex-A57`, `N3`), so accuracy depends on how close those borrowed values are; the file is large and hand-maintained, so regex drift, missed mnemonics, or inconsistent resource tuples are realistic maintenance hazards; comments note some instructions are “not specified in the SOG,” which marks weaker evidence.
+- Study notes: read it in four passes: machine model and resource graph, generic `C1UWrite_*` building blocks, forwarding/variant definitions, then the long `InstRW` mapping blocks. The named write types encode most of the architecture-specific scheduling knowledge; the instruction mappings mainly select among them.

@@ -1,0 +1,141 @@
+## `sources/bpf-next/drivers/md/md-bitmap.c`
+- Purpose: classic MD bitmap implementation. It tracks dirty/resync-needed array regions in memory and on disk so recovery can be partial instead of full-array.
+- Important symbols:
+  - `bitmap_counter_t` plus `NEEDED_MASK`, `RESYNC_MASK`, `COUNTER_MAX`: each chunk uses a 16-bit counter with embedded `resync-needed` and `resync-active` bits.
+  - `struct bitmap_page`: per-page in-memory counter storage, including `hijacked` fallback when page allocation fails.
+  - `struct bitmap`: top-level state for counters, backing storage, daemon timing, pending writes, sysfs hooks, and cluster slot.
+  - `md_bitmap_checkpage()`, `md_bitmap_get_counter()`: lazy allocation / lookup of chunk counters.
+  - `bitmap_start_write()/bitmap_end_write()`, `bitmap_start_sync()/bitmap_end_sync()`: main fast-path and resync-path state transitions.
+  - `bitmap_daemon_work()`, `__bitmap_unplug()`: periodic cleanup and writeback.
+- Configuration and storage:
+  - Supports internal bitmap-on-metadata-area and bitmap-file backing; file support is conditional on `CONFIG_MD_BITMAP_FILE`.
+  - Superblock format is read/written through `bitmap_update_sb()`, `md_bitmap_read_sb()`, `md_bitmap_new_disk_sb()`.
+  - Clustered MD uses per-node slot offsets and cooperates with `md_cluster_*`.
+- Dependencies:
+  - Core MD APIs from `md.h`, on-disk format/API from `md-bitmap.h`, cluster hooks from `md-cluster.h`.
+  - Block/page/buffer-head helpers, workqueues, waitqueues, RCU iteration over `md_rdev`.
+- Integration role:
+  - Registers two MD submodules: `bitmap_none_ops` and real `bitmap_ops`.
+  - Exposes the bitmap behavior through `struct bitmap_operations`, including sysfs groups under `bitmap/`.
+  - Participates in array load, write accounting, resync bookkeeping, reshape/resize, and clustered bitmap copy/sync.
+- Risks:
+  - Locking is intricate: spinlocks, waitqueues, workqueues, RCU, and explicit sleep inside `md_bitmap_checkpage()`.
+  - The `hijacked` page-pointer fallback is memory-frugal but easy to misunderstand and has cluster-specific restrictions.
+  - On-disk placement validation in `__write_sb_page()` is safety-critical; bad offsets can overlap data/metadata.
+  - Error handling degrades to `BITMAP_STALE` / `BITMAP_WRITE_ERROR`; once kicked, behavior changes to full recovery semantics.
+  - Resize and clustered slot-copy paths are complex and can silently broaden recovery scope.
+- Study notes:
+  - The key mental model is counter lifecycle: `0` clean, `1` disk bit only, `2+` active/pending writes, plus `NEEDED/RESYNC` overlay bits.
+  - Read in lifecycle order: `__bitmap_create()` -> `bitmap_load()` -> write path -> daemon/unplug -> `bitmap_flush()`/`bitmap_destroy()`.
+  - Separate “memory counters” from “disk bits”: the daemon bridges them lazily.
+
+## `sources/bpf-next/drivers/md/md-bitmap.h`
+- Purpose: shared bitmap interface and on-disk format definitions for MD bitmap implementations.
+- Important symbols:
+  - `BITMAP_MAGIC` and version constants `BITMAP_MAJOR_*`; version `6` is reserved for lockless bitmap (`md-llbitmap.c`).
+  - `enum bitmap_state`: flag bits stored both in runtime `flags` and bitmap superblock `state`.
+  - `bitmap_super_t`: fixed 256-byte on-disk header with UUID, events, `events_cleared`, `sync_size`, `chunksize`, `daemon_sleep`, cluster fields.
+  - `struct md_bitmap_stats`: minimal stats returned by implementations.
+  - `struct bitmap_operations`: the callback surface for classic bitmap, llbitmap, and the “none” stub.
+- Dependencies:
+  - MD core types from `md.h`; `struct file` and sysfs `attribute_group` appear in the API.
+- Integration role:
+  - Defines the ABI between MD core and bitmap implementations.
+  - Inline helpers `md_bitmap_registered()`, `md_bitmap_enabled()`, `md_bitmap_start_sync()`, `md_bitmap_end_sync()` give callers a uniform fallback when no bitmap exists.
+- Risks:
+  - `bitmap_super_t` is persistent format; field meaning and endian/version handling must stay compatible.
+  - The callback table is broad and partly optional, so callers must know which operations are meaningful for a given implementation.
+- Study notes:
+  - The comments on `events`, `events_cleared`, and `sync_size` are the best guide to replay/recovery semantics.
+  - This header is the contract to compare when reading `md-bitmap.c` versus `md-llbitmap.c`.
+
+## `sources/bpf-next/drivers/md/md-cluster.c`
+- Purpose: clustered-MD coordination layer built on DLM. It synchronizes metadata updates, bitmap ownership, node-to-node resync state, and disk add/remove events.
+- Important symbols:
+  - `struct dlm_lock_resource`: wraps DLM lock state, lock value block (LVB), synchronous waiting, and BAST callback.
+  - `struct md_cluster_info`: per-array cluster runtime state, including lock resources, suspend ranges, recv/recovery threads, and state bits.
+  - `enum msg_type` and `struct cluster_msg`: wire protocol for inter-node notifications.
+  - `lock_comm()/unlock_comm()`, `__sendmsg()`, `recv_daemon()`: core communication path.
+  - `recover_bitmaps()`, `gather_all_resync_info()`, `resize_bitmaps()`, `update_size()`: cluster-wide bitmap/recovery orchestration.
+- Dependencies:
+  - Linux DLM, MD core threads/recovery, bitmap operations from `md-bitmap.h`, and cluster API declarations from `md-cluster.h`.
+- Integration role:
+  - Registers the `MD_CLUSTER` submodule via `cluster_ops`.
+  - Provides `mddev->cluster_ops` behavior used by bitmap code and by MD metadata/resync paths.
+  - Owns cluster join/leave, remote resync exclusion, bitmap slot recovery, and distributed metadata update sequencing.
+- Risks:
+  - Lock ordering is subtle: DLM token/message/ack/no-new-dev locks interact with `recv_mutex`, `wait_event()`, and MD thread wakeups.
+  - Slot numbering mixes DLM’s 1-based slots with MD’s 0-based bitmap slots.
+  - Partial failures during add/remove/resize/recovery can leave peer-visible state half-updated.
+  - Several paths rely on timeouts or cancellation (`WAIT_DLM_LOCK_TIMEOUT`, `NEW_DEV_TIMEOUT`), so recovery from stuck peers matters.
+- Study notes:
+  - Follow the message protocol first: sender writes `message` LVB, forces `ack` transitions, receiver wakes via `ack_bast()`.
+  - Then map bitmap interactions: per-slot lock `bitmap%04d`, `copy_from_slot()`, and `sync_with_cluster()` are the main cross-file touchpoints.
+
+## `sources/bpf-next/drivers/md/md-cluster.h`
+- Purpose: public interface for clustered-MD operations.
+- Important symbols:
+  - `struct md_cluster_operations`: callbacks for join/leave, resync coordination, metadata update serialization, disk add/remove, bitmap gathering/resizing, and capacity update.
+  - External hooks: `md_setup_cluster()`, `md_cluster_stop()`, `md_reload_sb()`.
+- Dependencies:
+  - Only includes `md.h`; this is a narrow contract header.
+- Integration role:
+  - Used by bitmap code and MD core to call cluster-specific behavior through `mddev->cluster_ops`.
+  - Keeps cluster functionality pluggable as an MD submodule.
+- Risks:
+  - The API exposes many ordering-sensitive operations without enforcing sequencing in the type system.
+  - Callers must understand which operations require locks or quiesced array state.
+- Study notes:
+  - Read this header alongside `cluster_ops` initialization in `md-cluster.c`; it is the quickest map of the cluster feature surface.
+
+## `sources/bpf-next/drivers/md/md-linear.c`
+- Purpose: MD “linear” personality. It concatenates member devices into one logical address space, with no redundancy.
+- Important symbols:
+  - `struct dev_info` and `struct linear_conf`: map ordered member devices to cumulative `end_sector` boundaries.
+  - `which_dev()`: binary search from logical sector to backing device.
+  - `linear_conf()`: validates layout, computes boundaries, and sets queue limits.
+  - `linear_make_request()`: remaps/splits bios and submits them to the correct `rdev`.
+  - `linear_add()`: hot-add path that replaces `mddev->private` under RCU.
+- Dependencies:
+  - MD core from `md.h`, block/bio APIs, queue limit helpers, integrity registration.
+- Integration role:
+  - Registers the `ID_LINEAR` MD personality.
+  - Rejects bitmap usage via `md_check_no_bitmap()`.
+  - Supplies size, status, request mapping, hot-add, and error handling hooks.
+- Risks:
+  - A single broken member breaks the whole array; `linear_error()` marks the array broken.
+  - Cross-device bios must be split correctly in `linear_make_request()`.
+  - `linear_conf()` mutates `rdev->sectors` when `chunk_sectors` rounding is enabled; that is important state, not just a local calculation.
+  - No generic reshape support beyond append-style hot-add.
+- Study notes:
+  - The core behavior is simple: map by cumulative end sectors, then subtract per-device base and add `data_offset`.
+  - The RCU swap in `linear_add()` is there to avoid readers racing with configuration replacement.
+
+## `sources/bpf-next/drivers/md/md-llbitmap.c`
+- Purpose: newer lockless-ish bitmap implementation for MD. It replaces classic counters with a byte-per-chunk state machine and page-level barriers to reduce fast-path contention.
+- Important symbols:
+  - `enum llbitmap_state`: `BitUnwritten`, `BitClean`, `BitDirty`, `BitNeedSync`, `BitSyncing`, plus unwritten/parity-prebuild states.
+  - `enum llbitmap_action`: state transitions triggered by writes, resync, reload, daemon, discard, stale handling, and proactive sync.
+  - `struct llbitmap_page_ctl`: per-page control with bitmap state bytes, dirty-block map, expiration, waitqueue, and `percpu_ref active`.
+  - `state_machine[][]`: the explicit transition table; this is the implementation’s core logic.
+  - `llbitmap_state_machine()`, `llbitmap_raise_barrier()/release_barrier()`, `md_llbitmap_daemon_fn()`, `llbitmap_unplug()`, `llbitmap_skip_sync_blocks()`.
+- Configuration and constraints:
+  - Registered only when `CONFIG_MD_LLBITMAP` is enabled.
+  - Requires persistent internal metadata; explicitly rejects bitmap files, external metadata, dm-raid, and journaled arrays.
+  - Uses on-disk superblock version `BITMAP_MAJOR_LOCKLESS`.
+- Dependencies:
+  - MD core and bitmap ABI from `md.h` / `md-bitmap.h`.
+  - Workqueues, timers, page IO, `percpu_ref`, and block zeroout helpers.
+- Integration role:
+  - Registers `llbitmap_ops` as another `MD_BITMAP` submodule.
+  - Optimizes IO-path dirty marking, especially for repeated writes to the same logical-block-sized subpage.
+  - Adds RAID456-specific behavior: lazy initial parity recovery and sysfs-triggered proactive sync for unwritten areas.
+- Risks:
+  - Correctness depends on the state table and the degraded-array special cases inside `llbitmap_state_machine()`.
+  - `llbitmap_resize()` only adjusts geometry fields; it does not rebuild cached pages in this file.
+  - Barrier suspend/resume and dirty-page expiry are timing-sensitive; daemon timeouts can defer cleanup.
+  - Initial zeroout path for RAID456 can be expensive and fails the “clean unwritten” optimization if any device rejects it.
+- Study notes:
+  - Start with the big state-machine comment, then verify it against `state_machine[][]`.
+  - Distinguish normal dirty/recovery states from the unwritten-parity states: `BitNeedSyncUnwritten`, `BitSyncingUnwritten`, `BitCleanUnwritten`.
+  - Compare this file with `md-bitmap.c`: same `bitmap_operations` contract, very different internal model.

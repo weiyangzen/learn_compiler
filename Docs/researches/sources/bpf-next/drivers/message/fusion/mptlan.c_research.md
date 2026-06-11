@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/message/fusion/mptlan.c
+
+Source group: `group-002282-702d2dff452a`
+Grouped report: `Docs/researches/groups/group-002282-702d2dff452a_research.md`
+
+## `sources/bpf-next/drivers/message/fusion/mptlan.c`
+- IP-over-Fibre-Channel network driver for Fusion MPT. It registers as an MPT protocol driver, creates a `net_device` for a LAN-capable IOC port, posts receive buckets to firmware, translates send/receive replies, and handles IOC reset/event callbacks.
+- Important symbols/configuration: per-netdev state lives in `struct mpt_lan_priv`; context slot `LanCtx` identifies this driver to the base layer; defaults `max_buckets_out` and `tx_max_out_p` cap receive buckets and transmit contexts; `MPT_LAN_RX_COPYBREAK` drives small-packet copy-vs-reuse decisions.
+- Key logic: `lan_reply()` dispatches turbo replies and normal replies by MPI function. `mpt_lan_open()` allocates Tx/Rx context arrays and bucket control tables, posts initial receive buffers, and starts the queue. `mpt_lan_sdu_send()` maps skb payloads, fills a `LANSendRequest_t` with transaction context plus one 64-bit SGE, and submits it. `mpt_lan_receive_post_turbo()` and `mpt_lan_receive_post_reply()` reclaim or copy receive buffers, rebuild skbs, update bucket accounting, and pass packets up via `netif_rx()`. `mpt_lan_post_receive_buckets()` replenishes firmware buckets using request frames carrying repeated transaction+simple-SGE pairs.
+- Dependencies: includes `mptlan.h`, which in turn pulls in `mptbase.h`. It relies on MPI LAN message types, Linux netdev/skbuff APIs, delayed work, DMA mapping, and FC network device allocation (`alloc_fcdev`).
+- Integration role: this is the LAN protocol personality on top of the common MPT adapter. It uses `mpt_register`, `mpt_reset_register`, and `mpt_device_driver_register`, and stores its chosen `net_device` in `ioc->netdev`.
+- Risks: visible code only stores one `net_device` in `ioc->netdev` and `mptlan_probe()` returns after the first LAN-capable port, so multi-port LAN adapters appear effectively single-port here. Tx/Rx context management is manual and lock-based; corruption of `mpt_txfidx`/`mpt_rxfidx` tails would be catastrophic. Bucket mismatch recovery triggers a `LanReset`, which is pragmatic but masks deeper accounting or firmware issues. The receive path mixes zero-copy reuse, copybreak handling, and multi-bucket concatenation, making DMA lifetime bugs a key audit target.

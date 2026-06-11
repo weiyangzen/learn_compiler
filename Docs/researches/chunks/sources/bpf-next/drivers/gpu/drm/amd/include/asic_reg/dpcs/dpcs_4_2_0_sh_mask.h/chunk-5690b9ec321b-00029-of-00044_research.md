@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dpcs/dpcs_4_2_0_sh_mask.h`
+
+**Purpose:** This chunk is a generated-style AMD GPU ASIC register bitfield mask header for DPCS 4.2.0. It provides `#define` constants for field shifts and masks, mostly for `DPCSSYS_CR3_LANE1_*` and the start of `DPCSSYS_CR3_LANE2_*` registers. There is no executable logic here; the file is a register ABI map consumed by driver code that reads/writes hardware registers.
+
+**Important symbols/configuration:** The visible macros follow the pattern `REGISTER__FIELD__SHIFT` and `REGISTER__FIELD_MASK`. Most masks are 16-bit fields with `L`-suffixed hex literals. Major visible groups include lane RX/TX ASIC inputs/outputs, override controls, TX/RX power-state controls, TX/RX power-up timing, DCC/DAC controls, CDR/VCO calibration/status, RX adaptation controls/status, statistics/match counters, MPHY/PWM controls, analog TX/RX override/status, signal detect, ATB measurement, and reserved fields. The chunk ends while defining `DPCSSYS_CR3_LANE2_DIG_TX_PWRCTL_TX_PSTATE_P0S`.
+
+**Dependencies:** No includes or type dependencies are visible in this chunk. Its effective dependency is the C preprocessor and downstream AMD DRM register access helpers that combine these shifts/masks with register addresses from other headers. Complementary address definitions are not present in the prompt.
+
+**Integration role:** This header is part of AMDGPU DRM hardware programming. Driver code can use these constants to pack/unpack register fields without hard-coded bit positions. The lane duplication is significant: lane 1 definitions transition into lane 2 definitions, with largely mirrored field layouts for TX/RX overrides, ASIC interface state, equalization, CDR/VCO, and power control.
+
+**Risks:** The macros encode hardware ABI, so changing names, shifts, or masks can silently break register programming. Reserved masks are explicitly defined and should be preserved/avoided by read-modify-write code. Some names appear hardware-generated or typo-preserving, such as `ORVD`, `TRESH`, and `PTTRN`; these should not be “corrected” unless regenerated from the authoritative register source. Because this is a partial chunk, include guards, generation metadata, and surrounding lane definitions are unavailable.
+
+**Study notes:** To interpret a field, mask the register value with `*_MASK` and shift by `*_SHIFT`; to write a field, shift the value into place and constrain it with the mask. Watch for split fields across registers, such as VCO/VCM timing and pattern-match values. The recurring P-state blocks (`P0`, `P0S`, `P1`, `P2`) show how analog/digital enable, reset, data enable, RX detect, VBOOST, and calibration controls differ by power state.

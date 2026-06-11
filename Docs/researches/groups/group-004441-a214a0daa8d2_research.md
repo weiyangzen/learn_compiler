@@ -1,0 +1,149 @@
+## `sources/bpf-next/tools/perf/builtin-diff.c`
+- Purpose: implements `perf diff`, comparing one baseline perf data file against one or more peers by building `hists` per matching `evsel`, pairing entries, precomputing a chosen diff metric, then printing custom HPP columns.
+- Important symbols/config:
+  - `struct perf_diff` carries time-range filtering, branch-stack capability, and `--stream` mode.
+  - `struct data__file` bundles each input file’s `perf_session`, `perf_data`, matched `hists`, optional `evlist_streams`, and per-column `diff_hpp_fmt`.
+  - Compute modes are global: `COMPUTE_DELTA`, `RATIO`, `WEIGHTED_DIFF`, `DELTA_ABS`, `CYCLES`, plus internal `COMPUTE_STREAM`; `setup_compute()` parses `-c/--compute`, including `wdiff:w1,w2`.
+  - Output/UI is driven by custom HPP formatters registered in `ui_init()` via `data__hpp_register()`.
+- Dependencies/integration:
+  - Heavy integration with perf core objects: `perf_session`, `evlist`/`evsel`, `hists`, symbol/srcline resolution, block-level cycle accounting, branch-stack presence checks, and time-range parsing.
+  - `cmd_diff()` configures a `perf_tool` sample callback (`diff__process_sample_event`) and reuses standard event processors for mmap/comm/fork/exit/etc.
+  - `COMPUTE_CYCLES` and `COMPUTE_STREAM` require all files to advertise `HEADER_BRANCH_STACK`.
+- Control flow:
+  - `data_init()` chooses default inputs (`perf.data.old`, `perf.data`) or arbitrary file list.
+  - `__cmd_diff()` opens each session, optionally parses time and CPU filters, processes events, collapses hists, and dispatches either normal diff (`data_process`) or hot-stream comparison (`stream_process`).
+  - `hists__precompute()` is the key metric materialization step; it also builds per-block sub-hists for cycle diffs.
+- Risks:
+  - Many globals (`compute`, `sort_compute`, `show_period`, `pdiff`) make behavior cross-coupled and hard to reason about.
+  - Several paths assume branch stacks, valid pairs, and matching evsels; missing matches silently reduce output.
+  - Sorting/comparison logic is split across “baseline vs pair” and “index sort” helpers; easy place for ordering bugs.
+  - `__hpp__color_compare()` has width-formatting oddities (`"%%14ld"` with computed width) worth double-checking.
+- Study notes:
+  - Read in this order: `cmd_diff()` -> `__cmd_diff()` -> `diff__process_sample_event()` -> `data_process()` -> `hists__precompute()` -> HPP callbacks.
+  - Distinguish “baseline hist entry” from “pair entry”: most computed values live in `pair->diff`.
+
+## `sources/bpf-next/tools/perf/builtin-evlist.c`
+- Purpose: implements `perf evlist`, a lightweight inspector for event selectors stored in a `perf.data` file.
+- Important symbols/config:
+  - `__cmd_evlist()` opens a `perf_session`, iterates `session->evlist`, and prints each selector with `evsel__fprintf()`.
+  - `struct perf_attr_details details` is populated from CLI flags like `--freq`, `--verbose`, `--group`, and `--trace-fields`.
+  - `process_header_feature()` sets global `session_done` for pipe-mode processing.
+- Dependencies/integration:
+  - Uses `perf_session__new()`/`perf_session__process_events()` for reading file or pipe input.
+  - Delegates most rendering to `util/evsel_fprintf`.
+  - Detects tracepoints (`PERF_TYPE_TRACEPOINT`) and grouped events (`!evsel__is_group_leader`) to print usage tips.
+- Risks:
+  - Very thin wrapper; correctness depends almost entirely on `perf_session` parsing and `evsel__fprintf`.
+  - Option compatibility is enforced only for `--group` vs `--verbose/--freq`.
+- Study notes:
+  - Good entry point for understanding how perf commands open a session and walk `evlist` without full sample processing.
+  - Pipe handling is special-cased: attributes/features are processed from the stream because there is no full header-backed file.
+
+## `sources/bpf-next/tools/perf/builtin-ftrace.c`
+- Purpose: implements `perf ftrace` with three modes: live trace streaming, latency histogramming, and function profiling on top of kernel ftrace infrastructure.
+- Important symbols/config:
+  - Global lifecycle flags: `done`, `workload_exec_errno`, and `latency_stats`.
+  - `tracing_instance` stores a per-run tracing instance directory under `tracefs/instances`.
+  - `struct perf_ftrace` fields are consumed throughout for filter lists, graph/function options, buffer sizes, histogram bounds, BPF mode, and workload target selection.
+  - Subcommands are selected by `enum perf_ftrace_subcommand` in `cmd_ftrace()`.
+- Dependencies/integration:
+  - Talks directly to tracefs files via helpers like `write_tracing_file()`, `get_tracing_instance_file()`, `read_tracing_file_by_line()`.
+  - Uses perf target/evlist helpers to launch or attach to workloads.
+  - Can delegate latency measurement to BPF helpers (`perf_ftrace__latency_*_bpf`) when enabled.
+  - Signal handlers coordinate workload lifecycle and stream termination.
+- Main flows:
+  - Trace mode: `__cmd_ftrace()` resets tracefs state, configures filters/options, starts tracing, streams `trace_pipe`, then shuts tracing off.
+  - Latency mode: `prepare_func_latency()` + `make_histogram()` parse `function_graph` text output into bucket counts and summary stats.
+  - Profile mode: `parse_func_duration()` extracts per-function durations from graph output and aggregates them in a `hashmap`.
+- Risks:
+  - Direct tracefs file writes make error handling environment-sensitive; partial configuration failures can leave kernel tracing state dirty until reset.
+  - `__write_tracing_file()` appears to `strdup(val)` and then write `val_copy[size] = '\n'`, which writes past the allocated buffer; that is a notable memory bug.
+  - Text parsing of trace output (`make_histogram`, `parse_func_duration`) is format-dependent and fragile against kernel output changes.
+  - Event-pair latency mode requires BPF; validation is present but feature combinations remain complex.
+- Study notes:
+  - Best read as three separate tools sharing setup/cleanup primitives.
+  - The tracefs abstraction helpers and option setters are the core reusable layer; subcommands mostly orchestrate them.
+
+## `sources/bpf-next/tools/perf/builtin-help.c`
+- Purpose: implements `perf help`, including command listing plus man/info/html dispatch with config-driven viewer selection.
+- Important symbols/config:
+  - `enum help_format` and `parse_help_format()` control output backend.
+  - Linked lists `man_viewer_list` and `man_viewer_info_list` store configured viewer order and per-viewer path/cmd metadata.
+  - `perf_help_config()` reads `help.format`, `man.viewer`, and `man.<tool>.{path,cmd}`.
+- Dependencies/integration:
+  - Uses subcmd helpers for command discovery (`load_command_list`), option parsing, command execution, and web browsing.
+  - Uses `system_path(PERF_MAN_PATH|PERF_INFO_PATH|PERF_HTML_PATH)` to locate packaged docs.
+  - Viewer executors wrap external tools: `man`, `emacsclient`/Woman, `konqueror`, arbitrary shell cmd, or `web--browse`.
+- Control flow:
+  - `cmd_help()` loads command lists, reads config, parses `--all/--man/--web/--info`, then either prints command lists or dispatches to `show_man_page`, `show_info_page`, or `show_html_page`.
+  - `cmd_to_page()` normalizes `perf diff` -> `perf-diff` style manpage names.
+- Risks:
+  - Many exec paths do not return on success; failure behavior depends on external binaries and environment variables like `MANPATH`, `INFOPATH`, `DISPLAY`, `PERF_MAN_VIEWER`.
+  - Manual linked-list allocations are never reclaimed, though the process is short-lived.
+  - Config parsing for `man.*` is permissive and may silently degrade to warnings for unsupported viewers.
+- Study notes:
+  - Useful for seeing how perf layers builtins with external documentation tooling.
+  - The viewer config model distinguishes supported named viewers from arbitrary command strings.
+
+## `sources/bpf-next/tools/perf/builtin-inject.c`
+- Purpose: implements `perf inject`, a high-complexity event-stream transformer that can repipe perf data while injecting build IDs, synthesizing itrace output, merging jitdump data, converting callchains, rewriting mmap events, and merging guest perf streams.
+- Important symbols/config:
+  - `struct perf_inject` is the command state hub: output mode, build-id rewrite style, auxtrace/itrace options, guest session state, temporary buffers, and repipe accounting.
+  - `enum build_id_rewrite_style` selects header build-id injection vs mmap2-with-build-id rewriting, in lazy or all-DSO modes.
+  - `struct guest_session` encapsulates secondary guest-file processing, ID/TID mapping tables, TSC conversion, temporary event spool file, and staged event injection.
+- Dependencies/integration:
+  - Deeply tied to perf session internals: `perf_tool` callbacks, feature/header copying, auxtrace index handling, DSO/map/thread/nsinfo management, synthetic event generation, ordered events, and sample ID machinery.
+  - Optional feature hooks depend on JIT dump, DWARF callchains, zstd decompression, trace events, and virtual-machine time correlation support.
+- Main flows:
+  - Default mode repipes every event through `perf_event__repipe_*` handlers.
+  - Build-ID modes intercept mmap/mmap2 or samples to synthesize build-id-bearing events and/or rewrite headers.
+  - `--itrace` swaps in AUX handlers and can strip original events.
+  - `--guest-data` starts a second session, maps guest IDs/VCPUs into host space, converts guest timestamps, and injects guest events in timestamp order via `finished_init`/`finished_round`.
+  - `--convert-callchain` reconstructs user callchains from DWARF stack+regs and rewrites sample payloads without raw stack/register data.
+- Risks:
+  - This file is stateful and branchy; many behaviors depend on mutually exclusive options and callback rewiring in `__cmd_inject()`.
+  - Guest injection path is especially delicate: host/guest ordering, ID header resizing, VCPU-to-host CPU mapping, and TSC conversion all must line up.
+  - Feature/header rewriting is easy to get subtly wrong; `keep_feat()` intentionally drops or rewrites many sections.
+  - External command use for kcore copying (`system("cp -r ...")`) is shell-dependent and not robust against unusual paths.
+- Study notes:
+  - Read from `cmd_inject()` first to see option gating, then `__cmd_inject()` to understand which callback graph is installed for each mode.
+  - There are really several sub-tools here; study one feature path at a time rather than trying to hold the whole file at once.
+
+## `sources/bpf-next/tools/perf/builtin-kallsyms.c`
+- Purpose: implements `perf kallsyms`, a small lookup utility for kernel and module symbols in the running system.
+- Important symbols/config:
+  - `__cmd_kallsyms()` builds a `perf_env`, seeds it with the current command line, constructs a kallsyms-backed `machine`, and resolves each requested symbol name with `machine__find_kernel_symbol_by_name()`.
+  - Output shows DSO short/long names and mapped/unmapped symbol ranges.
+- Dependencies/integration:
+  - Uses perf environment and machine abstractions rather than reading `/proc/kallsyms` directly in this file.
+  - Requires symbol initialization in `cmd_kallsyms()`; also sets `symbol_conf.try_vmlinux_path` when no explicit vmlinux was provided.
+- Risks:
+  - Only reports exact-name matches exposed through `machine__find_kernel_symbol_by_name()`.
+  - Behavior depends on kallsyms readability and symbol-loading state for kernel/modules.
+- Study notes:
+  - This is a good minimal example of perf’s `machine`/`map`/`symbol` lookup stack without event processing noise.
+
+## `sources/bpf-next/tools/perf/builtin-kmem.c`
+- Purpose: implements `perf kmem`, with `record` and `stat` subcommands for slab allocator and page allocator tracepoint analysis, including fragmentation, ping-pong, callsite attribution, and page/GFP summaries.
+- Important symbols/config:
+  - Global mode flags choose slab vs page analysis, per-allocation vs per-caller views, live-page mode, raw IP output, and time filtering.
+  - Slab path tracks `struct alloc_stat` in RB trees keyed by allocation pointer and caller.
+  - Page path tracks `struct page_stat` in multiple RB trees for live pages, aggregated allocs, and per-caller summaries.
+  - Sorting is data-driven via `struct sort_dimension` lists parsed from `--sort`.
+- Dependencies/integration:
+  - Uses `perf_session__set_tracepoints_handlers()` to attach typed handlers to `kmem:*` tracepoints.
+  - Page callsite attribution depends on callchain support and kernel symbol maps; `find_callsite()` skips internal allocation helpers discovered by regex over kernel symbols.
+  - GFP flag decoding uses trace-event printing (`tep_print_event`) and caches compact/human-readable strings.
+- Main flows:
+  - `__cmd_record()` shells out to `cmd_record()` with the needed tracepoints and `-g` for page mode.
+  - `process_sample_event()` routes matching samples to slab/page handlers after optional time filtering.
+  - `sort_result()` drains accumulation RB trees into sorted RB trees for reporting.
+  - Summary/report printers emit allocator-specific totals plus top-N tables.
+- Risks:
+  - Extensive global mutable state makes repeated or mixed-mode reasoning harder.
+  - Page analysis depends on matching alloc/free events and may show “nomatch” noise when traces are incomplete.
+  - Callsite recovery relies on callchain resolution quality and a regex-based allocation-function skip list.
+  - GFP decoding parses pretty-printed trace output, which is not a stable machine-oriented interface.
+- Study notes:
+  - Separate the slab and page pipelines mentally; they share reporting patterns but use different keys, totals, and semantics.
+  - Good functions to anchor on: `evsel__process_alloc_event()`, `evsel__process_page_alloc_event()`, `find_callsite()`, `sort_result()`, and the summary printers.

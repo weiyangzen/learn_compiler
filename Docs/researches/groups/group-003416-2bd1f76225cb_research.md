@@ -1,0 +1,48 @@
+## `sources/bpf-next/drivers/usb/gadget/function/f_mass_storage.c`
+- Purpose: USB Mass Storage composite function. It exposes one or more file-backed LUNs to the host and translates USB Bulk-Only Transport CBWs into SCSI command handling against backing files.
+- Core state: `struct fsg_common` owns gadget/thread/buffer/LUN state, exception state, ep0 bookkeeping, and shared synchronization; `struct fsg_dev` is the per-function USB-facing wrapper with bulk endpoints and enable flags.
+- Data path: a kernel thread (`fsg_main_thread`) runs the command loop: receive CBW, parse SCSI (`do_scsi_command()`), move data with a circular `fsg_buffhd` pipeline, finish with CSW. `do_read()` and `do_write()` perform file I/O with `kernel_read()` / `kernel_write()`.
+- Control path: `fsg_setup()` handles Mass Storage class requests (`US_BULK_RESET_REQUEST`, `US_BULK_GET_MAX_LUN`). Long-running ep0 work is deferred via exception states and `ep0_req_tag` so stale setup requests do not get a late status stage.
+- Important protocol helpers: `check_command()` validates CDB size/LUN/mask/data direction; `finish_reply()` enforces BOT short-packet/stall behavior; `send_status()` emits the CSW; `received_cbw()` validates CBW framing and meaning.
+- Integration role: binds as a `usb_function`, allocates/describes endpoints in `fsg_bind()`, switches endpoint state in `do_set_interface()`, and exposes both sysfs/device attributes and configfs-backed LUN management.
+- Dependencies visible here: Linux USB composite/gadget APIs, file VFS APIs, `storage_common.h` LUN helpers (`fsg_lun_*`, sense codes, descriptors), `configfs.h`, and a large amount of SCSI opcode/constants infrastructure.
+- Risks and study notes: this file is highly stateful and concurrency-heavy. Key hazards are exception races, endpoint halt/reset edge cases, backing-file lifetime under `filesem`, and host-quirk handling in `check_command()`. For study, follow `fsg_main_thread()`, `do_scsi_command()`, `handle_exception()`, then the configfs/sysfs creation path.
+
+## `sources/bpf-next/drivers/usb/gadget/function/f_mass_storage.h`
+- Purpose: public configuration/API header for the mass-storage gadget function.
+- Important configuration types: `struct fsg_module_parameters` mirrors module/configfs knobs per LUN; `struct fsg_lun_config` and `struct fsg_config` describe runtime LUN/function configuration; `struct fsg_opts` / `struct fsg_lun_opts` are configfs instance state.
+- Important macros: `FSG_MODULE_PARAMETERS()` and helpers generate module parameter declarations for backing files, RO/removable/CD-ROM/FUA behavior, LUN count, stall support, and optionally `num_buffers` under `CONFIG_USB_GADGET_DEBUG_FILES`.
+- Exported integration surface: declarations for common setup/teardown helpers such as `fsg_common_set_num_buffers()`, `fsg_common_create_lun[s]()`, `fsg_common_set_cdev()`, and `fsg_config_from_params()`.
+- Dependencies: `linux/usb/composite.h` plus `storage_common.h` for LUN limits, inquiry string sizing, and shared storage-layer types.
+- Risks and study notes: several booleans in `struct fsg_lun_config` are `char`, so callers rely on convention rather than strong typing. This header is the map for how legacy module parameters, configfs instances, and the shared `fsg_common` implementation fit together.
+
+## `sources/bpf-next/drivers/usb/gadget/function/f_midi.c`
+- Purpose: USB MIDI 1.0 gadget function that bridges USB MIDI streaming endpoints to ALSA rawmidi substreams.
+- Core state: `struct f_midi` holds the `usb_function`, USB endpoints, ALSA card/rawmidi objects, per-port substream bindings, request FIFO, work item, and variable-length `in_ports_array`; `struct gmidi_in_port` tracks per-cable transmit state.
+- Descriptor construction: `f_midi_bind()` builds the AudioControl and MIDIStreaming descriptor set dynamically from `in_ports`/`out_ports`, including jack descriptors and endpoint associations. FS/HS/SS descriptor copies are produced from shared templates.
+- Data path in: host OUT traffic is parsed in 4-byte USB MIDI event packets (`f_midi_handle_out_data()`), mapped by cable, and forwarded with `snd_rawmidi_receive()`.
+- Data path out: ALSA output bytes are converted to USB MIDI packets by the state machine in `f_midi_transmit_byte()`. `f_midi_transmit()` drains active rawmidi ports into preallocated IN requests from `in_req_fifo`, serialized by `transmit_lock` and scheduled via `work_struct`.
+- Integration role: `f_midi_set_alt()` enables endpoints and allocates/queues request pools; `f_midi_disable()` tears endpoints down; configfs attributes expose card index, buffer sizes, queue depth, port counts, ID, and interface string.
+- Dependencies visible here: ALSA core/rawmidi APIs, composite USB gadget APIs, USB Audio/MIDI descriptor definitions, and `u_midi.h` for option structures.
+- Risks and study notes: descriptor templates are global statics mutated during bind, so instance interactions depend on the gadget framework’s sequencing. Request ownership is split between endpoint completions and the kfifo pool; that lifecycle is worth tracing carefully. The MIDI byte-to-packet state machine is the main logic worth studying first.
+
+## `sources/bpf-next/drivers/usb/gadget/function/f_midi2.c`
+- Purpose: USB MIDI 2.0 gadget function with dual-mode operation: MIDI 1.0 compatibility on altsetting 0 and MIDI 2.0/UMP transport on altsetting 1.
+- Core state: `struct f_midi2` owns the USB function, ALSA UMP card, mode state, MIDI1 cable mappings, per-endpoint UMP state, request-pool lock, and dynamic USB strings. `struct f_midi2_ep` models each UMP endpoint plus its function blocks; `struct f_midi2_usb_ep` manages each USB endpoint’s request pool via a bitmap.
+- UMP handling: `process_ump()` routes received UMP words into ALSA and optionally intercepts stream messages. `process_ump_stream_msg()` implements endpoint/block discovery, protocol switching, and string/info replies over EP-in.
+- MIDI1 compatibility: altset 0 reuses a MIDI-byte state machine (`process_midi1_byte()`) to translate between legacy USB MIDI packets and UMP streams, using cable-to-group mappings built from configfs block definitions.
+- Descriptor generation: bind-time code dynamically assembles FS/HS/SS descriptor lists, including AudioControl, MIDI 1.0 compatibility descriptors, MIDI 2.0 endpoint descriptors, and Group Terminal Block descriptors served through `f_midi2_setup()`.
+- Configfs model: card options live at the function root; child groups `ep.N` define UMP endpoints; nested `block.N` groups define function blocks. `verify_parameters()` checks protocol/group consistency before allocation.
+- Integration role: `f_midi2_set_alt()` switches between MIDI1 and MIDI2 endpoint sets, allocating/freeing requests per mode; ALSA UMP endpoints are created in `f_midi2_create_card()` and triggered back into USB transmit paths.
+- Dependencies visible here: ALSA UMP/core/control APIs, USB Audio/MIDI v2 descriptor definitions, composite gadget APIs, and `u_midi2.h` for configfs-side type definitions.
+- Risks and study notes: this file mutates shared static descriptor templates, guarded by `f_midi2_desc_mutex`; that lock is essential. Request-pool correctness, mode switches while I/O is active, and cable/group mapping validity are the main complexity points. For study, start with `verify_parameters()`, `fill_midi1_cable_mapping()`, `f_midi2_bind()`, then the UMP stream message handlers.
+
+## `sources/bpf-next/drivers/usb/gadget/function/f_ncm.c`
+- Purpose: CDC NCM USB networking function. It exposes an Ethernet-like link over USB and packs/unpacks Ethernet frames into NCM NTBs with optional multi-frame aggregation.
+- Core state: `struct f_ncm` embeds `struct gether`, interface IDs, notification endpoint/request state, NDP parser configuration (`ndp16` vs `ndp32`, CRC mode), the active netdev, and TX aggregation state (`skb_tx_data`, `skb_tx_ndp`, timer, datagram count).
+- Control plane: `ncm_setup()` handles CDC NCM class requests such as packet filter changes, NTB parameter/size/format queries, and CRC mode selection. `ncm_notify()` / `ncm_do_notify()` / `ncm_notify_complete()` implement asynchronous `NETWORK_CONNECTION` and `SPEED_CHANGE` notifications.
+- Data plane TX: `ncm_wrap_ntb()` accumulates Ethernet frames into NTBs, optionally appends CRCs, tracks NDP entries, and flushes either on size/entry limits or `ncm_tx_timeout()`. `package_for_tx()` finalizes NTH/NDP fields and merges the skbs.
+- Data plane RX: `ncm_unwrap_ntb()` parses NTH/NDP structures using `struct ndp_parser_opts`, validates bounds/signatures/CRC, supports multiple concatenated NTBs, and emits per-frame skbs into the receive list.
+- Integration role: the function has separate control/data interfaces with alternate settings; `ncm_set_alt()` activates notifications and data endpoints, connects/disconnects through `gether_connect()` / `gether_disconnect()`, and resets parser/runtime settings as modes change. Configfs attributes expose MACs, qmult, interface name, and `max_segment_size`.
+- Dependencies visible here: USB CDC/NCM descriptor types, `u_ether.h` and `u_ncm.h` for Ethernet gadget integration, configfs helpers, CRC32 utilities, and modern cleanup helpers (`__free`, `scoped_guard`).
+- Risks and study notes: the TX flush path intentionally drives `ndo_start_xmit(NULL, ...)`, which the file itself calls out as a layering hack. NTB parsing is bounds-sensitive and format-dependent; `ndp_parser_opts` is central to understanding the 16/32-bit variants. Study `ncm_setup()`, `ncm_wrap_ntb()`, and `ncm_unwrap_ntb()` together, then the bind/set_alt lifecycle.

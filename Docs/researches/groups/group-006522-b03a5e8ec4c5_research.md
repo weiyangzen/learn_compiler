@@ -1,0 +1,123 @@
+## `sources/llvm-project/llvm/lib/Target/LoongArch/LoongArchISelLowering.h`
+- Purpose: declares `LoongArchTargetLowering`, the LoongArch `TargetLowering` specialization that turns legalized LLVM IR/SelectionDAG operations into LoongArch-specific DAG nodes, call sequences, addressing forms, atomics, and vector/legalization behavior.
+- Important symbols:
+  - Core overrides: `LowerOperation`, `ReplaceNodeResults`, `PerformDAGCombine`.
+  - ABI/call lowering: `LowerFormalArguments`, `CanLowerReturn`, `LowerReturn`, `LowerCall`, `getRegisterTypeForCallingConv`, `getNumRegistersForCallingConv`, `splitValueIntoRegisterParts`, `joinRegisterPartsIntoValue`.
+  - Atomic policy/hooks: `shouldExpandAtomicRMWInIR`, `emitExpandAtomicRMW`, masked atomic intrinsic emitters, cmpxchg expansion hooks, `getExtendForAtomicOps`, `getExtendForAtomicCmpSwapArg`.
+  - Address/TLS helpers: `getAddr`, `getStaticTLSAddr`, `getDynamicTLSAddr`, `getTLSDescAddr`, plus lowering helpers for globals, block addresses, jump tables, constant pools.
+  - Legalization/cost hooks: immediates, addressing modes, misaligned memory, `isFMAFasterThanFMulAndFAdd`, `isFsqrtCheap`, reciprocal/sqrt estimates, vector extraction/scalarization, known-bits simplification.
+  - Inline asm integration: constraint classification, mem constraints, register mapping, operand lowering.
+- Dependencies/configuration:
+  - Includes `LoongArch.h`, `CallingConvLower.h`, `SelectionDAG*.h`, `TargetLowering.h`.
+  - Strongly parameterized by `LoongArchSubtarget`, `LoongArchABI::ABI`, `CodeModel::Model`, `CallingConv::ID`, and LLVM atomic/order types.
+- Integration role: this is the main contract between generic LLVM DAG legalization and the LoongArch backend. The private helper list shows the backend handles many target-specific opcodes via per-node lowering rather than only TableGen patterns.
+- Risks:
+  - Very large override surface; correctness depends on consistent interactions between ABI, TLS mode, code model, atomics, and vector legality.
+  - Several methods affect codegen legality and profitability simultaneously (`isLegalAddressingMode`, immediate legality, libcall extension rules), so small changes can cause selection regressions.
+  - Tail-call, exception register, and inline-asm hooks are easy places for ABI drift.
+- Study notes:
+  - Read the `.cpp` alongside this header by grouping methods into: call lowering, address/TLS lowering, atomic expansion, vector lowering, asm constraints.
+  - The private `lower*` helpers imply `LowerOperation` is probably a large dispatcher; mapping each helper to the corresponding `ISD` opcode is the fastest way to understand backend coverage.
+
+## `sources/llvm-project/llvm/lib/Target/LoongArch/LoongArchInstrFormats.td`
+- Purpose: defines the base TableGen instruction encoding formats for scalar LoongArch instructions.
+- Important symbols:
+  - `LAInst`: common base for all LoongArch instructions; sets namespace, fixed size `4`, asm string construction, pattern attachment, and two TSFlags bits: `IsSubjectToAMORdConstraint` and `IsAMCAS`.
+  - `Pseudo`: common base for codegen-only pseudos.
+  - `deriveInsnMnemonic`: normalizes record names into asm mnemonics by lowercasing and converting `_`/`__`.
+  - Format classes: `Fmt2R`, `Fmt3R`, `Fmt3RI2`, `Fmt2RI12`, `Fmt1RI20`, `FmtI26`, `FmtBSTR_*`, `FmtCSR`, `FmtCSRXCHG`, `FmtPRELD`, `FmtUD`, etc.
+- Dependencies/configuration:
+  - Relies on TableGen `Instruction` semantics and on consumers in `LoongArchInstrInfo.td`.
+  - Some formats bake in decoder behavior, e.g. `FmtUD` sets `DecoderMethod = "DecodeAMOrUDInstruction"`.
+- Integration role: these classes are the bitfield templates used by higher-level instruction defs. They centralize opcode layout rules so instruction definitions only specify operands, asm syntax, and patterns.
+- Risks:
+  - Encoding fields are handwritten bit slices; mistakes here silently corrupt MC encoding/decoding across many instructions.
+  - TSFlags bit positions are hardcoded numerically in `LAInst`; adding more flags elsewhere must stay consistent with generated/consumer code.
+  - Special formats like `Fmt1RI21`/`FmtI26` split immediates across noncontiguous fields, which are common sources of relocation/decoder bugs.
+- Study notes:
+  - Start from `LAInst`, then skim format families by operand count/immediate width.
+  - Cross-check any instruction def in `LoongArchInstrInfo.td` back to its format here to understand exact encoding shape.
+
+## `sources/llvm-project/llvm/lib/Target/LoongArch/LoongArchInstrInfo.cpp`
+- Purpose: implements `LoongArchInstrInfo`, covering physical register copies, stack-slot loads/stores, constant materialization, branch analysis/insertion, scheduling safety, instruction sizing, and simple address-mode folding.
+- Important symbols:
+  - `DisableRelocSched`: hidden CLI flag controlling relocation-sensitive scheduling.
+  - `copyPhysReg`: explicit copy selection for GPR, FPR32/64, CFR, LSX128, LASX256, and limited FPR->GPR cases.
+  - `storeRegToStackSlot` / `loadRegFromStackSlot`: choose scalar/FP/vector/CFR opcodes by register class and attach `MachineMemOperand`.
+  - `isLoadFromStackSlot` / `isStoreToStackSlot`: pattern recognizers limited to frame-index + zero-offset forms.
+  - `movImm`: materializes integers from `LoongArchMatInt::generateInstSeq`, including `LU12I_W`, `ADDI_W`, `ORI`, `LU32I_D`, `LU52I_D`, `BSTRINS_D`.
+  - Branch machinery: `analyzeBranch`, `insertBranch`, `removeBranch`, `insertIndirectBranch`, `reverseBranchCondition`, `isBranchOffsetInRange`.
+  - Scheduling control: `isSafeToMove` and `isSchedulingBoundary` enforce psABI/linker-relaxation ordering around relocation-bearing sequences.
+  - Address folding: `canFoldIntoAddrMode` and `emitLdStWithAddr`.
+- Dependencies/configuration:
+  - Uses `LoongArchMachineFunctionInfo`, `LoongArchRegisterInfo`, `LoongArchSubtarget`, `LoongArchMatInt`, `RegisterScavenger`, `StackMaps`, `MCInstBuilder`, and relocation flags from `LoongArchII`.
+  - Behavior depends on subtarget features like `FeatureRelax`, `Feature32S`, `UAL`, and 32/64-bit mode.
+- Integration role: this is the machine-instruction layer beneath DAG selection. It connects generated opcodes with prologue/epilogue logic, branch relaxation, scheduler constraints, and post-isel MIR transforms.
+- Risks:
+  - `copyPhysReg` is intentionally incomplete and ends in `llvm_unreachable` for unsupported cross-class copies.
+  - Relocation scheduling rules are subtle; `isSafeToMove` encodes ABI/linker constraints manually and is easy to desynchronize from psABI updates.
+  - `insertIndirectBranch` assumes signed 32-bit branch offsets and uses a fixed spill fallback register (`R20`) if scavenging fails.
+  - Stack-slot recognizers only accept zero displacement, so nearby canonicalization changes can disable fold/recognition.
+- Study notes:
+  - Read `isSafeToMove` carefully; it is the densest ABI-sensitive logic in the file.
+  - `movImm` is the entry point for understanding constant synthesis; pair it with `LoongArchMatInt`.
+  - `canFoldIntoAddrMode` reveals exactly which memory opcodes accept which immediate shapes.
+
+## `sources/llvm-project/llvm/lib/Target/LoongArch/LoongArchInstrInfo.h`
+- Purpose: declares the public MIR-level interface implemented in `LoongArchInstrInfo.cpp`.
+- Important symbols:
+  - `LoongArchInstrInfo` derives from `LoongArchGenInstrInfo`; owns `RegInfo` and a protected `STI` reference.
+  - Exposes the same main services implemented in the `.cpp`: `copyPhysReg`, stack-slot load/store helpers, branch analysis/mutation, indirect branch insertion, target-flag serialization, address-mode folding, and `movImm`.
+  - Namespace helper `LoongArch::isSEXT_W` identifies `addi.w rd, rs, 0`.
+  - Floating-point classification mask constants (`FClassMask*`) are defined here for reuse by selection patterns.
+- Dependencies/configuration:
+  - Includes `LoongArchRegisterInfo.h` and generated `LoongArchGenInstrInfo.inc`.
+  - Depends on `LoongArchSubtarget` but only forward-declares it.
+- Integration role: header boundary between TableGen-generated instruction metadata and hand-written target instruction behavior. The mask constants are also consumed by TableGen DAG transforms in `LoongArchInstrInfo.td`.
+- Risks:
+  - The comment on `movImm` is simpler than the implementation reality; callers still need to respect LA32/LA64 constraints.
+  - `STI` is protected, so subclasses/helpers may easily accumulate subtarget-dependent behavior here.
+- Study notes:
+  - Use this file as the compact index of MIR hooks; the `.cpp` fills in policy.
+  - The `FClassMask*` constants are important because they tie IR-level FP class checks to backend-specific encodings.
+
+## `sources/llvm-project/llvm/lib/Target/LoongArch/LoongArchInstrInfo.td`
+- Purpose: the main TableGen description of LoongArch DAG nodes, operands, instruction classes, scalar instructions, pseudo-instructions, selection patterns, aliases, atomics, privilege ops, and includes for FP/SIMD/LBT extensions.
+- Important symbols/configuration:
+  - Custom DAG nodes: call/tail/ret variants, select/branch condition nodes, 32-bit-on-64-bit arithmetic nodes, CRC, barriers, CSR/IOCSR ops, pair build/split, etc.
+  - Operand/parsing layer: many `uimm*`/`simm*` operands with parser, encoder, and decoder methods; symbol operands like `bare_symbol` and `tprel_add_symbol`; custom asm classes such as `AtomicMemAsmOperand`.
+  - SDNode transforms and pattern helpers: `to_fclass_mask`, `NegImm`, `LO12`, `HI16`, `AddiPair*`, `AlslSlliImm*`, `Bstrins*`, `IntCCtoBranchOpc`, complex patterns like `BaseAddr`, `AddrRegImm`, `shiftMaskGRLen`.
+  - Instruction class templates: `ALU_*`, branch/load/store/atomic templates, LL/SC base classes, IOCSR classes.
+  - Concrete instruction defs cover integer ALU, branches, loads/stores, atomics, CRC, cache/TLB/CSR/IOCSR, prefetch, traps, calls/tails, address macros, FP CSR pseudos, and many pseudo ops for complex lowering.
+  - Includes other format/info files: float, LSX, LASX, LVZ, LBT.
+- Dependencies/configuration:
+  - Depends on format files included near the top (`LoongArchInstrFormats.td`, `LoongArchLASXInstrFormats.td`, etc.) and on constants declared in C++ headers (`LoongArch::FClassMask*`).
+  - Heavily feature-gated with predicates like `IsLA32`, `IsLA64`, `Has32S`, `HasLAM_BH`, `HasLAMCAS`, `HasLaGlobalWithPcrel`, `HasBasicF`.
+- Integration role:
+  - This is the backend’s declarative center: MC encoding shape, asm syntax, selection DAG matching, pseudo expansion boundaries, and feature-conditioned ISA surface all meet here.
+  - Many operations are handled partly declaratively and partly via custom inserters or C++ lowerers (`usesCustomInserter = true`, pseudo atomics/cmpxchg/select).
+- Risks:
+  - The file mixes real ISA defs, macro-assembler pseudos, and codegen-only pseudos; distinguishing them is essential when debugging assembler vs. codegen behavior.
+  - Many patterns encode semantic shortcuts for profitability/legality, especially constant-add, multiply-by-constant, atomic ordering, and branch lowering. Small predicate mistakes can cause silent misselection.
+  - Comments mention required sync points, e.g. atomic ordering numeric constants and `to_fclass_mask` dependence on backend masks.
+  - There is heavy duplication across LA32/LA64 and feature subsets; regressions can be mode-specific.
+- Study notes:
+  - Best reading order: DAG nodes/operands -> instruction templates -> concrete integer/core ISA defs -> pseudo/call/address macros -> atomic patterns -> aliases/includes.
+  - When debugging a selected instruction, trace: IR/DAG node -> `Pat`/`PatFrag` -> concrete instruction def -> format class in `LoongArchInstrFormats.td`.
+  - The pseudo atomic and cmpxchg defs are especially important because they show where later custom expansion is expected instead of direct ISA emission.
+
+## `sources/llvm-project/llvm/lib/Target/LoongArch/LoongArchLASXInstrFormats.td`
+- Purpose: defines TableGen encoding formats for LASX vector instructions, mirroring the scalar format file but using LASX register naming/layouts.
+- Important symbols:
+  - LASX-specific format families such as `Fmt1RI13_XI`, `Fmt2R_XX`, `Fmt2R_XR`, `Fmt2R_CX`, multiple `Fmt2RI*` variants, `Fmt3R_XXX`, `Fmt3R_XXR`, `Fmt3R_XRR`, and `Fmt4R_XXXX`.
+  - Naming encodes operand classes: `X` for LASX vector regs, `R` for scalar regs, `C` for condition/control-style small fields.
+- Dependencies/configuration:
+  - Builds on `LAInst` and `deriveInsnMnemonic` from the scalar format layer.
+  - Intended for consumption by LASX instruction-definition files included from the main `LoongArchInstrInfo.td`.
+- Integration role: this is the encoding substrate for 256-bit LASX instructions, separating bitfield layout concerns from higher-level LASX instruction/pattern definitions.
+- Risks:
+  - The number of mixed vector/scalar/immediate layouts is high; wrong class choice can encode valid-but-wrong instructions.
+  - `Fmt2R_CX` uses a 3-bit destination field (`cd`) instead of 5-bit, which is an easy detail to miss when extending decoder or operand logic.
+- Study notes:
+  - Treat this file as the LASX analogue of `LoongArchInstrFormats.td`; understanding suffix conventions (`_XX`, `_XR`, `_RXI`, etc.) is the key to fast navigation.
+  - When inspecting a LASX instruction def elsewhere, first decode its format suffix here to know the exact operand bit placement.

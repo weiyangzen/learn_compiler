@@ -1,0 +1,11 @@
+## `sources/llvm-project/llvm/test/MC/AMDGPU/gfx9_asm_vop3.s`
+
+This chunk is a large AMDGPU MC assembly regression test for `gfx9` VOP3 E64 encodings. Each instruction line is paired with a `// CHECK:` line asserting the exact emitted 8-byte encoding, so the file’s purpose is to lock down assembler parsing, operand encoding, register aliases, literal handling, and VOP3 modifier bits.
+
+Important covered instruction families include `v_cmpx_*_e64`, `v_cndmask_b32_e64`, transcendental/math ops such as `v_cos_*`, `v_exp_*`, `v_log_*`, conversion ops such as many `v_cvt_*_e64`, bit/find-first ops like `v_ffbh_*` and `v_ffbl_b32_e64`, interpolation ops `v_interp_mov_f32_e64`, `v_interp_p1_f32_e64`, `v_interp_p2_f32_e64`, shifts `v_lshlrev_*` / `v_lshrrev_*`, multiply-accumulate `v_mac_*`, and max variants `v_max_*`. The visible operand space is broad: VGPRs including boundary registers like `v255` and pairs like `v[254:255]`, SGPRs and SGPR pairs, `ttmp` registers, `exec`, `vcc`, `flat_scratch`, `m0`, pseudo/special sources such as `src_execz`, `src_scc`, `src_vccz`, `src_lds_direct`, inline constants/literals (`-1`, `0`, `0.5`, `-4.0`), interpolation operands (`p0`, `p10`, `p20`, `attr0.x` through `attr32.x`), and modifiers (`-`, `| |`, `clamp`, `div:2`, `mul:2`, `mul:4`).
+
+The dependencies are implicit test-suite/tooling dependencies: LLVM’s AMDGPU MC parser/encoder, AMDGPU register and operand definitions, FileCheck matching, and target-specific VOP3 TableGen-generated encoding data. No callable symbols or local functions are defined; the “configuration” is the matrix of assembly spellings and expected byte arrays.
+
+Its integration role is ABI/binary-tooling relevant: it protects exact machine-code encodings for gfx9 assembly. Changes in parser aliases, operand classes, modifier-bit layout, or opcode definitions should be reflected here only when the intended binary encoding changes.
+
+Risks: the file is highly repetitive and brittle by design; small encoding or spelling changes can require many synchronized updates. Because the chunk starts mid-file and ends mid-line, surrounding `RUN:` lines and full test scope are unavailable. Study it as an encoding matrix: compare opcode bytes across instruction families, then compare operand/modifier changes within each family to understand which byte/bit each operand form affects.

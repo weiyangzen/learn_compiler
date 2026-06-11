@@ -1,0 +1,13 @@
+## `sources/llvm-project/llvm/test/tools/llvm-mca/AArch64/Neoverse/V3AE-neon-instructions.s`
+
+This chunk is a partial view of an LLVM `llvm-mca` regression test for AArch64 Neoverse V3AE NEON instruction modeling. The visible content is almost entirely `# CHECK-NEXT:` FileCheck expectations, apparently validating per-instruction resource/throughput output for a long sequence of SIMD/FP/vector memory instructions.
+
+Important visible symbols are AArch64 NEON mnemonics and variants: byte/halfword reversal (`rev32`, `rev64`), narrowing and rounding shifts (`rshrn`, `shrn`, `sqrshrn`, `uqshrn`), signed/unsigned widening arithmetic (`saddl`, `uaddl`, `ssubl`, `usubl`, `saddw`, `uaddw`), dot products (`sdot`, `udot`), signed/unsigned min/max reductions (`smaxv`, `uminv`, etc.), saturating arithmetic (`sqadd`, `uqadd`, `sqsub`, `uqsub`, `sqxtn`, `uqxtn`), multiply-long/accumulate families (`smlal`, `umlal`, `sqdmull`, `sqrdmlah`), table ops (`tbl`, `tbx`), permutes (`trn`, `uzp`, `zip`, `xtn`), scalar/vector moves (`smov`, `umov`, `mov` aliases), FP conversions (`scvtf`, `ucvtf`), reciprocal estimates (`urecpe`, `ursqrte`), and structured stores (`st1` through `st4`) including lane stores and post-index addressing.
+
+Dependencies are implicit from the test format: LLVM lit/FileCheck, `llvm-mca`, the AArch64 backend, and the Neoverse V3AE scheduling/resource model. The numeric columns are expected `llvm-mca` resource-pressure or throughput-style values; many simple vector ALU ops check `0.50 0.50`, widening multiplies often check `1.00`, `sqrdmlah/sqrdmlsh` check `2.00`, table ops scale by register-list size, and structured stores show larger memory-side costs plus post-index address-generation columns.
+
+Integration role: this file locks down the modeled behavior of many NEON instructions for the V3AE CPU model. Changes in TableGen scheduling definitions, instruction aliases, resource names/order, or `llvm-mca` formatting can break these exact checks.
+
+Risks: the test is very brittle because every output row is matched sequentially with `CHECK-NEXT`; a small modeling or formatting change causes broad churn. This chunk lacks the RUN lines and resource header, so column meanings cannot be fully confirmed here. The coverage is broad but mostly snapshot-based: it verifies modeled output, not hardware truth.
+
+Study notes: treat this as generated or semi-generated scheduler-model evidence. When changing V3AE instruction scheduling, use nearby rows to compare signed/unsigned and scalar/vector variants, especially for reductions, saturating/narrowing operations, table lookups, and structured stores, where costs vary by lane count, register-list size, and addressing mode.

@@ -1,0 +1,98 @@
+## `sources/binutils-gdb/opcodes/or1k-desc.c`
+- Machine-generated CGEN descriptor implementation for OpenRISC/or1k. It materializes the architecture database used by libopcodes/GDB: attribute tables, ISA/mach variants, register keywords, hardware/ifield/operand/instruction tables, and CPU descriptor lifecycle.
+- Important symbols:
+  - `or1k_cgen_ifield_attr_table`, `or1k_cgen_hardware_attr_table`, `or1k_cgen_operand_attr_table`, `or1k_cgen_insn_attr_table` define boolean/non-boolean metadata such as `PCREL-ADDR`, `ABS-ADDR`, `VIRTUAL`, `DELAY-SLOT`, `FORCED-CTI`.
+  - `or1k_cgen_isa_table` and `or1k_cgen_mach_table` declare one ISA (`openrisc`) and two machine variants (`or32`, `or32nd`).
+  - `or1k_cgen_opval_h_gpr` and `or1k_cgen_opval_h_fsr` map textual register names to numeric values, including aliases `lr`, `sp`, `fp`.
+  - `or1k_cgen_hw_table`, `or1k_cgen_ifld_table`, `or1k_cgen_operand_table`, `or1k_cgen_insn_table` are the core decode/encode metadata.
+  - `or1k_cgen_cpu_open`, `or1k_cgen_cpu_open_1`, `or1k_cgen_cpu_close`, and `or1k_cgen_rebuild_tables` construct and own the per-target `CGEN_CPU_TABLE`.
+- Dependencies visible here are CGEN core types/macros from `or1k-desc.h` and `opcode/cgen.h` transitively, opcode semantics from `or1k-opc.h`, BFD/libopcodes glue, `xregex.h` for regex cleanup in close, and `libiberty` allocation helpers like `xmalloc`.
+- Integration role:
+  - This is the central registry consumed by the disassembler (`or1k-dis.c`) and instruction builder/extractor (`or1k-ibld.c`).
+  - `build_hw_table`, `build_operand_table`, and `build_insn_table` select table entries per mach/ISA and populate `cd`.
+  - `or1k_cgen_cpu_open` requires explicit endianness and optionally BFD mach name; it sets `rebuild_tables`, insn sizing, and overflow policy.
+- Risks:
+  - The file is generated; manual edits will be lost and bugs likely originate in the CGEN spec/generator.
+  - `build_insn_table` intentionally includes all instructions even if mach filtering might exclude related operands/hardware, a mismatch the comment explicitly calls out.
+  - The tables are enormous, especially the SPR/GPR hardware entries; debugging wrong enum indexes or attribute bits is tedious.
+  - `or1k_cgen_cpu_open` aborts on missing endianness or unsupported open args, so callers must provide valid setup.
+- Study notes:
+  - Follow the data flow from `or1k_cgen_cpu_open` to `or1k_cgen_rebuild_tables`, then into the disassembler/builder init functions.
+  - The multi-ifield definitions (`OR1K_F_*_MULTI_IFIELD`) are the key to split immediates and register-pair encodings.
+  - Control-transfer behavior is encoded as instruction attributes, not ad hoc logic in the disassembler.
+
+## `sources/binutils-gdb/opcodes/or1k-desc.h`
+- Machine-generated public descriptor header for the or1k CGEN backend. It defines the compile-time contract shared by the descriptor, disassembler, and instruction builder.
+- Important configuration/constants:
+  - `CGEN_ARCH or1k`, `HAVE_CPU_OR1K32BF`, `CGEN_INSN_LSB0_P 1`, `CGEN_MIN_INSN_SIZE 4`, `CGEN_MAX_INSN_SIZE 4`, `CGEN_INT_INSN_P 1`.
+  - These establish fixed-width 32-bit instructions, LSB0 bit numbering, and integer-based instruction representation.
+- Important symbols:
+  - Architectural enums for exceptions, SPR groups, SPR register indices, SPR field positions/sizes/masks, and opcode subspaces.
+  - CGEN enums for `MACH_ATTR`, `ISA_ATTR`, `IFIELD_TYPE`, `CGEN_HW_TYPE`, `CGEN_OPERAND_TYPE`, and instruction/operand/ifield/hardware attribute indices.
+  - Accessor macros like `CGEN_ATTR_CGEN_IFLD_*`, `CGEN_ATTR_CGEN_HW_*`, `CGEN_ATTR_CGEN_OPERAND_*`, `CGEN_ATTR_CGEN_INSN_*`.
+  - External declarations for `or1k_cgen_ifld_table`, attribute tables, keyword tables, and `or1k_cgen_hw_table`.
+- Dependencies:
+  - Includes `opcode/cgen.h` after defining target-local enums/macros so generic CGEN code can bind to this architecture.
+  - Used directly by the generated `.c` files and any consumer needing operand/hardware/opcode identities.
+- Integration role:
+  - Serves as the ABI-like schema for all generated or1k opcode logic.
+  - Encodes the numeric identities that must stay consistent across decoding, printing, extraction, and instruction construction.
+- Risks:
+  - The header is dense and enum-heavy; a single shifted value in the source CGEN description would silently ripple through all generated code.
+  - `SPR_REG_INDICES` is very large and sparsely structured; mistakes around these constants would be hard to spot in review.
+  - `CGEN_INSN_LSB0_P 1` is easy to miss but critical for all bitfield math in `or1k-ibld.c`.
+- Study notes:
+  - Treat this file as the symbol map for the other three files.
+  - When reading extraction/insertion code, look up operand and ifield enum meanings here first.
+  - The opcode subgroup enums explain why many encodings share the same top-level opcode with subfields selecting the concrete instruction.
+
+## `sources/binutils-gdb/opcodes/or1k-dis.c`
+- Machine-generated CGEN disassembler frontend for or1k. It reads instruction bytes, matches them against the CGEN instruction tables, extracts operands, and prints assembly text.
+- Important symbols:
+  - `print_regpair` implements the visible formatting rule for virtual double-register operands, deriving `rN,rN+1` or `rN,rN+2` from bit 5.
+  - `or1k_cgen_print_operand` is the operand printer switch for all exposed operand kinds.
+  - `print_normal`, `print_address`, `print_keyword`, and `print_insn_normal` are generic formatting helpers.
+  - `read_insn`, `print_insn`, `default_print_insn`, `print_insn_or1k` form the decode pipeline.
+  - `or1k_cgen_init_dis` wires opcode/build tables and print handlers into the CPU descriptor.
+- Dependencies:
+  - Relies on `or1k-desc.h` for descriptor metadata and operand enums, `or1k-opc.h` for opcode-table initialization, BFD/disassembler callbacks from `disassemble_info`, and generic CGEN matcher/extractor macros.
+- Integration role:
+  - This is the entry point exported to callers via `print_insn_or1k`.
+  - It uses cached `CGEN_CPU_DESC` instances keyed by ISA/mach/endian, then delegates matching to `CGEN_DIS_LOOKUP_INSN` and extraction to `CGEN_EXTRACT_FN`.
+  - Formatting is table-driven through syntax strings from `or1k_cgen_insn_table`.
+- Risks:
+  - The static CPU-descriptor cache (`cd_list`, `cd`, `prev_*`) is process-global and never freed here; that is typical for disassemblers but worth noting.
+  - Cache lookup compares ISA/mach/endian but not `insn_endian` in the reuse branch, even though it is tracked in `prev_insn_endian` and used during open.
+  - Unknown instructions fall back to `*unknown*` and return default instruction size, which can hide why matching failed.
+  - Address printing trusts extracted values and `print_address_func`; branch/displacement mistakes upstream will present as plausible addresses.
+- Study notes:
+  - Read this together with `or1k_cgen_extract_operand` in `or1k-ibld.c`; extraction semantics define what gets printed.
+  - The syntax walker in `print_insn_normal` shows how CGEN separates mnemonic text from operand rendering.
+  - `print_regpair` is one of the few target-specific formatting behaviors not fully table-driven.
+
+## `sources/binutils-gdb/opcodes/or1k-ibld.c`
+- Machine-generated instruction builder/extractor support for or1k. It is the bitfield engine behind operand insertion for assembly-like construction and operand extraction for disassembly.
+- Important symbols:
+  - Generic helpers `insert_normal` and `extract_normal` implement range checks, sign handling, bit placement, sign extension, and endianness-aware access.
+  - `insert_insn_normal` and `extract_insn_normal` walk instruction syntax and delegate each operand to target-specific handlers.
+  - `or1k_cgen_insert_operand` and `or1k_cgen_extract_operand` contain the architecture-specific operand packing/unpacking switch statements.
+  - Getter/setter adapters `or1k_cgen_get_int_operand`, `or1k_cgen_get_vma_operand`, `or1k_cgen_set_int_operand`, `or1k_cgen_set_vma_operand` expose `CGEN_FIELDS` access by operand enum.
+  - `or1k_cgen_init_ibld_table` installs all handler function pointers into `CGEN_CPU_DESC`.
+- Dependencies:
+  - Uses `or1k-desc.h` enums and bitfield definitions, `or1k-opc.h` for instruction metadata, `cgen/basic-modes.h` for types like `SI`, `HI`, `UHI`, and BFD/disassembler support types.
+- Integration role:
+  - Shared by assembler-side operand insertion and disassembler-side operand extraction.
+  - Implements the real encoding semantics for PC-relative and split-field operands:
+    - `disp26` stores `(target - pc) >> 2` and reconstructs `value * 4 + pc`.
+    - `disp21` uses 8 KiB page-granular arithmetic via shifts by 13.
+    - `simm16-split`/`uimm16-split` divide a 16-bit immediate across bits `25..21` and `10..0`.
+    - register-pair operands split into a 5-bit base register plus a 1-bit offset selector.
+- Risks:
+  - Bit numbering is sensitive to `CGEN_INSN_LSB0_P`; misreading `start`/`length` semantics leads to false debugging conclusions.
+  - PC-relative formulas are architecture-specific and easy to get wrong when auditing relocations or branch targets.
+  - `insert_normal` range checks differ for `SIGN_OPT`, `SIGNED`, and unsigned fields; incorrect attribute tagging in the descriptor would cause subtle accept/reject bugs.
+  - Several operand cases are duplicated (`RAD32F` vs `RADI`, `RDD32F` vs `RDDI`), so semantic distinctions live mostly in hardware typing rather than in bit layout.
+- Study notes:
+  - This file is the best place to verify exact encoding math.
+  - For any operand, check both insert and extract paths to confirm round-trip behavior.
+  - The `FLD(...)` recomposition blocks are the clearest examples of how CGEN represents virtual operands on top of physical instruction fields.

@@ -1,0 +1,72 @@
+## `sources/binutils-gdb/bfd/elf64-mips.c`
+- Purpose: BFD backend for 64-bit MIPS ELF, with custom handling for the MIPS NewABI relocation encoding where one external relocation can encode up to three logical relocations. The file also wires target-specific object parsing, GP-relative relocations, core-note support, ECOFF `.mdebug` interop, and target registration.
+- Important symbols/configuration:
+  - `mips_elf64_howto_table_rel` / `_rela`, plus parallel `mips16_*` and `micromips_*` tables: the central relocation descriptors.
+  - `mips_reloc_map`, `mips16_reloc_map`, `micromips_reloc_map`: map generic BFD reloc codes to backend relocation IDs.
+  - `mips_elf64_swap_reloc*_in/out` and `mips_elf64_be_swap_reloc*_in/out`: convert between packed ELF64/MIPS relocation records and BFD internal forms; the “be” helpers expand/pack one external entry into three internal relocs.
+  - `mips_elf64_slurp_one_reloc_table`, `mips_elf64_slurp_reloc_table`, `mips_elf64_write_rel`, `mips_elf64_write_rela`: custom read/write path for relocation sections.
+  - `mips_elf64_assign_gp`, `mips_elf64_final_gp`, `mips_elf64_gprel16_reloc`, `mips_elf64_gprel32_reloc`, `mips_elf64_literal_reloc`, `mips16_gprel_reloc`: GP and GP-relative relocation handling.
+  - `mips_elf64_size_info`: key backend descriptor; notably sets `internal relocations per external relocations = 3`.
+  - Macro configuration at the end binds many `_bfd_mips_elf_*` helpers and instantiates multiple targets by re-including `elf64-target.h`.
+- Dependencies/integration:
+  - Relies heavily on generic ELF/BFD infrastructure and shared MIPS helpers from `elfxx-mips.h`.
+  - Pulls in ECOFF swap support to service `.mdebug`, despite comments saying 64-bit ABI is not supposed to use ECOFF.
+  - Integrates into BFD by defining `elf_backend_*` and `bfd_elf64_*` hooks, then generating SGI-style, traditional SysV-style, and FreeBSD-flavored MIPS64 targets.
+- Risks / sharp edges:
+  - File header explicitly calls out unsupported or likely-wrong areas: REL handling, GOT-related RELA handling, untested MIPS16 support, unsupported combined `RSS_*` relocs, missing NewABI GOT support.
+  - `bfd_elf64_bfd_reloc_type_lookup` contains a `FIXME` and always defaults lookup to RELA howtos.
+  - Several relocation types are `EMPTY_HOWTO` or marked `FIXME: Not handled correctly`.
+  - `mips_elf64_slurp_one_reloc_table` hard-asserts on `RSS_GP`, `RSS_GP0`, `RSS_LOC`, so some valid-but-unimplemented encodings abort rather than degrade gracefully.
+  - Write-side merging assumes follow-on relocs at the same address with absolute-zero symbols can be folded into `r_type2`/`r_type3`; correctness depends on relocation ordering and encoding conventions.
+- Study notes:
+  - Start with `mips_elf64_size_info` and backend macros to see how BFD dispatches into this file.
+  - Then trace the relocation lifecycle: `*_swap_*` -> `mips_elf64_slurp_*` -> `mips_elf64_rtype_to_howto` / GP-specific reloc handlers -> `mips_elf64_write_*`.
+  - The main conceptual difference from normal ELF backends is the 3-in-1 relocation encoding; most other code exists to preserve that model through BFD’s generic APIs.
+
+## `sources/binutils-gdb/bfd/elf64-mmix.c`
+- Purpose: MMIX ELF64 backend with substantial custom linker behavior: nontrivial relocations, instruction expansion, linker relaxation, PUSHJ stub generation, and allocation of linker-generated global registers for base-plus-offset addressing.
+- Important symbols/configuration:
+  - `_mmix_elf_section_data`: per-section extension holding either BPO metadata or GREG metadata, plus PUSHJ-stub accounting and warning throttles.
+  - `bpo_reloc_section_info`, `bpo_reloc_request`, `bpo_greg_section_info`: the data model for `R_MMIX_BASE_PLUS_OFFSET` analysis and linker-generated global-register packing.
+  - `elf_mmix_howto_table`: relocation definitions; unlike a simple backend, many entries use `mmix_elf_reloc` instead of generic relocation.
+  - `mmix_elf_perform_relocation`: core instruction rewriting logic for `GETA`, conditional branches, `PUSHJ`, `JMP`, `ADDR19/27`, register relocs, and BPO output.
+  - `mmix_elf_relocate_section` / `mmix_final_link_relocate`: final-link relocation drivers.
+  - `mmix_elf_check_common_relocs`, `mmix_elf_check_relocs`, `_bfd_mmix_before_linker_allocation`, `_bfd_mmix_after_linker_allocation`, `mmix_elf_relax_section`: the relaxation/allocation pipeline.
+  - Fake register-section machinery: `mmix_elf_reg_section`, `mmix_elf_symbol_processing`, `mmix_elf_section_from_bfd_section`, `mmix_elf_add_symbol_hook`, `mmix_elf_link_output_symbol_hook`.
+- Dependencies/integration:
+  - Depends on `elf/mmix.h` for relocation/section constants and `opcode/mmix.h` for instruction encodings such as `SETL`, `INCML`, `GO`, `PUSHGO`, `JMP`.
+  - Uses generic ELF linker callbacks but overrides a large portion of the relocation and relaxation path.
+  - Extends section-private ELF data and injects linker-created sections for allocated register contents.
+- Risks / sharp edges:
+  - Header TODOs admit missing relaxation improvements and stub deduplication.
+  - Many failure paths use `_bfd_abort`, `BAD_CASE`, `FATAL_DEBUG`, or `abort()`, so malformed or unsupported cases often terminate hard.
+  - The BPO machinery stores state via `info->base_file`, explicitly described as an abuse of a COFF-specific field.
+  - Several behaviors are only approximated until later relaxation rounds; correctness depends on repeated relaxation converging.
+  - Some modes intentionally degrade for non-ELF/non-mmo output with “dangerous” relocation errors rather than full support.
+  - `mmix_elf_perform_relocation` assumes worst-case expanded instruction layouts are already present; relaxation and final relocation must stay in lockstep.
+- Study notes:
+  - The backend is best read as two intertwined subsystems: instruction-relocation expansion and linker-time resource allocation.
+  - For reloc semantics, trace `elf_mmix_howto_table` -> `mmix_elf_reloc` / `mmix_final_link_relocate` -> `mmix_elf_perform_relocation`.
+  - For linker state, trace `mmix_elf_check_common_relocs` -> `_bfd_mmix_before_linker_allocation` -> `mmix_elf_relax_section` -> `_bfd_mmix_after_linker_allocation`.
+  - The fake `SHN_REGISTER` handling is important for symbol semantics and output conversion, even though no real register section is emitted in final output.
+
+## `sources/binutils-gdb/bfd/elf64-nfp.c`
+- Purpose: Minimal ELF64 backend for NFP that mainly recognizes machine variants, special section types, and relocation names, but intentionally does not perform real relocation work.
+- Important symbols/configuration:
+  - `elf_nfp_howto_table`: relocation descriptors built with `NFP_HOWTO`; every relocation uses the no-op `elf64_nfp_reloc`.
+  - `elf64_nfp_object_p`: normalizes unofficial `e_machine` values (`E_NFP_MACH_3200`, `E_NFP_MACH_6000`) into `EM_NFP` plus `e_flags`, then sets `bfd_arch_nfp`.
+  - `elf64_nfp_section_from_shdr`: recognizes NFP-specific section types `SHT_NFP_INITREG`, `SHT_NFP_MECONFIG`, and `SHT_NFP_UDEBUG`.
+  - `elf64_nfp_info_to_howto`: validates relocation type and assigns the matching howto.
+  - Target macros configure a little-endian-only backend with `ELF_MAXPAGESIZE 1`.
+- Dependencies/integration:
+  - Hooks into generic ELF64 target generation via `elf64-target.h`.
+  - Uses `elf/nfp.h` for machine IDs, flags, section types, and relocation enums.
+  - Backend coverage is intentionally narrow: object identification, section creation, and relocation metadata exposure.
+- Risks / sharp edges:
+  - Relocations are all semantic no-ops here; comments say the NFP toolchain is expected to resolve them before the final ELF file is created.
+  - `elf64_nfp_reloc_type_lookup` and `elf64_nfp_reloc_name_lookup` always return `NULL`, so generic BFD reloc-code/name lookup support is effectively absent.
+  - `elf64_nfp_object_p` only recognizes the visible machine variants; other `e_flags` / machine combinations fall through with minimal validation.
+- Study notes:
+  - This file is a thin compatibility shim, not a full linker backend.
+  - The main things to inspect are machine normalization in `elf64_nfp_object_p` and the deliberate “display names but do nothing” relocation policy.
+  - If tracing NFP relocation behavior, this file suggests the interesting work happens earlier in the external NFP toolchain, not inside BFD here.

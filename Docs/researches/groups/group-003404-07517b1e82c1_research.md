@@ -1,0 +1,67 @@
+## `sources/bpf-next/drivers/usb/core/hub.c`
+- Purpose: core USB hub driver implementation for hub probing, port event handling, device enumeration/reset, power management, suspend/resume, and USB 2/3 link power management. It is the orchestration layer between generic USB core data structures, hub class control requests, and host-controller-specific callbacks.
+- Important symbols/config:
+  - Global coordination: `device_state_lock`, `hub_wq`, `usb_port_peer_mutex`, `ehci_cf_port_reset_rwsem`.
+  - Module params: `blinkenlights`, `initial_descriptor_timeout`, `old_scheme_first`, `use_both_schemes`.
+  - Hub lifecycle: `hub_probe()`, `hub_configure()`, `hub_activate()`, `hub_quiesce()`, `hub_disconnect()`, `hub_event()`.
+  - Enumeration/reset path: `hub_port_connect()`, `hub_port_init()`, `hub_port_reset()`, `hub_set_address()`, `usb_new_device()`, `usb_reset_and_verify_device()`, `usb_reset_device()`.
+  - PM/LPM: `usb_device_supports_lpm()`, `usb_set_lpm_parameters()`, `usb_req_set_sel()`, `usb_enable_lpm()/usb_disable_lpm()`, `usb_port_suspend()/usb_port_resume()`.
+  - Exported helpers used elsewhere: `usb_set_device_state()`, `usb_hub_clear_tt_buffer()`, `usb_remove_device()`, `usb_hub_claim_port()/release_port()`, `usb_hub_find_child()`, `usb_wakeup_notification()`, `usb_root_hub_lost_power()`.
+- Dependencies/integration:
+  - Talks to hubs almost entirely through class control requests (`GET_STATUS`, `SET_FEATURE`, `CLEAR_FEATURE`, descriptor fetches).
+  - Relies heavily on HCD hooks in `struct hc_driver`: `address_device`, `enable_device`, `reset_device`, `update_hub_device`, `update_device`, `enable_usb3_lpm_timeout`, `disable_usb3_lpm_timeout`, `get_resuming_ports`, `relinquish_port`, `port_handed_over`.
+  - Uses `struct usb_hub`/`struct usb_port` from `hub.h`; integrates with runtime PM, sysfs, OTG, Type-C attach/detach, PHY notifications, onboard device helpers, and tracing.
+- Key flow notes:
+  - Interrupt URB completion `hub_irq()` records changed bits, then schedules `hub_event()` on `hub_wq`.
+  - `hub_event()` serializes on hub device lock, autoresumes interface, then iterates per-port through `port_event()`.
+  - Port connection changes eventually funnel into `hub_port_connect_change()` and `hub_port_connect()`, which debounce, allocate a fresh `usb_device`, reset the port, read descriptors, assign address, and call `usb_new_device()`.
+  - Reset/re-enumeration logic preserves descriptor immutability for already-registered devices by reading into temporary descriptors and comparing with `descriptors_changed()`.
+  - USB 3.x LPM math (`MEL/PEL/SEL`) is computed bottom-up from BOS and hub descriptors, then pushed via `SET_SEL` plus parent-port timeout programming.
+- Risks:
+  - Extremely concurrency-sensitive: state changes are split across spinlocks, mutexes, workqueues, timers, runtime-PM barriers, and port/device locks.
+  - Bitmaps are port-number based with bit 0 reserved for hub-wide events; off-by-one mistakes are easy when following callers.
+  - Enumeration has multiple retry schemes, optional power-cycling, warm-reset fallback, and speed/maxpacket validation; subtle regressions can appear device-specific.
+  - PM behavior is configuration-heavy (`CONFIG_PM`, OTG, autosuspend quirks, persist/reset-resume) and changes control flow substantially.
+  - Several recovery paths intentionally degrade to logical disconnect/re-enumeration; this is correct but can mask the original fault source during debugging.
+- Study notes:
+  - Read in this order: `hub_probe()` -> `hub_configure()` -> `hub_activate()` -> `hub_irq()/hub_event()/port_event()` -> `hub_port_connect()` -> `hub_port_init()` -> `usb_new_device()`.
+  - Keep track of device states (`DEFAULT`, `ADDRESS`, `CONFIGURED`, `SUSPENDED`, `NOTATTACHED`) and which transitions require `device_state_lock`.
+  - For USB 3.x issues, focus on `hub_port_warm_reset_required()`, `hub_port_wait_reset()`, and LPM helpers.
+
+## `sources/bpf-next/drivers/usb/core/hub.h`
+- Purpose: shared hub-core declarations and the main in-memory models for hubs and ports.
+- Important symbols/config:
+  - `struct usb_hub`: owns hub interrupt URB state, status buffers, event/change/wakeup/power bitmaps, TT state, delayed works, timer, per-port array, and quirk flags.
+  - `struct usb_port`: per-port runtime object with attached child pointer, sysfs-facing `struct device`, port ownership, Type-C connector, PM QoS hook, connect type, state mirror, status lock, over-current counter, quirks, and LPM permission bits.
+  - Inline helpers: `hub_is_port_power_switchable()`, `hub_is_superspeed()`, `hub_is_superspeedplus()`, `hub_power_on_good_delay()`, `hub_port_debounce_be_connected()`, `hub_port_debounce_be_stable()`.
+  - External API surface for other core files: port-device creation/removal, power control, port status, debounce, hub refcounting, and hub lookup from `usb_device`.
+- Dependencies/integration:
+  - Pulls in USB core, ch11 hub definitions, HCD, Type-C, and internal `usb.h`.
+  - `struct usb_hub` is the central state object consumed throughout `hub.c`; `struct usb_port` bridges hub logic with sysfs/PM/connector-level integration.
+- Risks:
+  - `event_bits[]` and related arrays are single-word bitmaps with a compile-time assumption `USB_MAXCHILDREN <= 31`; layout depends on bit 0 being reserved.
+  - Many helpers assume `hub->descriptor` and `hdev->bos` are already populated; calling too early would be unsafe.
+  - `portnum` is explicitly 1-based, matching USB port numbering but easy to mismatch with C array indices.
+- Study notes:
+  - Treat `usb_hub` as hub-global control-plane state and `usb_port` as per-port policy/state wrapper.
+  - The `status_lock` on `usb_port` is the main serialization point between asynchronous port events and PM suspend/resume paths.
+
+## `sources/bpf-next/drivers/usb/core/ledtrig-usbport.c`
+- Purpose: LED trigger that lights an LED when any currently connected USB device is attached to a configured set of observed hub ports.
+- Important symbols/config:
+  - `struct usbport_trig_data`: trigger instance state, tracked port list, USB notifier, current match count, target `led_classdev`.
+  - `struct usbport_trig_port`: one observed/known hub port, with backing hub pointer, port number, generated sysfs attribute, and `observed` flag.
+  - Activation path: `usbport_trig_activate()` creates the `ports` sysfs group, enumerates all current USB devices with `usb_for_each_dev()`, initializes count, and registers a USB notifier.
+  - Runtime update path: `usbport_trig_notify()` reacts to `USB_DEVICE_ADD`/`USB_DEVICE_REMOVE`, mutates the tracked port list, updates `count`, and sets LED brightness.
+  - Device-tree matching: `usbport_trig_port_observed()` checks LED node `trigger-sources` phandles against the USB port node returned by `usb_of_get_device_node()`.
+- Dependencies/integration:
+  - Integrates LED trigger framework, USB notifier chain, USB device iteration, sysfs attribute groups, and Open Firmware helpers.
+  - It does not own port discovery itself; instead it mirrors the currently existing USB topology and exposes per-port toggles under the LED device’s `ports/` sysfs group.
+- Risks:
+  - The code comment in `usbport_trig_port_observed()` says the OF node fetched is really the connected device node, not a true port node; matching semantics may therefore be surprising or platform-dependent.
+  - `usbport_trig_port_show()` returns `sysfs_emit(...) + 1`, which looks suspicious because `sysfs_emit()` already returns the written length.
+  - `usbport_trig_add_usb_dev_ports()` ignores failures from `usbport_trig_add_port()`, so partial sysfs population is possible without surfacing an error.
+  - `count` is maintained by notifier increments/decrements plus full rescans on manual sysfs toggles; correctness depends on notifier ordering and stable topology.
+- Study notes:
+  - Conceptually this is “LED on if any matching observed port currently has a child device”.
+  - Read flow as: activation scan -> per-hub port objects/sysfs files -> notifier-driven count maintenance -> LED brightness updates.

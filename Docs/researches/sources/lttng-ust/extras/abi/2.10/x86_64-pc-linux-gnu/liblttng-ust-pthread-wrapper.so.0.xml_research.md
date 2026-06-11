@@ -1,0 +1,11 @@
+# Research: sources/lttng-ust/extras/abi/2.10/x86_64-pc-linux-gnu/liblttng-ust-pthread-wrapper.so.0.xml
+
+Source group: `group-007354-5856156d30de`
+Grouped report: `Docs/researches/groups/group-007354-5856156d30de_research.md`
+
+## `sources/lttng-ust/extras/abi/2.10/x86_64-pc-linux-gnu/liblttng-ust-pthread-wrapper.so.0.xml`
+This ABI corpus describes the `x86_64` ELF surface of `liblttng-ust-pthread-wrapper.so.0`, built from `liblttng-ust-libc-wrapper/lttng-ust-pthread.c`. Its visible purpose is narrow: export wrappers for `pthread_mutex_lock`, `pthread_mutex_trylock`, and `pthread_mutex_unlock`, plus the tracepoint objects needed to instrument those operations.
+
+Important exported symbols are the three interposed pthread functions and four tracepoint descriptors: `__tracepoint_lttng_ust_pthread___pthread_mutex_lock_req`, `..._lock_acq`, `..._trylock`, and `..._unlock`, alongside `__tracepoint_provider_lttng_ust_pthread`. The ABI also exposes the standard LTTng tracepoint plumbing types: `lttng_ust_tracepoint`, `lttng_ust_tracepoint_probe`, and `lttng_ust_tracepoint_dlopen` with function pointers for tracepoint library registration and URCU read-side helpers. The only wrapped application-facing type is `pthread_mutex_t*`; the XML records the host glibc layout (`40` bytes, backed by `__pthread_mutex_s`) because this is an ABI dump, not because callers necessarily inspect it.
+
+Dependencies show how the wrapper fits into the stack: it needs `liblttng-ust.so.0`, `liblttng-ust-tracepoint.so.0`, `liburcu-bp.so.6`, `liburcu-cds.so.6`, `libpthread.so.0`, `librt.so.1`, `libdl.so.2`, and libc/loader. Integration-wise, this library sits between pthread callers and the real mutex implementation while publishing LTTng tracepoints through the common tracepoint runtime. Main risks are interposition sensitivity and ABI drift across libc environments: exporting canonical pthread symbol names means load order and symbol resolution matter, and ABI comparison tools may show churn if host `pthread_mutex_t` internals change even though the wrapper’s semantic contract is just `pthread_mutex_t *`. Study notes: start with the wrapper entry points at `lttng-ust-pthread.c` lines `36`, `65`, and `92`, then the provider declarations in `ust_pthread.h` lines `35`, `42`, `50`, and `58`.

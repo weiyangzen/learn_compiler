@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dcn/dcn_4_1_0_sh_mask.h`
+
+Partial chunk of an AMD DCN 4.1.0 ASIC register bitfield header. It defines C preprocessor constants for register field shifts and masks, using the pattern `REGISTER__FIELD__SHIFT` and `REGISTER__FIELD_MASK`. The visible area is dominated by `DPCSSYS_CR3_RAWLANE{0,1,2}_DIG_*` fields for DisplayPort/PHY lane control, status, override, interrupt, calibration, and equalization registers.
+
+Important visible symbol groups include RAWLANE PCS/PMA/FSM/IRQ/TX/RX definitions: `PCS_XF_*` for PCS-to-transceiver override/status fields, `PMA_XF_*` for PMA lane/supervisor/TX/RX overrides, `FSM_*` for firmware/state-machine controls and calibration flags, `IRQ_CTL_*` for RX/TX request/reset/rate/adapt/phase-cal interrupt bits and clear/mask registers, plus `TX_CTL_*` and `RX_CTL_*` for lane TX/RX state-machine and clock/continuous-calibration controls. Most fields are 16-bit masks with `L` suffixes, including many single-bit controls such as `*_OVRD_EN`, `*_ACK`, `*_REQ`, `*_RESET`, and wider encoded fields such as `RATE`, `WIDTH`, `PSTATE`, `VCO_LD_VAL`, `REF_LD_VAL`, equalizer gain/tap fields, and interrupt mask bundles.
+
+This header has no functions, types, includes, or executable logic in the chunk. Its dependency role is purely compile-time: C driver code can include it to construct read-modify-write operations against hardware registers. The chunk provides bit layout but not register addresses, so consumers must combine these masks/shifts with address definitions from companion ASIC register headers or local register-access tables.
+
+Integration-wise, these constants are part of the AMDGPU DRM display hardware interface. They encode the ABI-like contract between kernel driver code and DCN 4.1.0 hardware registers. The repeated `RAWLANE0`, `RAWLANE1`, and `RAWLANE2` blocks suggest per-lane programming paths where the same operation must select lane-specific symbols.
+
+Risks are mostly hardware-definition risks: incorrect masks or shifts would silently write/read wrong bits, reserved-bit masks must be respected in read-modify-write paths, and near-duplicate lane definitions can hide subtle per-lane differences. The chunk starts and ends mid-file, so completeness, include guards, generation metadata, and later lane definitions are not visible here.
+
+Study notes: treat this file as generated register metadata, not hand-written driver behavior. When tracing usage, search for these exact macro names in DCN link/PHY programming code and check whether writes preserve reserved bits. Pay attention to paired `_VAL`/`_EN` override fields, interrupt status vs `_CLR` fields, and lane-specific copies before assuming two lanes are bit-identical.

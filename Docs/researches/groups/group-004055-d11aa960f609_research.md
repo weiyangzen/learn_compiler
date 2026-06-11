@@ -1,0 +1,211 @@
+## `sources/bpf-next/net/devlink/netlink_gen.c`
+- Purpose: auto-generated generic-netlink glue for devlink from `Documentation/netlink/specs/devlink.yaml`. It centralizes attribute validation policies and the `genl_split_ops` dispatch table for 75 devlink commands.
+- Important symbols/config:
+  - `devlink_attr_index_range` constrains `DEVLINK_ATTR_INDEX` to `U32_MAX`.
+  - `devlink_attr_param_type_validate()` validates sparse `DEVLINK_VAR_ATTR_TYPE_*` values and emits extack on bad enum input.
+  - Common nested policies: `devlink_dl_port_function_nl_policy`, `devlink_dl_rate_tc_bws_nl_policy`, `devlink_dl_selftest_id_nl_policy`.
+  - Per-command `nla_policy` arrays define accepted attributes, types, ranges, bitmasks, and nested layouts.
+  - `devlink_nl_ops[75]` maps each command to `pre_doit`, `doit`/`dumpit`, policy, `maxattr`, and privilege flags like `GENL_ADMIN_PERM`.
+- Dependencies: kernel netlink/genetlink APIs, `uapi/linux/devlink.h`, and many handler functions declared in `netlink_gen.h` and implemented elsewhere (`port.c`, `param.c`, `rate.c`, `region.c`, `resource.c`, `sb.c`, etc.).
+- Integration role: this file is the ABI-facing validator/dispatcher. Runtime semantics live in the handwritten handlers; this layer determines which attributes can reach them and under what command mode (`do` vs `dump`).
+- Risks:
+  - Generated file: manual edits would be lost; schema drift must be fixed in YAML/regeneration path.
+  - `maxattr` boundaries vary by command; mistakes in schema generation would silently alter userspace ABI acceptance.
+  - Validation is sometimes intentionally relaxed (`GENL_DONT_VALIDATE_*`), so deeper semantic checks remain the handler’s responsibility.
+- Study notes: read this first to understand the public command surface and required attributes, then jump to the corresponding `devlink_nl_*` handler implementation.
+
+## `sources/bpf-next/net/devlink/netlink_gen.h`
+- Purpose: generated header exporting the netlink policies/ops table and declaring every devlink netlink entrypoint used by the generated dispatcher.
+- Important symbols/config:
+  - Extern policy arrays for nested attrs: port function, rate TC bandwidths, selftests.
+  - `extern const struct genl_split_ops devlink_nl_ops[75];`
+  - Prototypes for common pre/post hooks (`devlink_nl_pre_doit*`, `devlink_nl_post_doit*`) and all command handlers.
+- Dependencies: same generated spec lineage as `netlink_gen.c`; includes `netlink.h`, `genetlink.h`, `uapi/linux/devlink.h`.
+- Integration role: the contract boundary between generated command registration and handwritten devlink subsystem implementations.
+- Risks:
+  - Prototype/implementation mismatch would break build or dispatch.
+  - Array size `75` is part of the generated interface and must stay aligned with `netlink_gen.c`.
+- Study notes: use as an index of all supported devlink netlink handlers and shared entry hooks.
+
+## `sources/bpf-next/net/devlink/param.c`
+- Purpose: implements devlink parameter registration, lookup, get/set netlink handlers, notification, and driverinit/default-value handling.
+- Important symbols/config:
+  - `devlink_param_generic[]` is the built-in catalog of generic parameter IDs/names/types.
+  - Verification helpers:
+    - `devlink_param_generic_verify()` enforces generic ID/name/type consistency.
+    - `devlink_param_driver_verify()` prevents driver params from colliding with generic names/IDs.
+  - Storage uses `xarray` of `struct devlink_param_item`, keyed by param ID.
+  - Netlink serialization:
+    - `devlink_nl_param_value_put()`
+    - `devlink_nl_param_value_fill_one()`
+    - `devlink_nl_param_fill()`
+  - Netlink handlers: `devlink_nl_param_get_doit/dumpit`, `devlink_nl_param_set_doit`.
+  - Driverinit lifecycle: `devl_param_driverinit_value_get/set()`, `devlink_params_driverinit_load_new()`.
+  - Registration API: `devl_params_register/unregister()` and unlocked wrappers.
+- Dependencies: `devl_internal.h`, generic-netlink reply helpers, extack helpers, xarray, driver callbacks embedded in `struct devlink_param`.
+- Integration role:
+  - Userspace sees params through `DEVLINK_CMD_PARAM_*`.
+  - Drivers register parameter metadata/callbacks here.
+  - Notifications reuse `DEVLINK_CMD_PARAM_NEW/DEL` to reflect changes or registration churn.
+- Risks:
+  - String values are copied with `strcpy()` after length validation; correctness depends on NLA payload being NUL-terminated as checked.
+  - Driverinit values have special buffering rules (`driverinit_value_new_valid` vs committed value); reload sequencing matters.
+  - Port params are currently stubbed as unsupported, despite netlink command presence.
+  - Registration rollback is manual and only covers already-registered prefix.
+- Study notes: follow `__devlink_nl_cmd_param_set_doit()` for the full validation path: locate param, verify type, parse/reset-default, validate value, check cmode, apply driver callback or stage driverinit value, then notify.
+
+## `sources/bpf-next/net/devlink/port.c`
+- Purpose: implements devlink port object lifecycle, port netlink get/set/new/del/split/unsplit handlers, port-function attribute handling, compatibility helpers, and type/attribute bookkeeping.
+- Important symbols/config:
+  - `devlink_function_nl_policy` defines handwritten nested parsing for port-function settings; it is richer than the generated common policy and includes `DEVLINK_PORT_FN_ATTR_MAX_IO_EQS`.
+  - Lookup helpers: `devlink_port_get_by_index()`, `devlink_port_get_from_attrs/info()`.
+  - Netlink formatting: `devlink_nl_port_handle_fill/size()`, `devlink_nl_port_attrs_put()`, `devlink_nl_port_function_attrs_put()`, `devlink_nl_port_fill()`.
+  - Port-function capability plumbing:
+    - Fill helpers for RoCE, migratable, IPsec crypto/packet, state, HW addr, max IO EQs.
+    - Set/validate path via `devlink_port_function_validate()` and `devlink_port_function_set()`.
+  - Lifecycle APIs: `devlink_port_init/fini()`, `devl_port_register_with_ops()`, `devl_port_unregister()`, wrapper variants.
+  - Type handling: `__devlink_port_type_set()` plus warning-on-timeout machinery for ports left at `DEVLINK_PORT_TYPE_NOTSET`.
+  - Attribute setters for PF/VF/SF and generic attrs.
+  - Compatibility exports: `devlink_compat_phys_port_name_get()`, `devlink_compat_switch_id_get()`.
+- Dependencies: `devl_internal.h`, driver-supplied `devlink_port_ops`, xarray of ports, workqueues, netdevice and IB device types, notifier events.
+- Integration role:
+  - This is the core per-port userspace ABI implementation behind `DEVLINK_CMD_PORT_*`.
+  - It also bridges device-driver objects to legacy netdevice physical-port naming and switch ID queries.
+  - `devlink_port_netdevice_event()` keeps devlink port type/netdev metadata synchronized with netdevice lifecycle.
+- Risks:
+  - Many behaviors depend on optional driver callbacks; validation tries to reject unsupported requested changes early, but getters silently suppress `-EOPNOTSUPP`.
+  - State update ordering matters: state is applied last so activation happens after other function attributes.
+  - `devlink_nl_port_new_doit()` creates a port via driver op and must manually unwind with `port_del` on reply/build failure.
+  - There is concurrency around `type_lock`; serialized fields are read under spinlock during fill and updated on notifier path.
+- Study notes: separate three concerns when reading:
+  - registration/lifecycle of `struct devlink_port`
+  - netlink serialization and mutation
+  - type/attribute synchronization with netdevice world
+
+## `sources/bpf-next/net/devlink/rate.c`
+- Purpose: implements devlink rate hierarchy objects (leafs tied to ports, free-standing nodes), their netlink CRUD/set operations, parent-child relationships, TC bandwidth handling, and notification.
+- Important symbols/config:
+  - Type helpers: `devlink_rate_is_leaf()`, `devlink_rate_is_node()`.
+  - Lookup paths:
+    - leaf by `DEVLINK_ATTR_PORT_INDEX`
+    - node by `DEVLINK_ATTR_RATE_NODE_NAME`
+    - generic `devlink_rate_get_from_info()`
+  - Serialization: `devlink_rate_put_tc_bws()` and `devlink_nl_rate_fill()`.
+  - Parent management:
+    - `devlink_nl_rate_parent_node_set()`
+    - `devlink_rate_is_parent_node()` prevents cycles for node reassignment.
+  - TC bandwidth parsing requires all `DEVLINK_RATE_TCS_MAX` entries and rejects duplicate indices.
+  - Command handlers: `devlink_nl_rate_get_*`, `devlink_nl_rate_set_doit()`, `devlink_nl_rate_new_doit()`, `devlink_nl_rate_del_doit()`.
+  - Driver-facing creation/destruction APIs: `devl_rate_node_create()`, `devl_rate_leaf_create/destroy()`, `devl_rate_nodes_destroy()`.
+- Dependencies: `devl_internal.h`, port lookup from `port.c`, driver `devlink_ops` rate callbacks, list-based `devlink->rate_list`, refcounts for node children.
+- Integration role:
+  - Provides hierarchical QoS/rate object management exposed through `DEVLINK_CMD_RATE_*`.
+  - Keeps in-memory mirror fields (`tx_share`, `tx_max`, `tc_bw`, parent pointer) synchronized after successful driver callbacks.
+- Risks:
+  - Node deletion is blocked only by `refcount > 1`; correctness assumes all parent references are consistently refcounted.
+  - Parent reassignment updates driver state before local parent pointer/refcount changes; failure paths are clean, but ordering is important.
+  - `devlink_nl_rate_tc_bw_set()` parses repeated attrs from the raw netlink message rather than `info->attrs`, so malformed nesting patterns matter.
+  - Names that are pure decimal strings are rejected to avoid ambiguity with port-index style identification.
+- Study notes: the key split is leaf vs node. Almost every setter branches on object type and dispatches to separate `devlink_ops` methods.
+
+## `sources/bpf-next/net/devlink/region.c`
+- Purpose: manages devlink memory/debug regions, snapshots, direct reads, region creation/destruction, and all related netlink commands.
+- Important symbols/config:
+  - Private structs:
+    - `struct devlink_region` tracks device/port ownership, ops, snapshot list, `snapshot_lock`, size, max/current snapshots.
+    - `struct devlink_snapshot` stores captured data buffer plus snapshot ID.
+  - Lookup helpers by name and snapshot ID.
+  - Snapshot ID accounting uses `devlink->snapshot_ids` xarray with refcount-like value semantics:
+    - `__devlink_region_snapshot_id_get()`
+    - `__devlink_snapshot_id_increment/decrement()`
+    - `__devlink_snapshot_id_insert()`
+  - Region/snapshot serialization:
+    - `devlink_nl_region_fill()`
+    - `devlink_nl_region_notify_build()`
+    - chunked read support via `DEVLINK_REGION_READ_CHUNK_SIZE` and `devlink_nl_region_read_fill()`
+  - Command handlers: get/dump, new snapshot, delete snapshot, read region dump.
+  - Driver-facing creation/destruction APIs: `devl_region_create/destroy()`, `devlink_port_region_create()`, `devlink_region_snapshot_create()`, snapshot ID get/put.
+- Dependencies: `devl_internal.h`, port subsystem, list/xarray/mutex primitives, driver `devlink_region_ops` / `devlink_port_region_ops`.
+- Integration role:
+  - Exposes device or port-scoped binary region capture/read ABI over netlink.
+  - Supports both persistent snapshots and direct reads if driver supplies `read`.
+  - Notifications use `DEVLINK_CMD_REGION_NEW/DEL` for both region objects and snapshot lifecycle.
+- Risks:
+  - Snapshot ID lifecycle is subtle: creator holds an initial reference, each stored snapshot increments usage, and failures must decrement exactly once.
+  - Region read dump uses multi-part chunking; if no forward progress is made, it aborts to avoid infinite looping.
+  - Direct reads and snapshot reads are mutually exclusive and validated explicitly.
+  - Region name access uses `region->ops->name` even for port regions; this relies on the union layout and identical first member expectations.
+- Study notes: understand two axes separately:
+  - region metadata/snapshot management
+  - data extraction path (`snapshot->data` memcpy vs driver direct `read()` callbacks)
+
+## `sources/bpf-next/net/devlink/resource.c`
+- Purpose: implements hierarchical devlink resources, size validation/update, occupancy reporting, and resource dump/set netlink operations for device- and port-scoped resources.
+- Important symbols/config:
+  - `struct devlink_resource` stores tree topology, current/new size, size validity, size parameters, and optional occupancy callback.
+  - Tree traversal via recursive `__devlink_resource_find()`.
+  - Validation:
+    - `devlink_resource_validate_size()` checks min/max/granularity.
+    - `devlink_resource_validate_children()` ensures children total does not exceed parent `size_new`.
+  - Serialization:
+    - `devlink_resource_size_params_put()`
+    - `devlink_resource_occ_put()`
+    - recursive `devlink_resource_put()`
+  - Netlink handlers:
+    - `devlink_nl_resource_set_doit()`
+    - `devlink_nl_resource_dump_doit()`
+    - `devlink_nl_resource_dump_dumpit()`
+  - Registration APIs: `devl_resource_register()`, `devl_port_resource_register()`, unregister helpers, `devl_resource_size_get()`, occupancy getter register/unregister.
+- Dependencies: `devl_internal.h`, list-based trees under `devlink->resource_list` or `devlink_port->resource_list`, generic-netlink reply helpers, driver occupancy callbacks.
+- Integration role:
+  - Models reload-sensitive configurable resources and exposes them through `DEVLINK_CMD_RESOURCE_*`.
+  - Supports both one-shot reply dumping and paginated dumpit traversal, including optional scope-mask filtering between device and port resources.
+- Risks:
+  - `devlink_nl_resource_set_doit()` only revalidates the changed resource and immediate parent; deeper ancestor validity propagation is not visible here.
+  - Recursive serialization/tree management assumes acyclic, well-formed trees from registration path.
+  - Resource dump message splitting is manual and somewhat intricate; partial message handling depends on cursor state correctness.
+- Study notes: distinguish `size` vs `size_new`: userspace can stage new sizes, and drivers later consume them with `devl_resource_size_get()`.
+
+## `sources/bpf-next/net/devlink/sb.c`
+- Purpose: implements devlink shared-buffer (SB) objects and netlink operations for SB info, pool info/config, per-port pool thresholds, TC-pool bindings, and occupancy snapshot/max-clear controls.
+- Important symbols/config:
+  - `struct devlink_sb` stores SB dimensions: total size, ingress/egress pool counts, ingress/egress TC counts.
+  - Lookup/parsing helpers validate SB index, pool index, pool type, threshold type, and TC index.
+  - Serialization helpers:
+    - `devlink_nl_sb_fill()`
+    - `devlink_nl_sb_pool_fill()`
+    - `devlink_nl_sb_port_pool_fill()`
+    - `devlink_nl_sb_tc_pool_bind_fill()`
+  - Netlink handlers cover `SB_GET`, `SB_POOL_GET/SET`, `SB_PORT_POOL_GET/SET`, `SB_TC_POOL_BIND_GET/SET`, `SB_OCC_SNAPSHOT`, `SB_OCC_MAX_CLEAR`.
+  - Registration APIs: `devl_sb_register/unregister()` plus locking wrappers.
+- Dependencies: `devl_internal.h`, driver `devlink_ops` callbacks like `sb_pool_get`, `sb_port_pool_get/set`, `sb_tc_pool_bind_get/set`, occupancy getters.
+- Integration role:
+  - Acts as the runtime implementation behind the many SB policies declared in generated netlink code.
+  - Device drivers provide the actual pool/bind/occupancy semantics; this file handles object lookup, validation, and netlink marshalling.
+- Risks:
+  - Many dump paths iterate Cartesian products of SBs, ports, pools, or TCs; state cursor correctness is important for large dumps.
+  - Occupancy fields are optional and silently omitted on `-EOPNOTSUPP`.
+  - Validation is local to counts and enum values; deeper hardware constraints are delegated to driver callbacks.
+- Study notes: read in layers: SB object registration first, then pool APIs, then per-port and TC-binding APIs; they reuse the same index/type parsing patterns.
+
+## `sources/bpf-next/net/devlink/sh_dev.c`
+- Purpose: adds a shared-devlink facility keyed by a string identifier, allowing multiple callers to reuse one devlink instance and one driver-private storage block.
+- Important symbols/config:
+  - Global state: `shd_list` and `shd_mutex`.
+  - `struct devlink_shd` embeds metadata (`id`, `refcount`, `priv_size`) and a flexible aligned `priv[]` payload.
+  - Lifecycle helpers:
+    - `devlink_shd_lookup()`
+    - `devlink_shd_create()` allocates underlying devlink via `__devlink_alloc()`, duplicates ID, registers it, and links it globally.
+    - `devlink_shd_destroy()` unregisters and frees.
+  - Public API:
+    - `devlink_shd_get()` returns existing or newly created shared instance and checks that all sharers use identical `ops`, `priv_size`, and `driver`.
+    - `devlink_shd_put()` drops ref and destroys on zero.
+    - `devlink_shd_get_priv()` returns the shared private tail buffer.
+- Dependencies: `net/devlink.h`, `devl_internal.h`, `__devlink_alloc()`, `devl_register/unregister()`, `init_net`, mutex/refcount/list helpers.
+- Integration role:
+  - Provides a subsystem-level sharing primitive for cases where multiple devices/functions should map to one devlink identity, using a driver-defined string key.
+- Risks:
+  - Global sharing is string-keyed; correctness depends on stable unique IDs and all callers agreeing on ops/private layout.
+  - Registration happens during create before insertion into `shd_list`; failures after registration would need careful unwinding, though only ID allocation failure is visible here.
+  - Shared instance lifetime is entirely refcount-based under one mutex; callers must pair `get/put` correctly.
+- Study notes: this is isolated from the rest of the devlink object-specific files; it is infrastructure for instance ownership/lifetime rather than netlink command handling.

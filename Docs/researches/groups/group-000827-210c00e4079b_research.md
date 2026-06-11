@@ -1,0 +1,379 @@
+## `sources/bpf-next/arch/powerpc/kexec/core_64.c`
+- Purpose: PPC64 non-crash kexec path. It validates load segments, copies segments during the final jump, coordinates CPU shutdown, switches to static stack/PACA state, and updates exported boot metadata in the live device tree.
+- Important symbols/config:
+  - `machine_kexec_prepare()` rejects segments overlapping kernel end (`__pa(_end)`) or PCI TCE tables from OF properties `linux,tce-base`/`linux,tce-size`.
+  - `copy_segments()` walks the kexec indirection list with MMU off using `IND_*` flags.
+  - `kexec_copy_flush()` snapshots segment ranges on-stack, copies pages, then `flush_icache_range()` on destinations.
+  - SMP path centers on `kexec_smp_down()`, `kexec_prepare_cpus_wait()`, `wake_offline_cpus()`, `kexec_prepare_cpus()`, plus `kexec_all_irq_disabled`.
+  - `default_machine_kexec()` selects `copy_with_mmu_off` based on Book3E vs radix/LPAR state, moves to `kexec_stack` and `kexec_paca`, optionally `uv_unshare_all_pages()`, then calls assembly `kexec_sequence()`.
+  - `export_htab_values()` late-populates `/chosen` with `linux,htab-base` and `linux,htab-size` under `CONFIG_PPC_64S_HASH_MMU`.
+  - `update_cpus_node()` rebuilds `/cpus` CPU subnodes in an FDT from the current OF tree.
+- Dependencies/integration:
+  - Tied to OF/libfdt, PACA, firmware feature probes, platform hooks `ppc_md.kexec_cpu_down`, and assembly helper `kexec_sequence`.
+  - `update_cpus_node()` is reused by crash hotplug code in `crash.c`/`file_load_64.c`.
+- Risks:
+  - Very stateful late-stage code: after `copy_segments()` dynamic memory is forbidden.
+  - CPU wait loops can hang if online/present bookkeeping is inconsistent.
+  - FDT `/cpus` logic assumes no nested CPU subnodes.
+- Study notes:
+  - Follow the transition from normal kernel context to static stack/PACA and finally `kexec_sequence()`.
+  - Compare the MMU-off decision with Book3S radix/hash and LPAR restrictions.
+
+## `sources/bpf-next/arch/powerpc/kexec/crash.c`
+- Purpose: PPC64 crash-kexec/kdump orchestration. It stops CPUs, captures CPU state, runs crash shutdown handlers safely, and maintains crash-image metadata for hotplug updates.
+- Important symbols/config:
+  - Timeouts: `PRIMARY_TIMEOUT`, `SECONDARY_TIMEOUT`, `IPI_TIMEOUT`, `REAL_MODE_TIMEOUT`.
+  - SMP crash entry uses `cpus_in_crash`, `crash_ipi_callback()`, `crash_kexec_prepare_cpus()`, `crash_kexec_secondary()`.
+  - Fault containment uses `setjmp`/`longjmp` with `crash_shutdown_buf`, `handle_fault()`, `crash_shutdown_cpu`.
+  - Crash shutdown handler registry: `crash_shutdown_register()` / `_unregister()`, capped by `CRASH_HANDLER_MAX`.
+  - `default_machine_crash_shutdown()` distinguishes system reset entry, saves CPU state, masks interrupts, safely executes registered handlers, then calls platform `kexec_cpu_down`.
+  - `sync_backup_region_phdr()` synchronizes `image->arch.backup_start` with the ELF program header whose `p_paddr == BACKUP_SRC_START`.
+  - Hotplug support (`CONFIG_CRASH_HOTPLUG`) updates elfcorehdr or crash FDT in place via `update_crash_elfcorehdr()` / `update_crash_fdt()`.
+- Dependencies/integration:
+  - Relies on generic crash infrastructure (`crashing_cpu`, `crash_save_cpu`, `machine_kexec_mask_interrupts`, `crash_prepare_elf64_headers`) and PowerPC debug/interrupt hooks.
+  - `update_crash_fdt()` calls `update_cpus_node()` from `core_64.c`.
+- Risks:
+  - Handler registry is tiny; registration failure is runtime-only.
+  - Many flows rely on polling/timeouts rather than hard guarantees.
+  - Hotplug update temporarily nulls `kexec_crash_image`; concurrent users must tolerate that.
+- Study notes:
+  - Separate the “panic-time CPU stop” path from the “preloaded image metadata maintenance” path.
+  - The `setjmp` protection around shutdown handlers is a key reliability mechanism.
+
+## `sources/bpf-next/arch/powerpc/kexec/elf_64.c`
+- Purpose: PPC64 `kexec_file_load` ELF loader for kernel images.
+- Important symbols/config:
+  - `elf64_load()` builds ELF metadata with `kexec_build_elf_info()`, loads the kernel via `kexec_elf_load()`, loads purgatory, optional crashdump segments, initrd, and generated FDT, then patches purgatory.
+  - Uses two `kexec_buf` policies: bottom-up `kbuf` and top-down `pbuf`, constrained to `ppc64_rma_size`; crash kernels instead use `crashk_res`.
+  - Crash path adds `load_crashdump_segments_ppc64()`, `crash_load_dm_crypt_keys()`, `setup_kdump_cmdline()`.
+  - FDT sizing comes from `kexec_extra_fdt_size_ppc64()`, content updates from `setup_new_fdt_ppc64()`.
+  - Loader registration is `kexec_elf64_ops`.
+- Dependencies/integration:
+  - Depends heavily on common kexec ELF helpers plus PPC64-specific helpers from `file_load.c`, `file_load_64.c`, and `ranges.c`.
+  - Stores `image->arch.fdt` for later cleanup in post-load cleanup.
+- Risks:
+  - Many allocations and staged segments; partial failure paths matter.
+  - FDT is only packed for non-crash or non-hotplug configurations, so later code must handle unpacked blobs for crash hotplug.
+- Study notes:
+  - This file is the top-level PPC64 file-loader pipeline; cross-reference each helper to understand how the final image is assembled.
+
+## `sources/bpf-next/arch/powerpc/kexec/file_load.c`
+- Purpose: Small common helpers for PPC kexec file loading, mainly crash cmdline and purgatory symbol setup.
+- Important symbols/config:
+  - `setup_kdump_cmdline()` prepends `elfcorehdr=0x...` into a new `COMMAND_LINE_SIZE` buffer and preserves NUL termination.
+  - `setup_purgatory()` copies the new kernel’s first `SLAVE_CODE_SIZE` bytes into purgatory symbol `purgatory_start` while preserving the purgatory master entry word, then writes `kernel` and `dt_offset` symbols.
+- Dependencies/integration:
+  - Called from ELF loader / PPC64 purgatory setup path.
+  - Uses `kexec_purgatory_get_set_symbol()` as the symbol-patching ABI between C loader and purgatory object.
+- Risks:
+  - Silent assumptions about slave code layout: first 256 bytes and first word semantics.
+  - Cmdline overflow is checked, but callers must free the returned replacement buffer.
+- Study notes:
+  - This is a good entry point for understanding how purgatory receives runtime parameters.
+
+## `sources/bpf-next/arch/powerpc/kexec/file_load_64.c`
+- Purpose: PPC64-specific `kexec_file_load` support: memory-range policy, kdump ELF/FDT preparation, purgatory patching, and cleanup.
+- Important symbols/config:
+  - Loader table: `kexec_file_loaders[] = { &kexec_elf64_ops, NULL }`.
+  - `arch_check_excluded_range()` checks `image->arch.exclude_ranges`.
+  - Kdump usable-memory machinery: `struct umem_info`, `check_realloc_usable_mem()`, `add_usable_mem()`, `kdump_setup_usable_lmb()`, `add_usable_mem_property()`, `update_usable_mem_fdt()`.
+  - Crash segment loaders: `load_backup_segment()`, `load_elfcorehdr_segment()`, `load_crashdump_segments_ppc64()`.
+  - Purgatory PPC64 extras: `setup_purgatory_ppc64()` sets `run_at_load`, `backup_start`, and optional OPAL symbols.
+  - FDT sizing: `cpu_node_size()`, `kdump_extra_fdt_size_ppc64()`, `kexec_extra_fdt_size_ppc64()`.
+  - FDT mutation: `copy_property()`, `update_pci_dma_nodes()`, `setup_new_fdt_ppc64()`.
+  - Lifecycle hooks: `arch_kexec_kernel_image_probe()`, `arch_kimage_file_post_load_cleanup()`.
+- Dependencies/integration:
+  - Bridges generic file loader with OF tree, DRMEM, RTAS/OPAL reservations, PLPKS, crash memory helpers from `ranges.c`, and FDT helpers from `core_64.c`.
+  - `setup_new_fdt_ppc64()` is the main place where crash usable-memory policy becomes boot-visible ABI.
+- Risks:
+  - Many approximate sizing heuristics for FDT/elfcorehdr hotplug headroom.
+  - `cpu_node_size()` assumes per-CPU node size is stable for system lifetime.
+  - Property/path reconstruction for memory nodes can fail on unusual DT layouts.
+- Study notes:
+  - Read in three passes: crash segment creation, FDT sizing, then FDT mutation.
+  - The kdump memory restriction logic is one of the core PPC64-specific behaviors here.
+
+## `sources/bpf-next/arch/powerpc/kexec/ranges.c`
+- Purpose: Central memory-range collection/manipulation library for PPC kexec/kdump.
+- Important symbols/config:
+  - Generic helpers under `CONFIG_KEXEC_FILE || CONFIG_CRASH_DUMP`: `realloc_mem_ranges()`, `add_mem_range()`, `sort_memory_ranges()`, `remove_mem_range()`.
+  - Range sources:
+    - Firmware/platform: RTAS, OPAL, `/reserved-ranges`, PCI TCE.
+    - Current kernel artifacts: initrd, hash page table, kernel image.
+    - Crash-specific: full memory map with exclusions and explicit backup region.
+  - Public collectors:
+    - `get_reserved_memory_ranges()`
+    - `get_exclude_memory_ranges()`
+    - `get_usable_memory_ranges()`
+    - `get_crash_memory_ranges()`
+- Dependencies/integration:
+  - Feeds loaders in `elf_64.c`/`file_load_64.c` and crash metadata refresh in `crash.c`.
+  - Uses OF properties, `for_each_mem_range()`, `crashk_res`, `crashk_cma_ranges`, and `crash_exclude_mem_range()`.
+- Risks:
+  - `add_mem_range()` only merges with the first overlapping range it finds; correctness depends on later `sort_memory_ranges(..., true)` in some call sites.
+  - Multiple code paths depend on inclusive end-address semantics; off-by-one handling is easy to get wrong.
+  - `remove_mem_range()` assumes the removed range is fully contained within one existing entry.
+- Study notes:
+  - This file defines the actual memory-policy model for PPC kexec/kdump; most higher-level code delegates to it.
+  - Track which collectors sort/merge their results and which do not.
+
+## `sources/bpf-next/arch/powerpc/kexec/relocate_32.S`
+- Purpose: Low-level 32-bit PowerPC relocation/copy trampoline used during kexec final jump.
+- Important symbols/config:
+  - Entry point `relocate_new_kernel`; size exported by `relocate_new_kernel_size`.
+  - Platform-specific MMU handling:
+    - `CONFIG_PPC_85xx`: uses `85xx_entry_mapping.S`.
+    - `CONFIG_44x` / `CONFIG_PPC_47x`: elaborate temporary TLB remap flow because MMU cannot simply be disabled.
+    - Fallback path: switches off translation via `SRR0/SRR1` + `rfi`.
+  - Common copy loop walks the kexec indirection list, copies source pages to destination pages, XORs a checksum, flushes dcache/icache (`dcbst`, `icbi`), then branches to the new entry point.
+- Dependencies/integration:
+  - Consumes the same kexec page-list encoding (`IND_*` flags) as C-side loaders.
+  - Assembly ABI expects `r3=page_list`, `r4=reboot_code_buffer`, `r5=start_address`.
+- Risks:
+  - Extremely architecture-specific TLB/MSR sequencing; small changes can brick the handoff.
+  - The copy loop assumes page-aligned encoded entries and a valid indirection list.
+- Study notes:
+  - Treat this as platform bring-up code, not generic relocation logic.
+  - The 44x/47x comments are valuable; the temporary mapping strategy is the main thing to understand.
+
+## `sources/bpf-next/arch/powerpc/kexec/vmcore_info.c`
+- Purpose: Exports PowerPC-specific symbols/offsets into vmcoreinfo for crash dump analysis tools.
+- Important symbols/config:
+  - NUMA vs non-NUMA exports: `node_data` or `contig_page_data`.
+  - On PPC64 sparse vmemmap: exports `vmemmap_list`, `mmu_vmemmap_psize`, `mmu_psize_defs`, and offsets in `vmemmap_backing` / `mmu_psize_def`.
+  - Always exports `cur_cpu_spec` plus offsets for `cpu_spec.cpu_features` and `.mmu_features`.
+  - Appends derived values `RADIX_MMU` and `KERNELOFFSET`.
+- Dependencies/integration:
+  - Consumed by vmcore readers, not by runtime kexec flow.
+  - Tied to compile-time memory model and PowerPC MMU mode.
+- Risks:
+  - Crash analysis ABI sensitivity: offset or symbol drift changes what user-space crash tools can decode.
+- Study notes:
+  - Short file, but important as a contract with postmortem tooling.
+
+## `sources/bpf-next/arch/powerpc/kvm/Kconfig`
+- Purpose: Configuration surface for PowerPC KVM variants, handlers, accelerators, timing/debug options, and interrupt models.
+- Important symbols/config:
+  - Top-level enables: `VIRTUALIZATION`, hidden `KVM`.
+  - Major variants:
+    - `KVM_BOOK3S_32`
+    - `KVM_BOOK3S_64`
+    - `KVM_BOOK3S_64_HV`
+    - `KVM_BOOK3S_64_PR`
+    - `KVM_E500V2`
+    - `KVM_E500MC`
+  - Capability/helper symbols: `KVM_BOOK3S_*_HANDLER`, `KVM_BOOK3S_PR_POSSIBLE`, `KVM_BOOK3S_HV_POSSIBLE`, `KVM_BOOKE_HV`.
+  - Interrupt controller options: `KVM_MPIC`, `KVM_XICS`, hidden `KVM_XIVE`.
+  - Performance/debug options: `KVM_BOOK3S_HV_P9_TIMING`, `KVM_BOOK3S_HV_P8_TIMING`, `KVM_EXIT_TIMING`, `KVM_BOOK3S_HV_NESTED_PMU_WORKAROUND`, `KVM_BOOK3S_HV_PMU`.
+- Dependencies/integration:
+  - Drives object selection in `arch/powerpc/kvm/Makefile`.
+  - Encodes architectural constraints such as PR mode requiring hash MMU and HV mode requiring `PPC_POWERNV`.
+- Risks:
+  - Several selects imply runtime behavior changes on the host, e.g. PR mode affecting SCV/AIL behavior on pseries.
+- Study notes:
+  - Read this before the Makefile; it explains why multiple mutually-overlapping KVM binaries and builtins exist.
+
+## `sources/bpf-next/arch/powerpc/kvm/Makefile`
+- Purpose: Build graph for PowerPC KVM objects, split across common, BookE, Book3S PR/HV, builtin real-mode pieces, and optional interrupt backends.
+- Important symbols/config:
+  - Shared include path: `ccflags-y := -Ivirt/kvm -Iarch/powerpc/kvm`.
+  - Base common objects: `powerpc.o`, `emulate_loadstore.o`.
+  - Separate aggregates for `kvm-e500`, `kvm-e500mc`, `kvm-pr-y`, `kvm-hv-y`, `kvm-book3s_64-module-objs`, and builtin `kvm-book3s_64-builtin-objs-*`.
+  - Conditional features wire in XICS/XIVE, TCE/IOMMU, TM, UV guest memory, timing, tests.
+  - `obj-y += $(kvm-book3s_64-builtin-objs-y)` means some 64-bit handler code is built-in even when KVM itself is modular.
+  - Disables KASAN for `CONFIG_PPC_BOOK3S_64` because real-mode KVM paths are incompatible.
+- Dependencies/integration:
+  - Mirrors Kconfig splits precisely; good map for locating PR vs HV vs builtin entry code.
+- Risks:
+  - Builtin/module split is subtle; handler code may exist even when a user expects everything inside `kvm.ko`.
+- Study notes:
+  - Use this file to understand code ownership by execution mode before reading implementation files.
+
+## `sources/bpf-next/arch/powerpc/kvm/book3s.c`
+- Purpose: Core Book3S KVM glue/shared logic across PR and HV backends: interrupt queuing/delivery, register accessors, VM/vCPU ops dispatch, hypercall helpers, and module init.
+- Important symbols/config:
+  - Stats descriptors/headers: `kvm_vm_stats_desc`, `kvm_vcpu_stats_desc`, and matching headers.
+  - Interrupt machinery:
+    - `kvmppc_book3s_vec2irqprio()`
+    - queue/dequeue helpers
+    - `kvmppc_book3s_irqprio_deliver()`
+    - `kvmppc_core_prepare_to_enter()`
+    - `clear_irqprio()` special-cases decrementer and oneshot external interrupts.
+  - Address translation helpers: `kvmppc_gpa_to_pfn()`, `kvmppc_xlate()`, `kvmppc_load_last_inst()`.
+  - Register ABI functions: `kvm_arch_vcpu_ioctl_get/set_regs`, `get/set_sregs`, `kvmppc_get_one_reg()`, `kvmppc_set_one_reg()`.
+  - VM/vCPU dispatch is mostly through `kvm->arch.kvm_ops`.
+  - Hypercall/device bits: `kvmppc_h_logical_ci_load/store()`, XICS/XIVE IRQ routing helpers, module `init/exit`.
+- Dependencies/integration:
+  - This is the common front-end for backend-specific `kvm_ops`; PR/HV-specific code supplies the implementation.
+  - Ties into XICS/XIVE, MMIO bus, CPU features (VSX), and generic KVM ioctls.
+- Risks:
+  - Many behavior branches hinge on `is_kvmppc_hv_enabled()`, nested-v2 checks, and optional IRQ controller presence.
+  - `get_one_reg`/`set_one_reg` fallbacks are large ABI surfaces and easy to regress.
+- Study notes:
+  - Start here for shared control flow, then descend into PR/HV-specific MMU and entry code.
+  - The interrupt pending bitmap plus delivery logic is a core conceptual model.
+
+## `sources/bpf-next/arch/powerpc/kvm/book3s.h`
+- Purpose: Small internal header declaring Book3S PR/HV MMU and interrupt helper entry points.
+- Important symbols/config:
+  - Declares HV memslot aging/unmap helpers.
+  - Declares PR MMU lifecycle/emulation helpers and PR init/exit.
+  - Provides `kvmppc_emulate_tabort()` stub when TM is disabled.
+  - Declares HV interrupt/MSR helpers `kvmppc_set_msr_hv()` and `kvmppc_inject_interrupt_hv()`.
+- Dependencies/integration:
+  - Shared by multiple Book3S C files to avoid direct backend coupling.
+- Risks:
+  - Thin header; main risk is that backend split is implicit and easy to misread without the Makefile/Kconfig context.
+- Study notes:
+  - Use as a quick map of cross-file interfaces, especially PR MMU entry points.
+
+## `sources/bpf-next/arch/powerpc/kvm/book3s_32_mmu.c`
+- Purpose: Guest-visible 32-bit Book3S MMU emulation for PR-style translation: BATs, segment registers, hashed PTE lookup, and MMU op wiring.
+- Important symbols/config:
+  - Segment-register helpers: `sr_vsid`, `sr_valid`, `sr_ks`, `sr_kp`, `find_sr()`.
+  - Translation flow:
+    - `kvmppc_mmu_book3s_32_xlate_bat()`
+    - `kvmppc_mmu_book3s_32_xlate_pte()`
+    - `kvmppc_mmu_book3s_32_xlate()`
+  - Hash table math: `kvmppc_mmu_book3s_32_get_pteg()`, `..._get_ptem()`.
+  - Address-space identity helpers: `..._ea_to_vp()`, `..._esid_to_vsid()`.
+  - MMU op table populated in `kvmppc_mmu_book3s_32_init()`.
+- Dependencies/integration:
+  - Reads guest PTEGs via `copy_from_user()` from guest memory/HVA mappings.
+  - Cooperates with host shadow-MMU code in `book3s_32_mmu_host.c`.
+- Risks:
+  - Permission decoding is subtle and combines SR key bits with PTE PP bits.
+  - Magic-page override sets `pte->raddr` using existing `pte->raddr` low bits; worth scrutinizing during bug study.
+  - Single-byte PTE A/C-bit updates intentionally mimic hardware.
+- Study notes:
+  - Separate “guest translation semantics” here from “host shadow insertion” in the host MMU file.
+
+## `sources/bpf-next/arch/powerpc/kvm/book3s_32_mmu_host.c`
+- Purpose: Host-side shadow hash page table management for 32-bit Book3S PR KVM.
+- Important symbols/config:
+  - Global host HTAB state: `htab`, `htabmask`.
+  - Shadow invalidation: `kvmppc_mmu_invalidate_pte()`.
+  - Guest-vsid to host-vsid map: `kvmppc_sid_hash()`, `find_sid_vsid()`, `create_sid_map()`.
+  - Page mapping pipeline: `kvmppc_mmu_map_page()` allocates shadow HPTEs, inserts them into the host HTAB, and records them in HPTE cache.
+  - Segment shadowing: `kvmppc_mmu_map_segment()`, `kvmppc_mmu_flush_segments()`.
+  - Lifecycle: `kvmppc_mmu_init_pr()`, `kvmppc_mmu_destroy_pr()`.
+- Dependencies/integration:
+  - Consumes translated guest PTEs from `book3s_32_mmu.c` and programs real host hash structures/context IDs.
+  - Uses shadow vCPU state (`svcpu_get()`), HPTE cache helpers, and architecture context APIs.
+- Risks:
+  - File explicitly rejects `CONFIG_SMP` and `CONFIG_PTE_64BIT`; assumptions are narrow.
+  - Local IRQ masking around PTE writes suggests fragile ordering requirements.
+  - VSID pool exhaustion forces full flush and remap.
+- Study notes:
+  - This is “PR shadow MMU” rather than guest MMU emulation proper.
+  - Read together with the 32-bit SR assembly to see how shadow segments get loaded.
+
+## `sources/bpf-next/arch/powerpc/kvm/book3s_32_sr.S`
+- Purpose: 32-bit Book3S assembly helpers/macros to swap segment/BAT state when entering or exiting a PR guest.
+- Important symbols/config:
+  - `LOAD_GUEST_SEGMENTS` loads all 16 guest SRs from shadow vcpu and clears all BATs.
+  - `LOAD_HOST_SEGMENTS` restores host BATs from `BATS`, restores some SR space directly, temporarily enables `MSR_DR` to call `switch_mmu_context`, then disables paging again.
+- Dependencies/integration:
+  - Assumes a detailed register/save-area convention documented in comments.
+  - Used from 32-bit Book3S entry/exit assembly, not standalone.
+- Risks:
+  - Mixed real-mode / paged-mode transition in exit path is delicate.
+  - Host restore path depends on global `BATS` storage and `switch_mmu_context()` semantics.
+- Study notes:
+  - This file is mostly about preserving host execution context while guest shadow SRs are active.
+
+## `sources/bpf-next/arch/powerpc/kvm/book3s_64_entry.S`
+- Purpose: 64-bit Book3S interrupt/hcall entry/exit assembly, including POWER9 HV guest entry/exit fast paths and special “skip” fault recovery.
+- Important symbols/config:
+  - Common normalized entry points: `kvmppc_hcall`, `kvmppc_interrupt`.
+  - Dispatches by `HSTATE_IN_GUEST` into PR vs HV handlers; POWER9 HV exits branch to `kvmppc_p9_exit_*`.
+  - “Skip” mode (`KVM_GUEST_MODE_SKIP`) advances `[H]SRR0` past a faulting load attempt used to fetch guest instructions under guest MMU context.
+  - POWER9 path:
+    - `kvmppc_p9_enter_guest()`
+    - `kvmppc_p9_exit_hcall()`
+    - `kvmppc_p9_exit_interrupt()`
+    - `kvmppc_p9_bad_interrupt()`
+  - Secure guest path uses ultravisor `UV_RETURN`.
+- Dependencies/integration:
+  - Interacts with PACA/HSTATE save areas, exception handlers in `exception-64s.S`, vCPU struct offsets, nested HV/PR modes, and optional UV support.
+- Risks:
+  - Register normalization and save/restore conventions are dense and highly ABI-sensitive.
+  - `kvmppc_p9_bad_interrupt()` is a recovery path for “interrupted before guest entry completed”; correctness is critical but hard to validate.
+- Study notes:
+  - Read comments carefully; they encode the entry ABI more clearly than the code alone.
+  - The skip-mode explanation is important for later MMIO fault handling.
+
+## `sources/bpf-next/arch/powerpc/kvm/book3s_64_mmu.c`
+- Purpose: Guest-visible 64-bit Book3S MMU emulation for PR/hash guests, centered on SLB tracking and HPTE lookup.
+- Important symbols/config:
+  - SLB handling: `kvmppc_mmu_book3s_64_find_slbe()`, `..._slbmte`, `..._slbie`, `..._slbia`, `..._slbmfee`, `..._slbmfev`, `..._slbfee`.
+  - Translation helpers: `..._ea_to_vp()`, `..._get_pteg()`, `..._get_avpn()`, `decode_pagesize()`, `..._xlate()`.
+  - `..._esid_to_vsid()` computes guest-vsid identity plus host-page-size hint bits like `VSID_64K`.
+  - `kvmppc_mmu_book3s_64_init()` wires MMU ops and marks `BOOK3S_HFLAG_SLB`.
+- Dependencies/integration:
+  - Reads guest HPTEs from guest memory/HVA or directly via HVA in PAPR mode.
+  - Works with host shadow MMU code in `book3s_64_mmu_host.c`.
+- Risks:
+  - Mixed support for 4K/64K/16M pages and optional multi-page-size segments increases decoding complexity.
+  - Magic-page and `disable_kernel_nx` exceptions bypass some normal semantics.
+  - There is a debug print referencing `page` inside `..._get_pteg()` with no local definition in the visible snippet; worth checking in build context.
+- Study notes:
+  - Conceptually similar to the 32-bit file, but SLB state replaces SR/BAT emphasis.
+  - Track where permissions come from: SLB key bits, HPTE PP bits, and NX bits.
+
+## `sources/bpf-next/arch/powerpc/kvm/book3s_64_mmu_host.c`
+- Purpose: Host-side shadow hash MMU implementation for 64-bit Book3S PR KVM.
+- Important symbols/config:
+  - Uses host hash ops (`mmu_hash_ops`) rather than manual HPTE stores.
+  - Core mapping/invalidation:
+    - `kvmppc_mmu_invalidate_pte()`
+    - `kvmppc_mmu_map_page()`
+    - `kvmppc_mmu_unmap_page()`
+  - Guest-vsid to host-vsid management: `find_sid_vsid()`, `create_sid_map()`.
+  - Shadow SLB management: `kvmppc_mmu_next_segment()`, `kvmppc_mmu_map_segment()`, `flush_segment(s)`.
+  - Lifecycle: `kvmppc_mmu_init_pr()`, `kvmppc_mmu_destroy_pr()`.
+- Dependencies/integration:
+  - Consumes guest-visible translation results from `book3s_64_mmu.c`.
+  - Uses `kvm->mmu_invalidate_seq`, `kvm->mmu_lock`, HPTE cache helpers, and shadow-vcpu SLB state.
+- Risks:
+  - Mapping is tightly synchronized with invalidation sequencing; missing a retry path would stale-map guest memory.
+  - 64K host-page support changes both VSID handling and HPA low-bit composition.
+- Study notes:
+  - Compare with the 32-bit host MMU file: same shadowing idea, different host hash APIs and SLB model.
+
+## `sources/bpf-next/arch/powerpc/kvm/book3s_64_mmu_hv.c`
+- Purpose: Hypervisor-mode Book3S MMU and HPT management for HV KVM, including guest HPT allocation/reset, faulting in HPTEs, reverse maps/dirty tracking, HPT resize, htab fd export/import, and debugfs inspection.
+- Important symbols/config:
+  - HPT lifecycle:
+    - `kvmppc_allocate_hpt()`, `kvmppc_set_hpt()`, `kvmppc_alloc_reset_hpt()`, `kvmppc_free_hpt()`
+    - `kvmppc_mmu_hv_init()` initializes LPID pool assumptions.
+  - HV translation/fault handling:
+    - `kvmppc_mmu_book3s_64_hv_xlate()`
+    - `kvmppc_hv_emulate_mmio()`
+    - `kvmppc_book3s_hv_page_fault()`
+  - Reverse-map and aging/dirty logic:
+    - `kvmppc_rmap_reset()`
+    - `kvm_unmap_gfn_range_hv()`
+    - `kvmppc_core_flush_memslot_hv()`
+    - `kvm_age_gfn_hv()`, `kvm_test_age_gfn_hv()`
+    - `kvmppc_hv_get_dirty_log_hpt()`
+  - Guest page pin/unpin helpers for VPA and related accesses.
+  - HPT resize subsystem:
+    - `struct kvm_resize_hpt`
+    - `kvm_vm_ioctl_resize_hpt_prepare()`
+    - `kvm_vm_ioctl_resize_hpt_commit()`
+    - internal `resize_hpt_*` pipeline
+  - Userspace HPT export/import:
+    - `kvm_vm_ioctl_get_htab_fd()`
+    - `kvm_htab_read()` / `kvm_htab_write()`
+    - debugfs `htab` reader
+  - `kvmppc_mmu_book3s_hv_init()` installs HV MMU ops and SLB sizing.
+- Dependencies/integration:
+  - Interacts with nearly every HV KVM subsystem: radix-vs-HPT mode, LPIDs, host page tables, memslots/rmaps, MMIO buses, SRCU, workqueues, anon inodes, debugfs, and optional ISA 3.0 HPTE format conversion.
+- Risks:
+  - Very high concurrency complexity: HPTE lock bits, rmap locks, SRCU, `mmu_setup_lock`, `mmu_lock`, and `mmu_ready` gating all interact.
+  - HPT resize rehash must preserve bolted entries and reverse mappings exactly.
+  - Read/write htab fd paths expose a migration-like ABI and must keep guest vs host HPTE views consistent.
+- Study notes:
+  - This is the densest file in the set. Break it into subsystems: HPT allocation, fault path, rmap/dirty aging, resize, and userspace htab access.
+  - Pay attention to old/new HPTE format conversion on ISA 3.0 (`hpte_new_to_old_*`, `hpte_old_to_new_*`).

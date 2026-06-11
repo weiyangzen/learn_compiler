@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/tools/perf/pmu-events/arch/x86/emeraldrapids/memory.json
+
+Source group: `group-004479-afb760e84d12`
+Grouped report: `Docs/researches/groups/group-004479-afb760e84d12_research.md`
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/emeraldrapids/memory.json`
+- Purpose: raw memory/offcore/transactional-memory PMU definitions for stall attribution, sampled load/store latency, offcore response classification, and TSX/RTM abort diagnostics.
+- Important symbols/configuration: event families include `CYCLE_ACTIVITY.STALLS_L3_MISS`, `MEMORY_ACTIVITY.{CYCLES_L1D_MISS,STALLS_L1D_MISS,STALLS_L2_MISS,STALLS_L3_MISS}`, `MEM_TRANS_RETIRED.{LOAD_LATENCY_GT_*,STORE_SAMPLE}`, a large `OCR.*` offcore-response matrix, `OFFCORE_REQUESTS.*`, `OFFCORE_REQUESTS_OUTSTANDING.*`, `MACHINE_CLEARS.MEMORY_ORDERING`, `RTM_RETIRED.*`, and `TX_MEM.*`. Binary-tooling details include `Data_LA: 1` for PEBS/load-address style events and paired `EventCode: "0x2A,0x2B"` plus `MSRIndex: "0x1a6,0x1a7"`/`MSRValue` for offcore filters.
+- Dependencies: `emr-metrics.json` uses these names for memory-latency/bandwidth/TLB/NUMA/TSX metrics such as `tma_dram_bound`, `tma_mem_bandwidth`, `tma_mem_latency`, `tma_remote_mem`, `tma_local_mem`, `tma_remote_cache`, `tma_store_latency`, `tma_lock_latency`, `tma_bottleneck_memory_*`, and multiple `tma_info_memory_*` helpers.
+- Integration role: this file is the main bridge between core-side stall metrics and uncore-visible memory-source attribution. The `OCR.*` events classify where misses were satisfied from, while `OFFCORE_REQUESTS*` and `MEMORY_ACTIVITY.*` quantify exposure and concurrency.
+- Risks: offcore filters are MSR-programmed and densely encoded in `MSRValue`; small mistakes would silently change semantics. Many names differ only by locality (`LOCAL_DRAM`, `REMOTE_DRAM`, `SNC_DRAM`, `L3_MISS_LOCAL`, `LOCAL_SOCKET_DRAM`), so misreading locality scope is easy. Latency-threshold sampling events are not direct latency averages; they count sampled operations above a threshold and the descriptions explicitly warn reported latency can exceed pure memory latency.
+- Study notes: read the file in layers: stall counters first, then PEBS/sampling events, then `OCR.*` source filters, then transactional-memory events. The offcore section is especially important because it explains the locality vocabulary used repeatedly by the metric formulas: DRAM vs PMM, local socket vs remote socket, and SNC-local vs SNC-distant.

@@ -1,0 +1,12 @@
+# Research: sources/binutils-gdb/gas/config/tc-bfin.c
+
+Source group: `group-000177-d77c74ba8dea`
+Grouped report: `Docs/researches/groups/group-000177-d77c74ba8dea_research.md`
+
+## `sources/binutils-gdb/gas/config/tc-bfin.c`
+- Purpose: Blackfin assembler backend implementation. It parses instructions through generated lexer/parser code, emits encoded instructions and relocations, handles Blackfin-specific directives/options, and contains a large opcode-construction library plus register-conflict decoding logic for multi-issue instructions.
+- Important symbols/configuration: `bfin_flags`/`bfin_pic_flag` hold ELF FDPIC mode; `bfin_cpus[]` maps `-mcpu` values to CPU type, silicon revision, and anomaly-check flags; `md_pseudo_table` adds directives including `.picptr`; `parse()` feeds lines into `yyparse`; instruction emission uses linked `struct bfin_insn`; many `bfin_gen_*` helpers build encodings from parser semantic actions; `insn_regmask` and `decode_*` functions classify register writes from encoded instructions.
+- Dependencies: includes generated/frontend pieces from `bfin-defs.h`, `bfin-aux.h`, `opcode/bfin.h`, and external lexer/parser entry points `yy_scan_string`/`yyparse`; uses BFD relocation codes `BFD_RELOC_BFIN_*`, ELF flags, GAS fix/frag APIs, and obstack allocation for temporary instruction/expression nodes.
+- Integration role: `md_begin` sets architecture, flags, lexer behavior, and section alignment; `md_assemble` delegates syntax handling to the parser and emits either raw words or fixups; `md_apply_fix`, `tc_gen_reloc`, `md_pcrel_from_section`, and `bfin_fix_adjustable` define linker/backend interaction; the many `bfin_gen_*` functions are the semantic backend behind the grammar.
+- Risks: parser-driven design means correctness is split across this file and unavailable grammar/lexer files; relocation handling has many special cases and several fixups intentionally left unresolved; lots of `abort()` paths remain in decoding helpers, so unexpected instruction forms can hard-fail internally; CPU/anomaly selection is string-prefix based and sensitive to naming/revision formats.
+- Study notes: start with `md_assemble` and `parse()` to understand control flow, then `Expr_Node_Gen_Reloc*` for relocation-expression encoding, then a few representative `bfin_gen_*` builders. The long `decode_*` section is a separate concern: it reverse-classifies encoded instructions for hazard/conflict analysis, not assembly parsing.

@@ -1,0 +1,13 @@
+## `sources/llvm-project/llvm/test/MC/AMDGPU/gfx11_asm_vopc-fake16.s`
+
+This chunk is a large LLVM MC assembler test segment for AMDGPU `gfx11` VOPC compare instructions, especially “fake16”/wave-size-sensitive forms. It verifies both accepted encodings and rejected operand combinations under `W32` and `W64` FileCheck-style prefixes.
+
+Important visible instruction families include `v_cmp_lg_*`, `v_cmp_lt_*`, `v_cmp_ne_*`, `v_cmp_neq_*`, `v_cmp_nge_*`, `v_cmp_ngt_*`, `v_cmp_nle_*`, `v_cmp_nlg_*`, `v_cmp_nlt_*`, `v_cmp_o_*`, `v_cmp_t_*`, `v_cmp_tru_*`, and `v_cmp_u_*`, across `f16`, `f32`, `f64`, `i16`, `i32`, `i64`, `u16`, `u32`, and `u64`. The expected output normalizes many mnemonics to `_e32` forms, and aliases such as `v_cmp_tru_f16`/`v_cmp_tru_f32`/`v_cmp_tru_f64` are expected to print as `v_cmp_t_*_e32`.
+
+The main configuration being exercised is destination mask register validity by wave mode. In visible cases, `vcc` destinations are accepted in `W64` and rejected in `W32`, while `vcc_lo` destinations are accepted in `W32` and rejected in `W64`. The test also covers source operand classes: inline immediates like `-1` and `0.5`, literal constants such as `0xaf123456` and `0xfe0b`, scalar registers `s1`, `s105`, scalar pairs `s[2:3]`, `s[104:105]`, vector registers and pairs, `exec`/`exec_lo`/`exec_hi`, `m0`, `null`, `src_scc`, `ttmp15`, `ttmp[14:15]`, and `vcc`/`vcc_lo`/`vcc_hi`.
+
+Dependencies are implicit on LLVM’s AMDGPU assembler, disassembler/printer normalization, operand parser, encoding tables, and FileCheck diagnostics. The comments use expected encodings such as `; encoding: [...]` and expected errors like `error: operands are not valid for this GPU or mode`, so this file integrates with MC tests that compare both binary encoding and diagnostic behavior.
+
+Risks are mostly maintenance risks from the test’s generated, repetitive structure. Small backend changes to operand validity, register naming, alias printing, or literal encoding will cause many lines to fail at once. The `@LINE`-relative diagnostics are sensitive to insertion/deletion near checked instructions. Because this is a partial chunk, the `RUN:` lines, target flags, and complete check-prefix setup are not visible here.
+
+Study notes: read this as a matrix test. For each opcode/type, the same source operand set is exercised twice against `vcc` and `vcc_lo` destinations to prove wave64 versus wave32 legality. The byte encodings show opcode field changes across compare predicates and data widths, while the first source operand byte patterns document how special registers, SGPRs, VGPRs, inline constants, and literals are encoded.

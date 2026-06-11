@@ -1,0 +1,192 @@
+## `sources/llvm-project/llvm/lib/Target/ARM/ARMLoadStoreOptimizer.cpp`
+- Purpose: defines two ARM backend machine passes for load/store peepholes. `ARMLoadStoreOpt` runs post-register-allocation and merges/scalars folds memory ops into `LDM/STM`, `LDRD/STRD`, updating/pre/post-indexed forms, and some return/branch cleanups. `ARMPreAllocLoadStoreOpt` runs pre-RA to reschedule loads/stores and distribute increments so later combines are possible.
+- Important symbols/config:
+  - Stats: `NumLDMGened`, `NumSTMGened`, `NumLDRDFormed`, `NumLdStMoved`, etc. expose transformation counts.
+  - CLI knobs: `arm-assume-misaligned-load-store` disables aggressive combines on potentially misaligned accesses; `arm-prera-ldst-opt-reorder-limit` caps motion.
+  - Core helpers: `getMemoryOpOffset`, `getLoadStoreMultipleOpcode`, `FormCandidates`, `MergeOpsUpdate`, `MergeBaseUpdateLoadStore`, `MergeBaseUpdateLSMultiple`, `MergeBaseUpdateLSDouble`, `FixInvalidRegPairOp`.
+  - Data structures: `MemOpQueueEntry` groups same-base ops by offset; `MergeCandidate` tracks mergeable chains and insertion point.
+- Dependencies:
+  - Heavy use of `MachineInstr`, `MachineBasicBlock`, `MachineMemOperand`, `LiveRegUnits`, `RegisterClassInfo`, `MachineDominatorTree`, `AliasAnalysis`, `ARMAddressingModes`, `ARMSubtarget`, `ARMFunctionInfo`.
+  - Correctness depends on ARM/Thumb opcode encodings, predicate handling, liveness, legal immediate encodings, and memory operand metadata.
+- Integration role:
+  - Post-RA pass requires `NoVRegs`; works after register allocation where physical register ordering/kills are known.
+  - Pre-RA pass depends on AA and machine dominators; it creates `LDRD/STRD` candidates and reorders memory ops to improve later post-RA combining.
+  - Also updates function state via `ARMFrameLowering::updateLRRestored` when `bx lr` is folded into `ldm`.
+- Risks:
+  - Many target-specific legality edges: Thumb1 writeback/CPSR clobbering, Cortex-M3 `LDRD` erratum 602117, VFP/MVE addressing constraints, SP/PC restrictions, alignment/atomic/volatile rejection.
+  - Debug/liveness subtleties are explicit: `PR21029` workaround forces Thumb1 base reset at block end; pre-RA rescheduling has a substantial DBG_VALUE/DBG_VALUE_LIST relocation repair path.
+  - Transformations rely on single-memoperand/simple alignment assumptions; missing or conservative metadata blocks optimization.
+- Study notes:
+  - Read in phases: memory-op classification -> candidate formation -> merge materialization -> base-update folding -> repair/special cases.
+  - The file contains both profitability and legality logic; many early exits are correctness guards, not missed implementation.
+  - The pre-RA `DistributeIncrements` path is separate from merge formation and targets post-index/pre-index style generation, including MVE memory ops.
+
+## `sources/llvm-project/llvm/lib/Target/ARM/ARMLowOverheadLoops.cpp`
+- Purpose: final ARMv8.1-M low-overhead loop lowering pass. It replaces loop pseudos (`t2*LoopStart`, `t2LoopDec`, `t2LoopEnd`) with real `DLS/WLS/LE` or tail-predicated `DLSTP/WLSTP/LETP` instructions, or reverts back to normal compare/sub/branch sequences when constraints fail.
+- Important symbols/config:
+  - CLI knobs: `arm-loloops-disable-tailpred` and `arm-disable-omit-dls`.
+  - Main model types: `LowOverheadLoop`, `VPTState`, `VPTBlock`, `PostOrderLoopTraversal`.
+  - Major methods: `ValidateTailPredicate`, `ValidateLiveOuts`, `ValidateMVEInst`, `ConvertVPTBlocks`, `ExpandLoopStart`, `Expand`, `Revert*`.
+  - Pass requires `NoVRegs` and `TracksLiveness`; depends on `MachineLoopInfo` and `ReachingDefInfo`.
+- Dependencies:
+  - Uses ARM/MVE-specific predicates and pseudos from `MVETailPredUtils.h`, `Thumb2InstrInfo.h`, `ARMBasicBlockInfo.h`.
+  - Relies on block offsets/ranges from `ARMBasicBlockUtils`, full reaching-def queries, and liveness recomputation helpers.
+  - Tail-predication logic is tied to `VPR` semantics, `VCTP`, `VPT/VPST`, and MVE instruction flags (`ValidForTailPredication`, `HorizontalReduction`, `DoubleWidthResult`, etc.).
+- Integration role:
+  - Must run very late because `WLS/LE` branch ranges depend on final layout and block sizes.
+  - Handles both successful expansion and cleanup of leftover pseudos in `RevertNonLoops`.
+  - After edits, recomputes live-ins/liveness flags and resets `ReachingDefInfo`.
+- Risks:
+  - Tail predication is intentionally conservative: single-block loops only, no calls, strict VPR/VPT equivalence checks, live-out validation, and branch-range checks.
+  - Mis-handling VPR semantics would silently change inactive-lane behavior; the file spends much of its complexity on proving equivalence when removing explicit VPT/VCTP structure.
+  - Several transforms rely on safe dead-code removal around IT/VPT blocks; `TryRemove` includes explicit IT-block corruption checks.
+- Study notes:
+  - The central decision is `Revert` vs normal low-overhead loop vs tail-predicated loop.
+  - `ValidateLiveOuts` is the hardest correctness piece: it reasons about “false lanes zero” propagation and which vector results can safely differ internally while preserving observable behavior.
+  - `MQPRCopy` is a notable special case: converted either to `VMOVD` pairs for tail-predicated legality or to `MVE_VORR` during general pseudo cleanup.
+
+## `sources/llvm-project/llvm/lib/Target/ARM/ARMMCInstLower.cpp`
+- Purpose: lowers ARM `MachineInstr`/`MachineOperand` into MC-layer `MCInst`/`MCOperand` for assembly emission, and emits ARM XRay patchable sleds.
+- Important symbols/config:
+  - `ARMAsmPrinter::GetSymbolRef` handles ARM-specific symbol modifiers such as `MO_LO16`, `MO_HI16`, `MO_SBREL`, and offset folding into `MCExpr`.
+  - `ARMAsmPrinter::lowerOperand` converts each machine operand kind, skipping implicit registers and register masks.
+  - `LowerARMMachineInstrToMCInst` copies opcode and optionally re-encodes ARM “modified immediates” with `ARM_AM::getSOImmVal`.
+  - `EmitSled` plus `LowerPATCHABLE_*` create ARM-only XRay sled sequences.
+- Dependencies:
+  - Depends on `ARMAsmPrinter`, `ARMMachineFunctionInfo`, `ARMAddressingModes`, `ARMMCAsmInfo`, `MCExpr` builders, and ARM target flags in `ARMII`.
+  - Uses `GetARMGVSymbol`, `GetExternalSymbolSymbol`, `GetJTISymbol`, `GetCPISymbol`, `GetBlockAddressSymbol` from asm-printer infrastructure.
+- Integration role:
+  - This is the bridge from CodeGen machine instructions to the MC/assembler pipeline.
+  - XRay sled emission consults `ARMFunctionInfo` to reject Thumb functions and records sled metadata with `recordSled`.
+- Risks:
+  - Wrong target-flag lowering would produce mis-relocated symbols or incorrect split-immediate expressions.
+  - The immediate re-encoding path only applies to a curated opcode set; missing an opcode could emit unencoded immediates, while adding a wrong one could double-encode.
+  - XRay sled support is explicitly unsupported for Thumb here and reports a diagnostic instead of emitting code.
+- Study notes:
+  - `lowerOperand` is mostly mechanical; the ARM-specific value is in symbol modifier handling and the “encoded immediate” special case.
+  - `EmitSled` hardcodes exact instruction footprint assumptions for runtime patching.
+
+## `sources/llvm-project/llvm/lib/Target/ARM/ARMMachineFunctionInfo.cpp`
+- Purpose: implementation for ARM-specific per-`MachineFunction` state initialization, YAML mapping glue, and cloning.
+- Important symbols/config:
+  - `yaml::ARMFunctionInfo` currently serializes only `LRSpilled`.
+  - `GetBranchTargetEnforcement` gates BTI-like behavior on M-class + v7 ops plus function attribute `"branch-target-enforcement"`.
+  - `GetSignReturnAddress` parses `"sign-return-address"` as `none`, `all`, or `non-leaf`.
+  - `ARMFunctionInfo` constructor seeds mode/security flags from `Function` attributes and `ARMSubtarget`.
+- Dependencies:
+  - Uses `Function` attributes and `ARMSubtarget` feature queries.
+  - `clone` delegates to `DestMF.cloneInfo<ARMFunctionInfo>(*this)`.
+- Integration role:
+  - This is the initialization point for backend decisions consumed later by frame lowering, low-overhead loop pass, asm printer, etc.
+  - YAML hooks support MIR serialization/deserialization of at least the LR-spilled bit.
+- Risks:
+  - Only a subset of state is mirrored to YAML here; any MIR round-trip expectation beyond `LRSpilled` would be misplaced.
+  - Security feature flags are target/attribute-gated and intentionally narrow.
+- Study notes:
+  - The implementation file is small because most state storage and accessors live in the header; the interesting logic is attribute interpretation.
+
+## `sources/llvm-project/llvm/lib/Target/ARM/ARMMachineFunctionInfo.h`
+- Purpose: declares `ARMFunctionInfo`, the ARM backend’s `MachineFunctionInfo` payload, plus MIR YAML mapping type.
+- Important symbols/config:
+  - Mode/security flags: `isThumb`, `hasThumb2`, `IsCmseNSEntry`, `IsCmseNSCall`, `SignReturnAddress`, `SignReturnAddressAll`, `BranchTargetEnforcement`.
+  - Frame-layout bookkeeping: arg-save sizes, return-reg count, stack-frame flags, LR spill, frame-pointer spill offset, several callee-save area offsets/sizes, aligned DPR count, varargs frame index.
+  - Backend bookkeeping: `CPEClones`, `CoalescedWeights`, `PromotedGlobals`, `PromotedGlobalsIncrease`, EH prologue remap maps, `PreservesR0`, `HasITBlocks`, `IsSplitCSR`.
+  - API includes getters/setters, PIC label UID generation, constant-pool promotion marking, and `shouldSignReturnAddress(bool SpillsLR)`.
+- Dependencies:
+  - Depends on LLVM CodeGen MIR YAML mapping support and ARM subtarget initialization.
+  - Uses `DenseMap`, `SmallPtrSet`, `GlobalVariable`, `MachineBasicBlock`, `MachineFunction`.
+- Integration role:
+  - Central shared state object for many ARM passes and emitters.
+  - MIR YAML support exposes `isLRSpilled` via `yaml::MappingTraits`.
+- Risks:
+  - Large mutable state surface; correctness depends on many other passes updating the right flags/sizes consistently.
+  - Comments indicate some fields are ABI/layout sensitive; misuse would affect prologue/epilogue generation and unwind/security behavior.
+  - There are a few obvious comment typos (`fucntion`, `increasedby`) but no semantic impact.
+- Study notes:
+  - The class mixes ABI frame layout, optimization bookkeeping, and security attributes; it is not limited to frame lowering despite the name.
+  - `shouldSignReturnAddress()` encodes the “all vs only when LR spills” policy cleanly and is referenced by later passes.
+
+## `sources/llvm-project/llvm/lib/Target/ARM/ARMMacroFusion.cpp`
+- Purpose: defines ARM macro-fusion scheduling predicate for the generic macro-fusion DAG mutation.
+- Important symbols/config:
+  - `isAESPair`: fuses `AESE -> AESMC` and `AESD -> AESIMC`.
+  - `isLiteralsPair`: fuses `MOVi16 -> MOVTi16` literal materialization.
+  - `shouldScheduleAdjacent`: enables those patterns only if subtarget reports `hasFuseAES()` or `hasFuseLiterals()`.
+  - `createARMMacroFusionDAGMutation()` returns `createMacroFusionDAGMutation(shouldScheduleAdjacent)`.
+- Dependencies:
+  - Depends on `ARMSubtarget`, `MacroFusion.h`, and scheduler mutation interfaces.
+- Integration role:
+  - Pure scheduler hinting layer; it does not transform instructions, only asks the scheduler to keep eligible pairs adjacent.
+- Risks:
+  - Pattern set is intentionally tiny; missing profitable pairs is possible, but incorrect fusion risk is low because matching is exact and feature-gated.
+- Study notes:
+  - `FirstMI == nullptr` support lets the generic scheduler query whether `SecondMI` can be the second half of any fusible pair.
+
+## `sources/llvm-project/llvm/lib/Target/ARM/ARMMacroFusion.h`
+- Purpose: declaration header for ARM macro-fusion DAG mutation factory.
+- Important symbols/config:
+  - Exposes `std::unique_ptr<ScheduleDAGMutation> createARMMacroFusionDAGMutation();`
+  - Comment notes it must be added in `ARMTargetMachine::createMachineScheduler()` to take effect.
+- Dependencies:
+  - Includes `MachineScheduler.h`.
+- Integration role:
+  - Thin public entry point for wiring ARM-specific fusion into scheduler construction.
+- Risks:
+  - No logic here; integration risk is mainly omission by scheduler setup.
+- Study notes:
+  - Header is minimal by design; real behavior is entirely in the `.cpp`.
+
+## `sources/llvm-project/llvm/lib/Target/ARM/ARMOptimizeBarriersPass.cpp`
+- Purpose: machine-function pass that removes redundant consecutive `DMB` barriers when only instructions that can move across a barrier appear between them.
+- Important symbols/config:
+  - Statistic: `NumDMBsRemoved`.
+  - `CanMovePastDMB` rejects loads, stores, unmodeled side effects, calls, and returns.
+  - `ARMOptimizeBarriersPass::runOnMachineFunction` tracks the last removable `DMB` and compares `DMBType` immediate operands so only identical barriers are coalesced.
+- Dependencies:
+  - Uses `ARM::DMB` opcode, `MachineFunctionPass`, and standard machine instruction side-effect predicates.
+- Integration role:
+  - Post-RA style machine pass (`NoVRegs` required) doing simple local redundancy cleanup within each basic block.
+- Risks:
+  - Analysis is purely intra-block and intentionally conservative; it does not reason about control flow or finer-grained memory effects.
+  - Safety depends on `CanMovePastDMB` being conservative enough; currently it assumes any possible memory access or control transfer blocks removal.
+- Study notes:
+  - The pass removes only the later barrier, not by motion but by proving the earlier one already orders everything relevant.
+  - File header/comment formatting is rough, but implementation is straightforward.
+
+## `sources/llvm-project/llvm/lib/Target/ARM/ARMParallelDSP.cpp`
+- Purpose: IR-level pattern-matching pass that recognizes narrow multiply-accumulate reductions and rewrites them to ARM DSP ACLE intrinsics such as `arm_smlad`, `arm_smladx`, `arm_smlald`, `arm_smlaldx`.
+- Important symbols/config:
+  - Stats/knobs: `NumSMLAD`, `disable-arm-parallel-dsp`, `arm-parallel-dsp-load-limit`.
+  - Core model types: `MulCandidate`, `Reduction`, `WidenedLoad`.
+  - Major methods: `RecordMemoryOps`, `Search`, `CreateParallelPairs`, `CreateWideLoad`, `InsertParallelMACs`, `MatchSMLAD`.
+  - Only handles sign-extended narrow loads; comments mention future i8/zero-extend work.
+- Dependencies:
+  - Uses LLVM IR analyses: `ScalarEvolution`, `AliasAnalysis`, `DominatorTree`, `TargetLibraryInfo`, `TargetPassConfig`.
+  - Depends on ARM subtarget properties: unaligned memory allowed, DSP extension enabled, little-endian only.
+  - Uses `isConsecutiveAccess` and IRBuilder-based intrinsic insertion.
+- Integration role:
+  - Function pass operating before instruction selection; it creates target intrinsics instead of machine instructions directly.
+  - Widens paired scalar loads into one i32 load and reconstructs original halfwords with shifts/trunc/sext before replacing the reduction root.
+- Risks:
+  - Strong preconditions: load pairing, alias safety, domination/motion legality, endian assumption, and simple load-use shapes.
+  - Only load-based narrow sequences are supported; constants/invariants are mentioned in comments but not implemented here.
+  - Rewrites depend on preserving original alignment when widening to avoid illegal later `ldrd` formation.
+- Study notes:
+  - The flow is: find candidate loads -> discover add/mul reduction tree -> pair muls based on consecutive load pairs -> widen loads -> replace chain with intrinsic calls plus leftover scalar accumulation.
+  - Exchange handling is encoded by pairing order and choosing `smladx`/`smlaldx`.
+
+## `sources/llvm-project/llvm/lib/Target/ARM/ARMPassRegistry.def`
+- Purpose: new-pass-manager style registry fragment listing ARM machine-function passes available from this subset.
+- Important symbols/config:
+  - Registers `"arm-ldst-opt"` -> `ARMLoadStoreOptPass()`
+  - Registers `"arm-prera-ldst-opt"` -> `ARMPreAllocLoadStoreOptPass()`
+  - Macro structure supports `MODULE_PASS`, `FUNCTION_PASS`, `MACHINE_FUNCTION_PASS`.
+- Dependencies:
+  - Included by pass-registration code that defines those macros.
+- Integration role:
+  - This file is the hook that exposes these passes to pass builders/registration machinery.
+- Risks:
+  - Registry is incomplete relative to all files shown here; only the load/store passes are registered in this fragment.
+  - File banner/comments are copy-pasted from AArch64 and do not match contents, which is a maintenance/documentation hazard.
+- Study notes:
+  - The file is declarative only; behavior comes from constructors in the corresponding pass implementations.

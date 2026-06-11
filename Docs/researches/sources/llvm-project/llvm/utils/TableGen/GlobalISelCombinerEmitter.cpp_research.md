@@ -1,0 +1,13 @@
+# Research: sources/llvm-project/llvm/utils/TableGen/GlobalISelCombinerEmitter.cpp
+
+Source group: `group-007282-95be1b2a56ac`
+Grouped report: `Docs/researches/groups/group-007282-95be1b2a56ac_research.md`
+
+## `sources/llvm-project/llvm/utils/TableGen/GlobalISelCombinerEmitter.cpp`
+- Purpose: TableGen backend for `-gen-global-isel-combiner`. It parses declarative `GICombineRule` records, validates them aggressively, lowers them into `RuleMatcher` IR, and emits combiner match tables plus support code for rule enable/disable and custom C++ actions.
+- Important symbols/config: top-level CLI flags `gicombiner-stop-after-parse`, `combiners`, `gicombiner-debug-cxxpreds`, `gicombiner-debug-typeinfer`; enum-name prefixes `CXXCustomActionPrefix`, `CXXPredPrefix`; `MatchDataClassName` gate for match/apply shared state.
+- Core logic: `CombineRuleOperandTypeChecker` extends operand type checking with rule-wide type propagation and limited inference for apply-side temp defs/immediates via MCOI operand-type equivalence classes. `CombineRuleBuilder` owns parse/typecheck/root-finding/semantic validation/permutation expansion for PatFrags, then emits matchers/actions. `GICombinerEmitter` flattens rule groups, assigns stable combiner rule IDs, optimizes/builds the `MatchTable`, and emits the executor-facing fragments.
+- Dependencies: heavily coupled to `Common/GlobalISel/*` infrastructure (`PatternParser`, `Patterns`, `CombinerUtils`, `GlobalISelMatchTable`, `GlobalISelMatchTableExecutorEmitter`, `CodeExpander`, `CXXPredicateCode`), plus `CodeGenInstruction/Target`, `SubtargetFeatureInfo`, and LLVM TableGen support classes.
+- Integration role: this is the bridge from TableGen combiner DSL to generated C++ combiner implementations. It emits rule config helpers, predicate/custom-action dispatch, opcode prefiltering, and the `combineAll`-style method body that calls `executeMatchTable`.
+- Risks/constraints visible here: apply patterns cannot mix C++ with non-C++; `wip_match_opcode` is tightly restricted; builtins in match are rejected; redefining non-root matched instructions is unsupported; PatFrags are not supported in apply; type inference is intentionally limited to `CodeGenInstructionPattern` and may fail for intrinsics/builtins; `UnknownTypeIdx` in `getMCOIOperandTypes` is global state, so debug output can vary with call order.
+- Study notes: start with `parseAll() -> typecheckPatterns() -> findRoots() -> checkSemantics() -> buildPermutationsToEmit() -> emitRuleMatchers()`. Then follow `emitInstructionApplyPattern()` and `emitCodeGenInstructionMatchPattern()` to understand how matcher IR and renderers are assembled.

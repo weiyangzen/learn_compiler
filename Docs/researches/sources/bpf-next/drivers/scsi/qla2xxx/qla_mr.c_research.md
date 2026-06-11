@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/scsi/qla2xxx/qla_mr.c
+
+Source group: `group-003264-fc1718bd2f34`
+Grouped report: `Docs/researches/groups/group-003264-fc1718bd2f34_research.md`
+
+## `sources/bpf-next/drivers/scsi/qla2xxx/qla_mr.c`
+
+- Purpose: QLAFX00-specific runtime for the `qla2xxx` driver. It covers mailbox transport, firmware bring-up/reset, MMIO queue/ring setup, FC target discovery, async event handling, ISR/response-queue parsing, and FX00 IOCB construction for SCSI/task-management/FX discovery commands.
+- Important symbols: `qlafx00_mailbox_command()` serializes mailbox traffic via `mbx_cmd_comp`, switches between interrupt and polling completion, copies mailbox in/out words, and escalates timeouts into `ISP_ABORT_*` flows. Initialization is centered around `qlafx00_init_fw_ready()`, `qlafx00_fw_ready()`, `qlafx00_initialize_adapter()`, and `qlafx00_soft_reset()`. Device discovery uses `qlafx00_fx_disc()`, `qlafx00_find_all_targets()`, and `qlafx00_configure_devices()`. I/O completion is handled by `qlafx00_status_entry()`, `qlafx00_status_cont_entry()`, `qlafx00_multistatus_entry()`, and `qlafx00_process_response_queue()`. Submission paths are `qlafx00_start_scsi()`, `qlafx00_tm_iocb()`, `qlafx00_abort_iocb()`, and `qlafx00_fxdisc_iocb()`.
+- Dependencies: relies on core `qla2x00_*` helpers for SP/SRB lifecycle, ring init, IRQ management, abort/recovery, fcport database updates, and DPC wakeups; on Linux PCI/DMA/SCSI/Fibre Channel APIs; and on FX00 register/IOCB definitions from the matching header/macros.
+- Integration role: this is the adapter-specific layer translating generic qla2xxx operations into FX00 firmware protocol. It consumes MMIO mailbox/AEN registers, BAR-backed request/response queues, and firmware-defined IOCB layouts, then feeds results back into the generic DPC, FC port, and SCSI completion machinery.
+- Risks and study notes: the code is highly concurrency-sensitive around `hardware_lock`, `mbox_busy`, DPC bits, and completion objects. Timeout/error paths can schedule or directly invoke ISP aborts. Queue memory is mapped directly from BAR2 rather than host-allocated rings. Many SOC reset steps use hard-coded register offsets. A useful reading order is `qlafx00_initialize_adapter()` -> `qlafx00_init_fw_ready()` -> `qlafx00_config_queues()` -> `qlafx00_start_scsi()` -> `qlafx00_intr_handler()`/`qlafx00_status_entry()`, with AEN handling via `qlafx00_async_event()` and `qlafx00_process_aen()`.

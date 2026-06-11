@@ -1,0 +1,168 @@
+## `sources/binutils-gdb/opcodes/ia64-opc-m.c`
+- Purpose: defines `ia64_opcodes_m[]`, the IA-64 M-unit opcode table for the GNU opcodes library. This is declarative encoding data, not execution logic.
+- Important symbols/config:
+  - Type shorthands `M0`, `M`, `M2` tag opcode entries with IA-64 instruction subtype.
+  - Bitfield builders like `bM`, `bX3`, `bX6a`, `bHint`, `bHlf`, `bHlfa` and masks `m*` encode instruction fields into `ia64_insn`.
+  - Composite macros such as `OpX3X6b`, `OpMXX6aHintHlf`, `OpMXX6aHintHlfa`, `OpMXY1X6aHintHlf` generate `(opcode, mask)` pairs for `struct ia64_opcode`.
+  - Flags in entries (`PRIV`, `PSEUDO`, `POSTINC`, `FIRST`, `LAST`, `NO_PRED`, `MOD_RRBS`) carry semantic/assembler constraints.
+- Dependencies:
+  - Relies on [ia64-opc.h] for operand aliases, flag aliases, `bOp/mOp`, and `struct ia64_opcode` shape from `opcode/ia64.h`.
+  - Uses many operand ids such as `R1`, `MR3`, `AR_CSD`, `IMMU21`, `TGT25c`, which bind this table to the operand extractor/formatter layer.
+- Integration role:
+  - Supplies the M-slot side of opcode recognition/assembly data; consumers match textual mnemonics or binary masks against these rows.
+  - Encodes many pseudo-op aliases, especially cache-hint/distance spellings like `.nt1` vs `.d1`.
+  - Covers system ops, integer and FP loads/stores, post-increment forms, atomic ops (`cmpxchg*`, `xchg*`, `fetchadd*`), and `lfetch*`.
+- Risks:
+  - Heavy macro indirection makes bit placement mistakes hard to review.
+  - Large alias surface means pseudo/non-pseudo collisions are easy to introduce.
+  - `#if 0` “saved for reference” blocks preserve old encodings in-source; useful historically, but they add noise and can mislead readers.
+  - Table order matters for some consumers; edits can affect priority/lookup behavior indirectly.
+- Study notes:
+  - Read this as families of encodings: base op macros first, then repeated table patterns.
+  - Compare load/store clusters by major opcode (`4`, `5`, `6`, `7`) and by hint/half-field usage.
+  - Pseudo entries usually duplicate a real encoding with different spelling or omitted architectural operands.
+
+## `sources/binutils-gdb/opcodes/ia64-opc-x.c`
+- Purpose: defines `ia64_opcodes_x[]`, the IA-64 X-unit opcode table.
+- Important symbols/config:
+  - `X0`/`X` distinguish X-unit subtypes.
+  - Bitfield macros `bBtype`, `bD`, `bPa`, `bPr`, `bVc`, `bWha`, `bX3`, `bX6`, `bY` plus masks encode branch and long-immediate layouts.
+  - Composite macros like `OpX3X6`, `OpBtypePaWhaDPr`, `OpPaWhaD` generate compact table entries.
+- Dependencies:
+  - Includes [ia64-opc.h] for common opcode helpers, operand aliases, and flags.
+  - Uses operand ids like `IMMU62`, `IMMU64`, `TGT64`, `B1`.
+- Integration role:
+  - Provides X-slot support for `break.x`, `nop.x`, `hint.x`, `movl`, and the long-branch/call families (`brl*`).
+  - Encodes numerous mnemonic aliases and pseudo forms around branch prediction/completion spellings (`few`, `many`, `clr`, `sptk`, `spnt`, `dptk`, `dpnt`).
+- Risks:
+  - Branch families are expanded by macros; semantic differences are compressed into small bitfields, so off-by-one bit errors would be subtle.
+  - Multiple identical encodings with and without `PSEUDO` make priority handling important downstream.
+- Study notes:
+  - `movl` is structurally different from branch forms; study it separately.
+  - The two `BRL` macro phases correspond to unconditional long branches and long calls, with/without explicit branch register operands.
+
+## `sources/binutils-gdb/opcodes/ia64-opc.c`
+- Purpose: runtime access layer for IA-64’s compacted opcode tables. It converts between binary instructions and dynamically allocated `struct ia64_opcode` objects.
+- Important symbols/config:
+  - `ia64_templ_desc[16]` maps bundle templates to unit triplets like `MII`, `MLX`, `MMB`.
+  - String/main/completer lookup helpers: `find_string_ent`, `find_main_ent`, `find_completer`.
+  - `apply_completer` patches opcode bits from a completer-table entry.
+  - `extract_op_bits` and `extract_op` decode a compact decision-state machine stored in `dis_table`.
+  - `locate_opcode_ent` walks that state machine to find the best disassembly entry, tracking `priority`.
+  - Public API: `ia64_dis_opcode`, `ia64_find_opcode`, `ia64_find_next_opcode`, `ia64_free_opcode`, `ia64_find_dependency`.
+- Dependencies:
+  - Includes `ia64-asmtab.h` and directly includes generated `ia64-asmtab.c`, which must define `ia64_strings`, `main_table`, `completer_table`, `dis_table`, `ia64_dis_names`, `dependencies`, `op_dependencies`.
+  - Uses `libiberty` allocation helpers (`xmalloc`, `xstrdup`) and generic macros like `ARRAY_SIZE`.
+  - Uses operand extraction callbacks via `elf64_ia64_operands`.
+- Integration role:
+  - Central bridge between generated tables and assembler/disassembler consumers.
+  - Handles both text-to-opcode lookup with completer parsing and binary-to-opcode lookup with validation.
+  - Enforces special semantic constraints during verification, e.g. `F2_EQ_F3` and `LEN_EQ_64MCNT`.
+- Risks:
+  - `ia64_dis_opcode` aborts if reconstructed completer bits do not match masked input; malformed/generated-table mismatches become hard failures, not soft errors.
+  - `ia64_find_matching_opcode` mutates and dynamically allocates results; callers must free them correctly.
+  - State-machine traversal is nontrivial and depends on encoded offsets and 15-bit sentinel conventions.
+- Study notes:
+  - This file is easiest to understand as two paths: disassembly (`locate_opcode_ent` -> `ia64_dis_opcode`) and assembly lookup (`ia64_find_opcode` -> `ia64_find_matching_opcode`).
+  - The compact tables are treated as trusted generated data; most complexity comes from decoding them efficiently.
+
+## `sources/binutils-gdb/opcodes/ia64-opc.h`
+- Purpose: local convenience header for IA-64 opcode-table source files.
+- Important symbols/config:
+  - Defines core opcode bit helpers `bOp`, `mOp`, `Op`.
+  - Re-exports opcode flag names as short aliases: `FIRST`, `PRIV`, `PSEUDO`, `POSTINC`, etc.
+  - Re-exports a large set of operand enum aliases (`R1`, `F2`, `MR3`, `AR_CSD`, `IMMU64`, `TGT64`, `CNT6a`, `STRD5b`, ...).
+- Dependencies:
+  - Includes `opcode/ia64.h`, which must provide `ia64_insn`, operand enums, opcode flags, and struct definitions.
+- Integration role:
+  - Keeps the large table files readable by replacing verbose enum constants with short symbolic names.
+  - Standardizes how opcode table sources describe operands and flags.
+- Risks:
+  - Pure macro aliasing means no type safety; name collisions or stale aliases would compile cleanly but misencode data.
+  - Readers need the upstream enum definitions to know actual operand semantics.
+- Study notes:
+  - This is a glossary for the IA-64 table sources.
+  - Start here before reading the table files so the operand/flag abbreviations are legible.
+
+## `sources/binutils-gdb/opcodes/ia64-raw.tbl`
+- Purpose: tabular RAW dependency specification for IA-64 resources and instruction classes.
+- Important symbols/config:
+  - Columns are `Resource Name`, `Writers`, `Readers`, `Semantics of Dependency`.
+  - Resource namespace is broad: architectural registers (`AR[...]`, `CR[...]`, `PR%`), machine state (`PSR.*`, `CFM`, `IP`), caches/TLB-related abstractions (`ITC`, `DTC`, `ITR`, `DTR`), and generic `memory`.
+  - Instruction references mix real mnemonics and abstract/internal classes prefixed `IC:`.
+  - Semantics include `none`, `data`, `instr`, `implied`, `impliedF`, `specific`, and references to architectural manual sections.
+- Dependencies:
+  - Not C code; intended as source input to table generation tooling for IA-64 dependency metadata.
+  - Depends conceptually on the mnemonic/class vocabulary used by generated opcode/dependency tables.
+- Integration role:
+  - Encodes read-after-write hazards and ordering rules used by higher-level dependency analysis.
+  - Bridges ISA-visible instructions and internal canonical classes (`IC:*`).
+- Risks:
+  - Grammar is informal CSV-like text with embedded punctuation and comments in cells; tooling must parse it consistently.
+  - Internal class names are compact and dense; typos would be easy to miss.
+  - Some semantics reference architecture manual text rather than being self-contained.
+- Study notes:
+  - Read by resource first, not by file top-to-bottom.
+  - `IC:` entries appear to be normalization layers that let one resource rule cover many concrete opcodes.
+
+## `sources/binutils-gdb/opcodes/ia64-war.tbl`
+- Purpose: minimal WAR dependency table for IA-64, currently a single rule.
+- Important symbols/config:
+  - Only row: resource `PR63`, readers `IC:pr-readers-br+1`, writers `IC:mod-sched-brs`, semantics `stop`.
+- Dependencies:
+  - Same tabular ecosystem and `IC:` vocabulary as the other IA-64 dependency tables.
+- Integration role:
+  - Captures a specific write-after-read hazard around predicate register 63 and modulo-scheduled branches.
+- Risks:
+  - Because it is tiny, missing rules would be easy to overlook; correctness depends on other tables covering the rest of the matrix.
+- Study notes:
+  - This file is a special-case supplement, not a comprehensive dependency description.
+
+## `sources/binutils-gdb/opcodes/ia64-waw.tbl`
+- Purpose: tabular WAW dependency specification for IA-64 resources and instruction classes.
+- Important symbols/config:
+  - Same four-column structure as `ia64-raw.tbl`, but both actor columns are writers.
+  - Covers many of the same resource families: ALAT, AR/CR/PR/PSR subsets, TLB/cache abstractions, registers, and `memory`.
+  - Semantics use `none`, `impliedF`, `SC`, and architecture-specific notes.
+- Dependencies:
+  - Same table-generation and mnemonic/class vocabulary dependencies as the RAW table.
+- Integration role:
+  - Supplies write-after-write hazard information for scheduler/dependency modeling.
+  - Complements RAW and WAR data to form a fuller resource-conflict model.
+- Risks:
+  - Similar parsing/maintainability concerns to `ia64-raw.tbl`.
+  - Near-duplicate resource coverage across RAW/WAW increases drift risk if one table is updated without the other.
+- Study notes:
+  - Compare with `ia64-raw.tbl` resource-by-resource; many rows mirror each other with different hazard semantics.
+  - The `IC:` class system is again central to keeping the table compact.
+
+## `sources/binutils-gdb/opcodes/ip2k-asm.c`
+- Purpose: machine-generated CGEN assembler frontend for IP2K, implementing operand parsing, regex-based instruction prefiltering, and final instruction assembly.
+- Important symbols/config:
+  - File is explicitly generated; local edits are not intended.
+  - Custom operand parsers:
+    - `parse_fr` handles register names plus special address forms like `(IP)`, `offset(DP)`, `offset(SP)`, and plain FR addresses.
+    - `parse_addr16` splits 16-bit addresses into high/low relocatable pieces.
+    - `parse_addr16_cjp` handles call/jump/page encodings and enforces even byte addresses.
+    - `parse_lit8` parses 8-bit literals and `%bank/%lo8data/%hi8data/...` relocation operators.
+    - `parse_bit3` supports `%bit`, `%msbbit`, `%lsbbit`.
+  - `ip2k_cgen_parse_operand` dispatches by operand enum into field storage in `CGEN_FIELDS`.
+  - `ip2k_cgen_build_insn_regex` translates syntax strings into anchored regexes for quick candidate filtering.
+  - `parse_insn_normal` is the generic syntax-driven parser.
+  - `ip2k_cgen_assemble_insn` is the top-level entry that tries candidate instructions, parses operands, inserts bits, and returns the matched `CGEN_INSN`.
+- Dependencies:
+  - Uses CGEN infrastructure heavily: `CGEN_CPU_DESC`, `CGEN_INSN`, `CGEN_FIELDS`, syntax macros, `cgen_parse_*`, `CGEN_INSERT_FN`, hashed instruction lookup.
+  - Includes IP2K description/opcode headers (`ip2k-desc.h`, `ip2k-opc.h`) and BFD relocation codes.
+  - Uses `xregex`, `libiberty`, and `safe-ctype`.
+- Integration role:
+  - This is the target-specific assembler half of CGEN for IP2K.
+  - It sits between textual assembly input and encoded instruction bytes/queued relocations.
+  - Custom parsers encode IP2K syntax quirks that generic CGEN parsing cannot express directly.
+- Risks:
+  - Generated code can be verbose and hard to patch safely; changes should usually happen in generator inputs.
+  - Some parsing behavior is intentionally permissive/truncating, e.g. `parse_lit8` masks to 8 bits.
+  - Regex prefiltering is heuristic; real parsing still must reject false positives.
+  - Error reporting quality depends on `CGEN_VERBOSE_ASSEMBLER_ERRORS`.
+- Study notes:
+  - Focus first on the custom parsers; they contain the IP2K-specific behavior.
+  - The rest follows a standard CGEN pattern: lookup candidates, regex filter, parse operands, insert bits, emit relocations.

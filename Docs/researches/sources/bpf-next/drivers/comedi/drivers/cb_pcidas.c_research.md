@@ -1,0 +1,11 @@
+# Research: sources/bpf-next/drivers/comedi/drivers/cb_pcidas.c
+
+Source group: `group-001202-571f40aaadfc`
+Grouped report: `Docs/researches/groups/group-001202-571f40aaadfc_research.md`
+
+## `sources/bpf-next/drivers/comedi/drivers/cb_pcidas.c`
+- Purpose: Large multi-function Comedi PCI driver for Measurement Computing PCI-DAS boards using the AMCC S5933 bridge. It supports AI, optional AO with FIFO streaming on some boards, 8255 DIO, EEPROM access, and multiple calibration subdevices.
+- Important symbols/config: board capability matrix in `cb_pcidas_boards[]`; four BAR register maps; private state in `struct cb_pcidas_private` with shadow control words, AMCC interrupt state, FIFO staging buffers, and a separate AO pacer; command validation/setup in `cb_pcidas_ai_cmdtest()`/`cb_pcidas_ai_cmd()` and `cb_pcidas_ao_cmdtest()`/`cb_pcidas_ao_cmd()`; calibration helpers for EEPROM, caldac, trimpot, and DAC08 paths.
+- Integration role: `cb_pcidas_auto_attach()` enables PCI, maps all BARs, requests IRQ, allocates two 8254 pacers, and creates seven subdevices: AI, optional AO, 8255 DIO, EEPROM memory, 8800 caldac, trim pot, and optional DAC08 calibration. Interrupts are funneled through AMCC mailbox signaling in `cb_pcidas_interrupt()`, then dispatched to AI/AO FIFO handlers.
+- Dependencies: Comedi PCI/8254/8255, `amcc_s5933.h`, shared IRQs, and board-specific calibration hardware. The AI and AO streaming paths rely on Comedi async buffers plus hardware FIFOs with half-full / not-empty interrupt modes.
+- Risks/study notes: this is the most intricate file in the group; shadow register consistency and interrupt clearing order matter. Two visible code smells stand out. First, `cb_pcidas_ai_check_chanlist()` enforces consecutive channels and equal range, but not equal `AREF`, even though the file header says command channels must share both range and aref. Second, `cb_pcidas_ao_interrupt()` checks `PCIDAS_AO_EMPTY` via `inw(devpriv->pcibar4 + PCIDAS_AO_REG)`, but `PCIDAS_AO_REG` belongs to BAR1 in the visible register map, so that offset/base combination looks suspicious. For study, focus on how `ctrl`, `ao_ctrl`, and AMCC interrupt bits interact; most behavior is encoded there rather than in per-call local variables.

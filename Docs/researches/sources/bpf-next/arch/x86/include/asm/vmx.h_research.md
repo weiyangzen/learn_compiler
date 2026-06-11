@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/arch/x86/include/asm/vmx.h
+
+Source group: `group-000919-b1028af220c3`
+Grouped report: `Docs/researches/groups/group-000919-b1028af220c3_research.md`
+
+## `sources/bpf-next/arch/x86/include/asm/vmx.h`
+Purpose: central Intel VMX architecture header for VMCS layout, execution-control bits, VMX capability decoding, EPT/VPID constants, VM-instruction errors, and related helper structures. Important symbols: `struct vmcs_hdr`, `struct vmcs`, `VMCS_CONTROL_BIT()`, hundreds of execution-control macros, `enum vmcs_field` encodings, interrupt-info masks, guest/segment attribute bits, EPT/VPID constants, `struct vmx_msr_entry`, `enum vm_instruction_error_number`, `enum vmx_l1d_flush_state`, and `struct vmx_ve_information`; helper functions decode `IA32_VMX_BASIC`, `IA32_VMX_MISC`, and EPTP page-walk level. Dependencies: bitops/bug/types, UAPI VMX definitions, trap numbers, and `vmxfeatures.h`. Integration role: this is the architectural schema consumed by KVM VMX code and any low-level VMCS manipulation. Risks: the file mixes architectural encodings, software policy defaults, and hardware capability-derived masks; many macros assume callers already validated capabilities and control availability. Study note: separate “feature-bit numbering” from “actual control bit values”: `vmxfeatures.h` defines indices, while `VMCS_CONTROL_BIT()` translates them into register/control masks.

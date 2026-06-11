@@ -1,0 +1,7 @@
+# Research: sources/binutils-gdb/gnulib/import/stdio.in.h
+
+Source group: `group-000426-054907683834`
+Grouped report: `Docs/researches/groups/group-000426-054907683834_research.md`
+
+## `sources/binutils-gdb/gnulib/import/stdio.in.h`
+Purpose: gnulib’s generated `<stdio.h>` wrapper that normalizes declarations, remaps functions to `rpl_*` replacements, injects portability warnings, and provides C++ aliasing. Important symbols are the attribute helpers (`_GL_ATTRIBUTE_*`), the declaration/alias macros (`_GL_FUNCDECL_RPL`, `_GL_CXXALIAS_*`, `_GL_WARN_ON_USE`), and the many feature toggles like `@GNULIB_FOPEN@`, `@REPLACE_STDIO_WRITE_FUNCS@`, `@GNULIB_STDIO_H_NONBLOCKING@`, and `GNULIB_POSIXCHECK`. Dependencies include system `<stdio.h>` via `include_next`, plus `<stdarg.h>`, `<stddef.h>`, `<sys/types.h>`, and some platform-specific headers to pull missing declarations before macro remapping; integration role is the central API surface that every caller sees, while `.c` replacements provide the implementation. Risks: heavy macro interposition can affect symbol visibility, overload resolution, inline fortified variants, and C++ name lookup; several branches exist only to avoid ABI collisions on Windows, Solaris, Android, NetBSD, or glibc. Study notes: the large-file warning logic for `fseek`/`ftell`, the split between POSIX vs system `printf` attribute flavors, and the nonblocking/`SIGPIPE` gating of stdio replacements are the most important control flows.

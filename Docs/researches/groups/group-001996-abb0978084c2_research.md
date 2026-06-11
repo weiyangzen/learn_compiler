@@ -1,0 +1,97 @@
+## `sources/bpf-next/drivers/infiniband/hw/mlx4/mad.c`
+- Purpose: MAD control plane for `mlx4_ib`. It handles firmware MAD_IFC transactions, IB/RoCE MAD processing, SM/SA snooping, event synthesis, and SR-IOV tunnel demux/mux between wire-facing special QPs and per-slave tunnel QPs.
+- Important symbols:
+  - `mlx4_MAD_IFC()`: central mailbox-based firmware MAD RPC. It builds 256-byte MAD payload plus optional receive-context extension and calls `mlx4_cmd_box()`.
+  - `mlx4_ib_process_mad()`, `ib_process_mad()`, `iboe_process_mad()`: top-level MAD dispatch split by link layer and class.
+  - `smp_snoop()`: watches `PORT_INFO`, `PKEY_TABLE`, `GUID_INFO`, `SL_TO_VL_TABLE` SETs and synthesizes `IB_EVENT_*` notifications or cache updates.
+  - Tunnel path: `mlx4_ib_send_to_slave()`, `mlx4_ib_send_to_wire()`, `mlx4_ib_demux_mad()`, `mlx4_ib_multiplex_mad()`.
+  - Resource lifecycle: `create_pv_resources()`, `destroy_pv_resources()`, `mlx4_ib_init_sriov()`, `mlx4_ib_close_sriov()`.
+- Dependencies/configuration:
+  - Uses RDMA core MAD/SA/SMI/PMA APIs, mlx4 firmware commands, CQ/QP/PD/AH verbs objects, and SR-IOV capability flags from `dev->caps`.
+  - Behavior changes heavily on `mlx4_is_master/slave/mfunc()`, link layer, secure-host mode, and capability bits like `MLX4_DEV_CAP_FLAG_PORT_MNG_CHG_EV`.
+  - Wire/tunnel ring sizes are fixed by `MLX4_NUM_TUNNEL_BUFS` and `MLX4_NUM_WIRE_BUFS`.
+- Integration role: this is the bridge between RDMA core management traffic and mlx4 firmware/SR-IOV virtualization. `main.c` registers it as `.process_mad`, while `mcg.c` and CM code plug into its class-specific demux/multiplex hooks.
+- Risks:
+  - Many state machines are lock-sensitive: `sm_lock`, `going_down_lock`, per-QP `tx_lock`, and workqueue ordering must stay consistent during teardown.
+  - Tunnel WRID bit packing (`MLX4_TUN_*`) is ABI-like internal protocol; mistakes break completion routing.
+  - Mixed IB/RoCE handling is easy to regress because VLAN, MAC, GRH/GID, and P_Key semantics differ by link layer.
+  - Cleanup paths are complex; send AH ownership differs between tunnel and wire paths (`rdma_destroy_ah()` vs `kfree()`), so lifetime mismatches are a hazard.
+- Study notes: trace one ingress path and one egress path end-to-end. For ingress: CQ completion -> `mlx4_ib_sqp_comp_worker()` -> `mlx4_ib_demux_mad()` -> `mlx4_ib_send_to_slave()`. For egress: tunnel CQ completion -> `mlx4_ib_multiplex_mad()` -> `mlx4_ib_send_to_wire()`.
+
+## `sources/bpf-next/drivers/infiniband/hw/mlx4/main.c`
+- Purpose: driver bring-up/teardown and top-level RDMA device implementation. It wires `mlx4_ib` into the auxiliary bus, fills `ib_device_ops`, manages ports/GIDs/P_Keys/flows/stats/ucontext/PD/XRCD, and translates mlx4 core events into RDMA events.
+- Important symbols:
+  - `mlx4_ib_probe()` / `mlx4_ib_remove()`: full device lifecycle, including UAR/PD allocation, node data init, MAD/SR-IOV init, netdev notifier registration, and cleanup.
+  - `mlx4_ib_dev_ops` plus optional `*_wq_ops`, `*_mw_ops`, `*_xrc_ops`, `*_fs_ops`: feature-gated verbs surface.
+  - Query/modify path: `mlx4_ib_query_device()`, `__mlx4_ib_query_port()`, `__mlx4_ib_query_gid()`, `__mlx4_ib_query_pkey()`, `mlx4_ib_modify_device()`, `mlx4_ib_modify_port()`.
+  - RoCE GID table programming: `mlx4_ib_add_gid()`, `mlx4_ib_del_gid()`, `mlx4_ib_update_gids_*()`.
+  - Flow steering: `parse_flow_attr()`, `__mlx4_ib_create_flow()`, `mlx4_ib_create_flow()`, `mlx4_ib_destroy_flow()`.
+  - Event handling: `mlx4_ib_event()`, `mlx4_sched_ib_sl2vl_update_work()`, bonded-port helpers.
+- Dependencies/configuration:
+  - Depends on RDMA core verbs/uverbs, netdevice/bonding/devlink, mlx4 command/qp APIs, and firmware capability flags.
+  - Feature exposure is conditional on caps such as RSS, XRC, mem windows, DMFS, RoCE v1/v2, diagnostic counters, and bonding.
+  - Module parameter `sm_guid_assign` controls alias GUID behavior exposure.
+- Integration role: this is the module’s orchestrator. It exposes all entrypoints used by userspace and kernel RDMA clients, initializes `mad.c`/`mcg.c` subsystems, and connects mlx4 core notifications to the higher-level IB device.
+- Risks:
+  - Probe error unwind is long and nontrivial; resource ordering bugs are plausible.
+  - Bonding special-cases port numbering, GID programming, counter sharing, and flow mirroring; changes here can desynchronize host view vs hardware view.
+  - Flow steering parsing is strict and rejects unsupported trailing fields; ABI-visible behavior depends on those checks.
+  - GID add/delete keeps software refcounts plus hardware table state; failures after software mutation must be rolled back correctly.
+- Study notes: read `mlx4_ib_probe()` as the subsystem map, then use `mlx4_ib_dev_ops` as the index of externally visible behavior.
+
+## `sources/bpf-next/drivers/infiniband/hw/mlx4/mcg.c`
+- Purpose: multicast group virtualization for SR-IOV. It intercepts SA multicast member join/leave traffic, maintains per-group/per-VF membership state, proxies needed joins/leaves to the real subnet manager, and fans responses back to guests.
+- Important symbols:
+  - Core structures: `mcast_group`, `mcast_member`, `mcast_req`.
+  - Lookup/state: `mcast_find()`, `mcast_insert()`, `acquire_group()`, `release_group()`.
+  - Wire/slave transport: `send_mad_to_wire()`, `send_mad_to_slave()`, `send_join_to_wire()`, `send_leave_to_wire()`, `send_reply_to_slave()`.
+  - State machine: `mlx4_ib_mcg_work_handler()` with states `MCAST_IDLE`, `MCAST_JOIN_SENT`, `MCAST_LEAVE_SENT`, `MCAST_RESP_READY`.
+  - Entry hooks: `mlx4_ib_mcg_demux_handler()` for inbound SA responses and `mlx4_ib_mcg_multiplex_handler()` for outbound VF requests.
+- Dependencies/configuration:
+  - Uses `mlx4_ib_send_to_wire()` / `mlx4_ib_send_to_slave()` from `mad.c`, RDMA SA MAD layout, per-port demux context from `mlx4_ib.h`, RB-tree storage, sysfs per-group attributes, and ordered workqueues.
+  - Constants like `MAX_VFS`, `MAX_PEND_REQS_PER_FUNC`, and `MAD_TIMEOUT_SEC` shape queueing and cleanup behavior.
+- Integration role: this is the multicast-specific control-plane layer underneath the MAD tunneling path. `mad.c` delegates SA `MC_MEMBER_REC` handling here before generic tunnel forwarding.
+- Risks:
+  - Refcounting is subtle: refs cover queued requests, scheduled work, and live SA membership. Bugs here can leak or prematurely free groups.
+  - Timeout and cleanup paths race with normal responses; `cancel_delayed_work()`/`cancel_delayed_work_sync()` behavior matters.
+  - `mgid0` is treated specially and can be relocated after SA assigns a real MGID; this is a non-obvious corner case.
+  - Pending-request bookkeeping is per-group and per-function simultaneously; list consistency bugs would be hard to debug.
+- Study notes: focus on the join path in `mlx4_ib_mcg_multiplex_handler()` -> `queue_req()` -> `mlx4_ib_mcg_work_handler()`, then the response reinjection path in `mlx4_ib_mcg_demux_handler()`.
+
+## `sources/bpf-next/drivers/infiniband/hw/mlx4/mlx4_ib.h`
+- Purpose: shared private interface for the `mlx4_ib` driver. It defines driver-private object wrappers, SR-IOV/tunnel data structures, feature flags, resource limits, and cross-file function prototypes.
+- Important symbols/configuration:
+  - Core device/container types: `struct mlx4_ib_dev`, `mlx4_ib_qp`, `mlx4_ib_cq`, `mlx4_ib_mr`, `mlx4_ib_srq`, `mlx4_ib_ah`, `mlx4_ib_ucontext`.
+  - SR-IOV/MAD virtualization types: `mlx4_ib_demux_ctx`, `mlx4_ib_demux_pv_ctx`, `mlx4_ib_tunnel_header`, `mlx4_rcv_tunnel_hdr`, `mlx4_ib_sriov`.
+  - Flow steering and multicast support: `mlx4_ib_flow`, `mlx4_flow_reg_id`, multicast function prototypes.
+  - Config constants: queue buffer counts, QP type extensions, MAD_IFC flags, alias GUID dimensions, page-size mask, steering QPN limits.
+  - Inline converters such as `to_mdev()`, `to_mqp()`, `to_mah()` define the object model used throughout the driver.
+- Dependencies:
+  - Pulls in RDMA verbs/MAD/SA headers and mlx4 device/QP/CQ/doorbell headers.
+  - Encodes assumptions about mlx4 capabilities and maximum table sizes (`MLX4_MAX_PORTS`, `MLX4_MFUNC_MAX`, `MLX4_MAX_PORT_GIDS`, `MLX4_MAX_PORT_PKEYS`).
+- Integration role: this file is the internal ABI for the driver. Every major `.c` file relies on these layout definitions, especially for SR-IOV tunnel state and resource ownership.
+- Risks:
+  - Many arrays are dimensioned by firmware/platform constants; off-by-one or port/slave index confusion would be catastrophic.
+  - Some ownership conventions are implicit in structure fields (`tx_ring[].ah`, `qp1_proxy`, `guid_cache`, `virt2phys_pkey`) and must match the implementation exactly.
+  - Bitflag namespaces mix generic IB flags and mlx4-private flags, especially in `mlx4_ib_qp_flags` and `mlx4_ib_qp_type`.
+- Study notes: treat this as the schema for the rest of the files. The quickest payoff is understanding `mlx4_ib_dev`, `mlx4_ib_demux_ctx`, `mlx4_ib_demux_pv_ctx`, and `mlx4_ib_qp`.
+
+## `sources/bpf-next/drivers/infiniband/hw/mlx4/mr.c`
+- Purpose: memory registration and memory-window implementation for mlx4. It covers DMA MRs, user MRs, fast-reg MRs, MW allocation, MTT programming, and MR re-registration.
+- Important symbols:
+  - Permission/type translation: `convert_access()`, `to_mlx4_type()`.
+  - MR creation paths: `mlx4_ib_get_dma_mr()`, `mlx4_ib_reg_user_mr()`, `mlx4_ib_alloc_mr()`.
+  - MTT population: `mlx4_ib_umem_write_mtt()` and `mlx4_set_page()`/`mlx4_ib_map_mr_sg()`.
+  - Reregistration: `mlx4_ib_rereg_user_mr()`.
+  - Cleanup/allocation helpers for fast-reg page lists: `mlx4_alloc_priv_pages()`, `mlx4_free_priv_pages()`.
+- Dependencies/configuration:
+  - Uses RDMA umem and scatter-gather iterators, plus mlx4 MR/MW hardware helpers (`mlx4_mr_alloc`, `mlx4_write_mtt`, `mlx4_mr_hw_*`, `mlx4_mw_alloc`).
+  - `MLX4_PAGE_SIZE_SUPPORTED` and `MLX4_MR_PAGES_ALIGN` constrain page-size selection and DMA page-map layout.
+  - Fast-reg support is capped by `MLX4_MAX_FAST_REG_PAGES`.
+- Integration role: backs the `ib_device_ops` MR/MW verbs installed in `main.c`. It is the data path-facing memory translation layer between RDMA core abstractions and mlx4 MPT/MTT hardware objects.
+- Risks:
+  - `mlx4_get_umem_mr()` deliberately upgrades access to writable in some cases to make later rereg possible; this is subtle permission behavior.
+  - `mlx4_ib_rereg_user_mr()` mutates live hardware state in stages; failures after partial changes rely on later deregistration cleanup.
+  - Fast-reg page array handling depends on correct DMA sync ordering around `ib_sg_to_pages()`.
+  - Page-size choice differs between initial registration (`mlx4_ib_umem_calc_optimal_mtt_size`) and rereg transport changes (`PAGE_SHIFT` path), which is worth checking for behavioral differences.
+- Study notes: start with `mlx4_ib_reg_user_mr()` for the normal flow, then compare it to `mlx4_ib_rereg_user_mr()` to see what state is reused vs rebuilt.

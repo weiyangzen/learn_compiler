@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/clang/lib/Sema/SemaPseudoObject.cpp
+
+Source group: `group-004978-495ffb3b2b60`
+Grouped report: `Docs/researches/groups/group-004978-495ffb3b2b60_research.md`
+
+## `sources/llvm-project/clang/lib/Sema/SemaPseudoObject.cpp`
+- Purpose: Lowers pseudo-object syntax into semantic expressions for Objective-C properties/subscripts and MSVC `__declspec(property)` so the AST preserves user syntax while semantic evaluation uses getter/setter/message/call forms.
+- Important symbols/configuration: `Rebuilder` reconstructs pseudo-object expressions while substituting specific subexpressions; `PseudoOpBuilder` is the core framework for capture/build-get/build-set/build-complete; `ObjCPropertyOpBuilder`, `ObjCSubscriptOpBuilder`, and `MSPropertyOpBuilder` specialize that flow; `OpaqueValueExpr` capture is central to preserving evaluation order and single-evaluation semantics; `SemaPseudoObject::{checkRValue,checkAssignment,checkIncDec}` dispatch by pseudo-object kind.
+- Dependencies: Uses ObjC AST nodes (`ObjCPropertyRefExpr`, `ObjCSubscriptRefExpr`, `ObjCMessageExpr`), MS property AST nodes, generic AST builders (`BinaryOperator`, `UnaryOperator`, `ChooseExpr`, `GenericSelectionExpr`), and ObjC-specific Sema hooks such as method lookup, ARC diagnostics, retain-cycle checks, and assignment constraint checking.
+- Integration role: This is a semantic desugaring layer. It converts syntactic property/subscript/inc-dec/compound-assignment forms into `PseudoObjectExpr` nodes containing both the original surface form and the actual getter/setter/call/message operations consumed by later semantic/codegen stages.
+- Risks: Correctness depends on exact capture behavior; losing or duplicating an `OpaqueValueExpr` can break side-effect ordering. Getter/setter fallback logic is language-mode-sensitive, especially for C++ reference-returning getters, ARC weak properties, and debugger-only ObjC literal stubs. `Rebuilder` only handles a narrow set of wrapper expressions and ends in `llvm_unreachable` for unsupported shapes.
+- Study notes: Read `PseudoOpBuilder` first; the specialized builders mostly provide `rebuildAndCaptureObject`, `buildGet`, and `buildSet`. Assignment/increment behavior differs by feature: Objective-C usually treats setter input as the formal result, MS properties do not (`captureSetValueAsResult() == false`). `recreateSyntacticForm` is explicitly labeled a hack for reconstructing user-facing syntax from semantic form.

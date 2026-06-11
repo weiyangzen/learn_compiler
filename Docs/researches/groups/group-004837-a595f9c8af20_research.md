@@ -1,0 +1,134 @@
+## `sources/llvm-project/clang/lib/AST/RecordLayoutBuilder.cpp`
+- Purpose: core record-layout engine for Clang AST. It computes `ASTRecordLayout` for C structs/unions, C++ classes, and Objective-C interfaces, including field offsets, base offsets, size/alignment, virtual base placement, and layout diagnostics.
+- Important symbols:
+  - `BaseSubobjectInfo`: graph node for direct/indirect base subobjects, including shared virtual-base bookkeeping.
+  - `ExternalLayout`: overlay for layouts supplied by an external AST source; can override field/base offsets and size/alignment.
+  - `EmptySubobjectMap`: enforces empty-base / `no_unique_address` aliasing rules by tracking empty subobjects at offsets.
+  - `ItaniumRecordLayoutBuilder`: Itanium/AIX/PS-family layout path, with detailed handling for primary bases, bitfields, packing, AIX preferred alignment, and external layout inference.
+  - `MicrosoftRecordLayoutBuilder`: MS ABI layout path, including `vfptr`/`vbptr` injection, `vtordisp`, MS bitfield rules, and required-alignment propagation.
+  - `ASTContext::getASTRecordLayout`, `getObjCLayout`, `getCurrentKeyFunction`, `DumpRecordLayout`: public integration points.
+- Configuration and dependencies:
+  - Heavy dependence on `ASTContext`, `TargetInfo`, `RecordLayout`, `Decl/CXX/ObjC` AST nodes, and ABI knobs from `LangOptions`.
+  - Layout behavior is steered by attributes and flags visible here: `PackedAttr`, `AlignMac68kAttr`, `AlignNaturalAttr`, `MaxFieldAlignmentAttr`, `NoUniqueAddressAttr`, `PackStruct`, `ClangABICompat`, `DumpRecordLayouts`, MS `vtordisp` mode, CUDA visibility filtering, and target predicates like AIX / Darwin / PS / Windows GNU / MSVC.
+- Integration role:
+  - This is the authoritative source of AST-level layout metadata that later consumers use for semantic checks, codegen, debug info interop, `offsetof`-style queries, vtable/key-function decisions, and layout dumps/tests.
+  - The final `ASTRecordLayout` objects are cached in `ASTContext::ASTRecordLayouts` / `ObjCLayouts`.
+- Risks:
+  - Very high ABI fragility: many target- and version-specific branches can silently change offsets or size.
+  - Empty-subobject and tail-padding reuse rules are subtle; bugs here would surface as ABI breaks or miscompiled `[[no_unique_address]]` / EBO cases.
+  - External layout inference can downgrade alignment based on observed offsets; mismatched external data could mask layout issues.
+  - Bitfield logic is especially branch-heavy across System V, AIX, and MS rules.
+- Study notes:
+  - Start at `ASTContext::getASTRecordLayout` to see dispatch and object construction.
+  - Then follow `InitializeLayout` → `LayoutNonVirtualBases` / `LayoutFields` / `LayoutVirtualBases` → `FinishLayout`.
+  - Read `EmptySubobjectMap` separately; it explains most overlap-prevention behavior.
+
+## `sources/llvm-project/clang/lib/AST/ScanfFormatString.cpp`
+- Purpose: parser and type-check helper for `scanf`-family format strings.
+- Important symbols:
+  - `ParseScanList`: parses `%[...]` scan lists and reports incomplete lists.
+  - `ParseScanfSpecifier`: parses one full scanf specifier, including positional args, `*`, width, length modifier, conversion kind, and target-specific extensions.
+  - `ScanfSpecifier::getArgType`: maps a parsed specifier to the expected argument pointer type.
+  - `ScanfSpecifier::fixType`: mutates a specifier to better match a concrete argument type, including array-width inference for strings.
+  - `ParseScanfString`: top-level loop over a format string.
+- Configuration and dependencies:
+  - Depends on shared format parsing helpers from `FormatStringParsing.h`, AST-side `FormatString.h`, and `TargetInfo`.
+  - Visible target/language conditionals: Darwin-only specifiers `D/O/U`, MSVCRT behavior for `%h[cCsS]`, and C99/C++11 named length modifiers.
+- Integration role:
+  - Feeds Clang’s format-string diagnostics by producing parsed `ScanfSpecifier` objects and expected argument types for semantic checking.
+- Risks:
+  - Extension handling is target-sensitive; new libc/target behavior must be wired here explicitly.
+  - `fixType` only covers builtin/pointer-like cases visible here; complex user types fall back quickly.
+  - Invalid specifier recovery deliberately assumes an argument may be consumed, so downstream diagnostics depend on this parser’s recovery choices.
+- Study notes:
+  - The main flow is `ParseScanfString` → `ParseScanfSpecifier` → `HandleScanfSpecifier`.
+  - `getArgType` is the key table for understanding how length modifiers affect expected pointer types.
+
+## `sources/llvm-project/clang/lib/AST/SelectorLocationsKind.cpp`
+- Purpose: classifies Objective-C selector source locations as standard or non-standard, and computes canonical selector-piece locations.
+- Important symbols:
+  - `getStandardSelLoc`: shared offset calculator from an argument location or end location back to the selector token.
+  - Templated `getArgLoc` helpers: abstract over `Expr *` and `ParmVarDecl *`.
+  - Templated `hasStandardSelLocs`: checks whether provided selector locations match standard no-space or standard-with-space positioning.
+  - Public wrappers: `hasStandardSelectorLocs` and `getStandardSelectorLoc` for expressions and parameter declarations.
+- Dependencies:
+  - Uses `Selector`, `SourceLocation`, `Expr`, and `ParmVarDecl`.
+- Integration role:
+  - Supports source-location normalization for Objective-C messages/methods, likely for diagnostics, refactoring, and source fidelity checks.
+- Risks:
+  - Offset arithmetic is token-length based and assumes expected spacing/tokenization; malformed or synthesized locations can produce invalid results.
+  - Zero-arg selectors use `EndLoc` backtracking, which is sensitive to missing end locations.
+- Study notes:
+  - The two exported overload sets differ only in how they derive argument anchor locations.
+
+## `sources/llvm-project/clang/lib/AST/Stmt.cpp`
+- Purpose: implementation hub for core `Stmt` behavior plus many concrete statement node constructors, allocation helpers, traversal, source-range dispatch, inline asm utilities, and selected control-statement helpers.
+- Important symbols:
+  - `getStmtInfoTableEntry`, `Stmt::PrintStats`, `Stmt::EnableStatistics`: runtime stmt-class stats table built from `StmtNodes.inc`.
+  - Static assertions over `StmtNodes.inc`: enforce non-polymorphic and trivially-destructible AST node constraints.
+  - `Stmt::children`, `getSourceRange`, `getBeginLoc`, `getEndLoc`: central class-switch dispatch.
+  - Container stripping helpers: `IgnoreContainers`, `stripLabelLikeStatements`.
+  - `CompoundStmt::Create/CreateEmpty`, `AttributedStmt::Create/CreateEmpty`, and many `Create`/`CreateEmpty` methods for concrete stmt nodes using AST allocator + trailing storage.
+  - `AsmStmt`, `GCCAsmStmt`, `MSAsmStmt`: constraint helpers, asm-string parsing/rewrite, operand lookup.
+  - Control-statement utilities: condition-variable storage for `IfStmt`, `ForStmt`, `SwitchStmt`, `WhileStmt`; `IfStmt::getNondiscardedCase`; `CapturedStmt` storage/layout helpers.
+- Configuration and dependencies:
+  - Depends broadly on AST node headers, source locations, target info, tokens, and LLVM support utilities.
+  - Includes target-sensitive inline-asm behavior through `TargetInfo::handleAsmEscapedChar`, register validation, and asm dialect normalization.
+- Integration role:
+  - This is foundational AST runtime machinery: allocation shape, traversal, source ranges, statistics, and representation of many concrete statements live here.
+  - Inline asm handling bridges parser/sema AST nodes with backend-oriented asm string forms.
+- Risks:
+  - Many nodes rely on exact trailing-object sizing; mismatches would corrupt AST memory.
+  - Source range dispatch depends on every node implementing the expected APIs; the compile-time checks reduce but do not eliminate maintenance hazards.
+  - Asm parsing/rewrite is delicate: operand numbering, symbolic names, source mapping, and escape handling must stay synchronized with Sema/backend expectations.
+- Study notes:
+  - Read in layers: first generic `Stmt` dispatch and invariants, then node-specific allocation patterns, then asm support, then specialized control/capture nodes.
+
+## `sources/llvm-project/clang/lib/AST/StmtCXX.cpp`
+- Purpose: constructors and small helpers for C++-specific statement nodes.
+- Important symbols:
+  - `CXXCatchStmt::getCaughtType`: derives catch parameter type from `ExceptionDecl`.
+  - `CXXTryStmt::Create` and constructor: trailing-storage layout for try block + handlers.
+  - `CXXForRangeStmt`: stores desugared range-for lowering pieces and exposes `getRangeInit` / `getLoopVariable`.
+  - `CoroutineBodyStmt::Create` and constructor: allocates and stores all coroutine lowering substatements plus per-parameter move statements.
+- Dependencies:
+  - Uses `StmtCXX.h` and `ASTContext` allocator patterns.
+- Integration role:
+  - Provides the storage construction for parser/sema-generated C++ statement nodes, especially lowered range-for and coroutine bodies that later analyses/codegen consume.
+- Risks:
+  - Coroutine body layout is index-driven (`SubStmt` enum plus param-move suffix); off-by-one changes would be expensive to debug.
+  - `getRangeInit` assumes the range decl stmt contains a single `VarDecl`.
+- Study notes:
+  - This file is intentionally small; the interesting part is how it packs desugared/lowered C++ constructs into stable AST node storage.
+
+## `sources/llvm-project/clang/lib/AST/StmtIterator.cpp`
+- Purpose: internal stepping logic for statement iterators when traversing declarations that may hide variable-length array size expressions or initializers.
+- Important symbols:
+  - `FindVA`: walks nested array element types to find the first `VariableArrayType` with a size expression.
+  - `StmtIteratorBase::NextVA`, `NextDecl`, `HandleDecl`, `GetDeclExpr`: state machine for switching between VLA size expressions and decl initializers.
+  - Constructors for decl-group mode and `sizeof(type-with-VLA)` mode encode iterator mode into `RawVAPtr`.
+- Dependencies:
+  - Uses `Decl`, `Type`, `VariableArrayType`, `VarDecl`, `TypedefNameDecl`, `EnumConstantDecl`.
+- Integration role:
+  - Supports child iteration / CFG-style traversal over decl-related embedded expressions that are not direct stmt children in the obvious way.
+- Risks:
+  - Iterator mode is pointer-tag encoded in `RawVAPtr`; correctness depends on invariant preservation.
+  - Only the visible decl kinds are handled; extending decl expression coverage requires updating `HandleDecl`.
+- Study notes:
+  - The key idea is that declaration traversal must surface both initializer expressions and VLA bound expressions in a stable order.
+
+## `sources/llvm-project/clang/lib/AST/StmtObjC.cpp`
+- Purpose: constructors and small helpers for Objective-C statement nodes.
+- Important symbols:
+  - `ObjCForCollectionStmt` constructor: stores collection-iteration components.
+  - `ObjCAtTryStmt` constructor plus `Create/CreateEmpty`: trailing-storage layout for `@try`, catches, and optional `@finally`.
+  - `ObjCAtTryStmt::getEndLoc`: end location is derived from `@finally`, last catch, or try body in that order.
+- Dependencies:
+  - Uses `StmtObjC.h`, `Expr.h`, and `ASTContext`.
+- Integration role:
+  - Supplies AST node construction for Objective-C exception handling and fast-enumeration statements.
+- Risks:
+  - `ObjCAtTryStmt` storage shape depends on `HasFinally` and catch count; allocation and indexing must stay aligned.
+  - `getEndLoc` assumes child substatements have valid end locations.
+- Study notes:
+  - This file is mostly storage plumbing; the variable-length `ObjCAtTryStmt` layout is the main implementation detail.

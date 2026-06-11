@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/md/dm-vdo/block-map.c
+
+Source group: `group-002084-7b022fff2d35`
+Grouped report: `Docs/researches/groups/group-002084-7b022fff2d35_research.md`
+
+## `sources/bpf-next/drivers/md/dm-vdo/block-map.c`
+- Purpose: implements VDO’s logical-to-physical block map machinery: leaf-page cache management, radix-tree page load/allocation/writeback, dirty-era scheduling, forest traversal/growth, and data-vio lookup/update entry points.
+- Important symbols/configuration: `UNMAPPED_BLOCK_MAP_ENTRY`, `NO_PAGE`, `VDO_INVALID_PBN`, page-state helpers (`is_dirty`, `is_present`, `is_valid`), cache lifecycle (`initialize_info`, `allocate_cache_components`, `vdo_get_page`, `vdo_release_page_completion`), tree lookup/allocation (`vdo_find_block_map_slot`, `load_block_map_page`, `allocate_block_map_page`), mapping update/read (`vdo_get_mapped_block`, `vdo_put_mapped_block`, `vdo_update_block_map_page`), era/flush logic (`dirty_lists`, `update_period`, `write_expired_elements`, `vdo_advance_block_map_era`), and forest management (`make_forest`, `replace_forest`, `vdo_traverse_forest`).
+- Dependencies visible here: heavy coupling to `data_vio`, `completion`, `vio`/BIO submission, `int_map`, `wait_queue`, recovery journal reference tracking, admin/action-manager scheduling, and block-map page encoding/validation helpers.
+- Integration role: this is the bridge between logical-zone request handling and on-disk metadata persistence. `data_vio` asks it to locate or create the leaf slot for an LBN, later fetches the mapping page, and finally updates the encoded mapping plus recovery-journal lock accounting.
+- Risks: correctness depends on strict thread affinity (`assert_on_cache_thread`, zone-thread assertions), intricate page state transitions (`busy`, `write_status`, wait queues, `PS_*`), and dual dirty-aging systems (cache-page eras by journal sequence number, tree-page generations by flush epochs). Error paths commonly force read-only mode; subtle count underflow/overflow assertions (`dirty_page_counts`, generation range) are safety-critical.
+- Study notes: trace two core paths separately: `vdo_find_block_map_slot` for tree descent/allocation, and `vdo_get_page`/`vdo_request_page_write` for leaf-page cache behavior. Also distinguish cache pages (`page_info`) from in-memory interior/leaf tree pages (`tree_page`); they use different dirty queues and write orchestration.

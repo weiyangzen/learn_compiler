@@ -1,0 +1,17 @@
+# Research: sources/bpf-next/arch/x86/kvm/svm/sev.c
+
+Source group: `group-000939-231462bd4703`
+Grouped report: `Docs/researches/groups/group-000939-231462bd4703_research.md`
+
+## `sources/bpf-next/arch/x86/kvm/svm/sev.c`
+- Purpose: large implementation of AMD SEV, SEV-ES, and SEV-SNP support for SVM guests, covering guest/context initialization, ASID lifecycle, firmware ioctl plumbing, encrypted memory registration, SNP private-memory population, GHCB/VMGEXIT handling, protected VMSA management, and teardown.
+- Important symbols/configuration: module params `sev`, `sev_es`, `sev_snp`, `ciphertext_hiding_asids`; guest mode predicates `sev_guest()/sev_es_guest()/sev_snp_guest()`; ASID bitmaps and ranges; SNP policy mask `KVM_SNP_POLICY_MASK_VALID`; GHCB constants and VMGEXIT handlers; entry points `sev_mem_enc_ioctl()`, `sev_vm_init()`, `sev_vm_destroy()`, `sev_hardware_setup()`.
+- Firmware/guest lifecycle: `__sev_guest_init()` allocates ASID/cgroup charge, initializes firmware platform state, optionally SNP guest-request bounce buffers, and inhibits APICv; launch flows are split into classic SEV (`sev_launch_*`, `sev_send_*`, `sev_receive_*`) and SNP (`snp_launch_start/update/finish`) command families.
+- Memory/state handling: encrypted userspace regions are pinned via `sev_pin_memory()` and tracked in `regions_list`; caches are flushed with `sev_clflush_pages()`/`sev_writeback_caches()` to handle encryption-coherency gaps; SNP private pages are populated via `kvm_gmem_populate()` callback `sev_gmem_post_populate()` and RMP transitions.
+- Protected CPU state: SEV-ES VMSA setup is done by `sev_es_sync_vmsa()` plus `__sev_launch_update_vmsa()`; `sev_init_vmcb()`/`sev_es_init_vmcb()` reconfigure intercepts and VMSA/GHCB fields; `pre_sev_run()` assigns per-VM ASID and requests TLB flush when the ASID/VMCB pairing changes on a CPU.
+- GHCB/VMGEXIT path: `sev_handle_vmgexit()` dispatches GHCB protocol requests, including MMIO, AP reset hold, Hyper-V features, SNP page-state change (PSC), AP creation, guest request, and extended guest request handling; `sev_es_sync_from_ghcb()`/`sev_es_sync_to_ghcb()` bridge GHCB data to KVM register state.
+- SNP-specific integration: RMP state transitions use `rmp_make_private/shared`, `snp_page_reclaim()`, `snp_rmptable_psmash()`, and `sev_handle_rmp_fault()`; guest request/cert flows use per-VM bounce pages; AP creation can swap a vCPU to a guest-provided VMSA GPA during INIT/reset handling.
+- Migration/mirroring: `sev_vm_move_enc_context_from()` transfers ownership of an encryption context between KVM instances; `sev_vm_copy_enc_context_from()` creates mirror VMs sharing the source context with explicit command restrictions.
+- Dependencies: deep ties to PSP/SEV firmware commands, RMP/SNP host support, KVM gmem/private memory, misc cgroup charging, x86 FPU/xsave state, APICv inhibition, and generic KVM userspace exit ABI.
+- Risks: this file is concurrency- and firmware-heavy; ASID recycling requires synchronized DF_FLUSH/DEACTIVATE ordering; many flows assume precise cache-flush semantics for encrypted/shared transitions; SNP error handling intentionally leaks pages/ASIDs on unrecoverable RMP/firmware failures to preserve safety.
+- Study notes: separate the problem space into four layers: ASID/accounting, firmware command wrappers, guest memory transitions, and GHCB/VMGEXIT emulation. For SNP, track both firmware guest context (`snp_context`) and RMP ownership state; for SEV-ES, the VMSA and GHCB paths are the core architectural mechanisms.

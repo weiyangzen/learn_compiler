@@ -1,0 +1,15 @@
+# Research: sources/llvm-project/llvm/lib/Transforms/Scalar/NewGVN.cpp
+
+Source group: `group-006681-c30603f55418`
+Grouped report: `Docs/researches/groups/group-006681-c30603f55418_research.md`
+
+## `sources/llvm-project/llvm/lib/Transforms/Scalar/NewGVN.cpp`
+- Purpose: a sparse Global Value Numbering implementation that partitions IR values into congruence classes, propagates equivalence through expressions and memory state, discovers PHI-of-ops equivalences, and then eliminates redundant instructions and dead stores.
+- Important symbols: `TarjanSCC` for cycle detection, `CongruenceClass` for value/memory equivalence state, `ExprResult` for symbolic evaluation plus dependency tracking, and the `NewGVN` class methods such as `runGVN`, `performSymbolicEvaluation`, `performCongruenceFinding`, `iterateTouchedInstructions`, and `eliminateInstructions`.
+- Core structure: it tracks both expression-to-class and value-to-class mappings, plus reverse/use-side structures (`AdditionalUsers`, `PredicateToUsers`, `MemoryToUsers`, `ExpressionToPhiOfOps`) so changes only re-touch affected instructions instead of whole-function rescans.
+- Symbolic evaluation coverage in the visible code includes arithmetic/casts/GEP/select/cmp, aggregate value ops, PHIs, loads/stores with `MemorySSA`, readonly/pure calls, predicate-info-driven copies, and partial load/store coercion from dominating stores, loads, memintrinsics, allocas, and allocation initial values.
+- Memory integration is central: classes may have value members and memory members simultaneously; memory leaders come from `MemorySSA`, store expressions deliberately share opcode space with loads, and memory-phi state is tracked separately (`MPS_TOP/Equivalent/Unique`) because memory equivalence feeds back into value numbering.
+- Reachability is part of the analysis: `ReachableBlocks`/`ReachableEdges` are updated from branch and switch conditions, unreachable blocks are skipped during propagation, and later physically deleted. PHIs and PHI-of-ops are revisited when edge reachability changes.
+- PHI-of-ops support: `makePossiblePHIOfOps` synthesizes temporary translated instructions/PHIs to match `phi(a+b, c+d)` against `phi(a,c)+phi(b,d)`-style equivalences. It is guarded by `EnablePhiOfOps`, uses safety checks (`OpIsSafeForPHIOfOps`), and can materialize real PHIs during elimination.
+- Dependencies/config: `DominatorTree`, `AssumptionCache`, `TargetLibraryInfo`, `AliasAnalysis`, `MemorySSA`, `PredicateInfo`, `InstructionSimplify`, `ConstantFolding`, `VNCoercion`, `GVNExpression`, `DebugCounter`, and several hidden flags (`EnableStoreRefinement`, `EnablePhiOfOps`).
+- Risks/study notes: this file is correctness-sensitive and highly stateful. Visible comments already note that store-refinement is disabled by default for compile-time cost, and phi-of-ops “can result in correctness issues.” Other fragile areas are poison/undef handling, temporary instruction bookkeeping, leader-change propagation, and store-expression invalidation so loads do not match stale store classes. The pass only preserves dominator-tree analysis after mutation in the new PM wrapper.

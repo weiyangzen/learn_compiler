@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/sound/soc/codecs/arizona-jack.c
+
+Source group: `group-004271-8dad79203c08`
+Grouped report: `Docs/researches/groups/group-004271-8dad79203c08_research.md`
+
+## `sources/bpf-next/sound/soc/codecs/arizona-jack.c`
+- Purpose: Jack-detection, microphone-detection, button-detection, and headphone-impedance identification support for Wolfson/Cirrus Arizona codecs. This is not a standalone codec driver; it is a support module wired into Arizona-based components via exported helpers.
+- Important symbols: `arizona_jack_codec_dev_probe()` initializes `struct arizona_priv` state, regulators, GPIOs, delayed works, and detection capabilities based on `arizona->type/rev`. Core state machines revolve around `detecting`, `mic`, `hpdet_active`, `hpdet_done`, `jack_flips`, `micd_modes`, and `micd_ranges`.
+- Detection flow: `arizona_jackdet()` handles insertion/removal, starts MICDET or HPDET identification, reports `SND_JACK_MECHANICAL`, and resets state on unplug. `arizona_micdet()` schedules `arizona_micd_detect()`, which chooses between initial mic/headset classification (`arizona_micdet_reading()`) and button handling (`arizona_button_reading()`). `arizona_hpdet_irq()` reads impedance results, optionally performs accessory identification via repeated measurements/GPIO toggling, and reports headphone vs lineout.
+- Hardware programming: Uses regmap writes to MICDET/HPDET/JD registers, DAPM micbias force-enable/disable, runtime PM around active measurements, MICVDD regulator enable/bypass control, and optional polarity/ID GPIOs. `arizona_extcon_set_mode()` rotates between configured bias/source/GPIO polarity combinations.
+- DT/platform integration: `arizona_extcon_device_get_pdata()` and `arizona_extcon_get_micd_configs()` populate `arizona->pdata` from firmware properties such as `wlf,hpdet-channel`, debounce, timeout, MICD configs, JD inversion, GPIO5 usage, and GPSW routing. `arizona_jack_set_jack()` is the external entry point to enable/disable detection for an `snd_soc_jack`.
+- Risks/study notes: Complex asynchronous state machine with delayed works, IRQs, runtime PM, regulators, and DAPM locking; race handling on unplug-during-measurement is a major concern and explicitly managed in several paths. Different Arizona revisions/types change clamp behavior and HPDET conversion math. Button thresholds are quantized through `arizona_micd_levels[]`; malformed or unsorted platform ranges are rejected.

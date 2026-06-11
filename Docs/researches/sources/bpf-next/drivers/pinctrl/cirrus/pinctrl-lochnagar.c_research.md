@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/pinctrl/cirrus/pinctrl-lochnagar.c
+
+Source group: `group-002996-ec5ddac2f7be`
+Grouped report: `Docs/researches/groups/group-002996-ec5ddac2f7be_research.md`
+
+## `sources/bpf-next/drivers/pinctrl/cirrus/pinctrl-lochnagar.c`
+Purpose: Large combined pinctrl+GPIO driver for Cirrus Lochnagar development boards, supporting two hardware revisions with very different mux models. Important symbols: macro families generate pin descriptors, AIF descriptors, function tables, and group tables for Lochnagar1 and Lochnagar2; `lochnagar2_get_gpio_chan()` dynamically allocates one of 16 GPIO channels for a requested source opcode; `lochnagar_set_mux()` dispatches between single-pin mux writes and multi-pin AIF routing; `lochnagar_conf_group_set()` uses generic pinconf `INPUT_ENABLE`/`OUTPUT_ENABLE` to switch AIF master/slave mode. Dependencies/integration: Cirrus Lochnagar MFD/regmap, DT compatible `cirrus,lochnagar-pinctrl`, gpiochip, and pinctrl core. Risks: function-to-group exposure is coarse by type (`PIN` vs `AIF`), so all pin-type functions appear applicable to all pin-type groups and rely on runtime writes rather than strict semantic filtering; Lochnagar2 channel allocation can fail with `-ENOSPC`; GPIOs only support output direction. Study notes: Lochnagar2 pin muxing is indirect, often mapping a source opcode to a shared GPIO channel before writing the pin’s source register.

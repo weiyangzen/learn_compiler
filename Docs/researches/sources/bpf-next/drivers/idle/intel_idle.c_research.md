@@ -1,0 +1,11 @@
+# Research: sources/bpf-next/drivers/idle/intel_idle.c
+
+Source group: `group-001920-852054231ca8`
+Grouped report: `Docs/researches/groups/group-001920-852054231ca8_research.md`
+
+## `sources/bpf-next/drivers/idle/intel_idle.c`
+- Purpose: Intel-native `cpuidle` driver that prefers MWAIT-based idle entry over legacy ACPI idle on supported x86 CPUs; it builds a per-platform idle-state table, selects entry routines, registers per-CPU `cpuidle_device`s, and exposes a small sysfs/module-param control surface.
+- Important symbols/configuration: `intel_idle_driver`; many per-family `cpuidle_state` tables (`nehalem_cstates`, `skl_cstates`, `adl_cstates`, `spr_cstates`, etc.); `struct idle_cpu` policy descriptors; CPU match tables `intel_idle_ids` and `intel_mwait_ids`; flags such as `CPUIDLE_FLAG_IRQ_ENABLE`, `CPUIDLE_FLAG_IBRS`, `CPUIDLE_FLAG_INIT_XSTATE`, `CPUIDLE_FLAG_PARTIAL_HINT_MATCH`; module params `max_cstate`, `states_off`, `force_irq_on`, `ibrs_off`, `table`, plus ACPI-related `no_acpi`, `use_acpi`, `no_native`.
+- Dependencies/integration: depends on x86 CPUID/MWAIT/MSR interfaces, the Linux `cpuidle` core, optional ACPI `_CST` parsing, scheduler SMT/IBRS helpers, TSC/tick-broadcast handling, CPU hotplug, and sysfs. `intel_idle_init()` is the main integration path: detect CPU, decide native vs ACPI states, verify CPUID MWAIT substates, allocate percpu devices, initialize driver state list, register the driver, then hook CPU hotplug.
+- Visible behavior/study notes: entry methods are selected centrally by `state_update_enter_method()` based on per-state flags and global mitigations; platform fixups mutate static tables at init (`ivt_idle_state_table_update()`, `bxt_idle_state_table_update()`, `sklh_idle_state_table_update()`, `skx_idle_state_table_update()`, `spr_idle_state_table_update()`); ACPI/native interop can mark native states `OFF` by default if `_CST` does not advertise matching FFH/MWAIT hints.
+- Risks: large model-specific static tables are easy to drift from hardware reality; global MSR writes for demotion/promotion assume homogeneous package configuration; command-line table parsing is permissive for unknown state names but fails wholesale on malformed fields; flag combinations are subtle, especially around IBRS, IRQ-enabled entry, xstate init, and partial hint matching.

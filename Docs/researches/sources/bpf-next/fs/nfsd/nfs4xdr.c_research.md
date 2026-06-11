@@ -1,0 +1,17 @@
+# Research: sources/bpf-next/fs/nfsd/nfs4xdr.c
+
+Source group: `group-003620-ca2d04ea740c`
+Grouped report: `Docs/researches/groups/group-003620-ca2d04ea740c_research.md`
+
+## `sources/bpf-next/fs/nfsd/nfs4xdr.c`
+- Purpose: core NFSv4 server-side XDR layer for `nfsd`; it decodes compound requests into `nfsd4_op` state, encodes operation results back onto an `xdr_stream`, and mediates many protocol-version/feature gates in one place.
+- Important symbols: `nfsd_suppattrs` defines per-minor-version advertised attrs; `nfsd4_dec_ops[]` and `nfsd4_enc_ops[]` are the main opcode dispatch tables; `nfsd4_decode_compound()` and `nfsd4_encode_operation()` are the request/response orchestration points; `nfsd4_encode_fattr4()` is the main attribute encoder with `nfsd4_enc_fattr4_encode_ops[]` as its attribute dispatch table.
+- Decode-side helpers: `svcxdr_tmpalloc`, `svcxdr_dupstr`, and `svcxdr_savemem` manage per-compound temporary storage, especially when decoded data sits in unstable scratch space; many decoders validate protocol ranges early (`check_filename`, enum range checks, bitmap parsing, attr length checks).
+- Feature/config split: `CONFIG_NFSD_V4_SECURITY_LABEL`, `CONFIG_NFSD_V4_POSIX_ACLS`, and `CONFIG_NFSD_PNFS` materially change accepted attrs/opcodes and emitted results; unsupported features are usually decoded as `nfserr_notsupp`, ignored, or stripped from attr bitmaps depending on RFC behavior.
+- Dependencies: tightly coupled to Linux VFS/stat/xattr/ACL/security APIs, sunrpc XDR helpers, NFSv4 state/session/delegation code, export lookup, pNFS layout ops, and generated helpers from `nfs4xdr_gen.h`.
+- Integration role: this file is the protocol boundary between raw RPC/XDR transport and internal `nfsd` operation handlers. It also sizes replies (`nfsd4_max_reply`, `svc_reserve_auth`, splice/read handling), controls replay-cache behavior, and serializes stateowner replay payloads.
+- Notable protocol behavior: compound decode clamps op count to `NFSD_MAX_OPS_PER_COMPOUND`; illegal or out-of-range ops become `OP_ILLEGAL`; v4.1+ disables DRC caching for compounds with sessions; READ/READ_PLUS can use splice or page-backed encoding paths; `READDIR` handles `RDATTR_ERROR` specially per-entry.
+- Attr handling: `nfsd4_decode_fattr4()` accepts only writable attrs and parses Linux-backed subsets; `nfsd4_encode_fattr4()` dynamically drops attrs unsupported by filesystem/export/runtime state, including birth time, ACLs, security labels, and POSIX ACL extensions.
+- Xattr handling: v4.2 `GETXATTR`/`SETXATTR`/`LISTXATTRS`/`REMOVEXATTR` are implemented here; `nfsd4_vbuf_from_vector()` and `nfsd4_vbuf_to_stream()` bridge large non-contiguous XDR payloads to linear kernel xattr APIs, with explicit user-prefix filtering.
+- Risks: very high surface area and many manual length/accounting checks mean dispatch-table drift, attr bitmap mismatches, or forgetting cleanup/truncation paths can cause protocol regressions; large xattr copies and ACL/security-label parsing are memory-sensitive; generated enum/attr helpers must stay synchronized with manually maintained opcode/attr tables.
+- Study notes: read this in layers: compound framing, per-op decode/encode tables, attribute encode/decode paths, then special cases (`READ`, `READDIR`, xattrs, sessions, pNFS). Track where errors are mapped or downgraded (`nfsd4_map_status`, `RDATTR_ERROR`, absent-fs handling) because many RFC quirks are encoded there.

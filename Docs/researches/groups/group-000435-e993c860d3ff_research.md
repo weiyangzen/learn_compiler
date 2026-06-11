@@ -1,0 +1,92 @@
+## `sources/binutils-gdb/gold/incremental.cc`
+- Purpose: implements gold’s incremental-linking pipeline around ELF metadata sections `.gnu_incremental_inputs`, `.gnu_incremental_symtab`, `.gnu_incremental_relocs`, and `.gnu_incremental_got_plt`. It both reads prior incremental state from an existing output and regenerates/writes fresh state for the next link.
+- Important symbols/configuration:
+  - `INCREMENTAL_LINK_VERSION = 2` gates compatibility; version 2 adds 8-byte-alignment padding.
+  - `Output_section_incremental_inputs<size, big_endian>` serializes incremental metadata, sizes sections, writes headers/input entries/info blocks/symtab/GOT-PLT state.
+  - `open_incremental_binary` and `make_sized_incremental_binary` validate the existing output as ELF, select the target, and instantiate `Sized_incremental_binary<32|64, endian>`.
+  - `can_incremental_update` defines which section types may be edited in place.
+  - `Sized_incremental_binary::*` methods drive validation (`do_check_inputs`), layout reuse (`do_init_layout`, `do_reserve_layout`), GOT/PLT reuse, COPY reloc emission, and reapplication of incremental relocations.
+  - `Sized_relobj_incr` and `Sized_incr_dynobj` model unchanged relocatable/shared inputs whose contents are reused from the base output file.
+- Dependencies visible here: `elfcpp` for ELF parsing/swapping, `Output_file`/`Layout`/`Output_section` for layout and file views, `Symbol_table` and `Symbol`, target hooks via `parameters->target()` / `Sized_target`, plus archive/script/object abstractions from `archive.h`, `object.h`, `script.h`.
+- Integration role:
+  - Reads old incremental metadata, maps it back to current command-line inputs, and decides whether incremental update is legal.
+  - Reconstructs unchanged input objects from prior output instead of rereading original files.
+  - Persists enough state about symbols, sections, COMDATs, archive members, scripts, GOT/PLT, and relocations so the next run can patch rather than fully relink.
+- Risks:
+  - Compatibility is strict: command-line canonicalization, metadata version, or script mtime drift forces full relink.
+  - Change detection is mtime-based only in visible code; no content hashing is present.
+  - Several corruption checks are `gold_assert`/`gold_unreachable`, so malformed metadata may be debug-build-fatal rather than gracefully rejected.
+  - Multiple `FIXME`s indicate incomplete support, notably local dynsym indexes and GOT addend handling for some targets/symbol forms.
+  - `Sized_relobj_incr::do_relocate` calls `write_output_view(off, len, view)` with a section-relative `off`, unlike other file-offset writes; if `write_output_view` semantics matter beyond being a no-op, this is a fragile point.
+  - Manual ownership is pervasive (`new`, raw pointers, copied buffers); lifetime is managed conventionally, not defensively.
+- Study notes:
+  - The file has two halves: metadata I/O (`Output_section_incremental_inputs`, readers/writers) and reused-input object models (`Sized_relobj_incr`, `Sized_incr_dynobj`).
+  - The linked-list scheme in `.gnu_incremental_symtab` is central: each output global symbol points to per-object symbol records, which in turn point to relocation ranges in `.gnu_incremental_relocs`.
+  - Script and archive handling matter because incremental legality and object provenance are preserved at input-entry granularity, not just object-file granularity.
+  - No tests are visible in this work item.
+
+## `sources/binutils-gdb/gold/incremental.h`
+- Purpose: declares the incremental-linking data model, wire-format readers, and runtime abstractions used by `incremental.cc`.
+- Important symbols/configuration:
+  - Enums `Incremental_input_type`, `Incremental_input_flags`, and `Incremental_shlib_symbol_flags` define the serialized ABI for incremental metadata.
+  - `Incremental_input_entry` is the base record for persisted inputs; derived classes are `Incremental_script_entry`, `Incremental_object_entry`, `Incremental_dynobj_entry`, and `Incremental_archive_entry`.
+  - `Incremental_inputs` owns the outgoing incremental state for a link: input list, canonical command line, string pool, output sections, and relocation count.
+  - Reader classes decode on-disk metadata:
+    - `Incremental_inputs_reader<size, big_endian>`
+    - `Incremental_global_symbol_reader<big_endian>`
+    - `Incremental_symtab_reader<big_endian>`
+    - `Incremental_relocs_reader<size, big_endian>`
+    - `Incremental_got_plt_reader<big_endian>`
+  - `Incremental_binary` is the abstract interface over an existing output file; `Sized_incremental_binary<size, big_endian>` is the ELF-sized implementation.
+  - `Sized_relobj_incr` and `Sized_incr_dynobj` declare unchanged-object/dynobj adapters reused during incremental update.
+  - `Incremental_library` wraps archive metadata recovered from prior incremental state.
+- Dependencies visible here: `elfcpp_file.h`, `stringpool.h`, `fileread.h`, `output.h`, `archive.h`, plus forward declarations for symbols/layout/input arguments/work queue related types.
+- Integration role:
+  - Establishes the binary format contract for gold’s incremental sections, including fixed entry sizes and field placement.
+  - Bridges serialized incremental metadata into the normal linker object model by making unchanged prior inputs look like `Object`/`Dynobj`/`Library_base` instances.
+  - Supplies lightweight readers so the linker can inspect base-output metadata without reparsing full original inputs.
+- Risks:
+  - The format is tightly packed and offset-driven; any mismatch between constants here and writers in `incremental.cc` breaks compatibility.
+  - Many APIs rely on callers honoring type preconditions (`gold_assert`-style discipline rather than defensive validation).
+  - Ownership is raw-pointer based across `Incremental_inputs` and its entry lists; the header does not show comprehensive cleanup beyond the string pool.
+  - Several object methods are declared only to satisfy base classes and are implemented as unreachable elsewhere, so consumers must stay on the intended incremental-only path.
+- Study notes:
+  - Treat this header as the schema for the `.gnu_incremental_*` sections.
+  - `Incremental_inputs_reader::Incremental_input_entry_reader` is the most important decoding helper; it exposes per-input views for scripts, archives, objects, and shared libraries from one packed format.
+  - The `Input_reader` proxy inside `Incremental_binary` hides size/endianness from higher layers.
+
+## `sources/binutils-gdb/gold/int_encoding.cc`
+- Purpose: implements reusable variable-length integer helpers for LEB128 encoding/decoding.
+- Important symbols:
+  - `read_unsigned_LEB_128_x` decodes multi-byte ULEB128 after the fast-path caller has consumed the first continuation byte.
+  - `read_signed_LEB_128_x` does the same for SLEB128 and performs sign extension from the terminal byte.
+  - `write_unsigned_LEB_128` appends encoded bytes to `std::vector<unsigned char>`.
+  - `get_length_as_unsigned_LEB_128` computes encoded byte length without writing.
+- Dependencies visible here: `gold.h` for diagnostics/macros, `int_encoding.h`, and `std::vector`.
+- Integration role:
+  - Centralizes encoding logic that would otherwise be duplicated across debug/metadata writers and readers.
+  - The warning path suggests it is used on externally sourced debug-like data where malformed LEB128 is possible.
+- Risks:
+  - No explicit input-bound checks are visible; callers must ensure `buffer` is long enough.
+  - Oversized encodings only warn and then stop growth heuristically; they do not hard-fail, so downstream code may continue on corrupted data.
+- Study notes:
+  - The public fast path lives inline in the header; this file only handles the continuation-byte path and write helpers.
+  - The guard `num_read > 64 / 7 + 1` is the only visible sanity limit.
+
+## `sources/binutils-gdb/gold/int_encoding.h`
+- Purpose: declares inline/public helpers for LEB128 and target-endian unaligned integer reads/writes.
+- Important symbols/configuration:
+  - `read_unsigned_LEB_128` and `read_signed_LEB_128` provide single-byte fast paths and delegate multi-byte work to `_x` functions in `int_encoding.cc`.
+  - `write_unsigned_LEB_128` and `get_length_as_unsigned_LEB_128` are the public write/size APIs.
+  - `insert_into_vector<valsize>` serializes an unaligned integer using target endianness from `parameters->target()`.
+  - `read_from_pointer<valsize>` has three overloads for `const unsigned char*`, `unsigned char**`, and `const unsigned char**`, with pointer-advancing variants.
+- Dependencies visible here: `elfcpp.h` for typed swap helpers, `target.h`, and global `parameters.h` for runtime endianness selection.
+- Integration role:
+  - Provides a small encoding utility layer for places that need portable byte-level serialization without assuming alignment.
+  - Endianness is target-driven at runtime, so the same helpers can support multiple ELF targets within gold’s framework.
+- Risks:
+  - The unaligned integer helpers depend on global target state; misuse before target initialization would be dangerous.
+  - Like the `.cc` file, these APIs assume caller-managed bounds and valid pointers.
+- Study notes:
+  - This header mixes two concerns: LEB128 variable-length coding and fixed-width unaligned integer access.
+  - The runtime-endianness choice is notable: unlike many templated ELF helpers elsewhere, these functions are not compile-time-specialized by size/endian.

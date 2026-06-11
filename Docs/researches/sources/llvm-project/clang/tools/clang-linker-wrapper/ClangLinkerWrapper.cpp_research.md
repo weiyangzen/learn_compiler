@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/clang/tools/clang-linker-wrapper/ClangLinkerWrapper.cpp
+
+Source group: `group-006099-3c360a15bee6`
+Grouped report: `Docs/researches/groups/group-006099-3c360a15bee6_research.md`
+
+## `sources/llvm-project/clang/tools/clang-linker-wrapper/ClangLinkerWrapper.cpp`
+Purpose: host-linker wrapper for offloading that extracts `.llvm.offloading` payloads, links device images, optionally bundles/wraps them back into host objects, then runs the real host linker. Important symbols: global execution controls (`SaveTemps`, `DryRun`, `Verbose`, `ExecutableName`), option-table plumbing from `LinkerWrapperOpts.inc`, `linkAndWrapDeviceFiles`, `getDeviceInput`, `runLinker`, `wrapDeviceImages`, `bundleLinkedOutput`, and backend-specific helpers in `nvptx`, `amdgcn`, and `generic`. Dependencies: LLVM object/IR/LTO/offloading utilities, `clang::sanitizeTargetIDInFileName`, external tools `clang`, `fatbinary`, `clang-offload-bundler`, `llvm-objcopy`, and the host linker. Integration role: central offload-link pipeline used after host objects/libraries already embed device binaries; it also supports fatbin-only output, override images, SYCL special handling, and relocatable renaming of offload sections. Risks/study notes: behavior depends heavily on tool discovery and triple/arch strings; SYCL mixing with other offload kinds is explicitly rejected; archive extraction is compatibility-driven and may be subtle; temp-file lifetime is manual and concurrency-protected only around shared structures.

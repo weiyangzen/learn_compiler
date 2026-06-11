@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/net/ethernet/stmicro/stmmac/dwmac-intel.c
+
+Source group: `group-002652-8120a4ad1868`
+Grouped report: `Docs/researches/groups/group-002652-8120a4ad1868_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/stmicro/stmmac/dwmac-intel.c`
+Purpose: large PCI glue layer for multiple Intel DWMAC variants (Quark, Elkhart Lake, Tiger Lake, Alder Lake, Raptor Lake, PSE), including MSI setup, SerDes power sequencing, PMC/MDIO-based tuning, queue/PTP policy, and cross-timestamp support. Important symbols: `struct intel_priv_data`, SerDes helpers (`intel_serdes_powerup/powerdown`, `serdes_status_poll`), TSN/PMC programming (`intel_set_reg_access`, `intel_mac_finish`), common platform-data builders (`intel_mgbe_common_data`, `ehl_common_data`, `tgl_common_data`, `quark_default_data`), and the PCI probe path that allocates `plat_stmmacenet_data`, chooses variant setup via `pci_device_id.driver_data`, then configures MSI and calls `stmmac_dvr_probe()`. Dependencies/integration: bridges PCI resources into stmmac core, uses MDIO sideband registers for SerDes, DMI for Quark PHY address mapping, PMC IPC for TSN lane and modphy programming, and optional x86 ART for cross-timestamp conversion. Risks/study notes: this file mixes many board/SoC policies in one place; link mode may be discovered dynamically (`tgl_get_interfaces`), MSI vector numbering is platform-data driven, and failure cleanup must also unregister the fixed-rate `stmmac_clk`.

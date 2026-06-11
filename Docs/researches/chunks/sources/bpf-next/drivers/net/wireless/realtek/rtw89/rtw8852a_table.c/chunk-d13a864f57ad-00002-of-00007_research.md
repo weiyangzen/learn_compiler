@@ -1,0 +1,11 @@
+## `sources/bpf-next/drivers/net/wireless/realtek/rtw89/rtw8852a_table.c`
+
+This chunk is a partial view of a large static hardware table: almost all visible source is C initializer data in `{ key, value }` pairs. No declaration name, type, includes, or consumer code are visible in this chunk, so the exact table identity cannot be confirmed here.
+
+The visible data appears to encode Realtek `rtw8852a` register or RF/PHY programming sequences. Important recurring keys include `0x033`, used like an index selector with monotonically changing values; `0x03F`, carrying most payload values; `0x0EE`, which is written with `0x00000000` and `0x00004000` at a transition; and high-bit pseudo-address/control keys such as `0x80010000`, `0x90010001`, `0x90010002`, `0x9025...`, `0x9036...`, `0xA0000000`, `0xB0000000`, and `0x40000000`. The values form repeated blocks keyed by `0x033` indices, with mirrored sequences for suffixes `...01` and `...02`, suggesting paired hardware paths or contexts, but the chunk itself does not define those meanings.
+
+The integration role is data-driven: this table is likely consumed elsewhere by rtw89 table-loading code that interprets ordinary register keys and special control keys differently. Correctness depends on the external interpreter understanding the high-bit markers, block boundaries, and selector/value ordering exactly. The table likely affects device bring-up, calibration, channel/rate behavior, or PHY/RF tuning rather than general kernel logic.
+
+Risks are mostly data integrity risks. A single changed hex constant, deleted sentinel-like marker, reordered pair, or malformed entry could silently alter hardware behavior. The chunk begins and ends mid-initializer, so syntax, array type, table name, and final terminators cannot be verified from this view. The repetition is probably intentional; deduplicating or “simplifying” it would be unsafe without the generator or hardware spec.
+
+Study notes: read this as firmware-like configuration, not algorithmic C. Track blocks by `0x033` index, then compare repeated sub-blocks under `0x80010000`, `0x900...01`, `0x900...02`, `0xA0000000`, and `0xB0000000`. The transition around `0x0EE` and the later larger payloads like `0x00003BEF`, `0x000039EE`, and `0x000019D8` likely marks a new table region or mode.

@@ -1,0 +1,21 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/amdgpu/gfx_v6_0.c`
+
+- Purpose: Southern Islands `gfx` IP block implementation for AMDGPU GFX6 (`TAHITI`, `PITCAIRN`, `VERDE`, `OLAND`, `HAINAN`). It owns firmware loading, register programming, ring/IB emission, RLC setup, CU/RB discovery, IRQ wiring, and power/clock-gating hooks.
+- Important symbols/configuration: `gfx_v6_0_ip_block` exports the lifecycle via `gfx_v6_0_ip_funcs`; `gfx_v6_0_gfx_funcs` and `gfx_v6_0_rlc_funcs` plug into the wider `adev->gfx` subsystem. ASIC-specific constants are hard-coded in `gfx_v6_0_constants_init()` and `gfx_v6_0_tiling_mode_table_init()`, including golden `GB_ADDR_CONFIG` values and large per-chip tile-mode tables.
+- Firmware/ABI surface: `MODULE_FIRMWARE(...)` declares required PFP/ME/CE/RLC blobs per chip. `gfx_v6_0_init_microcode()`, `gfx_v6_0_cp_gfx_load_microcode()`, and `gfx_v6_0_rlc_resume()` parse `gfx_firmware_header_v1_0` / `rlc_firmware_header_v1_0` and stream ucode into CP/RLC registers, so firmware header layout is part of the effective ABI.
+- Hardware programming role: `gfx_v6_0_constants_init()` is the main bring-up sequence. It derives memory row size from `MC_ARB_RAMCFG`, writes `GB_ADDR_CONFIG` into multiple blocks, initializes tile modes, configures harvested RB/TCC topology, sets SPI/CU masks, cache invalidation defaults, FIFO sizing, and various fixed-function registers.
+- Topology discovery: `gfx_v6_0_setup_rb()`, `gfx_v6_0_setup_tcc()`, and `gfx_v6_0_get_cu_info()` read disable masks from hardware and rebuild software-visible backend/CU state. `gfx_v6_0_write_harvested_raster_configs()` rewrites raster config per SE when harvested parts disable RBs.
+- Command processor integration: ring helpers (`gfx_v6_0_ring_emit_ib`, `..._emit_fence`, `..._emit_vm_flush`, `..._emit_pipeline_sync`, `..._emit_wreg`) encode PACKET3 sequences for gfx and compute rings. `gfx_v6_0_cp_gfx_resume()` and `gfx_v6_0_cp_compute_resume()` program RB base/size/rptr/wptr registers and then validate with `amdgpu_ring_test_helper()`.
+- RLC/clear-state path: `verde_rlc_save_restore_register_list` and `si_cs_data` feed `gfx_v6_0_rlc_init()`, which allocates save/restore and clear-state BOs. `gfx_v6_0_get_csb_size()` and `gfx_v6_0_get_csb_buffer()` serialize the clear-state buffer consumed later by `gfx_v6_0_cp_gfx_start()`.
+- IRQ/scheduler integration: `gfx_v6_0_sw_init()` registers EOP and privilege-fault interrupt IDs. `gfx_v6_0_eop_irq()` advances fences; `gfx_v6_0_priv_reg_irq()` and `gfx_v6_0_priv_inst_irq()` route faults into `drm_sched_fault()`.
+- Power/clock management: visible support exists for CG/PG toggles (`gfx_v6_0_enable_mgcg`, `gfx_v6_0_enable_cgcg`, `gfx_v6_0_update_gfx_pg`), but several helpers are stubs (`gfx_v6_0_init_cg`, `gfx_v6_0_enable_gds_pg`, `gfx_v6_0_enable_sclk_slowdown_on_pu/pd`) and `gfx_v6_0_select_me_pipe_q()` is explicitly unimplemented.
+- Risks: the file is register-heavy and dominated by chip-specific magic values, so small mistakes have hardware-wide impact. `gfx_v6_0_setup_spi()` is worth scrutiny: `mask <<= k` does not iterate simple CU bits and looks suspicious. The microcode loader mixes endian-qualified pointer casts in a delicate area. Large duplicated tile tables are hard to audit and easy to desynchronize across ASIC branches.
+- Study notes: trace the lifecycle `early_init -> sw_init -> hw_init -> rlc resume -> cp resume`. For behavior, focus on `GRBM_GFX_INDEX` scoping via `gfx_v6_0_select_se_sh()`, firmware header parsing, PACKET3 encoders in ring funcs, and harvested-part handling in RB/TCC/CU setup.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/amdgpu/gfx_v6_0.h`
+
+- Purpose: minimal public declaration header for the GFX6 IP block.
+- Important symbol: `extern const struct amdgpu_ip_block_version gfx_v6_0_ip_block;` is the only exported interface from this file.
+- Dependencies/integration: it assumes the consumer already has the definition of `struct amdgpu_ip_block_version` in scope; this header itself adds no includes or configuration.
+- Risks: because it is intentionally thin, include-order matters. Any future expansion here should be careful not to create hidden dependency cycles in the AMDGPU IP-block registration path.
+- Study notes: this header is purely a linkage point; the real behavior lives in `gfx_v6_0.c`.

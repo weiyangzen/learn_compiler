@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/clang/lib/Driver/ToolChains/BareMetal.cpp
+
+Source group: `group-004901-6282e01edf34`
+Grouped report: `Docs/researches/groups/group-004901-6282e01edf34_research.md`
+
+## `sources/llvm-project/clang/lib/Driver/ToolChains/BareMetal.cpp`
+Purpose: implements the generic bare-metal toolchain, including target matching, GCC-install detection, sysroot inference, multilib discovery/selection, include path setup, linker/static-archive job construction, and sanitizer capability advertising. Important symbols: target classifiers (`isRISCVBareMetal`, `isPPCBareMetal`, `isX86BareMetal`), `findRISCVMultilibs`, `computeClangRuntimesSysRoot`, `detectGCCToolchainAdjacent`, `BareMetal::computeSysRoot`, `findMultilibs`, `handlesTarget`, `AddClangSystemIncludeArgs`, `AddClangCXXStdlibIncludeArgs`, `baremetal::StaticLibTool::ConstructJob`, `baremetal::Linker::ConstructJob`, and `getSupportedSanitizers`; dependencies span GNU toolchain support, multilib builders, ARM/RISCV arch helpers, VFS/path APIs, and generic linker helpers. Integration role: this is the cross-arch ELF bare-metal fallback/primary toolchain that glues arch helpers, runtime selection, filesystem layout, and linker invocation into one coherent target. Risks/study notes: sysroot detection is heuristic and path-layout-sensitive (`crt0.o` adjacency check); GCC multilib support is only partially generalized; linker jobs assume static linking and manually manage CRT ordering; ARM and RISC-V receive extra per-arch linker policy (`--be8`, `--target2=rel`, `--no-relax`).

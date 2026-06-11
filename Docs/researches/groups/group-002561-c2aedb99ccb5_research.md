@@ -1,0 +1,81 @@
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_main.c`
+- Purpose: primary NIC-mode `mlx5e` driver implementation. It owns netdev lifecycle, queue/channel allocation, RX/TX/CQ object creation, feature toggles, MTU/XDP reconfiguration, stats aggregation, and auxiliary-driver probe/suspend/resume/remove for the Ethernet function.
+- Important symbols:
+  - `mlx5e_nic_profile`: NIC profile vtable wiring init/cleanup, RX/TX setup, enable/disable, stats, carrier, handlers, and feature flags.
+  - `mlx5e_netdev_ops`, `mlx5e_queue_mgmt_ops`, `mlx5e_stat_ops`: user-visible kernel hooks for open/close/xmit/TC/XDP/features/queue management/stats.
+  - Queue object builders/openers: `mlx5e_alloc_rq`, `mlx5e_open_rq`, `mlx5e_alloc_txqsq`, `mlx5e_open_txqsq`, `mlx5e_open_icosq`, `mlx5e_open_xdpsq`, `mlx5e_open_cq`, plus matching close/free paths.
+  - Reconfiguration path: `mlx5e_safe_switch_params`, `mlx5e_switch_priv_channels`, `mlx5e_safe_reopen_channels`, `mlx5e_change_mtu`, `mlx5e_xdp_set`.
+  - Feature gates: `mlx5e_hw_gro_supported`, `mlx5e_check_fragmented_striding_rq_cap`, `mlx5e_fix_features`, `mlx5e_set_features`.
+  - Driver entry points: `_mlx5e_probe`/`_mlx5e_remove`, suspend/resume wrappers, `mlx5e_init`/`mlx5e_cleanup`.
+- Configuration and behavior:
+  - Supports two RX queue models: cyclic RQ and linked-list striding RQ (`MLX5_WQ_TYPE_LINKED_LIST_STRIDING_RQ`), with extra SHAMPO/HW-GRO header-buffer setup on the striding path.
+  - Feature compatibility is enforced in code rather than declaratively: LRO/HW-GRO are rejected with XDP, AF_XDP, legacy RQ, or CQE compression; RX FCS interacts with RX timestamp placement; MQPRIO/HTB/XDP/PTP affect channel cloning and queue counts.
+  - Netdev feature exposure is computed from hardware capabilities and then pruned dynamically by `mlx5e_fix_features`.
+- Dependencies:
+  - Heavy dependence on mlx5 core command helpers and capability macros (`MLX5_CAP_*`, `mlx5_core_create_*`, `mlx5_core_modify_*`).
+  - Integrates with Linux networking subsystems: NAPI, page_pool, XDP/AF_XDP, DIM, tc/qdisc, VLAN, ethtool queue management, tunnel offloads, PTP, devlink health/traps.
+  - Calls into adjacent mlx5e modules for flow steering, representors, IPsec/PSP/MACsec/TLS, QoS/HTB, devcom MPV, monitoring, and reporters.
+- Integration role:
+  - This is the orchestration layer that binds device capabilities to common `mlx5e_priv` state and kernel netdev APIs.
+  - Representor code hooks into it through shared helpers like `mlx5e_open_locked`, `mlx5e_change_mtu`, `mlx5e_fold_sw_stats64`, and the generic profile-switching machinery.
+- Risks:
+  - Error unwinding is deeply nested; correctness depends on matching create/open order with destroy/free order across many object types.
+  - State transitions are concurrency-sensitive: `state_lock`, workqueues, notifier callbacks, `synchronize_net()`, and NAPI enable/disable must stay aligned.
+  - Queue/resource cloning and hot reconfiguration are constrained by many hidden invariants; several paths use `WARN_ON*` rather than graceful recovery.
+  - Probe/profile rollback logic can leave `priv->profile == NULL` after failed rollback, explicitly acknowledged in comments.
+- Study notes:
+  - Read in layers: probe/profile setup -> `mlx5e_attach_netdev` -> `mlx5e_open_channels` -> per-channel queue openers -> `mlx5e_activate_priv_channels`.
+  - The cleanest mental split is control plane (`profile`, feature switching, netdev ops) versus datapath object lifecycles (RQ/SQ/CQ/channel builders).
+  - SHAMPO/HW-GRO support is not just a feature bit; it adds header pages, a dedicated mkey, and special RQ state bits.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_rep.c`
+- Purpose: Ethernet e-switch representor implementation. It layers representor-specific netdev/profile behavior on top of common `mlx5e` infrastructure for uplink and non-uplink vports.
+- Important symbols:
+  - Profiles: `mlx5e_rep_profile` for VF/ordinary reps, `mlx5e_uplink_rep_profile` for the uplink representor.
+  - Netdev ops: `mlx5e_netdev_ops_rep` with representor-specific open/close/stats/MTU/carrier/TC hooks.
+  - Representor load/unload: `mlx5e_vport_rep_load`, `mlx5e_vport_rep_unload`, with uplink using profile-switch on an existing netdev and VF reps creating a new netdev.
+  - RX steering objects: `mlx5e_create_rep_ttc_table`, `mlx5e_create_rep_root_ft`, `mlx5e_create_rep_vport_rx_rule`.
+  - TX forwarding/reinject rules: `mlx5e_add_sqs_fwd_rules`, `mlx5e_sqs2vport_start/stop`, `mlx5e_rep_activate_channels`, `mlx5e_rep_deactivate_channels`.
+  - E-switch registration: `rep_ops`, `mlx5e_rep_probe`, `mlx5e_rep_remove`.
+- Configuration and behavior:
+  - Uplink and VF representors diverge materially:
+    - Uplink rep reuses the main uplink netdev, switches to a different profile, enables more stats/features, and listens for async port-affinity / multipath-e-switch events.
+    - VF reps allocate their own netdev and use a smaller feature surface (`max_tc = 1`, immutable namespace, simplified root FT handling).
+  - Stats are split between common software channel stats and vport hardware counters queried from eswitch/vport command interfaces.
+  - Offload flow tables are constructed differently for uplink versus non-uplink reps: uplink gets a dedicated root FT in the offloads namespace; non-uplink reps chain straight to their TTC table.
+- Dependencies:
+  - Built around e-switch APIs (`mlx5_eswitch_*`), representor registration, flow tables/rules, devcom peer iteration, tc representor modules, bridge/neigh support, and devlink health reporting.
+  - Reuses core mlx5e channel/RQ/SQ/open/close/stats helpers from `en_main.c`.
+- Integration role:
+  - This file is the glue between e-switch control-plane objects (`mlx5_eswitch_rep`) and `mlx5e`’s generic queue/netdev machinery.
+  - Channel activation adds send-to-vport rules for SQs so representor TX traffic is reinjected correctly into the e-switch.
+- Risks:
+  - Peer rule management is stateful and cross-device: `xarray` entries keyed by peer `vhca_id` must stay in sync with pair/unpair events.
+  - Uplink profile switching is delicate because it tries to preserve the uplink netdev identity while changing behavior underneath it.
+  - RX steering teardown order matters: vport RX rule -> root FT -> TTC -> RX resources.
+  - Error paths sometimes partially clean up shared state (`priv->fs`, `priv->rx_res`) instead of using a single symmetric teardown path.
+- Study notes:
+  - Distinguish “representor netdev management” from “representor datapath rules”; most file complexity is in the latter.
+  - The uplink path is special almost everywhere: stats groups, notifier handling, q counters, devlink reporter coverage, tc support, and tunnel metadata rules.
+  - `mlx5e_rep_get_stats()` reports representor hardware stats, while `mlx5e_rep_get_offload_stats()` exposes folded software CPU-hit stats.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_rep.h`
+- Purpose: internal representor header defining representor-private state, neighbor/encap/decap bookkeeping, uplink-only helper state, and public representor helper declarations/stubs.
+- Important symbols:
+  - `struct mlx5e_rep_priv`: top-level representor private object attached through `rep->rep_data[REP_ETH].priv`; holds `netdev`, flow-table/rule handles, SQ forwarding state, TC hash table, devlink reporter, and uplink-only substate.
+  - `struct mlx5_rep_uplink_priv`: uplink representor control plane for indirect block callbacks, tunnel entropy, unready flows, tunnel/encap mappings, post actions, CT, psample, bond support, internal ports, flow meters, action stats, and `mpesw_work`.
+  - Neighbor and tunnel objects: `mlx5e_neigh_update_table`, `mlx5e_neigh_hash_entry`, `mlx5e_encap_entry`, `mlx5e_decap_entry`, `mlx5e_mpls_info`.
+  - SQ forwarding structs: `mlx5e_rep_sq`, `mlx5e_rep_sq_peer`.
+  - Inline helpers: `mlx5e_rep_to_rep_priv()`, `mlx5e_eswitch_rep()`, `mlx5e_is_vport_rep()`.
+- Configuration/dependencies:
+  - Entire representor API is conditional on `CONFIG_MLX5_ESWITCH`; the header provides real declarations when enabled and no-op/false stubs otherwise.
+  - Depends on core mlx5e types from `en.h`, eswitch types, tunnel metadata (`ip_tunnels.h`), `rhashtable`, mutexes, and port tunnel support.
+- Integration role:
+  - Shared contract between representor core, TC/neigh/bridge helpers, and common NIC code.
+  - `mlx5e_is_vport_rep(priv)` is the key common-code discriminator: representor presence is modeled by `priv->ppriv` rather than a separate netdev type field.
+- Risks:
+  - Several objects have explicit lifetime machinery (`refcount_t`, `rcu_head`, `completion`, linked lists under locks); misuse would create hard-to-debug teardown races.
+  - Stubbed no-op variants under `!CONFIG_MLX5_ESWITCH` mean callers must tolerate features silently disappearing at build time.
+- Study notes:
+  - This header is the best map of representor state ownership: `rep` owns `mlx5e_rep_priv`; `mlx5e_rep_priv` points back to `netdev`; `priv->ppriv` links common `mlx5e_priv` to representor-specific state.
+  - Encap/decap entries are modeled as asynchronous resources with readiness completions, which explains many deferred/offload workflows in representor TC code.

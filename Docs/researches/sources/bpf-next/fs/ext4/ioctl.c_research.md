@@ -1,0 +1,17 @@
+# Research: sources/bpf-next/fs/ext4/ioctl.c
+
+Source group: `group-003572-4a0653c66f3d`
+Grouped report: `Docs/researches/groups/group-003572-4a0653c66f3d_research.md`
+
+## `sources/bpf-next/fs/ext4/ioctl.c`
+Purpose: ext4’s ioctl/control-path implementation for inode flags, superblock tuning, online resize hooks, shutdown, fsmap export, label/UUID changes, encryption/verity passthroughs, and a few ext4-specific maintenance operations. It is the main dispatcher via `__ext4_ioctl()`, with `ext4_ioctl()` and `ext4_compat_ioctl()` as entry points.
+
+Important symbols/configuration: `ext4_update_superblocks_fn()` coordinates primary plus backup superblock edits under `EXT4_FLAGS_RESIZING`; callbacks `ext4_sb_setlabel`, `ext4_sb_setuuid`, `ext4_sb_setparams`, `set_overhead` mutate on-disk superblock fields. `swap_inode_boot_loader()` and `swap_inode_data()` implement `EXT4_IOC_SWAP_BOOT` by exchanging inode payload/metadata and resetting checksum seeds with `ext4_reset_inode_seed()`. `ext4_ioctl_setflags()` enforces flag policy around `EXT4_JOURNAL_DATA_FL`, `EXT4_EXTENTS_FL`, `EXT4_CASEFOLD_FL`, `EXT4_DAX_FL`, and immutable handling. `ext4_ioctl_setproject()` is quota-feature-gated under `CONFIG_QUOTA`. `ext4_force_shutdown()` handles `EXT4_GOING_FLAGS_*`. Tune support is constrained by `TUNE_OPS_SUPPORTED`, `EXT4_TUNE_SET_*_SUPP`, and `SB_ENC_SUPP_MASK`.
+
+Dependencies: heavily coupled to ext4 journaling and metadata helpers (`ext4_journal_start*`, `ext4_mark_iloc_dirty`, `ext4_handle_dirty_metadata`, `ext4_fc_mark_ineligible`), block-group/resize code (`ext4_resize_begin/end`, `ext4_group_add`, `ext4_resize_fs`), quota (`dquot_*`, `__dquot_transfer`), fscrypt/fsverity ioctl helpers, VFS write gating (`mnt_want_write_file`), buffer-head APIs, and usercopy (`copy_from_user`, `copy_to_user`, `get_user`, `put_user`). Tracepoints such as `trace_ext4_update_sb`, `trace_ext4_shutdown`, and `trace_ext4_getfsmap_*` instrument sensitive paths.
+
+Integration role: this file is the ABI boundary for ext4-specific ioctls and several generic FS ioctls implemented with ext4 policy. It translates user ABI structures into ext4 internal formats (`fsmap`, `fsuuid`, `ext4_tune_sb_params`, compat group-add input), sequences locking/journaling/write-intent rules, and ensures on-disk updates propagate to primary and backup superblocks where required.
+
+Risks: many operations are privilege-sensitive and stateful; bugs here can corrupt metadata or violate mount/inode invariants. Superblock update logic mixes journaled and non-journaled backup writes by design, so recovery depends on fsck for some cases. `swap_inode_boot_loader()` has a multi-step revert path with quota and dirty-mark error handling that is subtle. Tune/ioctl validation is feature-flag dense; incorrect gating around casefold, checksum seed, stable inodes, DAX, or metadata checksums would create ABI-visible misbehavior. Usercopy structure validation is present but scattered, so this file is a good place to study for ext4 ioctl attack surface.
+
+Study notes: start with `__ext4_ioctl()` to map commands to helpers, then trace the shared write pattern `mnt_want_write_file` -> journal start/reserve -> mutate -> dirty/stop. For superblock mutations, compare `ext4_update_primary_sb()` vs `ext4_update_backup_sb()`. For flag semantics, read `ext4_ioctl_check_immutable()`, `dax_compatible()`, and `ext4_ioctl_setflags()` together. For admin tuning, `ext4_ioctl_get_tune_sb()` and `ext4_ioctl_set_tune_sb()` show the user ABI and supported feature edit mask explicitly.

@@ -1,0 +1,17 @@
+# Research: sources/llvm-project/clang/lib/CIR/CodeGen/CIRGenExpr.cpp
+
+Source group: `group-004860-55f298d003b8`
+Grouped report: `Docs/researches/groups/group-004860-55f298d003b8_research.md`
+
+## `sources/llvm-project/clang/lib/CIR/CodeGen/CIRGenExpr.cpp`
+- Purpose: main expression-to-CIR lowering file for `CIRGenFunction`; it builds lvalues/rvalues, pointer/address computations, scalar loads/stores, field/array/vector/reference access, temporary materialization, conditionals, calls, and stack temporaries.
+- Important symbols: `emitPointerWithAlignment`, `emitLValueForField`, `emitDeclRefLValue`, `emitArraySubscriptExpr`, `emitCastLValue`, `emitCallExpr`, `emitMaterializeTemporaryExpr`, `emitIfOnBoolExpr`, `createTempAlloca`, `emitStoreOfScalar`, `emitLoadOfScalar`.
+- Record/field handling is a major theme. `emitAddrOfZeroSizeField` and `emitAddrOfFieldStorage` handle empty fields, unions, and `[[no_unique_address]]` overlap by using AST field offsets, CIR record layout (`CIRGenRecordLayout`), typed pointer bitcasts, and explicit pointer stride ops rather than opaque-pointer GEP semantics.
+- Memory/alignment model: `Address` carries pointer, element type, and alignment; many helpers refine alignment from AST/layout facts (`alignmentAtOffset`, array element alignment, natural pointee alignment). This is central to later load/store correctness and optimization.
+- Dependencies: tightly coupled to Clang AST (`Expr`, `FieldDecl`, `VarDecl`, `CXX*` nodes), CIR IR/CIR builder (`cir::PointerType`, `GetMemberOp`, `Vec*Op`, `IfOp`, `TernaryOp`, `AllocaOp`), MLIR types/attrs/locations, target ABI helpers, and `CIRGenModule`/`CIRGenTypes`.
+- Integration role: this is the bridge from semantic AST expression forms into structured CIR. Higher-level codegen calls here to obtain `LValue`, `RValue`, and `Address` objects; later lowering passes depend on the emitted CIR patterns such as typed pointer casts, `cir.copy`, `cir.ptr_stride`, `cir.get_global`, and explicit temporaries.
+- Calls: `emitCallee`, `emitDirectCallee`, and `emitCall` distinguish direct/builtin/indirect/pseudo-destructor paths, special-case inline builtins and CUDA kernel handles, and normalize unprototyped calls by bitcasting the callee pointer to an exact non-variadic CIR function type.
+- Object model coverage: supports bitfields, references, base/derived adjustments, member pointers, lambda capture fields, materialized temporaries with cleanup scheduling, vector/ext-vector element access, and aggregate-to-lvalue fallbacks.
+- Risks: the file is dense with `MissingFeatures` assertions and `errorNYI` branches, so many language corners are intentionally incomplete: OpenMP/CUDA/HLSL/ObjC/GC/sanitizers/debug info/TBAA details/volatile references/MS volatile/pointer auth/etc. Behavior is therefore correct only for the implemented subset.
+- Risks: typed-pointer CIR means many paths depend on precise bitcast/element-type management; mistakes around overlap (`[[no_unique_address]]`, unions, tail padding), array decay, and reference loading would surface as wrong CIR types or misaligned accesses rather than being hidden by LLVM opaque pointers.
+- Study notes: follow the dataflow around `Address`, `LValue`, and `RValue` first, then read field/array/cast/call/temp sections. The repeated pattern is “derive address + refine type/alignment + choose specialized load/store path”. The NYI/assert sites also effectively document current CIR codegen boundaries.

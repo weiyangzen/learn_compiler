@@ -1,0 +1,102 @@
+## `sources/bpf-next/drivers/usb/gadget/udc/lpc32xx_udc.c`
+- Purpose: Linux USB gadget UDC driver for LPC32xx SoCs. It wraps the LPC32xx device controller, an external ISP1301/STOTG04 transceiver over I2C, EP0 FIFO transfers, and DMA-backed non-control endpoints.
+- Important symbols/configuration:
+  - `struct lpc32xx_udc`: central controller state: gadget, platform resources, clock, transceiver client, DMA tables/pool, endpoint array, VBUS/pullup/power state, work items, suspend/EP0 state.
+  - `struct lpc32xx_ep` and `struct lpc32xx_request`: per-endpoint/per-request wrappers around `usb_ep` and `usb_request`; non-EP0 requests may carry a DMA descriptor (`lpc32xx_usbd_dd_gad`).
+  - Large register/mask block defines the protocol engine, FIFO, DMA, and command interface.
+  - `controller_template`: statically defines 16 logical endpoints, their caps, maxpacket, and hardware endpoint base mapping.
+  - OF match: `"nxp,lpc3220-udc"`.
+- Dependencies:
+  - Kernel USB gadget core (`usb_gadget_ops`, `usb_ep_ops`, `usb_add_gadget_udc`).
+  - Platform/MMIO/IRQ/clock APIs.
+  - I2C SMBus access to ISP1301-compatible transceiver.
+  - DMA coherent allocation for UDCA and a DMA pool for descriptors.
+  - Optional `debugfs` state dump under `driver/udc`.
+- Integration role:
+  - `probe()` wires resources, configures the transceiver, allocates DMA backing, requests four IRQs (LP, HP, DMA, transceiver/VBUS), initializes endpoint state, and registers the gadget.
+  - `lpc32xx_start()`/`lpc32xx_stop()` bind and unbind the gadget driver; VBUS and pullup state control whether the controller clocks and protocol engine are active.
+  - EP0 is handled synchronously in FIFO mode; all other realized endpoints use DMA completion plus endpoint interrupts for deferred ZLPs.
+- Risks:
+  - `udc_ep0_out_req()` increments `req->req.actual` by `bufferspace`, not by the actual bytes returned in `tr`; short OUT packets can overcount.
+  - In `udc_handle_dev()`, suspend/resume paths set `poweron` but call `schedule_work(&udc->pullup_job)` instead of `power_job`; visible mismatch suggests transceiver power handling may be wrong.
+  - Several protocol-engine waits are busy loops with debug logging only on timeout; recovery is limited.
+  - `lpc32xx_start()` forces `gadget.is_selfpowered = 1`, which may encode a board assumption rather than hardware discovery.
+- Study notes:
+  - Read the file in layers: register/command macros, transceiver bring-up (`isp1301_*`), protocol helpers, endpoint queueing, DMA completion, then IRQ/top-level gadget ops.
+  - EP numbering is subtle: 16 logical endpoints map onto 32 hardware endpoints via `hwep_num_base` plus direction.
+
+## `sources/bpf-next/drivers/usb/gadget/udc/m66592-udc.c`
+- Purpose: USB gadget driver for the Renesas M66592 controller, handling control transfers, configurable “pipes” for bulk/int/iso endpoints, VBUS detection, and optional FIFO/DMA-style data paths.
+- Important symbols/configuration:
+  - Core types come from the companion header: `struct m66592`, `struct m66592_ep`, `struct m66592_request`, `struct m66592_pipe_info`.
+  - `alloc_pipe_config()` maps a USB endpoint descriptor onto a hardware pipe, selecting pipe class, FIFO registers, and whether DMA-capable FIFOs (`D0FIFO`/`D1FIFO`) are used.
+  - `start_ep0()`, `start_packet_write()`, `start_packet_read()`, `irq_packet_*()`, and `irq_control_stage()` implement the transfer engine and control-state machine.
+  - `init_controller()` / `disable_controller()` differ materially for on-chip vs external-chip wiring and depend on platform data (`xtal`, `endian`, `vif`, `wr0_shorted_to_wr1`).
+- Dependencies:
+  - Platform driver with MMIO resource, single IRQ, and platform data (`struct m66592_platdata` from `<linux/usb/m66592.h>`).
+  - Optional clock management for on-chip variants.
+  - Gadget core registration via `usb_add_gadget_udc`.
+- Integration role:
+  - `probe()` maps registers, pulls platform data, requests IRQ, initializes endpoint objects and ep0 helper request, brings up controller clocks/mode, and registers the gadget.
+  - Runtime IRQ handling multiplexes VBUS sampling, device-state changes, control-stage transitions, FIFO-ready, and FIFO-empty events.
+  - A timer debounces/samples VBUS state before connect/disconnect actions.
+- Risks:
+  - `m66592_dequeue()` does not verify that `_req` is the queued request; it completes the passed object if the queue is merely non-empty.
+  - `clear_feature()` takes `list_entry(ep->queue.next, ...)` before checking `list_empty(&ep->queue)` in one branch, so an empty endpoint queue is unsafe there.
+  - Many paths rely on implicit queue non-emptiness (`list_entry(...)`) after interrupts; correctness depends on tight sequencing.
+  - DMA here is controller/FIFO mode selection, not generic Linux DMA-mapping usage; portability assumptions live in platform data and register programming.
+- Study notes:
+  - The main mental model is “USB endpoint descriptor -> hardware pipe -> FIFO/interrupt choreography”.
+  - Pipe allocation is capacity-limited: bulk may spill into isochronous pipe slots when dedicated bulk pipes are exhausted.
+  - Control transfer handling is largely hardware-stage driven through `CTSQ`/`DVSQ` status bits.
+
+## `sources/bpf-next/drivers/usb/gadget/udc/m66592-udc.h`
+- Purpose: Register map, bitfields, controller data structures, pipe classification helpers, and MMIO/FIFO inline accessors for the M66592 UDC.
+- Important symbols/configuration:
+  - Complete register/bit macro set for system config, FIFOs, interrupt enables/status, control transfer state, pipe config, and pipe control registers.
+  - Capacity/layout constants: `M66592_MAX_NUM_PIPE`, `M66592_MAX_NUM_BULK`, `M66592_MAX_NUM_ISOC`, `M66592_BASE_PIPENUM_*`, `M66592_BASE_BUFNUM`.
+  - Runtime structs:
+    - `m66592_pipe_info`: temporary hardware pipe config request.
+    - `m66592_request`: request wrapper with queue node.
+    - `m66592_ep`: endpoint object with FIFO register selections, pipe id/type, DMA-use flag, and queue/busy bits.
+    - `m66592`: controller object with endpoint lookup tables, timer/VBUS state, counters for allocated pipe classes, and gadget/driver pointers.
+  - Helper macros wrap register access and pipe IRQ enable/disable.
+- Dependencies:
+  - `<linux/clk.h>` and `<linux/usb/m66592.h>` for clock and platform-data definitions.
+  - MMIO accessors (`ioread16`, `ioread16_rep`, `iowrite16`, `iowrite32_rep`, `iowrite8`).
+- Integration role:
+  - This header is effectively the controller ABI used by `m66592-udc.c`; most of the driver logic is register-programming against these constants and inline helpers.
+  - Inline FIFO helpers encode hardware differences between on-chip 32-bit FIFO access and external 16-bit access.
+- Risks:
+  - Some macro names are reused across register contexts (`CNTMD`, `DIR`, `BSTS`, `SQCLR`, `PID`), which matches hardware docs but makes reading/searching error-prone.
+  - `M66592_GET_DT_TYPE(v)` references `DT_TYPE` instead of `M66592_DT_TYPE`; visible typo if ever used.
+  - FIFO write helpers contain board-specific endianness and odd-byte handling branches that are easy to misuse if platform data is wrong.
+- Study notes:
+  - Treat this file as the hardware glossary first: system/IRQ registers, then FIFO registers, then control/pipe registers.
+  - The `m66592` struct’s lookup tables (`pipenum2ep`, `epaddr2ep`) are central to understanding how IRQs route back to logical endpoints.
+
+## `sources/bpf-next/drivers/usb/gadget/udc/max3420_udc.c`
+- Purpose: SPI-based USB device-mode driver for MAX3420/MAX3421, exposing one control endpoint plus three bulk data endpoints and offloading all controller access to SPI register transactions.
+- Important symbols/configuration:
+  - `struct max3420_udc`: gadget state, SPI device, worker thread, VBUS/softconnect/suspend flags, setup packet cache, and a `todo` bitfield for deferred operations.
+  - `struct max3420_ep` / `struct max3420_req`: endpoint/request wrappers with per-endpoint queue and `todo` state.
+  - Register definitions cover MAX3420 SPI commands, endpoint FIFO/count registers, interrupt status/enables, USB control, and pin control.
+  - `max3420_thread()`: the core execution model. IRQ handlers mostly set bits and wake this thread, which serializes SPI traffic and state transitions under `spi_bus_mutex`.
+  - Endpoint topology is fixed: EP0 control, EP1 bulk OUT, EP2/EP3 bulk IN.
+  - OF compatibles: `"maxim,max3420-udc"` and `"maxim,max3421-udc"`.
+- Dependencies:
+  - SPI full-duplex controller requirement (`SPI_CONTROLLER_HALF_DUPLEX` is rejected).
+  - Device-tree IRQ names `"udc"` and optionally `"vbus"`.
+  - Gadget core registration via `usb_add_gadget_udc`.
+- Integration role:
+  - `probe()` sets SPI mode, allocates controller state, initializes gadget/endpoints, requests IRQs, and spawns a kernel thread that handles start/stop, interrupts, remote wakeup, endpoint enable/stall changes, and data movement.
+  - Self-powered designs are inferred from missing VBUS IRQ; otherwise VBUS transitions arrive through a separate IRQ handler.
+  - EP0 standard requests handled in-driver: `GET_STATUS`, `SET_ADDRESS`, and `SET/CLEAR_FEATURE`; others are forwarded to the gadget driver `setup()` callback.
+- Risks:
+  - `max3420_req_done()` calls the request’s completion callback directly instead of `usb_gadget_giveback_request()`, which is unusual for gadget drivers and may bypass expected core conventions.
+  - `max3420_remove()` takes `udc->lock` and then calls `kthread_stop()`, while the thread also acquires `udc->lock`; visible deadlock risk.
+  - Setup packet endianness handling is inconsistent: fields are reassigned with `cpu_to_le16()` and later compared/indexed without `le16_to_cpu()`, which is fragile outside little-endian assumptions.
+  - `max3420_ep_queue()` performs minimal validation: no enabled-endpoint check, no callback/buffer check, and no speed/state rejection beyond whatever later paths do.
+- Study notes:
+  - The driver is built around deferred state machines, not direct IRQ completion. Read it as “IRQ sets work bits; worker thread performs SPI and request progress”.
+  - Hardware capabilities are intentionally narrow here: fixed endpoint directions/types and full-speed only.

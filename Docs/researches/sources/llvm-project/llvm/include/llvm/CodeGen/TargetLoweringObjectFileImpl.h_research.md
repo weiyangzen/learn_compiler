@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/llvm/include/llvm/CodeGen/TargetLoweringObjectFileImpl.h
+
+Source group: `group-006182-8a8b2e69370d`
+Grouped report: `Docs/researches/groups/group-006182-8a8b2e69370d_research.md`
+
+## `sources/llvm-project/llvm/include/llvm/CodeGen/TargetLoweringObjectFileImpl.h`
+Purpose: declares the concrete `TargetLoweringObjectFile` subclasses for major object formats (`ELF`, `MachO`, `COFF`, `Wasm`, `XCOFF`, `GOFF`), i.e. the target-facing policy layer that maps globals/constants/EH metadata/jump tables to `MCSection` and symbol forms. Important symbols/configuration: per-format overrides such as `SelectSectionForGlobal`, `getExplicitSectionGlobal`, `getSectionForConstant`, ctor/dtor section selection, LSDA / personality lowering, and format-specific state like ELF `UseInitArray`, `PLTRelativeSpecifier`, `NextUniqueID`, COFF/Wasm unique IDs, GOFF default section names. Dependencies are the MC layer (`MCContext`, `MCSection`, `MCExpr`, `MCSymbol`, `MCStreamer`) plus IR/codegen nodes (`GlobalObject`, `MachineFunction`, `MachineModuleInfo`, `TargetMachine`). Integration role: central ABI/object-format boundary between target lowering and emitted object files. Risks/study notes: this is mostly interface surface, so real policy lives in `.cpp`; the large override matrix means format drift or missing overrides can silently misplace data/EH tables, and the mutable unique-ID / “used” tracking indicates section naming/comdat dedup behavior worth following in implementations.

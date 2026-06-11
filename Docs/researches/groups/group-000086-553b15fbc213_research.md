@@ -1,0 +1,110 @@
+## `sources/binutils-gdb/bfd/archive.c`
+- Purpose: core BFD archive implementation for reading, iterating, indexing, and writing `ar`/library files, including normal archives, thin archives, nested archives, BSD/SVR4/BSD4.4 long-name schemes, and archive symbol maps.
+- Important symbols/configuration:
+  - `carsym`, `symindex`, `_bfd_elt_nil`, `_bfd_elt_eq`: canonical archive symbol references and archive-member identity abstraction.
+  - `struct ar_cache`, `_bfd_look_for_bfd_in_cache`, `_bfd_add_bfd_to_archive_cache`: lazy member-BFD cache keyed by member file offset.
+  - `_bfd_generic_read_ar_hdr_mag`, `get_extended_arelt_filename`, `is_bsd44_extended_name`: parse archive headers and long-name encodings.
+  - `_bfd_get_elt_at_filepos`, `bfd_openr_next_archived_file`, `bfd_generic_openr_next_archived_file`: member materialization and sequential traversal.
+  - `bfd_generic_archive_p`, `bfd_slurp_armap`, `_bfd_slurp_extended_name_table`: initial archive recognition and metadata loading.
+  - `_bfd_construct_extended_name_table`, `_bfd_archive_bsd44_construct_extended_name_table`: output-side long-name table generation.
+  - `_bfd_write_archive_contents`, `_bfd_compute_and_push_armap`, `_bfd_bsd_write_armap`, `_bfd_coff_write_armap`: final archive emission and symbol map writing.
+- Dependencies:
+  - BFD core allocation/I/O/error APIs (`bfd_alloc`, `bfd_read`, `bfd_write`, `bfd_seek`, `bfd_set_error`, `bfd_check_format`).
+  - Format structs/macros from `aout/ar.h`, ranlib support from `aout/ranlib.h`.
+  - Hash table cache via `hashtab.h`; pathname helpers via `filenames.h`; plugin/linker hooks via `plugin.h` and `bfdlink.h`.
+- Integration role:
+  - This is the generic archive backend that target vectors dispatch into via `BFD_SEND`.
+  - It bridges archive containers to ordinary member BFDs, including external-file proxies for thin archives.
+  - It also feeds the linker/archive lookup path through armap parsing and symbol-to-member resolution.
+- Risks:
+  - Heavy malformed-input surface: offset parsing, long-name indexes, size arithmetic, nested thin archive references, and padding computations. The file contains many explicit guards, suggesting prior bug history.
+  - Thin archive behavior is path-sensitive; relative-path adjustment and nested archive reopening can be fragile across cwd/symlink differences.
+  - Cache ownership/lifetime is subtle: members can be shared across iteration, cached by offset, and unlinked during cleanup.
+  - Writing symbol maps depends on object symbol canonicalization and optional plugin/LTO handling; missing plugins degrade behavior with warnings.
+- Study notes:
+  - Read the file in three passes: header/name parsing, member lookup/traversal, then output/map construction.
+  - Thin archives are the main conceptual branch: members may be external files or members of nested archives, not bytes stored inline.
+  - `first_file.file_offset`, `proxy_handle.file_offset`, `origin`, `parsed_size`, and `extra_size` are the key state fields to track when reasoning about layout.
+
+## `sources/binutils-gdb/bfd/archive64.c`
+- Purpose: 64-bit archive symbol-map support, specifically Irix/MIPS-style `/SYM64/` armaps for archives whose member offsets exceed 32-bit range.
+- Important symbols/configuration:
+  - `_bfd_archive_64_bit_slurp_armap`: parses a 64-bit armap, reading 8-byte symbol count and 8-byte member offsets.
+  - `_bfd_archive_64_bit_write_armap`: emits a `/SYM64/` symbol table with 8-byte offsets and 8-byte-aligned payload size.
+  - Uses `bfd_getb64`/`bfd_putb64` and `BFD_ALIGN`; keyed off `BFD64` support in callers.
+- Dependencies:
+  - Shares archive structs/state with `archive.c` (`artdata`, `areltdata`, `carsym`, `ARFMAG`, `SARMAG`).
+  - Uses generic BFD allocation/I/O/error routines.
+- Integration role:
+  - Acts as the overflow/fallback path when 32-bit archive map formats cannot encode member offsets.
+  - `archive.c` dispatches here when it detects `/SYM64/` on input or when output offsets would exceed 32-bit limits.
+- Risks:
+  - Arithmetic is concentrated around `parsed_size`, `nsymz`, `ptrsize`, `stringsize`, and combined allocation size; the code explicitly defends against overflow and malformed sizes.
+  - Behavior is specialized to one historical format; compatibility with other “64-bit archive” variants is intentionally narrow.
+- Study notes:
+  - This file is small because it only replaces armap encoding/decoding, not general member parsing.
+  - Compare it directly with `do_slurp_coff_armap` and `_bfd_coff_write_armap`/`_bfd_bsd_write_armap` in `archive.c` to see the 32-bit vs 64-bit delta.
+
+## `sources/binutils-gdb/bfd/archures.c`
+- Purpose: central registry and utility layer for BFD architecture descriptors (`bfd_arch_info_type`), architecture lookup, compatibility checks, and parsing of architecture names.
+- Important symbols/configuration:
+  - Large documented `enum bfd_architecture` and many `bfd_mach_*` constants define the ABI-visible architecture/machine taxonomy.
+  - `bfd_arch_info_type` documents the per-architecture contract: word/address/byte sizes, names, compatibility/scan hooks, fill hook, linked variants, and relocation-disassembly hint.
+  - `bfd_archures_list[]`: compile-time registry of architecture roots, optionally filtered by `SELECT_ARCHITECTURES`.
+  - Core APIs: `bfd_scan_arch`, `bfd_arch_list`, `bfd_lookup_arch`, `bfd_default_set_arch_mach`, `bfd_arch_get_compatible`, `bfd_octets_per_byte`.
+  - Defaults: `bfd_default_arch_struct`, `bfd_default_compatible`, `bfd_default_scan`, `bfd_arch_default_fill`.
+- Dependencies:
+  - Extern references to per-architecture descriptors provided by many other backend files.
+  - Uses generic BFD allocation/error routines and section/target metadata from `bfd.h`/`libbfd.h`.
+- Integration role:
+  - This is the shared architecture vocabulary for the entire library: object readers/writers set `abfd->arch_info`, linkers query compatibility, UIs print names, and config parsing maps strings to concrete machine descriptors.
+  - The file is also part of public API surface via functions and documented enum/constants.
+- Risks:
+  - `bfd_archures_list[]` ordering matters because default variants are expected to lead each architecture chain.
+  - `bfd_default_scan` carries legacy compatibility parsing with hard-coded numeric aliases; extending it carelessly could create ambiguous matches.
+  - `bfd_arch_get_compatible` has special acceptance rules for unknown/plugin/binary targets, which can affect linker permissiveness.
+- Study notes:
+  - Separate the concerns: registry traversal, name parsing, compatibility, and byte-width helpers.
+  - The long enum/comment block is not just documentation; it defines stable identifiers many back ends and tools depend on.
+
+## `sources/binutils-gdb/bfd/ax_tls.m4`
+- Purpose: Autoconf macro to probe compiler support for thread-local storage storage-class syntax and define `TLS` accordingly.
+- Important symbols/configuration:
+  - `AC_DEFUN([AX_TLS], ...)`: exported macro.
+  - Probe order: `thread_local`, `_Thread_local`, `__thread`, `__declspec(thread)`, then `none`.
+  - Result cache: `ac_cv_tls`.
+  - On success: `AC_DEFINE_UNQUOTED([TLS], [$ac_cv_tls], ...)`.
+  - Optional caller hooks: `action-if-found`, `action-if-not-found`.
+- Dependencies:
+  - Standard Autoconf primitives: `AC_MSG_CHECKING`, `AC_CACHE_VAL`, `AC_COMPILE_IFELSE`, `AC_LANG_PROGRAM`, `AS_CASE`, `AS_IF`, `m4_ifnblank`.
+- Integration role:
+  - Build-time feature detection for BFD/binutils code that wants a portable `TLS` macro rather than hard-coding compiler-specific keywords.
+- Risks:
+  - Probe is compile-only, not runtime/semantic validation; success means syntax accepted, not necessarily uniform TLS behavior.
+  - Choice is first-match, so compilers supporting multiple forms get the earliest spelling, which may matter for mixed C/C++ or older compiler modes.
+- Study notes:
+  - This is configuration-source, not runtime code; its downstream effect is a preprocessor definition in generated configuration.
+  - The macro is intentionally conservative and caches results to avoid repeated test compiles.
+
+## `sources/binutils-gdb/bfd/bfd-in.h`
+- Purpose: master generated-input header for the BFD public API/common internals, establishing core scalar types, compile-time feature macros, utility macros, and small inline helpers.
+- Important symbols/configuration:
+  - Inclusion guard and enforced ordering: errors if `config.h` was not included first.
+  - Build configuration macros: `BFD_SUPPORTS_PLUGINS`, `BFD_ARCH_SIZE`, `BFD_DEFAULT_TARGET_SIZE`, `BFD64`.
+  - Core scalar typedefs: `bfd_vma`, `bfd_signed_vma`, `bfd_size_type`, `symvalue`, `file_ptr`, `ufile_ptr`, `flagword`, `bfd_byte`.
+  - Utility macros: `STRING_COMMA_LEN`, `PTR_ADD`, `NPTR_ADD`, `align_power`, `BFD_ALIGN`, `HALF_BFD_SIZE_TYPE`.
+  - Sanitizer detection: `BFD_ASAN`.
+  - Inline helpers: `startswith`, `bfd_plugin_enabled`.
+  - Forward declarations for major BFD types and linker structs.
+- Dependencies:
+  - Generated substitutions like `@supports_plugins@`, `@wordsize@`, `@bfd_file_ptr@`.
+  - Requires `ansidecl.h`, `symcat.h`, `diagnostics.h`, standard integer/time/string/stat headers.
+- Integration role:
+  - Defines the type widths and helper semantics that archive handling, object back ends, relocation code, and API consumers all share.
+  - `BFD64` selection here directly changes ABI-relevant integer widths across the library.
+- Risks:
+  - Because many typedefs/macros are generated from configure results, mismatched configuration/header generation would have wide impact.
+  - Pointer-arithmetic and alignment helpers are used in low-level parsing code; incorrect assumptions here would propagate broadly.
+- Study notes:
+  - This file is foundational context for reading the archive code: `bfd_size_type`, `file_ptr`, `BFD_ALIGN`, and `startswith` all appear there.
+  - Treat it as the library’s width/feature contract rather than a standalone implementation file.

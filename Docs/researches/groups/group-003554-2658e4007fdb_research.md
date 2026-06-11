@@ -1,0 +1,127 @@
+## `sources/bpf-next/fs/ceph/inode.c`
+- Purpose: core CephFS inode implementation. It owns inode allocation/eviction, inode lookup and hashing, MDS metadata assimilation, frag-tree maintenance, dentry/lease cache updates, readdir prepopulation, async inode work, and the main `getattr`/`setattr` path.
+- Important symbols:
+  - Inode lifecycle: `ceph_alloc_inode`, `ceph_free_inode`, `ceph_evict_inode`, `ceph_new_inode`, `ceph_get_inode`, `ceph_get_snapdir`.
+  - Metadata hydration: `ceph_fill_inode`, `ceph_fill_trace`, `ceph_fill_file_size`, `ceph_fill_file_time`, `ceph_inode_set_subvolume`.
+  - Dir fragmentation: `__get_or_create_frag`, `__ceph_find_frag`, `ceph_choose_frag`, `ceph_fill_dirfrag`, `ceph_fill_fragtree`.
+  - Readdir cache path: `ceph_readdir_prepopulate`, `fill_readdir_cache`, `ceph_readdir_cache_release`.
+  - Background work and truncation: `ceph_queue_inode_work`, `ceph_inode_work`, `ceph_do_invalidate_pages`, `__ceph_do_pending_vmtruncate`.
+  - Attribute ops: `__ceph_setattr`, `ceph_setattr`, `__ceph_do_getattr`, `ceph_getattr`, `ceph_permission`, `ceph_do_getvxattr`.
+- Configuration and protocol-relevant behavior:
+  - `CONFIG_FS_ENCRYPTION` gates fscrypt auth blobs, encrypted symlink handling, and encrypted truncate RMW via `fill_fscrypt_truncate`.
+  - Capability bits (`CEPH_CAP_*`) drive whether updates are applied locally or must go to MDS; `ceph_try_to_choose_auth_mds` biases metadata reads toward the auth MDS for some lock/xattr/rstat cases.
+  - Snapshots are special-cased throughout (`CEPH_NOSNAP`, `CEPH_SNAPDIR`), including snapdir inode synthesis and device reporting in `ceph_getattr`.
+- Dependencies:
+  - Heavy VFS integration: `inode`, `dentry`, page cache, `i_rwsem`, ACL/xattr helpers, `generic_fillattr`, `setattr_prepare`, `generic_permission`.
+  - Ceph MDS client/reply machinery from `super.h`, `mds_client.h`, `cache.h`, `crypto.h`, plus netfs/fscache helpers and fscrypt.
+  - Uses rbtrees for dir frag state and cap/xattr indexing; workqueues for deferred writeback/invalidate/truncate.
+- Integration role:
+  - This is the glue between remote MDS state and local VFS objects. `ceph_fill_inode` and `ceph_fill_trace` are the main reply-consumption entry points; they populate mode/size/timestamps/layout/xattrs/caps and wire dentries to inodes. `ceph_readdir_prepopulate` extends that into speculative cache warming for directory scans.
+- Risks:
+  - Concurrency is dense: `i_ceph_lock`, `i_fragtree_mutex`, `i_truncate_mutex`, `snap_rwsem`, `d_lock`, and workqueue ordering all interact; correctness depends on capability state and version sequencing.
+  - `decode_encrypted_symlink` writes `sym[declen + 1] = '\0'` after allocating `enclen + 1`, which is worth auditing for an off-by-one bug.
+  - Several paths intentionally tolerate stale racing metadata and fall back to warnings or retries (`WARN_ONCE` on reply-dir mismatch, `-EAGAIN` retry loop for encrypted truncate), so edge behavior is subtle.
+- Study notes:
+  - Read this around the capability model first: most branching depends on “what caps are issued locally vs remotely authoritative”.
+  - Trace one request end-to-end through `ceph_fill_trace` and one mutation through `__ceph_setattr`; those two paths explain most cache coherency decisions.
+
+## `sources/bpf-next/fs/ceph/io.c`
+- Purpose: serialization layer between buffered I/O and direct I/O on Ceph inodes, implemented with `inode->i_rwsem` plus the `CEPH_I_ODIRECT` inode flag.
+- Important symbols:
+  - Buffered path: `ceph_start_io_read`, `ceph_end_io_read`, `ceph_start_io_write`, `ceph_end_io_write`.
+  - Direct path: `ceph_start_io_direct`, `ceph_end_io_direct`.
+  - Internal transitions: `ceph_block_o_direct` clears `CEPH_I_ODIRECT` and waits for active DIO; `ceph_block_buffered` sets it and flushes buffered state with `filemap_write_and_wait`.
+- Dependencies:
+  - VFS inode locking (`i_rwsem`), DIO wait (`inode_dio_wait`), page cache writeback, and Ceph-private `i_ceph_lock` / `i_ceph_flags`.
+- Integration role:
+  - Acts as a narrow policy fence for callers elsewhere in CephFS: buffered readers/writers and O_DIRECT users can coordinate without each call site reimplementing the barrier rules.
+- Risks:
+  - Correctness depends on the memory barriers around atomic flag changes; this file is synchronization-sensitive even though the logic is short.
+  - `ceph_block_buffered` only flushes and comments `FIXME: unmap_mapping_range?`, so buffered/direct transition semantics are intentionally conservative but may still deserve review for mmap interactions.
+- Study notes:
+  - The optimistic shared-lock fast path followed by exclusive-lock slow path is the core pattern here.
+  - Compare read vs direct start functions: they are mirror images around the `CEPH_I_ODIRECT` bit.
+
+## `sources/bpf-next/fs/ceph/io.h`
+- Purpose: public prototypes for CephFS I/O-mode transition helpers.
+- Important symbols:
+  - `ceph_start_io_read`, `ceph_end_io_read`
+  - `ceph_start_io_write`, `ceph_end_io_write`
+  - `ceph_start_io_direct`, `ceph_end_io_direct`
+- Configuration and ABI notes:
+  - `__must_check` on the start functions matters: callers are expected to handle interruptible lock acquisition failures.
+- Dependencies:
+  - Minimal header surface; only needs `linux/compiler_attributes.h` and forward visibility of `struct inode` through includers.
+- Integration role:
+  - Small but important contract boundary: any CephFS code that wants buffered/direct exclusion should come through these helpers instead of manipulating `i_rwsem`/`CEPH_I_ODIRECT` ad hoc.
+- Risks:
+  - No inline documentation in the header, so the behavioral contract lives in `io.c`; misuse by callers is easy if they do not pair start/end correctly.
+- Study notes:
+  - Treat this header as the API summary for the buffered-vs-direct locking model.
+
+## `sources/bpf-next/fs/ceph/ioctl.c`
+- Purpose: dispatch and implement CephFS-specific ioctls plus fscrypt ioctl forwarding/vetting.
+- Important symbols:
+  - Layout ioctls: `ceph_ioctl_get_layout`, `ceph_ioctl_set_layout`, `ceph_ioctl_set_layout_policy`, `__validate_layout`.
+  - Data placement query: `ceph_ioctl_get_dataloc`.
+  - Per-file mode toggles: `ceph_ioctl_lazyio`, `ceph_ioctl_syncio`.
+  - Fscrypt gating: `vet_mds_for_fscrypt`, `ceph_set_encryption_policy`.
+  - Dispatcher: `ceph_ioctl`, with debug helper `ceph_ioctl_cmd_name`.
+- Configuration and protocol-relevant behavior:
+  - Layout validation enforces page alignment and membership in `mdsmap->m_data_pg_pools`.
+  - Fscrypt support is accepted only if an MDS session advertises `CEPHFS_FEATURE_ALTERNATE_NAME`.
+  - `ceph_set_encryption_policy` rejects directories with striped layout (`stripe_count > 1`).
+- Dependencies:
+  - Relies on Ceph MDS request APIs for layout changes, OSD mapping helpers for dataloc, fscrypt ioctl helpers, and usercopy helpers for ioctl payloads.
+- Integration role:
+  - Exposes cluster-specific functionality to userspace: file layout manipulation, physical object placement introspection, and Ceph-specific consistency mode toggles.
+- Risks:
+  - Ioctl ABI is stable surface area; structures in `ioctl.h` and exact command routing matter for userspace compatibility.
+  - `vet_mds_for_fscrypt` stops after the first non-null session slot, so mixed-feature session sets may deserve scrutiny.
+- Study notes:
+  - The easiest path to understand is `GET_DATALOC`: it shows how Ceph maps logical file offsets to object/pool/PG/OSD data.
+  - Layout setters are MDS operations, while dataloc is OSD-map derived and read-only.
+
+## `sources/bpf-next/fs/ceph/ioctl.h`
+- Purpose: userspace ioctl ABI definitions for CephFS layout control, datalocation queries, and lazy/sync I/O toggles.
+- Important symbols:
+  - Magic number: `CEPH_IOCTL_MAGIC`.
+  - ABI structs: `struct ceph_ioctl_layout`, `struct ceph_ioctl_dataloc`.
+  - Ioctl numbers: `CEPH_IOC_GET_LAYOUT`, `CEPH_IOC_SET_LAYOUT`, `CEPH_IOC_SET_LAYOUT_POLICY`, `CEPH_IOC_GET_DATALOC`, `CEPH_IOC_LAZYIO`, `CEPH_IOC_SYNCIO`.
+- ABI notes:
+  - Fields use fixed-width integer types and explicit comments on in/out direction.
+  - `preferred_osd` is documented obsolete yet preserved in the ABI.
+  - `CEPH_IOC_SET_LAYOUT_POLICY` and `CEPH_IOC_SYNCIO` both use ioctl number `5` but different direction/type macros; that is visible and should be checked against intended ABI compatibility.
+- Dependencies:
+  - Standard Linux ioctl and type headers; `sockaddr_storage` is part of the dataloc payload.
+- Integration role:
+  - Defines the binary contract consumed by `ioctl.c` and by userspace tools that tune CephFS striping or inspect data placement.
+- Risks:
+  - This header is ABI-critical: structure layout or command-number changes would break userspace.
+  - The reused ioctl number is the main thing to verify when studying compatibility behavior.
+- Study notes:
+  - Read this together with `ioctl.c`; the header explains intent, while the C file shows which fields are actually honored or ignored.
+
+## `sources/bpf-next/fs/ceph/locks.c`
+- Purpose: CephFS distributed file-lock bridge. It converts VFS/POSIX/flock operations into MDS requests, mirrors successful locks into local VFS lock state, and serializes lock state for export.
+- Important symbols:
+  - Init and owner encoding: `ceph_flock_init`, `secure_addr`, `lock_secret`.
+  - File lock lifecycle hooks: `ceph_fl_copy_lock`, `ceph_fl_release_lock`, `ceph_fl_lock_ops`.
+  - Remote lock RPC: `ceph_lock_message`, `ceph_lock_wait_for_completion`.
+  - User-visible entry points: `ceph_lock` for POSIX locks, `ceph_flock` for flock locks.
+  - Serialization helpers: `ceph_count_locks`, `ceph_encode_locks_to_buffer`, `ceph_locks_to_pagelist`, `lock_to_ceph_filelock`.
+- Configuration and protocol-relevant behavior:
+  - Lock owner is obfuscated with a boot-random `lock_secret` and marked by setting bit 63 so MDS treats owner as globally identifying.
+  - `CEPH_MDS_OP_SETFILELOCK` / `GETFILELOCK` are the protocol operations; waiting lock requests can be interrupted and translated into unlock/intr messages.
+- Dependencies:
+  - Uses Linux `file_lock` / inode lock contexts, Ceph MDS request APIs, Ceph pagelists, and inode-private error state `CEPH_I_ERROR_FILELOCK`.
+- Integration role:
+  - Centralizes distributed lock semantics: server lock acquisition first, then local VFS lock installation, with rollback if local deadlock detection fails.
+  - Lock encoding helpers likely support cap/session recovery or state replay paths by packaging current local locks into Ceph protocol format.
+- Risks:
+  - Interrupt handling is subtle: `ceph_lock_wait_for_completion` races with reply processing and uses `r_fill_mutex` plus an interrupt-unlock request to reconcile state.
+  - Local and remote lock states must stay aligned; failures after remote success trigger explicit undo RPCs.
+  - `try_unlock_file`’s return convention is non-obvious (`0`, `1`, or error) and easy to misuse when auditing callers.
+- Study notes:
+  - Start with `ceph_lock` and `ceph_flock`; they show the policy difference between POSIX and flock integration.
+  - Then read `ceph_lock_message` to see the exact Ceph wire fields derived from VFS lock state.

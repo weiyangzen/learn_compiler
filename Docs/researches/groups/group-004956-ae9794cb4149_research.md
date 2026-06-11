@@ -1,0 +1,77 @@
+## `sources/llvm-project/clang/lib/Parse/ParsePragma.cpp`
+- Purpose: central pragma parsing layer for Clang’s parser. It registers language/target-specific `PragmaHandler`s with the `Preprocessor`, rewrites recognized pragmas into annotation tokens, and later consumes those annotations in `Parser::HandlePragma*` methods to update semantic state through `Sema`.
+- Important symbols/configuration:
+  - `Parser::initializePragmaHandlers()` / `resetPragmaHandlers()` install and uninstall handlers based on `LangOpts` and target triple gates such as `OpenCL`, `OpenMP`, `OpenACC`, `MicrosoftExt`, `CUDA`, `ZOSExt`, and RISCV target checks.
+  - Many small `PragmaHandler` subclasses parse specific syntaxes (`pack`, `visibility`, `clang section`, `float_control`, `clang attribute`, loop/unroll hints, OpenCL extension, MS pragmas, CUDA host/device, RISCV intrinsics).
+  - Annotation-token bridge is the dominant pattern: handlers allocate tokens / payloads via `PP.getPreprocessorAllocator()`, set `tok::annot_pragma_*`, then `PP.EnterTokenStream(...)`.
+  - Parser-side consumers (`HandlePragmaPack`, `HandlePragmaFPContract`, `HandlePragmaAttribute`, `HandlePragmaOpenCLExtension`, etc.) unpack payloads and call `Actions.ActOnPragma*`.
+  - `PragmaAttributeInfo`, `TokFPAnnotValue`, `PragmaLoopHintInfo`, and bit-packed integer payloads encode deferred pragma semantics.
+- Dependencies:
+  - Heavy coupling to `Preprocessor`, `Token`, `Parser`, `Sema`, `LangOptions`, `TargetInfo`, `ASTContext`, and diagnostics.
+  - OpenMP/OpenACC/CUDA/RISCV/OpenCL handling depends on feature-specific Sema entry points and token kinds defined elsewhere.
+- Integration role:
+  - This file is the parser-facing boundary between raw `#pragma` text and semantically meaningful parser events.
+  - `ParseStmt.cpp` later handles many of these annotation tokens at statement / compound-statement boundaries; file-scope pragmas are also consumed via parser handlers here.
+  - MS/zOS handlers use token reinjection to reparse pragma bodies with normal parser routines instead of bespoke parsing.
+- Risks:
+  - Large conditional matrix across language modes and targets; regressions can be very mode-specific.
+  - Multiple ownership/lifetime paths for annotation payloads and reinjected token arrays; easy to break if token-stream assumptions change.
+  - Several payloads are encoded with `reinterpret_cast<void *>` and bit packing; this is compact but brittle.
+  - Scope-sensitive pragmas (`fp`, `fenv_access`, `float_control`, loop hints, attribute push/pop) depend on correct consumption timing across file / compound / statement scopes.
+  - `ParsePragmaAttribute` recovery is complex and diagnostic-heavy; attribute subject matching is a likely maintenance hotspot.
+- Study notes:
+  - Read it as two halves: preprocessor handlers produce `annot_pragma_*`; parser handlers consume them and call `Sema`.
+  - Track one feature end-to-end, such as `#pragma pack` or `#pragma clang attribute`, to understand the general design.
+  - Cross-reference `Actions.ActOnPragma*` implementations and statement-level consumers in `ParseStmt.cpp`.
+
+## `sources/llvm-project/clang/lib/Parse/ParseReflect.cpp`
+- Purpose: very early C++26 reflection parsing for `^^` expressions.
+- Important symbols/configuration:
+  - `Parser::ParseCXXReflectExpression()` is the only visible entry point.
+  - It forces an unevaluated context with `EnterExpressionEvaluationContext`, consumes `tok::caretcaret`, and currently only accepts a restricted reflection operand path through `isCXXTypeId(TentativeCXXTypeIdContext::AsReflectionOperand)`.
+  - Parsed type flow: `ParseTypeName` -> `Actions.GetTypeFromParser` -> synthesize `TypeSourceInfo` if needed -> canonicalize/unqualify type -> allow only builtin types -> `Actions.ActOnCXXReflectExpr`.
+  - Visible TODOs explicitly note missing support for global namespace, reflection-name, id-expression, and broader `type-id` forms.
+- Dependencies:
+  - Depends on `Parser`, `Sema`, `TypeResult`, `TypeSourceInfo`, and diagnostics.
+  - Includes `LocInfoType.h`, though the visible code path is mainly parser/sema driven.
+- Integration role:
+  - This is an expression parser leaf that converts the new token form into an AST/Sema action.
+  - The function is intentionally conservative: it parses syntax but blocks almost all operand categories except builtin types.
+- Risks:
+  - Feature is clearly incomplete; callers must expect many valid future reflection operands to diagnose today.
+  - Canonicalization/unqualification before the builtin check narrows behavior and may hide distinctions needed once richer reflection support lands.
+  - Because it always enters an unevaluated context, semantic interactions with future operand forms will need careful expansion.
+- Study notes:
+  - Treat this as scaffolding rather than full feature logic.
+  - The key current contract is “`^^` + builtin type-id only”; everything else ends at `diag::err_cannot_reflect_operand`.
+  - Follow `ActOnCXXReflectExpr` and the parser entry point that dispatches to this function to see the complete path.
+
+## `sources/llvm-project/clang/lib/Parse/ParseStmt.cpp`
+- Purpose: main parser implementation for statements, statement-or-declaration disambiguation, compound statements, control flow, SEH/C++ try blocks, and statement-level pragma handling.
+- Important symbols/configuration:
+  - Top-level flow is `ParseStatement()` -> `ParseStatementOrDeclaration()` -> `ParseStatementOrDeclarationAfterAttributes()`.
+  - Attribute handling is deliberately ordered: C++11 attributes first, then GNU/MS/OpenCL/HLSL-specific forms, because statement-vs-declaration parsing depends on order.
+  - Statement dispatch is driven by a large token switch covering labels, declarations, expressions, control flow, asm, ObjC, OpenMP/OpenACC, and many `annot_pragma_*` tokens created in `ParsePragma.cpp`.
+  - Compound-statement machinery:
+    - `ParseCompoundStatement()`, `ParseCompoundStatementBody()`
+    - `ParseCompoundStatementLeadingPragmas()` applies file/compound-scope pragma annotations before normal statements.
+  - Control-flow parsers include `ParseIfStatement`, `ParseSwitchStatement`, `ParseWhileStatement`, `ParseDoStatement`, `ParseForStatement`, with careful `ParseScope` setup and condition parsing via `ParseParenExprOrCondition`.
+  - `ParsePragmaLoopHint()` converts queued pragma-hint annotations into pragma-form attributes attached to the next statement.
+  - `ParseFunctionStatementBody()` / `ParseFunctionTryBlock()` connect statement parsing to function bodies and save/restore pragma-related semantic state.
+- Dependencies:
+  - Tight coupling to `Parser`, `Sema`, `Scope`, OpenMP/OpenACC/ObjC support, typo correction, code completion, and pragma annotation token kinds.
+  - Uses RAII helpers extensively for scopes, expression evaluation context, pragma stack state, and delimiter balancing.
+- Integration role:
+  - This is the parser’s control-center for executable syntax.
+  - It is also where many deferred pragma effects become active: some pragmas are rejected in statement position, some are applied at compound-statement start, and loop-hint pragmas are converted into attributes on following statements.
+  - The file bridges raw syntax to `Actions.ActOn*` semantic builders for nearly every statement form.
+- Risks:
+  - Statement/declaration ambiguity is subtle, especially with attributes, `template`, `__extension__`, and C vs C++ scope rules.
+  - Pragma handling is split between immediate rejection, immediate semantic application, and deferred “attach to next statement” logic; mistakes here can shift scope or silently drop effects.
+  - `for` parsing is particularly complex because it multiplexes classic `for`, C++ range-for, ObjC fast enumeration, and coroutine `for co_await`.
+  - Recovery logic is broad and pragmatic; changes can affect downstream diagnostics or AST shape even when parsing still “succeeds”.
+  - Misleading-indentation diagnostics depend on source layout, token positions, and directive counts, so they are easy to perturb accidentally.
+- Study notes:
+  - Read in layers: dispatch, compound-statement handling, then individual statement parsers.
+  - For pragma interactions, pair this file with `ParsePragma.cpp`: producer there, consumer here.
+  - For scope behavior, track `ParseScope` creation and exit in `if`/`switch`/`while`/`for`; much of Clang’s correctness here is in scope timing rather than token parsing alone.

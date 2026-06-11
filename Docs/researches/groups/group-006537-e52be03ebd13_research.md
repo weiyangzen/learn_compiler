@@ -1,0 +1,177 @@
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsInstructionSelector.cpp`
+- Purpose: GlobalISel instruction selector for Mips. It bridges legalized generic MIR opcodes into concrete Mips machine instructions, with TableGen-generated matching via `MipsGenGlobalISel.inc` plus a large manual fallback switch.
+- Important symbols:
+  - `MipsInstructionSelector` owns target context (`TM`, `STI`, `TII`, `TRI`, `RBI`) and overrides `select`.
+  - Helpers `isRegInGprb` / `isRegInFprb` drive bank-sensitive selection.
+  - `getRegClassForTypeOnBank` maps LLT + bank to concrete register classes (`GPR32`, `GPR64`, `FGR32`, `FGR64`, `AFGR64`).
+  - `materialize32BitImm` emits `ORi`, `LUi`, `ADDiu`, or `LUi`+`ORi` sequences for 32-bit constants.
+  - `selectLoadStoreOpCode`, `buildUnalignedStore`, `buildUnalignedLoad` cover scalar/FP/MSA memory ops and software unaligned handling.
+- Dependencies/integration:
+  - Uses GlobalISel core (`InstructionSelector`, `MachineIRBuilder`, generated match tables).
+  - Relies heavily on `MipsSubtarget` feature checks such as `isFP64bit()`, `hasMSA()`, `systemSupportsUnalignedAccess()`, PIC mode, and jump-table layout.
+  - Works after legalization/register bank selection and before MC lowering; many paths call `constrainSelectedInstRegOperands`.
+- Integration role:
+  - Handles many ABI/codegen-sensitive lowerings manually: `G_BRJT`, `G_GLOBAL_VALUE`, `G_JUMP_TABLE`, varargs `G_VASTART`, FP constants, HI/LO-based mul/div/remainder, compare lowering, and unaligned 32-bit memory accesses via `LWL/LWR` and `SWL/SWR`.
+  - `selectImpl` is the generated fast path; manual cases fill gaps or encode Mips-specific multi-instruction sequences.
+- Risks:
+  - Assumptions are assert-heavy and mostly 32-bit centric; unsupported LLT/bank combinations reach `llvm_unreachable`.
+  - Unaligned handling only supports 4-byte GPR accesses in this file; other unaligned cases fail selection.
+  - `G_FCONSTANT` and `G_FPTOSI` handle only visible 32/64-bit cases; broader FP coverage depends elsewhere.
+  - `G_ICMP`/`G_FCMP` are manually expanded and easy to regress because correctness depends on predicate inversion details and special Mips move semantics.
+- Study notes:
+  - Read this together with `MipsLegalizerInfo.cpp`: legalization narrows the space so selector code can assume very specific operand shapes.
+  - The manual `G_GLOBAL_VALUE` and `G_BRJT` paths show how PIC vs non-PIC relocation sequences are encoded in MIR.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsLegalizerInfo.cpp`
+- Purpose: Declares GlobalISel legality rules for Mips and implements custom legalization for cases that cannot be directly selected.
+- Important symbols/configuration:
+  - `MipsLegalizerInfo::MipsLegalizerInfo` uses `getActionDefinitionsBuilder` to mark opcodes as legal, lower, custom, or libcall-based.
+  - Helper structs/functions:
+    - `TypesAndMemOps`
+    - `isUnalignedMemmoryAccess`
+    - `CheckTy0Ty1MemSizeAlign`
+    - `CheckTyN`
+  - Scalar baseline is mostly `s32` with `p0` as 32-bit pointer; vectors are gated on `ST.hasMSA()`.
+- Dependencies/integration:
+  - Depends on `MipsSubtarget` feature probes (`hasMSA`, `hasMips32r2`, unaligned-access support).
+  - Uses `LegalizerHelper` and `MachineIRBuilder` for custom lowering.
+  - Includes `llvm/IR/IntrinsicsMips.h` and translates MIPS intrinsics in `legalizeIntrinsic`.
+- Integration role:
+  - Defines the operand/type envelope that `MipsInstructionSelector` later assumes.
+  - Custom legalization of `G_LOAD`/`G_STORE` splits odd-sized or disallowed-alignment scalar accesses into smaller legal operations.
+  - Custom `G_UITOFP` uses the standard “add 2^52 bias in bit pattern” trick to avoid missing hardware unsigned-int-to-float support.
+  - `legalizeIntrinsic` either maps MSA intrinsics to generic ops (`G_ADD`, `G_SUB`, `G_FDIV`, etc.) or directly to target opcodes for immediate forms like `ADDVI_*`.
+- Risks:
+  - Memory legalization logic assumes scalar sizes/memsizes `<= 64` bits and power-of-two/alignment properties; nonstandard cases are rejected.
+  - Comments note 4-byte unaligned load/store legality via `lwl/lwr` and `swl/swr`; correctness depends on selector support matching that policy.
+  - `legalizeIntrinsic` returns `true` even through the default path, so unsupported intrinsic handling depends on upstream dispatch guarantees.
+- Study notes:
+  - The legality table is the best summary of what GlobalISel Mips actually supports in this subset: mostly 32-bit scalar integer, selected 64-bit/FP paths, and MSA vectors.
+  - Intrinsic lowering here is a key bridge from Clang/IR-level MIPS builtins into either generic vector ops or exact MSA instructions.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsLegalizerInfo.h`
+- Purpose: Declaration for the Mips GlobalISel legalizer implementation.
+- Important symbols:
+  - `class MipsLegalizerInfo : public LegalizerInfo`
+  - Constructor `MipsLegalizerInfo(const MipsSubtarget &ST)`
+  - Overrides `legalizeCustom` and `legalizeIntrinsic`
+- Dependencies/integration:
+  - Includes GlobalISel observer and `LegalizerInfo` headers.
+  - Forward-declares `MipsSubtarget`; implementation details live in the `.cpp`.
+- Integration role:
+  - This is the target-specific legalizer entry point wired into the Mips backend.
+- Risks:
+  - Header guard name (`MIPSMACHINELEGALIZER_H`) does not match the filename exactly, but it is internally consistent in this file.
+- Study notes:
+  - Minimal interface: almost all behavior is data-driven or implemented in the `.cpp`.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsMCInstLower.cpp`
+- Purpose: Lowers `MachineInstr` to `MCInst` for the Mips asm/emission pipeline.
+- Important symbols:
+  - `MipsMCInstLower::LowerSymbolOperand` converts symbolic machine operands into `MCExpr` trees with Mips-specific relocation/specifier wrappers.
+  - `LowerOperand` handles registers, immediates, symbols, jump tables, constant pools, and skips implicit regs/register masks.
+  - `createSub`, `lowerLongBranchLUi`, `lowerLongBranchADDiu`, `lowerLongBranch` implement special lowering for long-branch pseudos.
+- Dependencies/integration:
+  - Uses `MipsAsmPrinter`, `MipsBaseInfo`, `MipsMCAsmInfo`, `MCSpecifierExpr`, `MCSymbolRefExpr`, and `MCBinaryExpr`.
+  - Consumes `MachineOperand` target flags from earlier codegen stages, especially relocation flags such as `MO_GOT`, `MO_ABS_HI`, TLS flags, and GP-relative forms.
+- Integration role:
+  - Final backend step before encoding/assembly printing for Mips machine instructions.
+  - Preserves relocation semantics by translating target flags into Mips specifiers or GP-offset expressions.
+  - Special-cases long-branch pseudos into real `LUi` / `ADDiu` / `DADDiu` MC instructions with either direct symbols or symbol differences.
+- Risks:
+  - Unknown target flags and unsupported operand kinds hit `llvm_unreachable` / `report_fatal_error`, so upstream invariants must hold.
+  - `MO_JALR` intentionally returns an empty `MCOperand`; consumers must expect that omission.
+  - Long-branch lowering is operand-count sensitive (`2/3/4` cases), so pseudo construction must match exactly.
+- Study notes:
+  - This file is the best place to trace how MIR relocation flags become emitted `%hi/%lo/%got/...` assembler expressions.
+  - The long-branch helpers encode symbol-difference relocations, which are easy to miss when reading only higher-level codegen.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsMCInstLower.h`
+- Purpose: Declares the `MipsMCInstLower` utility used by the asm printer.
+- Important symbols:
+  - Members: `MCContext *Ctx`, `MipsAsmPrinter &AsmPrinter`
+  - Public API: constructor, `Initialize`, `Lower`, `LowerOperand`
+  - Private helpers: `LowerSymbolOperand`, `createSub`, and long-branch lowering helpers
+- Dependencies/integration:
+  - Pulls in Mips MC asm info plus machine operand support.
+  - Sits between `MipsAsmPrinter` and MC-layer emission.
+- Integration role:
+  - Encapsulates all MachineInstr-to-MCInst lowering policy for Mips.
+- Risks:
+  - `Ctx` must be initialized before lowering.
+- Study notes:
+  - Header is thin; most backend policy is concentrated in the `.cpp`.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsMSAInstrFormats.td`
+- Purpose: TableGen encoding-format library for MIPS MSA instructions.
+- Important symbols/configuration:
+  - Base classes:
+    - `MSAInst`, `MSACBranch`, `MSASpecial`, `MSAPseudo`
+  - Format classes encode reusable bit layouts for families of instructions:
+    - bit-immediate formats (`MSA_BIT_*_FMT`)
+    - 2-register / 3-register / FP variants (`MSA_2R_FMT`, `MSA_3R_FMT`, `MSA_3RF_FMT`)
+    - element-indexed formats (`MSA_ELM_*`)
+    - immediate formats (`MSA_I5_FMT`, `MSA_I8_FMT`, `MSA_I10_FMT`, `MSA_MI10_FMT`)
+    - vector memory and branch formats (`MSA_VEC_FMT`, `MSA_CBRANCH_*`)
+    - `SPECIAL_LSA_FMT` / `SPECIAL_DLSA_FMT`
+  - `MSAPseudo` enforces `HasStdEnc` and `HasMSA` predicates for pseudo instructions.
+- Dependencies/integration:
+  - Extends generic Mips TableGen bases like `MipsInst` and `MipsPseudo`.
+  - Used by higher-level MSA instruction definitions in `MipsMSAInstrInfo.td`.
+- Integration role:
+  - Centralizes raw instruction bitfield layout so concrete MSA ops only need to specify opcode fragments and operands.
+  - Important for assembler/disassembler/encoder consistency.
+- Risks:
+  - Encoding classes are very compact; a single bitfield mistake would affect whole instruction families.
+  - Several classes differ only subtly by element width or operand packing, so reuse must be exact.
+- Study notes:
+  - This file is encoding-only: no semantic patterns, just shared binary layouts.
+  - The `df` fields and specialized element formats explain how one semantic family fans out into `.b/.h/.w/.d` encodings.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsMSAInstrInfo.td`
+- Purpose: Main TableGen description for MIPS MSA semantics, instruction encodings, SelectionDAG patterns, pseudos, and endian-sensitive lowering rules.
+- Important symbols/configuration:
+  - Defines MSA-specific SDNodes and PatFrags such as `MipsVSHF`, `MipsILVEV`, `MipsINSVE`, `MipsFMS`, `MipsVExtractSExt/ZExt`, and many splat/bitmask matchers.
+  - Builds concrete instructions by pairing encoding classes with descriptor classes, e.g. `def ADDV_B : ADDV_B_ENC, ADDV_B_DESC;`.
+  - Descriptor classes (`*_DESC_BASE`) capture asm syntax, operand lists, and SelectionDAG patterns; many encode tied operands via `Constraints = "$wd = $wd_in"`.
+  - Extensive pseudo support exists for expansion-only ops, custom inserters, and register-class reinterpretation (`COPY_*_PSEUDO`, `FILL_*_PSEUDO`, `BSEL_*_PSEUDO`, branch pseudos, fp16 pseudos).
+  - Endianness-sensitive `MSABitconvertPat` families handle the mixed-endian vector memory model explicitly.
+- Dependencies/integration:
+  - Depends on `MipsMSAInstrFormats.td` format classes and broader Mips TableGen infrastructure (`MipsPat`, predicates like `HasMSA`, `ASE_MSA64`, `IsLE`, `IsBE`, `IsGP64bit`).
+  - Semantics are tied to LLVM SelectionDAG nodes and intrinsic nodes such as `int_mips_*`.
+  - Feeds generated instruction definitions, decoder metadata, assembler syntax, and DAG instruction selection.
+- Integration role:
+  - This is the authoritative spec for visible MSA instruction families in the subset: arithmetic, comparisons, shifts, splats, insert/extract, loads/stores, branches, fused FP/vector forms, and support pseudos.
+  - It also encodes backend policy decisions:
+    - use sign-preserving extraction opcodes for forward compatibility on 32/64-bit modes
+    - invert `vselect` operand order for `BSEL`/`BINSLI`/`BINSRI`-style instructions
+    - implement big-endian bitcasts with shuffle sequences instead of no-ops
+    - use custom inserters for variable-index and fp16-transparent operations
+- Risks:
+  - Very high complexity: descriptor classes, pseudo expansions, custom decoders, and target predicates interact heavily.
+  - Comments flag semantic traps, especially `vselect` polarity versus `BSEL`, mixed-endian bitcast semantics, and sign-extension choices for forward compatibility.
+  - Many patterns rely on exact immediate shapes (`vsplat_*`, `immZExt*`, mask matchers); small matcher changes can silently alter selected instructions.
+  - Custom inserter and decoder hooks mean not all behavior is visible in this file alone.
+- Study notes:
+  - Best read in layers: SDNodes/PatFrags first, then descriptor base classes, then concrete `def`s, then bottom-of-file special-case patterns.
+  - The visible file doubles as both ISA spec and compiler-lowering policy for MSA, not just opcode declarations.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsMTInstrFormats.td`
+- Purpose: TableGen encoding-format definitions for the MIPS MT instruction subset.
+- Important symbols/configuration:
+  - Base class `MipsMTInst` sets decoder namespace and standard-encoding predicate.
+  - Small helper wrapper classes `OPCODE1` and `FIELD5` define named bit constants.
+  - Concrete format classes:
+    - `COP0_MFMC0_MT` for COP0 MFMC0-style ops with `Op1`, `Op2`, and `sc`
+    - `COP0_MFTTR_MT` for thread register moves with `rt`, `rd`, `u`, `h`, `sel`
+    - `SPECIAL3_MT_FORK`
+    - `SPECIAL3_MT_YIELD`
+- Dependencies/integration:
+  - Extends generic `MipsInst`; intended for use by MT instruction definition files elsewhere.
+- Integration role:
+  - Provides reusable raw encodings for MT instructions, especially COP0 and SPECIAL3 forms.
+- Risks:
+  - Encoding-only file; correctness depends on downstream instruction definitions choosing the right `FIELD5`/`OPCODE1` constants.
+  - Comment on `SPECIAL3_MT_YIELD` says `// FORK`, suggesting a likely stale comment near a similar encoding form.
+- Study notes:
+  - Much smaller and more mechanical than the MSA files; this subset is focused on opcode field layout rather than semantic patterning.

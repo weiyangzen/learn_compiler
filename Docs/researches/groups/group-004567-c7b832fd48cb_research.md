@@ -1,0 +1,71 @@
+## `sources/bpf-next/tools/power/x86/intel-speed-select/isst-config.c`
+- Purpose: main `intel-speed-select` CLI. It detects CPU/platform type, builds CPU/package/die/punit topology, parses global and per-feature commands, and dispatches to platform-agnostic ISST helpers for perf-profile, base-freq, turbo-freq, core-power, turbo-mode, and OOB daemon mode.
+- Important symbols/config: `version_str`, `supported_api_ver`, global CLI state (`tdp_level`, `fact_bucket`, `fact_trl`, `current_clos`, `auto_mode`, `cgroupv2`, `read_only`), topology caches (`cpu_map`, `present_cpumask`, `target_cpumask`), and command tables `isst_cmds` / `clx_n_cmds`. `create_cpu_map()` is the core discovery path; `process_command()` is the command router.
+- Dependencies: hard-wired to `/dev/isst_interface`, sysfs CPU topology/cpufreq/cgroup files, `/proc/cpuinfo`, and the abstraction/display layers in `isst-core.c` and `isst-display.c`. API version selects mailbox vs TPMI backend indirectly through `isst_fill_platform_info()`.
+- Integration role: owns platform detection (`is_clx_n_platform`, `is_spr_platform`, `is_emr_platform`, `is_icx_platform`), privilege gating, target CPU selection, and the fallback behavior for CLX-N systems where hardware control is limited and sysfs-derived approximations are used.
+- Risks: extensive mutable global state makes flows order-dependent; many helpers call `exit()` directly, so this is not reusable as a library. Topology cache file `/var/run/isst_cpu_topology.dat` can go stale. CPU online/offline and cgroup isolation paths are invasive and rely on kernel/sysfs layout. Several `struct option` entries declare `required_argument` for flags that are handled like no-argument switches (`online`, `cgroupv2`, `cpu0-workaround`), which is easy to misread and may be brittle. CPU lists are not deduplicated.
+- Study notes: trace execution from `cmdline()` -> `isst_fill_platform_info()` -> `create_cpu_map()` -> `process_command()`. For feature behavior, the most useful callback entry points are `set_tdp_level_for_cpu()`, `set_pbf_for_cpu()`, `set_fact_for_cpu()`, and the CLOS helpers.
+
+## `sources/bpf-next/tools/power/x86/intel-speed-select/isst-core-mbox.c`
+- Purpose: mailbox/MMIO backend for API v1 platforms. It implements `struct isst_platform_ops` by translating abstract ISST operations into mailbox commands, MMIO register accesses, and a few MSR/sysfs side paths.
+- Important symbols/config: `_send_mbox_command()`, `_send_mmio_command()`, `mbox_ops`, mailbox constants from `isst.h`, and runtime tuning knobs `mbox_delay` / `mbox_retries`. `mbox_get_trl_max_levels()` special-cases EMR to 5 TRL levels.
+- Dependencies: `/dev/isst_interface` ioctls `ISST_IF_MBOX_COMMAND` and `ISST_IF_IO_CMD`, direct sysfs uncore frequency writes, plus `isst_send_msr_command()` for bucket info. It depends on topology helpers like `find_phy_core_num()` and `set_cpu_mask_from_punit_coremask()`.
+- Integration role: backs legacy platforms selected by `isst_set_platform_ops(1)`. Higher layers call generic wrappers; this file decides when CLOS uses mailbox vs MMIO emulation and how mailbox payload bits map to `isst_*` structs.
+- Risks: `mbox_is_punit_valid()` only accepts `punit == 0`, so power-domain modeling is intentionally narrow on this backend. Frequent open/ioctl/close cycles per command are expensive. Some feature interpretation is platform-specific and bit-packed, so regressions are easy if kernel ABI changes. Error handling is mixed: some failures are surfaced, others only log.
+- Study notes: good anchor functions are `mbox_get_ctdp_control()`, `mbox_get_tdp_info()`, `mbox_get_pbf_info()`, `mbox_get_fact_info()`, and `mbox_pm_qos_config()`. The CLOS path is split: `CLOS_PM_QOS_CONFIG` stays mailbox-based, while other CLOS ops on non-SKX use MMIO offsets.
+
+## `sources/bpf-next/tools/power/x86/intel-speed-select/isst-core-tpmi.c`
+- Purpose: TPMI backend for API v2/v3 platforms. It implements the same `isst_platform_ops` contract using TPMI-specific ioctls instead of mailbox commands.
+- Important symbols/config: `tpmi_process_ioctl()` is the common transport wrapper; `tpmi_ops` is the exported backend. `tpmi_get_ctdp_control()`, `tpmi_get_tdp_info()`, `tpmi_get_pbf_info()`, `tpmi_get_fact_info()`, and `tpmi_pm_qos_config()` carry most feature logic.
+- Dependencies: `/dev/isst_interface` ioctls such as `ISST_IF_PERF_LEVELS`, `ISST_IF_GET_PERF_LEVEL_INFO`, `ISST_IF_GET_BASE_FREQ_INFO`, `ISST_IF_GET_TURBO_FREQ_INFO`, `ISST_IF_CORE_POWER_STATE`, and CLOS ioctls. It also scans `/sys/devices/system/cpu/intel_uncore_frequency/` for uncore tuning.
+- Integration role: selected by `isst_set_platform_ops(2/3)`. It exposes richer power-domain semantics (`pkg` + `punit`) than the mailbox backend and propagates TPMI-native MHz values directly (`tpmi_get_disp_freq_multiplier()` returns `1`).
+- Risks: several paths are incomplete or explicitly provisional. `tpmi_get_pwr_info()` is stubbed to zeros. `tpmi_get_get_trl()` ignores the requested TRL level and always copies level 0 data (`FIX ME`). `_set_uncore_min_max()` aborts directory scanning on some read/parse failures, so one bad entry can stop lookup. `tpmi_update_platform_param()` is currently a no-op.
+- Study notes: compare this file against `isst-core-mbox.c` to see the abstract contract boundaries clearly. API v3 adds per-level support bitmasks for PBF/FACT, handled in `tpmi_get_ctdp_control()`.
+
+## `sources/bpf-next/tools/power/x86/intel-speed-select/isst-core.c`
+- Purpose: backend-independent ISST service layer. It selects the platform ops table and provides generic wrappers, validation, and multi-step “process cTDP” assembly for the CLI/display code.
+- Important symbols/config: `isst_ops`, `CHECK_CB`, `isst_set_platform_ops()`, `isst_get_process_ctdp()`, `isst_get_pbf_info()`, `isst_get_fact_info()`, and TRL/MSR helpers (`isst_get_trl`, `isst_set_trl`, `isst_set_trl_from_current_tdp`).
+- Dependencies: `mbox_get_platform_ops()` and `tpmi_get_platform_ops()` provide the concrete implementations. This file also directly uses `/dev/isst_interface` MSR ioctls via `isst_send_msr_command()`.
+- Integration role: it is the seam between `isst-config.c` and the two hardware backends. Display code consumes the filled `isst_pkg_ctdp` / `isst_pkg_ctdp_level_info` structures produced here.
+- Risks: wrappers are process-terminating on missing callbacks, which simplifies the CLI but makes the layer hostile to reuse/testing. `isst_send_msr_command()` prints errors but still returns `0`, so callers can treat failed MSR accesses as success. `isst_get_process_ctdp_complete()` frees `ctdp_level` entries with `i < pkg_dev->levels`, while population loops use `i <= pkg_dev->levels`; that leaks the last processed level’s masks.
+- Study notes: `isst_get_process_ctdp()` is the main orchestration routine to read first. It shows the expected backend contract order: levels -> control -> optional PBF/FACT -> TDP/power/coremask -> TRL buckets/ratios.
+
+## `sources/bpf-next/tools/power/x86/intel-speed-select/isst-daemon.c`
+- Purpose: OOB/polling daemon support for reacting to config-level changes and reapplying CPU isolation policy automatically.
+- Important symbols/config: `per_package_levels_info` / `per_package_levels_tm` cache last observed level and debounce timestamps; `process_level_change()` performs the actual reconciliation; `isst_daemon()` chooses daemonized vs foreground operation.
+- Dependencies: relies on the shared topology/feature helpers from the CLI core (`isst_get_ctdp_levels`, `isst_get_coremask_info`, `set_cpu_online_offline`, `isolate_cpus`, `enable_cpuset_controller`) and HFI hooks `hfi_main()` / `hfi_exit()`.
+- Integration role: entered from `isst-config.c` when `--oob` is used. It is not a generic daemon framework; it specifically watches for cTDP level transitions and mirrors them into online/offline or cgroup-v2 isolation state.
+- Risks: signal handler calls non-async-signal-safe code (`hfi_exit()`, `exit()`), pidfile cleanup is minimal, and daemonization closes all FDs aggressively. The `poll_interval < 0` path calls `hfi_main()` and then immediately prints “Must specify poll-interval”, which looks inconsistent or unfinished. State is keyed by fixed max package/die/punit constants.
+- Study notes: start with `process_level_change()`. It is the behavioral core and reuses the same isolation logic as `set_tdp_level_for_cpu()` in the CLI.
+
+## `sources/bpf-next/tools/power/x86/intel-speed-select/isst-display.c`
+- Purpose: presentation layer for ISST data and command results. It emits either text or a hand-built JSON-like structure for packages/dies/power-domains, cTDP, PBF, FACT, CLOS, TRL, and error/status messages.
+- Important symbols/config: `format_and_print()`, `print_package_info()`, `isst_ctdp_display_information()`, `_isst_pbf_display_information()`, `_isst_fact_display_information()`, and global formatter state `last_level` / `start`.
+- Dependencies: uses topology counts (`get_topo_max_cpus`, `get_cpu_count`), platform traits (`api_version`, `is_clx_n_platform`), and frequency scaling metadata (`isst_get_disp_freq_multiplier`, `isst_get_trl_level_name`).
+- Integration role: all user-visible output flows through here from `isst-config.c`. The structures defined in `isst.h` are effectively shaped to match this renderer.
+- Risks: manual JSON construction is stateful and brittle; it is not a general serializer and is not thread-safe. Multiple helpers use static buffers. String escaping is not generalized, though most inputs are internal. Output nesting depends on correct caller pairing of `*_start()` / `*_end()`.
+- Study notes: `print_package_info()` explains the naming model change between API v1 and TPMI (`powerdomain-%d`). `isst_ctdp_display_information()` is the best map of which fields in `isst_pkg_ctdp_level_info` are considered user-facing.
+
+## `sources/bpf-next/tools/power/x86/intel-speed-select/isst.h`
+- Purpose: shared contract for the Intel Speed Select toolset. It defines command constants, platform limits, public structs, and the backend ops vtable used across all C sources in this subset.
+- Important symbols/config: mailbox/MMIO command IDs (`CONFIG_TDP_*`, `CONFIG_CLOS_*`, `READ_PM_CONFIG`, `WRITE_PM_CONFIG`), platform maxima (`MAX_PACKAGE_COUNT`, `MAX_DIE_PER_PACKAGE`, `MAX_PUNIT_PER_DIE`), and the core data model: `isst_id`, `isst_pkg_ctdp`, `isst_pkg_ctdp_level_info`, `isst_pbf_info`, `isst_fact_info`, `isst_clos_config`, `isst_platform_ops`.
+- Dependencies: pulls in `<linux/isst_if.h>` for kernel ABI definitions and reuses scheduler CPU-set types. The macros `BIT`, `BIT_ULL`, `GENMASK`, `GENMASK_ULL` are local substitutes also mirrored elsewhere in the repo.
+- Integration role: this header is the stable seam between the CLI, display, daemon, and both hardware backends. Almost every cross-file function visible in this work item is declared here.
+- Risks: some rough edges are visible in the API surface: typo `pbf_acticated`, typo in declaration `int vale`, and `BIT(x)` uses signed-int shifting semantics. Fixed-size topology limits hard-code assumptions into caches and daemon tables.
+- Study notes: read `struct isst_platform_ops` together with `isst-core.c`; that pair defines the intended abstraction cleanly. `TRL_MAX_LEVELS` and related ABI-dependent array sizes come from `linux/isst_if.h`, not this subset.
+
+## `sources/bpf-next/tools/power/x86/intel_pstate_tracer/intel_pstate_tracer.py`
+- Purpose: standalone tracing/plotting utility for `intel_pstate`. It either consumes an existing trace file or enables kernel tracing, captures `pstate_sample` events, converts them into CSV, and emits many PNG plots via gnuplot.
+- Important symbols/config: `MAX_CPUS = 256`, CSV column indices `C_*`, trace controls (`trace_file`, `interval`, `memory`), parser `read_trace_data()`, CSV fan-out `split_csv()`, and plotters like `plot_perf_busy()`, `plot_pstate_cpu()`, `plot_frequency_cpu()`.
+- Dependencies: Python modules `Gnuplot`, `numpy`, `decimal`, and shell tools invoked through `subprocess.check_output()` / `os.system()`. Runtime integration depends on `/sys/kernel/tracing/...` files and the kernel `power/pstate_sample` tracepoint format.
+- Integration role: separate from the ISST C tool; it lives in the same `tools/power/x86` family as an analysis/debug utility for `intel_pstate`, not as part of the speed-select backend.
+- Risks: trace parsing is regex-based and tightly coupled to the event text layout, so kernel format changes can silently break output. Many operations shell out (`ls`, `sed`, `grep`) instead of using Python APIs. CPU masks only support comma-separated explicit IDs, not ranges. It assumes at most 256 CPUs and imports `from numpy import *`, which obscures namespace boundaries.
+- Study notes: the end-to-end flow is `cleanup_data_files()` -> optional trace enable/capture -> `read_trace_data()` -> `split_csv()` -> plotting. The derived metrics are simple: load from `mperf/tsc`, `freq_ghz` from the trace field, and a sanity-check `tsc_ghz` from elapsed sample duration.
+
+## `sources/bpf-next/tools/power/x86/turbostat/Makefile`
+- Purpose: minimal standalone build/install/snapshot Makefile for `turbostat`.
+- Important symbols/config: `CC=$(CROSS_COMPILE)gcc`, overriden `CFLAGS` with `-O2 -Wall -Wextra`, kernel include path `-I../../../include`, header indirections via `-DMSRHEADER=...`, `-DINTEL_FAMILY_HEADER=...`, `-DBUILD_BUG_HEADER=...`, and link flags `-lcap -lrt`. `BUILD_OUTPUT` respects `O=...`.
+- Dependencies: compiles only `turbostat.c`; install copies the binary and man page. `snapshot` vendors required kernel headers/macros into a dated tarball for external distribution.
+- Integration role: this is a traditional kernel-tools subtree build file, separate from the ISST code but adjacent in `tools/power/x86`.
+- Risks: no dependency tracking beyond the single `%.c` pattern rule. Snapshot output is date-based and non-reproducible. The vendored `bits.h` / `build_bug.h` in `snapshot` are hand-generated compatibility shims, so divergence from upstream kernel macros is possible.
+- Study notes: `snapshot` is the most interesting target; it shows exactly which external kernel headers `turbostat.c` requires and how the tool is made portable outside a full kernel source tree.

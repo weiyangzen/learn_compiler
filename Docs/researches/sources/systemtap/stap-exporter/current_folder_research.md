@@ -1,0 +1,40 @@
+# Folder Research: sources/systemtap/stap-exporter
+
+This folder-level research note was generated from completed per-file research artifacts.
+
+## Coverage
+
+- Direct files: 3
+- Recursive files: 3
+- Direct child folders: 0
+
+## Direct Child Folders
+
+- None
+
+## Direct File Signals
+
+### `sources/systemtap/stap-exporter/Makefile.am`
+
+- Status: `OK`
+- Source group: `group-007661-99c1a5e87bd4`
+- Grouped report: `Docs/researches/groups/group-007661-99c1a5e87bd4_research.md`
+
+### `sources/systemtap/stap-exporter/Makefile.in`
+
+- Status: `OK`
+- Source group: `group-007661-99c1a5e87bd4`
+- Grouped report: `Docs/researches/groups/group-007661-99c1a5e87bd4_research.md`
+
+### `sources/systemtap/stap-exporter/stap-exporter.in`
+
+- Status: `OK`
+- Source group: `group-007661-99c1a5e87bd4`
+- Grouped report: `Docs/researches/groups/group-007661-99c1a5e87bd4_research.md`
+
+
+## Integration Notes
+
+- Folder role is inferred from source-tree position, child folders, and direct per-file research notes.
+- Use child folder reports for deeper subsystem detail.
+- Risk and test signals should be checked at file level for exact evidence.

@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/platform/x86/lenovo/ideapad-laptop.c
+
+Source group: `group-003088-68fd7b375601`
+Grouped report: `Docs/researches/groups/group-003088-68fd7b375601_research.md`
+
+## `sources/bpf-next/drivers/platform/x86/lenovo/ideapad-laptop.c`
+Purpose: large Lenovo IdeaPad ACPI extras driver handling EC command transport, rfkill, hotkeys, backlight, keyboard backlight, FnLock LED, DYTC platform profiles, battery charge modes, debugfs, ACPI notify events, and some WMI-originated key events. Important symbols: `ideapad_private`, EC command helpers around `VPCR/VPCW`, feature detection in `ideapad_check_features()`, sparse keymap definitions, sysfs attributes (`camera_power`, `conservation_mode`, `fan_mode`, `fn_lock`, `touchpad`, `usb_charging`), DYTC profile machinery, rfkill registration, ACPI notifier `ideapad_acpi_notify()`, and exported notifier-chain helpers from the companion header. Dependencies/integration: depends on ACPI methods like `_CFG`, `GBMD/SBMC`, `HALS/SALS`, `KBLC`, `DYTC`, optional WMI GUID listeners, backlight/input/rfkill/LED/platform_profile/power_supply frameworks, and a singleton-like `ideapad_shared` used by WMI and notifier callbacks. Risks/study notes: many behaviors are DMI- and module-param-gated because firmware is inconsistent; EC polling is deliberately rate-limited to avoid hard shutdowns on some models; the global shared-instance model rejects multiple VPC2004 devices and couples WMI/event paths to one active platform instance.

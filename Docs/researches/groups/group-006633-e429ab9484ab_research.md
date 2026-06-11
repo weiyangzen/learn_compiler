@@ -1,0 +1,54 @@
+## `sources/llvm-project/llvm/lib/Target/X86/X86ScheduleAtom.td`
+Purpose: TableGen scheduling model for in-order Intel Atom-class cores (Bonnell/Saltwell). It defines scheduler-visible issue width, port usage, latencies, and per-instruction-class overrides for the LLVM X86 backend.
+
+Important symbols/configuration: `AtomModel` sets `IssueWidth = 2`, `MicroOpBufferSize = 0` to model in-order behavior, `LoadLatency = 3`, `LoopMicroOpBufferSize = 10`, `PostRAScheduler = 1`, `CompleteModel = 0`. Core resources are `AtomPort0`, `AtomPort1`, and grouped `AtomPort01`. `AtomWriteResPair` is the main helper that emits register and folded-memory `WriteRes` variants with separate ports, latencies, release cycles, and uop counts.
+
+Dependencies/integration role: This file depends on generic X86 scheduling classes and predicates such as `X86FoldableSchedWrite`, `WriteRes`, `InstRW`, `SchedAlias`, `ReadAdvance`, and many `Write*` abstract sched classes defined elsewhere in the backend. It is integrated by binding `let SchedModel = AtomModel in { ... }`, so instruction selection/scheduling can map opcodes and sched classes to Atom-specific resource usage.
+
+Risks: The model is explicitly incomplete (`CompleteModel = 0`), and many modern ops are marked unsupported (`X86WriteResUnsupported` / `X86WriteResPairUnsupported`), especially AVX/FMA/BMI-era classes. Large manual `InstRW` regex blocks and many one-off `SchedWriteRes` definitions are easy to drift from opcode naming or real hardware behavior. Some comments note approximations rather than measured truth.
+
+Study notes: The main pattern is “generic sched class first, opcode-specific correction second.” Read `AtomWriteResPair` first, then scan the large arithmetic/FP/vector blocks, then the “Special Cases” section where exact opcodes override generic classes. Atom is notably asymmetric: many folded-memory forms are forced onto `AtomPort0`, and special cases encode a lot of legacy/x87 behavior that the generic classes do not capture.
+
+## `sources/llvm-project/llvm/lib/Target/X86/X86ScheduleBdVer2.td`
+Purpose: Scheduling model for AMD bdver2/Piledriver. It covers integer, load/store, FP, SIMD, zero-idiom handling, and a large set of opcode-specific exceptions for LLVM’s X86 scheduler and cost heuristics.
+
+Important symbols/configuration: `BdVer2Model` sets `IssueWidth = 4`, `MicroOpBufferSize = 128`, `LoadLatency = 4`, `MispredictPenalty = 20`, `PostRAScheduler = 1`, `CompleteModel = 0`. The machine is split into integer resources (`PdEX0/1`, `PdAGLU01`, `PdDiv`, `PdMul`, `PdBranch`) and FP/SIMD resources (`PdFPU0..3`, `PdFPFMA`, `PdFPMMA`, `PdFPCVT`, `PdFPXBR`, `PdFPMAL`, `PdFPSTO`). Queue/PRF/retire modeling is explicit via `PdRCU`, `PdIntegerPRF`, `PdFpuPRF`, `PdLoadQueue`, `PdStoreQueue`. Helper multiclasses `PdWriteRes`, `__pdWriteResPair`, `PdWriteResExPair`, `PdWriteResXMMPair`, and `PdWriteResYMMPair` centralize folded-load expansion.
+
+Dependencies/integration role: This model relies heavily on shared X86 sched abstractions plus scheduler predicates like `CheckImmOperand_s`, `ZeroIdiomPredicate`, `IsThreeOperandsLEAFn`, `CheckAny`, and `SchedWriteVariant`. It integrates by assigning resource/latency/uop data to abstract `Write*` classes and then refining specific opcodes with `InstRW` when generic class modeling is insufficient.
+
+Risks: The file documents uncertainty directly: reorder buffer sizing is “a good guess,” some MXCSR handling is copy-pasted, and several comments mark FIXME cases. `ReadAdvance<ReadInt2Fpu, -10>` and numerous specialized variants mean cross-domain and conditional behavior are encoded indirectly and are easy to misread. The file is broad and incomplete at the same time, so unsupported or under-modeled opcodes can silently fall back to defaults.
+
+Study notes: The most important structural idea is that Piledriver has split integer and shared FP scheduling domains, and the helper multiclasses encode different folded-load penalties for integer, XMM, and YMM forms. The later sections are not just exceptions; they encode real microarchitectural quirks such as slow `LEA`, special `CMOV` memory conditions, zero-idiom elimination, and dep-breaking classification. Reading the helper multiclasses and the `SchedWriteVariant` blocks first makes the opcode tables easier to interpret.
+
+## `sources/llvm-project/llvm/lib/Target/X86/X86ScheduleBtVer2.td`
+Purpose: Scheduling model for AMD btver2/Jaguar. It describes a smaller, lower-issue machine than Zen/Piledriver, with explicit integer/AGU/FPU resources, PRF/RCU modeling, zero-idiom handling, and detailed atomic/RMW special cases.
+
+Important symbols/configuration: `BtVer2Model` sets `IssueWidth = 2`, `MicroOpBufferSize = 64`, `LoadLatency = 5`, `MispredictPenalty = 14`, `PostRAScheduler = 1`, `CompleteModel = 0`. Resources are split across integer (`JALU0/1`, `JLAGU`, `JSAGU`, `JDiv`, `JMul`) and FP/SIMD (`JFPU0/1`, `JVALU0/1`, `JVIMUL`, `JSTC`, `JFPM`, `JFPA`). `JIntegerPRF`, `JFpuPRF`, and `JRCU` encode rename/retire structure. The helper multiclasses `JWriteResIntPair`, `JWriteResFpuPair`, and `JWriteResYMMPair` distinguish integer vs FP folded-load penalties and 256-bit cracking.
+
+Dependencies/integration role: The file uses standard LLVM X86 sched classes (`Write*`, `InstRW`, `SchedWriteVariant`, `ReadAdvance`) and several scheduler predicates like `CheckLockPrefix`, `IsAtomicCompareAndSwap*`, and `ZeroIdiomVPERMPredicate`. Its integration role is broader than simple port mapping: it models output-operand latency separately from full instruction latency for atomic `XADD`/`XCHG`, which affects dependence tracking in generated schedules.
+
+Risks: This model is quite manual. Atomic CAS/XADD/XCHG behavior is encoded with multiple custom `SchedWriteRes` fragments and predicate-driven variants; that is powerful but brittle. AVX/SSE4 support is incomplete in places, with many unsupported classes and many “+1 cycle latency” comments that suggest empirically tuned rather than systematically derived values. The register-file comments also highlight partial-register false-dependence behavior, which matters if later changes assume aggressive move elimination.
+
+Study notes: Jaguar’s file is worth studying for its modeling techniques, not just its numbers. The most interesting parts are the explicit split between `JLAGU` and `JSAGU`, the special atomic compare-exchange variants, and the dependency-breaking/optimizable-move declarations at the end. Compared with Piledriver, Jaguar spends more code on special-case memory/atomic semantics and less on wide-vector throughput.
+
+## `sources/llvm-project/llvm/lib/Target/X86/X86ScheduleSLM.td`
+Purpose: Scheduling model for Intel Silvermont. It represents a small out-of-order Atom successor with reservation-station style resources, simple helper machinery for folded loads, and many unsupported wide-vector features.
+
+Important symbols/configuration: `SLMModel` sets `IssueWidth = 2`, `MicroOpBufferSize = 32`, `LoadLatency = 3`, `MispredictPenalty = 10`, `LoopMicroOpBufferSize = 10`, `PostRAScheduler = 1`, `CompleteModel = 0`. Core resources are reservation stations `SLM_IEC_RSV0/1`, `SLM_FPC_RSV0/1`, `SLM_MEC_RSV`, plus grouped `SLM_IEC_RSV01`, `SLM_FPC_RSV01`, and long-latency units `SLMDivider`, `SLMFPMultiplier`, `SLMFPDivider`. `SLMWriteResPair` is the central helper for reg/folded-memory forms.
+
+Dependencies/integration role: Like the other files, it plugs into LLVM’s shared X86 scheduling framework via `WriteRes`, `ReadAdvance`, `InstRW`, and `X86WriteResUnsupported`. It mainly maps abstract sched classes to Silvermont resources and only occasionally falls back to opcode-specific `InstRW` groups for legacy/MMX/SSE corner cases.
+
+Risks: Coverage is intentionally partial; most AVX/YMM-era classes are unsupported, and the header explicitly says SSE4 is unimplemented. Several comments admit under-modeling, such as complex `LEA` not being properly distinguished and `WriteSETCCStore` still marked with FIXME questions. Because the file is comparatively compact, those omissions matter more: unsupported or simplified classes will rely on defaults more often.
+
+Study notes: This file is structurally simpler than the AMD models. Start with `SLMWriteResPair`, then scan the abstract `Write*` assignments, then the “Remaining SLM instrs” section where opcode-specific overrides for `PADDQ`, `PCMPEQQ`, and `PCMPGTQ` live. A recurring theme is that Silvermont supports 128-bit SIMD reasonably but largely declines to model 256-bit instructions, so unsupported markers are as informative as supported ones.
+
+## `sources/llvm-project/llvm/lib/Target/X86/X86ScheduleZnver1.td`
+Purpose: Scheduling model for AMD Zen 1. It is both a generic class mapping and a substantial opcode-override file, covering scalar/vector scheduling, PRFs, retire control, zero idioms, and a large body of regex-based `InstRW` refinements.
+
+Important symbols/configuration: `Znver1Model` sets `IssueWidth = 4`, `MicroOpBufferSize = 192`, `LoadLatency = 4`, `MispredictPenalty = 17`, `HighLatency = 25`, `PostRAScheduler = 1`, `CompleteModel = 0`. Core resources are `ZnALU0..3`, `ZnAGU0..1`, `ZnFPU0..3`, grouped into scheduler-visible sets like `ZnALU`, `ZnAGU`, `ZnFPU`, `ZnFPU013`, `ZnFPU12`, etc. `ZnIntegerPRF`, `ZnFpuPRF`, and `ZnRCU` model rename/retire capacity. The main helper multiclasses are `ZnWriteResPair` for integer-style folded loads and `ZnWriteResFpuPair` for FP/vector-style folded loads.
+
+Dependencies/integration role: This file depends on the common X86 sched write taxonomy plus a wide set of opcode regexes and dependency-breaking predicates. Its integration role is larger than in the other files because it mixes class-based scheduling with many `InstRW` overrides for legacy/x87 ops, SHA, SSE4A, gathers, broadcast/extract/insert operations, and conversion instructions that need different Zen-specific modeling than the generic `Write*` classes express.
+
+Risks: The file openly contains known inaccuracies and shortcuts. Several aliases are marked “TODO” or “definitely wrong but matches what the instregex did,” especially around `IMUL` load/immediate variants. Many instructions are treated as `WriteMicrocoded`, which is safe but coarse. Because this file combines generic class mapping with a large regex layer, later opcode renames or class changes can easily desynchronize the model.
+
+Study notes: Read this in two passes. First pass: understand the resource topology and the two helper multiclasses. Second pass: focus on the regex-based `InstRW` sections, because that is where Zen-specific reality diverges from generic `Write*` class assumptions. The x87 block and the conversion/broadcast/extract sections are especially dense and show how LLVM uses opcode-level overrides when the abstract sched-class vocabulary is not fine-grained enough.

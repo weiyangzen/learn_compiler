@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/net/ethernet/intel/i40e/i40e_txrx.c
+
+Source group: `group-002490-6dcb4a787972`
+Grouped report: `Docs/researches/groups/group-002490-6dcb4a787972_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/intel/i40e/i40e_txrx.c`
+- Purpose: main `i40e` datapath implementation for normal Tx/Rx, Flow Director programming, adaptive interrupt moderation, NAPI polling, XDP fast path, and queue/ring lifecycle.
+- Important symbols: `i40e_add_del_fdir()` dispatches flow types to dummy-packet builders plus `i40e_prepare_fdir_filter()`/`i40e_program_fdir_filter()`; `i40e_clean_tx_irq()` and `i40e_clean_rx_irq()` are the core completion loops; `i40e_run_xdp()`, `i40e_build_skb()`, and `i40e_construct_skb()` define the XDP-to-SKB receive split; `i40e_tso()`, `i40e_tx_enable_csum()`, `i40e_create_tx_ctx()`, `i40e_atr()`, and `i40e_tx_map()` build transmit descriptors and offload state.
+- Dependencies: heavy use of descriptor/ring contracts from `i40e_txrx.h` and `i40e_type.h`; shared helpers from `i40e_txrx_common.h`; Linux DMA, NAPI, SKB, VLAN, PTP, XDP, SCTP, MPLS, and Intel `libie` packet-type decode helpers; AF_XDP hooks via `i40e_xsk_*`.
+- Integration role: this is the hardware-facing queue engine for a VSI. It allocates coherent descriptor rings, maps/unmaps DMA, writes queue tails, interprets Rx writebacks, updates per-ring/per-vector stats, and bridges hardware completions into the kernel network stack or XDP redirect/Tx paths.
+- Risks: correctness depends on subtle ring indices (`next_to_use`, `next_to_clean`, `next_to_process`, `next_to_alloc`) and memory barriers around descriptor ownership transfers; Flow Director error handling normalizes many failures to `-EOPNOTSUPP`, which can hide the original cause; `i40e_clean_rx_irq()` carries partially built multi-buffer packets in `ring->xdp`, so any state bug can corrupt packet assembly across poll iterations.
+- Risks: `i40e_setup_rx_descriptors()` allocates the DMA ring before `rx_bi`; on `rx_bi` allocation failure it returns `-ENOMEM` without local cleanup, so callers must pair failure with resource teardown; `i40e_xmit_xdp_ring()` maps with `dma_map_single()` but its error unwind uses `dma_unmap_page()`, which is worth verifying against expected DMA API pairing in this driver family.
+- Study notes: Flow Director sideband filters are programmed by sending a filter-program descriptor plus a dummy packet on the FDIR VSI Tx ring; ATR programming is injected immediately before a data descriptor and auto-disables under filter pressure; adaptive ITR logic uses packet/byte history per `q_vector` and intentionally delays updates with `itr_countdown` to avoid feedback distortion.

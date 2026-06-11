@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/media/usb/gspca/topro.c
+
+Source group: `group-002262-b8e8ee1d898a`
+Grouped report: `Docs/researches/groups/group-002262-b8e8ee1d898a_research.md`
+
+## `sources/bpf-next/drivers/media/usb/gspca/topro.c`
+- Purpose: gspca subdriver for Topro TP6800/TP6810 USB webcams, supporting two bridge variants (`BRIDGE_TP6800`, `BRIDGE_TP6810`) and two sensors (`SENSOR_CX0342`, `SENSOR_SOI763A`). It exposes JPEG capture modes at 320x240 and 640x480 and rebuilds JPEG frames in software.
+- Core state lives in `struct sd`: V4L2 controls, bridge/sensor selection, frame-rate/quality state, autogain counter, and a mutable `jpeg_hdr`. The file is heavily table-driven: static JPEG header template, quantization tables (`DQT`), gamma tables (`gamma_tb`), color matrices, and many register/I2C init scripts.
+- Hardware access is split across vendor register I/O (`reg_w`, `reg_r`), bridge-side bulk writes (`bulk_w`), and bridge-mediated sensor I2C (`i2c_w`, `i2c_r`). Most behavior is encoded as opaque register sequences such as `tp6810_cx_init_common`, `tp6810_ov_init_common`, `cx0342_timing_seq`, and bridge/sensor-specific `*_start` functions.
+- Integration role: `sd_desc` wires the driver into gspca lifecycle hooks (`config`, `init`, `isoc_init`, `start`, `stopN`, `pkt_scan`, `dq_callback`, streamparm, JPEG compression ops). `sd_init` probes or forces the sensor, `sd_start` selects the correct bridge/sensor startup path, and `sd_pkt_scan` reconstructs JPEG frames by prepending `sd->jpeg_hdr` and updating DQT state from device-provided quality markers.
+- Control path: exposure/gain/white-balance are sensor-specific; CX0342 uses explicit Bayer-channel gains and exposure line registers, while SOI763A uses simpler exposure/gain writes. `setgamma`, `setsharpness`, `setquality`, and `setframerate` program bridge-side image processing. TP6810 autogain is implemented asynchronously in `sd_dq_callback()` by polling a secondary bulk endpoint for luma statistics and feeding `gspca_expo_autogain()`.
+- Risks and study notes: this is a high-magic reverse-engineered driver with many hard-coded timings, GPIO toggles, and undocumented register values. Packet parsing is fragile and intentionally discards malformed frames. Runtime JPEG quality handling is split between software header updates and hardware compression registers, so following quality changes requires tracing both `set_dqt()` and `setquality()`. Sensor detection on TP6810 is heuristic and falls back to SOI763A on unknown probes.

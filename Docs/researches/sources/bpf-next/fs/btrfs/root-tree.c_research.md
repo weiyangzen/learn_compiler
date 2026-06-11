@@ -1,0 +1,14 @@
+# Research: sources/bpf-next/fs/btrfs/root-tree.c
+
+Source group: `group-003541-cf91474563f9`
+Grouped report: `Docs/researches/groups/group-003541-cf91474563f9_research.md`
+
+## `sources/bpf-next/fs/btrfs/root-tree.c`
+- Purpose: manages root-tree items and root references. It reads old/new root-item formats, looks up roots by key, inserts/updates/deletes root items, maintains root refs/backrefs, discovers orphan roots at mount/recovery time, updates root timestamps, and reserves metadata for subvolume operations.
+- Important symbols: `btrfs_read_root_item()` handles backward-compatible decoding and resets newer fields when item size or `generation_v2` indicates an old kernel format. `btrfs_find_root()` implements exact or “highest offset” lookup semantics. `btrfs_update_root()` expands old on-disk root items before rewriting them and keeps `generation_v2` synchronized. `btrfs_insert_root()` enforces the same generation pairing on insert.
+- Root/orphan integration: `btrfs_find_orphan_roots()` scans `BTRFS_ORPHAN_OBJECTID` items, loads referenced roots, deletes stale orphan items, and marks partially dropped roots with `BTRFS_FS_UNFINISHED_DROPS` / `BTRFS_ROOT_UNFINISHED_DROP`. This matters directly to relocation because relocation waits for unfinished drops before starting and reloc-root recovery uses root-tree metadata heavily.
+- Reference management: `btrfs_add_root_ref()` and `btrfs_del_root_ref()` write both `BTRFS_ROOT_BACKREF_KEY` and `BTRFS_ROOT_REF_KEY` forms, storing directory id, sequence, and name payload. `btrfs_del_root()` removes a root item from the tree root and treats a missing exact match as corruption (`-EUCLEAN`).
+- Metadata/time helpers: `btrfs_check_and_init_root_item()` repairs legacy subvolume root items by using an inode flag sentinel. `btrfs_update_root_times()` updates ctime and `ctransid` under `root_item_lock`. `btrfs_subvolume_reserve_metadata()` combines qgroup preallocation with block reservation logic and optional fallback to the global reservation.
+- Dependencies/integration: this file sits between on-disk root-tree format and higher-level snapshot/subvolume/relocation code. `relocation.c` directly relies on `btrfs_insert_root()` and `btrfs_update_root()` when creating/updating reloc roots, and on root-item fields like refs/drop progress during merge/recovery.
+- Risks: compatibility logic is subtle. Mismanaging `generation_v2`, enlarging old root items, or orphan-root flags can break mount-time recovery or allow relocation/snapshot operations to run against inconsistent root state.
+- Study notes: focus first on on-disk root-item compatibility (`btrfs_read_root_item()` / `btrfs_update_root()`), then on orphan-root scanning, then on ref/backref symmetry. Those three areas explain most interactions with relocation and snapshot code.

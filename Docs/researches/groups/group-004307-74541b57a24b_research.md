@@ -1,0 +1,60 @@
+## `sources/bpf-next/sound/soc/codecs/rt5640.h`
+- Purpose: hardware definition header for the RT5640 ALSA SoC codec family. It is mostly the register/bitfield ABI between the driver implementation and the codec, plus the driver-private state and a small public helper API.
+- Important symbols/configuration:
+  - Register addresses are grouped by function: I/O, mixers, power, I2S/clocking, ASRC, depop, jack detect, IRQ/GPIO, DSP/EQ, and private indexed registers.
+  - Bit masks/shifts define nearly all control surfaces: input boosts, ADC/DAC routing, mixer enables, power domains, I2S format/master mode, PLL source/dividers, ASRC clock selection, depop sequencing, OVCD, EQ/ANC, GPIO muxing, and programmable register arrays.
+  - Variant IDs are encoded in `RT5640_ID_MASK` with `RT5640_ID_5639`, `RT5640_ID_5640`, `RT5640_ID_5642`.
+  - Public enums model AIF indices, interface masks/orderings, DMIC selection, wind-state classification, and ASRC filter masks.
+  - `struct rt5640_priv` is the driver state: regmap/clock handles, GPIOs, per-AIF clock state, PLL state, jack/button detection work items and counters, OVCD parameters, and platform-clock behavior.
+  - Public helper entry points: `rt5640_dmic_enable`, `rt5640_sel_asrc_clk_src`, OVCD helpers, and `rt5640_detect_headset`.
+- Dependencies:
+  - Direct kernel deps: `clk`, GPIO consumer API, workqueues, and DT jack-detect bindings via `<dt-bindings/sound/rt5640.h>`.
+  - It also assumes ALSA SoC/regmap/jack types are visible from includers.
+- Integration role:
+  - Central shared definition file for the RT5640 codec driver implementation.
+  - The filter-mask enums and helper prototypes are the main callable interface other machine/codec code would use.
+  - `rt5640_set_jack_data` exposes board-specific jack/clock overrides without changing the large internal state struct.
+- Risks:
+  - Very large macro surface makes register/bit misuse easy; many names differ only by suffix or lane.
+  - Both normal registers and “private indexed” registers are present, so callers must know which access path is required.
+  - `struct rt5640_priv` mixes clocking, GPIO, IRQ, and delayed-work state; concurrency bugs are likely to live in the `.c` file using it.
+- Study notes:
+  - Read this as a hardware map, not algorithmic code.
+  - The fastest way to understand it is by tracing where specific masks are consumed in the driver `.c` file: clock setup, DAPM routes, jack detect, and depop/power sequencing.
+  - The filter-mask enum near the end is especially important because it defines the contract for `rt5640_sel_asrc_clk_src()`.
+
+## `sources/bpf-next/sound/soc/codecs/rt5645.c`
+- Purpose: main ASoC codec driver for RT5645/RT5650 over I2C. This visible portion covers register defaults, regmap setup, mixer/control definitions, DAPM topology, DAI clock/format programming, jack/button detection, platform quirks, and probe/remove/PM paths.
+- Important symbols/configuration:
+  - Quirk override is a packed module parameter (`quirk`) decoded by `QUIRK_*` macros; it can override jack polarity/mode, IN2 differential mode, IRQ style, and DMIC pin assignment.
+  - Variant split is driven by `RT5645_DEVICE_ID` vs `RT5650_DEVICE_ID`, with separate reg defaults, init patches, DAPM widgets/routes, and some power-sequence behavior.
+  - `rt5645_ranges` maps the indexed private-register window into regmap space; `RT5645_PR_BASE` is used heavily for hidden analog tuning and HWEQ registers.
+  - `struct rt5645_platform_data` captures board wiring choices; `struct rt5645_priv` holds runtime codec state, supplies, work/timer objects, jack objects, and clocking state.
+  - HWEQ support is exposed as a bytes control. `rt5645_hweq_get/put` marshal big-endian register/value pairs, and `rt5645_enable_hweq()` writes validated entries when the speaker path powers up.
+  - DAI configuration lives in `rt5645_hw_params`, `rt5645_set_dai_fmt`, `rt5645_set_dai_sysclk`, `rt5645_set_dai_pll`, and `rt5645_set_tdm_slot`. These program sample width, pre-dividers, master/slave mode, PLL source/codes, and TDM slot layout.
+  - ASRC routing is externally callable through `rt5645_sel_asrc_clk_src()`, which programs `RT5645_ASRC_2/3` using the filter-mask API.
+  - DAPM is the core integration layer here: the file defines a large graph of supplies, PGAs, muxes, mixers, DAC/ADC blocks, outputs, and routes for both RT5645 and RT5650.
+  - Jack/button detection is split across `rt5645_jack_detect`, `rt5645_button_detect`, `rt5645_irq`, `rt5645_jack_detect_work`, and a timer callback. It supports GPIO-based detect or internal JD modes, and RT5650-specific push-button decoding.
+  - Platform adaptation comes from DMI/ACPI/DT parsing in `rt5645_get_pdata`, plus many per-board static `rt5645_platform_data` presets.
+- Dependencies:
+  - Linux subsystems: regmap, I2C, regulators, GPIO descriptors, ACPI, DMI, IRQ, timers, delayed work, device properties.
+  - ALSA SoC core/DAPM/jack/control infrastructure.
+  - `rl6231.h` helper functions are required for PLL math and DMIC/pre-divider clock calculations.
+  - `rt5645.h` provides the register/bit definitions used throughout.
+- Integration role:
+  - Registers the codec component (`soc_component_dev_rt5645`) and two DAIs (`rt5645-aif1`, `rt5645-aif2`) with playback/capture capabilities.
+  - Encodes the full internal signal topology so machine drivers can connect streams and rely on DAPM power sequencing.
+  - Detects board-specific wiring automatically, then applies pinmux, jack-detect, and DMIC configuration before component registration.
+  - Exports `rt5645_sel_asrc_clk_src`, `rt5645_set_jack_detect`, and `rt5645_components` for external machine-driver use.
+- Risks:
+  - `hp_amp_power()` uses a function-static `hp_amp_power_count`, so reference counting is global across instances, not per-device.
+  - Many analog/depop sequences use hard-coded magic register values and sleeps; maintenance is difficult and regression-prone.
+  - HWEQ validation in `rt5645_hweq_put()` silently returns success even when rejecting malformed content, so userspace gets little feedback.
+  - Jack detection is timing-heavy (`msleep(100)`, `msleep(600)`, delayed work, timer polling) and may be race-prone around suspend/resume or noisy interrupts.
+  - `rt5645_components()` returns a pointer to a static buffer, so concurrent callers would race.
+  - DMI-based platform matching includes some intentionally broad signatures; a false positive would misconfigure pins or jack polarity.
+- Study notes:
+  - Follow the probe path first: supplies -> temporary regmap/device-ID read -> variant regmap -> init patching -> pdata-based pin/jack config -> IRQ setup -> component registration.
+  - The DAPM widget/route blocks are the best high-level map of signal flow; the rest of the driver mostly programs clocks, powers, and board quirks to support that graph.
+  - Variant handling is pervasive: RT5650 changes not just defaults, but also DAPM routing, headset button support, TDM behavior, and power sequences.
+  - If studying clocking, focus on the interaction among `sysclk`, PLL, ASRC, and `hw_params`; that is where the codec adapts to host interface constraints.

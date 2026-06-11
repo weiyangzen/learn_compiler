@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/gpu/drm/drm_connector.c
+
+Source group: `group-001628-42c8d2416996`
+Grouped report: `Docs/researches/groups/group-001628-42c8d2416996_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/drm_connector.c`
+- Purpose: core DRM connector lifecycle and UAPI/property plumbing for display sinks. It covers init/cleanup, registration, iteration, mode/property exposure to userspace, HDMI/privacy-screen/tile helpers, and connector-specific standard properties.
+- Important symbols/configuration: `drm_connector_init*()`, `drmm_connector_init()`, `drmm_connector_hdmi_init()`, `drm_connector_cleanup()`, `drm_connector_[un]register()`, `drm_mode_getconnector()`, `drm_connector_list_iter_*()`, `drm_connector_set_*_property()`, `drm_mode_create_*_property()`, per-type `ida` allocation, global `connector_list`, and many enum/property tables (`dpms`, `link-status`, TV, scaling, colorspace, panel orientation, privacy screen, etc.).
+- Dependencies: DRM mode objects/properties, sysfs/debugfs registration, EDID/property blobs, panel orientation helpers, privacy screen consumer API, HDMI infoframe state, atomic modeset state (`connector->state`), `video=` command-line parsing, tile groups via `idr`, and kernel refcount/list/llist/IDA primitives.
+- Integration role: this is the central bridge between driver-defined connector callbacks (`destroy`, `fill_modes`, `late_register`, `early_unregister`, HDMI funcs, CEC funcs, privacy screen handling) and common DRM userspace ABI. Other DRM subsystems depend on connector IDs, property attachment, object registration, and safe iteration/reference handling.
+- Risks: heavy statefulness and mixed legacy/atomic paths make ordering critical. Examples visible here are registration-state transitions, duplicate/unbalanced `drm_mode_object_unregister()` paths, assumptions that atomic connectors provide state callbacks, locking interplay between `connector->mutex`, `connection_mutex`, `connector_list_lock`, and `connector_list_lock` in `mode_config`, and property helpers that assume `connector->state` exists (`max bpc`, link status, privacy screen updates).
+- Study notes: pay attention to the distinction between static vs dynamic connectors, managed (`drmm_`) vs unmanaged destruction, global connector lookup by `fwnode`, and how properties are attached lazily per device/connector. `drm_mode_getconnector()` is the main userspace read path and shows how mode filtering depends on per-file permissions like stereo/aspect-ratio exposure.

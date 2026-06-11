@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/gpu/drm/i915/display/intel_dpll_mgr.c
+
+Source group: `group-001659-8e3485372030`
+Grouped report: `Docs/researches/groups/group-001659-8e3485372030_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/i915/display/intel_dpll_mgr.c`
+- Purpose: shared DPLL framework and platform managers for ILK+ generations. It owns DPLL inventory, atomic reservation/release state, hardware readout/sanitization/verification, and the per-platform enable/disable/get-freq/get-hw-state callbacks for shared PLL pools.
+- Important symbols/configuration: `struct intel_dpll_funcs` abstracts one PLL instance; `struct intel_dpll_mgr` abstracts a platform policy. Core state machinery is in `intel_atomic_get_dpll_state()`, `intel_find_dpll()`, `intel_reference_dpll()`, `intel_dpll_swap_state()`, `intel_dpll_enable()/disable()`, and verify/sanitize helpers. Platform managers include `pch_pll_mgr`, `hsw_pll_mgr`, `skl_pll_mgr`, `bxt_pll_mgr`, `icl/tgl/ehl/adl/mtl/xe3plpd` variants, each with its own PLL info table and compute/get paths.
+- Dependencies: broad cross-subsystem coupling. It depends on atomic state and power-domain tracking, DPIO/BXT PHY helpers, DKL/MG/CX0/LT/TBT PHY backends, HTI restrictions, TC port logic, CDCLK-derived ref clocks, and large register macro sets.
+- Integration role: this is the central shared-PLL allocator. `intel_dpll_compute()` builds hardware state, `intel_dpll_reserve()` chooses reusable/free PLLs, `intel_dpll_update_active()` switches between default and alternate port PLLs on TC platforms, and readout/sanitize/verify keep software tracking aligned with hardware.
+- Risks: correctness depends on exact normalization of hardware state before comparison; many paths use raw struct equality or `memcmp()`. The framework mixes fixed mappings, pooled PLLs, and “alternate port DPLL” dual-reservation cases, which makes `pipe_mask` vs `active_mask` bookkeeping subtle. There are many generation-specific hardcoded divider tables and workarounds, so regressions can be highly platform-local.
+- Study notes: follow the lifecycle in order: `intel_dpll_init()` selects a manager, `intel_dpll_compute()` computes per-CRTC state, `intel_dpll_reserve()` assigns PLL objects, `intel_dpll_swap_state()` commits reservations, and enable/disable paths update runtime `active_mask`. For ICL+ specifically, note the distinction between `icl_port_dplls[ICL_PORT_DPLL_DEFAULT]` and `ICL_PORT_DPLL_MG_PHY` for combo vs TC/TBT paths.

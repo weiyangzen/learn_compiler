@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/md/dm-vdo/dedupe.c
+
+Source group: `group-002085-c31cc75318e0`
+Grouped report: `Docs/researches/groups/group-002085-c31cc75318e0_research.md`
+
+## `sources/bpf-next/drivers/md/dm-vdo/dedupe.c`
+- Purpose: implements VDO write deduplication orchestration around `hash_lock` state machines plus asynchronous UDS index querying. The top-of-file docs are essential: `hash_lock` is effectively a per-hash workflow coordinator, not a simple mutex.
+- Core state/data: `enum hash_lock_state` drives the lifecycle (`INITIALIZING -> QUERYING/WRITING/... -> BYPASSING`); `struct hash_lock` tracks shared `data_vio`s, chosen `agent`, verified duplicate location, held `duplicate_lock`, and queued waiters. `struct hash_zones` owns per-zone lock pools, UDS session/config, timeout stats, and index admin state.
+- Key integration points: depends heavily on `data-vio`, `wait-queue`, `physical-zone`, `packer`, `slab-depot`, `int-map`, `completion`, and UDS/indexer APIs. Entry points exposed to the rest of VDO are `vdo_acquire_hash_lock`, `vdo_continue_hash_lock`, `vdo_release_hash_lock`, `vdo_share_compressed_write_lock`, hash-zone lifecycle helpers, and dedupe index admin/message functions.
+- Important behavior: dedupe advice comes from UDS via compact metadata encoding (`UDS_ADVICE_VERSION`, `UDS_ADVICE_SIZE`); advice is validated, then possibly locked, verified by block read/compare, and used to launch parallel dedupe. If reference-count increments are exhausted, `fork_hash_lock()` rolls excess waiters onto a new lock that writes a fresh copy and takes over index registration.
+- Timeout/configuration path: per-zone `dedupe_context` pools decouple caller-owned `uds_request` lifetime from timed-out index work. Timer states (`DEDUPE_QUERY_TIMER_*`) and context states (`*_PENDING`, `*_TIMED_OUT`, etc.) prevent double-completion and allow late UDS callbacks to recycle safely.
+- Risks: correctness depends on strict thread affinity assumptions; many fields are only safe on the hash-zone or duplicate-zone thread. `blocks_equal()` does raw `u64` loads from `char *` buffers; on Linux this usually assumes alignment-tolerant architectures or aligned buffers. State transitions are subtle around rollover, late timeout completion, and cleanup after failure.
+- Study notes: trace the common paths `start_querying -> finish_querying`, `start_locking -> finish_locking`, `start_verifying -> finish_verifying`, `start_deduping -> finish_deduping`, and `start_writing -> finish_writing`. Also study `vdo_release_hash_lock()` invariants; it is the final integrity gate before returning a lock to the pool.

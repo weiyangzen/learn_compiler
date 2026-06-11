@@ -1,0 +1,163 @@
+## `sources/llvm-project/clang/include/clang/AST/DeclTemplate.h`
+- Purpose: central AST declaration model for C++ templates, template parameters, specializations, concepts, and explicit instantiation records. It defines both storage/layout and the public query/update APIs other AST/Sema code will use.
+- Important symbols:
+  - `TemplateParameterList`: trailing-object container for `NamedDecl*` parameters plus optional requires-clause `Expr*`; tracks unexpanded packs, constrained params, injected template args, and source locations.
+  - `TemplateArgumentList`: compact copied argument storage used by specialization records.
+  - `DefaultArgStorage<ParmDecl, ArgType>`: shared mechanism for direct, inherited, and module-merged default template arguments using `PointerUnion` and optional chain nodes.
+  - `TemplateDecl` / `RedeclarableTemplateDecl`: common bases for template declarations, with redeclaration-chain support and “instantiated from member template” tracking.
+  - Concrete template decls: `FunctionTemplateDecl`, `ClassTemplateDecl`, `VarTemplateDecl`, `TypeAliasTemplateDecl`, `BuiltinTemplateDecl`, `ConceptDecl`.
+  - Parameter decls: `TemplateTypeParmDecl`, `NonTypeTemplateParmDecl`, `TemplateTemplateParmDecl`, plus `TemplateParmPosition`.
+  - Specialization nodes: `FunctionTemplateSpecializationInfo`, `ClassTemplateSpecializationDecl`, `ClassTemplatePartialSpecializationDecl`, `VarTemplateSpecializationDecl`, `VarTemplatePartialSpecializationDecl`, `MemberSpecializationInfo`, `DependentFunctionTemplateSpecializationInfo`.
+  - Misc helpers: `getAsNamedDecl`, `getExpandedPackSize`, `getReplacedTemplateParameter`, `adjustDeclToTemplate`, `ExplicitInstantiationDecl`, `TemplateParamObjectDecl`.
+- Dependencies/configuration:
+  - Depends heavily on core AST types from `Decl*`, `Type`, `TemplateBase`, `ASTConcept`, `Redeclarable`, `SourceLocation`, `TemplateKinds`.
+  - Uses LLVM storage/identity utilities extensively: `TrailingObjects`, `FoldingSet(FoldingSetVector)`, `PointerUnion`, `PointerIntPair`, `ArrayRef`.
+  - Many APIs expose `ASTContext` because allocation, uniquing, canonicalization, and default-argument equivalence checks are context-owned.
+- Integration role:
+  - This is the structural contract between parser/Sema/template instantiation/deserialization and later consumers such as diagnostics, AST visitors, and codegen-facing queries.
+  - Folding-set `Profile` methods make specialization lookup canonical and efficient for class/function/variable templates.
+  - Source-range and “as written” fields preserve spelling details needed for diagnostics, serialization, refactoring, and explicit-instantiation reconstruction.
+  - Concept and requires-clause support is integrated directly into template parameter lists and concept decls rather than bolted on separately.
+- Risks / sharp edges:
+  - Many invariants are only guarded by `assert`, especially around template specialization kind encoding (`TSK - 1`), trailing-object sizes, and pack-expansion indexing.
+  - `FunctionTemplateDecl::isAbbreviated()` assumes the last template parameter is implicit when abbreviated syntax invented parameters exist; that is compact but brittle if parameter-list construction changes.
+  - `DefaultArgStorage` has subtle inherited / merged-module state transitions; incorrect equivalence or ownership handling would corrupt visibility/default-arg provenance.
+  - Specialization state is split across multiple representations: primary template, partial specialization, member-specialization info, explicit-instantiation info, and “as written” args.
+  - Several APIs expose mutable pointers into context-owned storage; misuse elsewhere could break redeclaration/shared-common assumptions.
+- Study notes:
+  - Read this file as layers: parameter lists and defaults first, then generic template bases, then concrete template kinds, then specialization records.
+  - Watch the repeated pattern across class and variable templates; the APIs are deliberately parallel.
+  - The file shows Clang’s design preference for compact AST nodes plus side tables / shared-common records rather than large per-node state.
+
+## `sources/llvm-project/clang/include/clang/AST/DeclVisitor.h`
+- Purpose: lightweight declaration visitor framework using static dispatch over `Decl::Kind`, for mutable and const declaration traversal.
+- Important symbols:
+  - `declvisitor::Base<Ptr, ImplClass, RetTy>`: core template implementing `Visit(Decl*)` dispatch and parent-fallback visit methods.
+  - `DeclVisitor<ImplClass, RetTy>`: non-const wrapper using raw pointers.
+  - `ConstDeclVisitor<ImplClass, RetTy>`: const-preserving wrapper using `llvm::make_const_ptr`.
+- Dependencies/configuration:
+  - Includes all major declaration families (`Decl`, `DeclCXX`, `DeclFriend`, `DeclObjC`, `DeclOpenACC`, `DeclOpenMP`, `DeclTemplate`) so generated visit methods cover the full decl hierarchy.
+  - Relies on `clang/AST/DeclNodes.inc` macros to enumerate subclasses and inheritance.
+- Integration role:
+  - Provides a zero-runtime-overhead alternative to virtual visitor dispatch for clients walking declarations.
+  - Default fallback methods mirror the declaration inheritance tree, so an implementation can override only broad categories if desired.
+- Risks / sharp edges:
+  - Coverage depends entirely on `DeclNodes.inc`; adding a new `Decl` kind without keeping the node list correct breaks dispatch.
+  - `VisitDecl` default-constructs `RetTy`; callers relying on nontrivial return values must override appropriately.
+  - No null check in `Visit`; callers are expected to pass a valid `Decl*`.
+- Study notes:
+  - This file is mostly macro-generated plumbing; the important part is the dispatch/fallback pattern.
+  - Compare with `StmtVisitor` / `RecursiveASTVisitor` elsewhere to understand Clang’s visitor family split.
+
+## `sources/llvm-project/clang/include/clang/AST/DeclarationName.h`
+- Purpose: compact, uniqued representation of declaration names across C, C++, and Objective-C, including identifiers, selectors, constructors/destructors, conversion operators, overloaded operators, literal operators, deduction guides, and using-directives.
+- Important symbols:
+  - `DeclarationName`: tagged-pointer value type with low-bit `StoredNameKind` encoding.
+  - Extra storage nodes in `detail`: `CXXSpecialNameExtra`, `CXXDeductionGuideNameExtra`, `CXXOperatorIdName`, `CXXLiteralOperatorIdName`.
+  - `DeclarationNameTable`: ASTContext-owned uniquing table for special C++ names and literal/deduction-guide names.
+  - `DeclarationNameLoc` and `DeclarationNameInfo`: attach source/type location payload for names that need more than a token location.
+  - `AssumedTemplateStorage`: uncommon template-name storage carrying a `DeclarationName`.
+- Dependencies/configuration:
+  - Depends on `TypeBase`, `IdentifierTable`, `OperatorKinds`, diagnostics, and `FoldingSet`.
+  - Relies on strict pointer alignment (`>= 8`) so low tag bits are available; several `static_assert`s enforce this ABI/storage contract.
+  - Integrates with LLVM containers through `DenseMapInfo<DeclarationName>` and `PointerLikeTypeTraits`.
+- Integration role:
+  - Acts as the common name token across declarations, lookups, diagnostics, printing, template-name handling, and selector/operator modeling.
+  - `DeclarationNameTable` centralizes uniquing so names with semantic payloads compare by pointer identity.
+  - `DeclarationNameInfo` is the spelling/loc bundle used where a raw `DeclarationName` is insufficient.
+- Risks / sharp edges:
+  - The representation depends on exact enum/value alignment among `StoredNameKind`, `NameKind`, `DeclarationNameExtra::ExtraKind`, and selector flags; the comments spell out invariants that are easy to break during refactors.
+  - Low-level pointer tagging means accidental misuse of alignment or opaque-pointer conversions would be catastrophic.
+  - Some APIs assume the caller already knows the name kind and only guard misuse with `assert`.
+  - `operator==` is raw pointer/integer equality; semantic equivalence is only valid because of the uniquing model.
+- Study notes:
+  - This file is worth reading alongside the comments on enum layout; they explain why Clang can encode many name kinds in one word.
+  - Focus on the split between semantic identity (`DeclarationName`) and source spelling (`DeclarationNameInfo`).
+
+## `sources/llvm-project/clang/include/clang/AST/DependenceFlags.h`
+- Purpose: defines the bitflag taxonomy for template dependence across expressions, types, nested-name-specifiers, template names, and template arguments, plus conversion helpers between them.
+- Important symbols:
+  - `ExprDependence`, `TypeDependence`, `NestedNameSpecifierDependence`, `TemplateNameDependence`, `TemplateArgumentDependence`.
+  - `Dependence`: combined cross-node bitspace with constructors from the narrower enums and projection methods back out.
+  - Helper conversions such as `toExprDependence`, `toTypeDependence`, `toTemplateArgumentDependence`, `turnTypeToValueDependence`, `toSyntacticDependence`, `toSemanticDependence`.
+- Dependencies/configuration:
+  - Uses `BitmaskEnum` support from Clang/LLVM and `LLVM_ENABLE_BITMASK_ENUMS_IN_NAMESPACE()`.
+  - Common dependence enums for NNS/template names/arguments are macro-generated via `LLVM_COMMON_DEPENDENCE`.
+- Integration role:
+  - Standardizes how AST nodes record “dependent”, “instantiation-dependent”, “contains unexpanded pack”, “error-dependent”, and “variably modified” state.
+  - The conversion helpers let callers aggregate dependence across heterogeneous AST node kinds without manually remapping bits.
+  - Distinguishes syntactic vs semantic dependence propagation, which matters for template instantiation behavior.
+- Risks / sharp edges:
+  - Semantics are subtle: expression dependence separates `Type` and `Value`, while other node kinds only have a combined `Dependent` bit.
+  - `Dependence::Dependent` is defined as `Type | Value`; code assuming it is an independent bit would be wrong.
+  - Comments explicitly note qualifier cases where `Dependent` may need stripping; naïve propagation can over-mark nodes.
+  - `toTypeDependence(ExprDependence)` intentionally cannot preserve `VariablyModified`, so conversions are lossy in some directions.
+- Study notes:
+  - This header is mainly semantic infrastructure. The comments are the important part, especially around instantiation/error dependence and syntactic vs semantic propagation.
+  - The helper APIs show intended usage patterns better than the raw enums alone.
+
+## `sources/llvm-project/clang/include/clang/AST/DependentDiagnostic.h`
+- Purpose: stores diagnostics that are generated in dependent contexts and may only be emitted after template instantiation context is known.
+- Important symbols:
+  - `DependentDiagnostic`: currently models access-control diagnostics, storing location, member/non-member flag, access specifier, target decl, naming class, base object type, and a `PartialDiagnostic`.
+  - `DeclContext::ddiag_iterator` and `DeclContext::ddiags()`: forward iteration over dependent diagnostics attached to a dependent `DeclContext`.
+- Dependencies/configuration:
+  - Depends on `DeclBase`, `DeclContextInternals`, `Type`, `PartialDiagnostic`, `SourceLocation`, `Specifiers`.
+  - Uses `DiagnosticStorage`/`PartialDiagnostic` for deferred message payload and `DependentStoredDeclsMap` as the backing decl-context storage hook.
+- Integration role:
+  - Bridges semantic analysis and later instantiation: Sema can record “maybe-diagnostic” state rather than immediately diagnosing template-dependent accesses.
+  - The decl-context iterator makes deferred diagnostics part of dependent-context metadata rather than part of a specific expression node.
+- Risks / sharp edges:
+  - The public API currently exposes only the `Access` kind, so the design is specialized even though the class shape suggests future extension.
+  - `getKind()` always returns `Access`; adding new kinds later would require storage/layout evolution.
+  - `DeclContext::ddiags()` asserts dependent context, so callers must already have done the semantic check.
+  - Linked-list iteration via `NextDiagnostic` is simple but can be fragile if mutation/lifetime rules are violated elsewhere.
+- Study notes:
+  - Small header, but it reveals an important Clang pattern: defer diagnostics by storing semantic facts plus a partially formatted diagnostic object.
+  - The friend relationships show this is tightly coupled to `DeclContext` internals, not a general-purpose diagnostic container.
+
+## `sources/llvm-project/clang/include/clang/AST/DynamicRecursiveASTVisitor.h`
+- Purpose: virtual-dispatch alternative to `RecursiveASTVisitor`, designed to reduce compile time and binary size while preserving recursive AST traversal capability.
+- Important symbols:
+  - `DynamicRecursiveASTVisitorBase<IsConst>` with `MaybeConst<T>` for const and non-const variants.
+  - Traversal control flags as member variables: `ShouldVisitTemplateInstantiations`, `ShouldWalkTypesOfTypeLocs`, `ShouldVisitImplicitCode`, `ShouldVisitLambdaBody`.
+  - Core traversal entry points: `TraverseAST`, `TraverseDecl`, `TraverseStmt`, `TraverseType`, `TraverseTypeLoc`, `TraverseTemplateArgument(Loc)`, `TraverseTemplateName`, `TraverseDeclarationNameInfo`, `TraverseNestedNameSpecifier(Loc)`, concept-related traversal APIs.
+  - Visit hooks: `VisitDecl`, `VisitStmt`, `VisitType`, `VisitTypeLoc`, plus per-node `Visit*`/`Traverse*` declarations generated from `DeclNodes.inc`, `StmtNodes.inc`, `TypeNodes.inc`, `TypeLocNodes.def`.
+  - Data-recursion hooks for statements: `dataTraverseStmtPre`, `dataTraverseStmtPost`, `dataTraverseNode`.
+- Dependencies/configuration:
+  - Includes `Attr`, `ExprConcepts`, and `TypeLoc`; many detailed definitions are deferred to generated node lists.
+  - Explicit extern template declarations for const and non-const base instantiations indicate out-of-line template instantiation management for binary-size control.
+- Integration role:
+  - Provides a runtime-polymorphic AST traversal base for clients that do not need CRTP-only customization points.
+  - Covers declarations, statements, types, type locations, attributes, template entities, concepts, lambda captures, offset-of nodes, and template instantiations.
+  - The documented omissions define its niche: simpler and cheaper than RAV, but less customizable.
+- Risks / sharp edges:
+  - Feature gaps are deliberate: no post-order traversal, no customizable `WalkUpFromX`, no custom attribute traversal, no custom `getStmtChildren()`.
+  - Behavior is driven by mutable flags, so reuse of a visitor instance across passes requires care.
+  - Virtual dispatch is lighter on compile time but changes performance tradeoffs versus CRTP RAV.
+  - Only declarations of many traversal methods are present here; understanding actual traversal order requires corresponding definitions elsewhere.
+- Study notes:
+  - The file’s leading comment is essential: it defines when this class should replace `RecursiveASTVisitor`.
+  - Pay attention to the distinction between `Traverse*`, `Visit*`, and `WalkUpFrom*`; even with dynamic dispatch, Clang preserves the same conceptual layers as RAV.
+
+## `sources/llvm-project/clang/include/clang/AST/EvaluatedExprVisitor.h`
+- Purpose: statement visitor that walks only potentially evaluated subexpressions of a potentially evaluated expression.
+- Important symbols:
+  - `EvaluatedExprVisitorBase<Ptr, ImplClass>` deriving from `StmtVisitorBase`.
+  - `shouldVisitDiscardedStmt()`: policy hook for `constexpr if` discarded branches, defaulting to `true`.
+  - Specialized visit methods for evaluation-sensitive nodes: `VisitMemberExpr`, `VisitChooseExpr`, `VisitGenericSelectionExpr`, `VisitDesignatedInitExpr`, `VisitCXXTypeidExpr`, `VisitCallExpr`, `VisitLambdaExpr`, `VisitIfStmt`, plus the base `VisitStmt`.
+  - `EvaluatedExprVisitor` and `ConstEvaluatedExprVisitor` wrappers.
+- Dependencies/configuration:
+  - Depends on `DeclCXX`, `Expr`, `ExprCXX`, and `StmtVisitor`.
+  - Uses `ASTContext` because evaluation rules such as `isUnevaluatedBuiltinCall(Context)` and `getNondiscardedCase(Context)` need semantic context.
+- Integration role:
+  - Encodes evaluation semantics directly into traversal so clients analyzing side effects, odr-use, constexpr reachability, or value-dependent evaluation can avoid false positives from unevaluated operands.
+  - The fallback `VisitStmt` still recursively traverses ordinary children, but only after node-specific pruning rules are applied.
+- Risks / sharp edges:
+  - “Potentially evaluated” is context-sensitive; this visitor intentionally skips many syntactic subexpressions, so it is unsuitable for full-tree analyses.
+  - `shouldVisitDiscardedStmt()` defaults to visiting discarded `constexpr if` branches; clients must override if they want only the active branch.
+  - `VisitChooseExpr` and `VisitGenericSelectionExpr` explicitly bail out on dependent conditions/results, so analyses over templates may need a different strategy.
+  - `VisitLambdaExpr` visits capture initializers but not the body, which is correct for the stated goal but easy to overlook.
+- Study notes:
+  - This header is a good example of Clang baking semantic language rules into traversal helpers instead of leaving every client to reimplement them.
+  - The overridden node list is small; the important thing is why each case diverges from generic child traversal.

@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/input/mouse/psmouse-base.c
+
+Source group: `group-002027-2b4e6041a859`
+Grouped report: `Docs/researches/groups/group-002027-2b4e6041a859_research.md`
+
+## `sources/bpf-next/drivers/input/mouse/psmouse-base.c`
+Purpose: central PS/2 mouse core handling serio connection, protocol detection/selection, generic packet processing, sysfs controls, activation/deactivation, resync/reconnect, and protocol-specific dispatch. Important symbols include the module parameters, `struct psmouse_protocol psmouse_protocols[]`, default packet helpers, `psmouse_process_byte()`, `psmouse_extensions()`, `psmouse_switch_protocol()`, `psmouse_connect()`, reconnect/resync workers, and sysfs attribute handlers including runtime protocol switching. Dependencies span `libps2`, serio, input core, and every optional protocol header listed at the top; it also initializes SMBus support and module-level DMI init hooks for some subdrivers. Integration role: this is the orchestrator that probes protocols in a carefully ordered sequence, preserves parent pass-through semantics, exposes common sysfs ABI, and hands off to specialized drivers or SMBus companion stubs. Risks/study notes: probe ordering is intentional because some detections disturb other hardware; state transitions (`IGNORE`, `INITIALIZING`, `RESYNCING`, `CMD_MODE`, `ACTIVATED`) are core to correctness; reconnect paths may downgrade behavior after init failure; and runtime protocol switching destroys child ports and swaps input devices, so it is a high-complexity area.

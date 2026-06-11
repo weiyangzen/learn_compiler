@@ -1,0 +1,59 @@
+## `sources/bpf-next/drivers/infiniband/hw/hns/hns_roce_hw_v2.c`
+
+- Purpose: main HIP08/HIP09+ HNS RoCE v2/v3 implementation file. It binds the Linux RDMA verbs layer to HNS hardware for queue pair lifecycle, send/recv posting, CQ/EQ processing, SRQ support, memory region programming, mailbox/CMQ command transport, hardware capability discovery, reset handling, and HNAE3 client registration.
+- Important symbols and flows:
+  - WQE construction: `set_data_seg_v2`, `set_frmr_seg`, `set_atomic_seg`, `set_rc_inl`, `set_rwqe_data_seg`, `set_ud_wqe`, `set_rc_wqe`. These translate `ib_send_wr` into hardware RC/UD WQEs, including inline data, extended SGE chains, atomics, and fast-reg MR.
+  - Posting paths: `hns_roce_v2_post_send`, `hns_roce_v2_post_recv`, `hns_roce_v2_post_srq_recv`. They handle queue overflow checks, owner-bit setting, tracing, doorbell writes, and direct-WQE optimization.
+  - CQ/WC path: `hns_roce_v2_poll_cq`, `hns_roce_v2_poll_one`, `fill_send_wc`, `fill_recv_wc`, `get_cqe_status`, `hns_roce_v2_req_notify_cq`, `hns_roce_v2_cq_clean`. These decode CQEs into `ib_wc`, update consumers, and fall back to software flushing during reset/uninit.
+  - QP state machine: `hns_roce_v2_modify_qp` plus helpers `modify_qp_reset_to_init`, `modify_qp_init_to_rtr`, `modify_qp_rtr_to_rts`, `hns_roce_v2_set_path`, `fill_cong_field`. These program QPC context/masks and handle path, access flags, congestion mode, loopback, PSNs, RNR/retry/timeout, and SRQ/XRC-specific bits.
+  - Capability/profile setup: `hns_roce_v2_profile`, `hns_roce_v2_pf_profile`, `hns_roce_v2_vf_profile`, `hns_roce_query_caps`, `load_func_res_caps`, `apply_func_caps`, `set_hem_page_size`, `hns_roce_v2_set_bt`. This is the hardware bring-up path for PF/VF resource partitioning and page-table geometry.
+  - Command transport: `hns_roce_cmq_send`, `__hns_roce_cmq_send`, `hns_roce_cmq_setup_basic_desc`, `v2_post_mbox`, `v2_wait_mbox_complete`, `v2_poll_mbox_done`. CMQ is the synchronous admin queue; mailbox commands are layered on top.
+  - Reset/error paths: `check_aedev_reset_status`, `v2_chk_mbox_is_avail`, `hns_roce_function_clear`, `hns_roce_hw_v2_reset_notify_*`, `hns_roce_v2_dereg_mr`. The driver aggressively disables doorbells/commands during reset and tries to preserve rollback semantics with HNAE3.
+  - Event/interrupt path: `hns_roce_v2_init_eq_table`, `hns_roce_v2_create_eq`, `hns_roce_v2_aeq_int`, `hns_roce_v2_ceq_int`, `hns_roce_ceq_work`, `hns_roce_v2_msix_interrupt_*`. AEQs carry async/device events; CEQs schedule CQ completion handling.
+  - Device registration: `hns_roce_hw_v2_get_cfg`, `hns_roce_hw_v2_init_instance`, `hns_roce_hw_v2_uninit_instance`, `hns_roce_hw_v2_client`, module init/exit. This is the HNAE3 client glue.
+- Dependencies:
+  - Linux RDMA core APIs: `ib_qp`, `ib_cq`, `ib_srq`, `ib_wc`, `ib_modify_qp`, `rdma_ah_*`, `rdma_read_gid_l2_fields`, `rdma_user_mmap_disassociate`.
+  - Internal HNS layers: `hns_roce_common/device/cmd/hem/bond`, hardware macros from `hns_roce_hw_v2.h`, CMQ/mailbox helpers, table allocators, tracing hooks.
+  - NIC/HNAE3 integration: `struct hnae3_handle`, `ae_algo->ops`, reset state, IRQ vectors, netdev, DSCP/priority lookup.
+- Integration role:
+  - Acts as the hardware-specific backend behind `struct hns_roce_hw` and `struct ib_device_ops`.
+  - Bridges three layers: RDMA verbs API, HNS internal resource managers/tables, and HNAE3/NIC reset and interrupt services.
+  - Encodes ABI-relevant hardware layout indirectly through QPC/CQC/MPT/SRQC programming and WQE/CQE formats shared with firmware/hardware.
+- Risks and tricky areas:
+  - Hardware revision split is pervasive (`PCI_REVISION_ID_HIP08` vs `HIP09`), affecting QPC size, GMV vs SGID handling, free-MR workaround, VLAN behavior, and capability interpretation.
+  - Queue ownership and ordering depend on barriers (`dma_wmb`, `dma_rmb`, `rmb`) and producer/consumer math; regressions here would be silent and severe.
+  - Reset handling intentionally converts some command failures into benign outcomes when mailboxes become unavailable; debugging real faults may be difficult.
+  - DIP-based congestion context (`dip_xa`) is reference-counted and shared by DGID; leaks or mismatched decrement on destroy would skew congestion behavior.
+  - Free-MR path for HIP08 uses reserved loopback QPs/CQ/PD as a firmware workaround; it is specialized and easy to break if unrelated MR teardown code changes.
+  - CQ error handling flushes QPs except for `GENERAL_ERR`; behavior depends on vendor-defined status semantics.
+- Study notes:
+  - Read top-down in subsystems: posting, polling, CMQ/mailbox, profile/init, QP modify/query, EQ/IRQ, reset glue.
+  - The most hardware-sensitive code is the context fill logic and the owner/doorbell ordering rules.
+  - `hns_roce_hw_v2` near the end is the best index of what services this file provides to the rest of the driver.
+
+## `sources/bpf-next/drivers/infiniband/hw/hns/hns_roce_hw_v2.h`
+
+- Purpose: hardware contract header for HNS RoCE v2/v3. It defines queue/context structures, bitfield locations, command opcodes, constants, capability record layouts, CMQ descriptor formats, EQ/CQ/MPT/QP/SRQ register-field mappings, and small inline helpers used by the `.c` implementation.
+- Important symbols/configuration:
+  - Hardware sizing/config constants: `HNS_ROCE_V2_MAX_RC_INL_INN_SZ`, `HNS_ROCE_V2_QPC_TIMER_ENTRY_SZ`, `HNS_ROCE_V2_PAGE_SIZE_SUPPORTED`, hop-number defaults, EQ/CQ period defaults, `HNS_AEQ_POLLING_BUDGET`, free-MR workaround sizes/timeouts.
+  - WQE/CQE opcodes and doorbell enums: `HNS_ROCE_V2_WQE_OP_*`, receive opcode enums, `HNS_ROCE_V2_SQ_DB`..`HNS_ROCE_V2_CQ_DB_NOTIFY`, CQE status enums.
+  - CMQ/admin definitions: `enum hns_roce_opcode_type`, `hns_roce_cmd_return_status`, `struct hns_roce_cmq_desc`, `struct hns_roce_v2_cmq_ring`, `struct hns_roce_v2_cmq`.
+  - ABI-critical layout structs: `hns_roce_v2_cq_context`, `hns_roce_srq_context`, `hns_roce_v2_qp_context`, `hns_roce_v2_qp_context_ex`, `hns_roce_v2_cqe`, `hns_roce_v2_mpt_entry`, `hns_roce_v2_ud_send_wqe`, `hns_roce_v2_rc_send_wqe`, `hns_roce_eq_context`, plus query/command payload structs.
+  - Field macros: `CQC_FIELD_LOC`, `QPC_FIELD_LOC`, `QPCEX_FIELD_LOC`, `MPT_FIELD_LOC`, `CQE_FIELD_LOC`, `SRQC_FIELD_LOC`, `DB_FIELD_LOC`, and many `FOO_BAR` accessors. These are the real schema for the hardware mailbox/context ABI.
+  - Private driver state: `struct hns_roce_v2_priv`, `struct hns_roce_link_table`, `struct hns_roce_v2_free_mr`, `struct hns_roce_dip`, `struct fmea_ram_ecc`.
+  - Inline helper: `hns_roce_write64()` guards MMIO doorbells against reset/doorbell-disable state via HNAE3 ops.
+- Dependencies:
+  - Pulls in `linux/bitops.h`, `hnae3.h`, and `hns_roce_bond.h`.
+  - Assumes shared macros/types from other HNS headers, especially `FIELD_LOC`, `hns_roce_dev`, `hns_roce_qp`, and HEM/page helpers.
+- Integration role:
+  - Serves as the shared ABI description between driver code and RoCE engine firmware/hardware.
+  - Gives the `.c` file almost all of its symbolic meaning: every `hr_reg_write/read` in the implementation depends on these field-location macros and packed struct definitions.
+  - Also exposes a small public surface for bond helpers and QP destroy entrypoints used elsewhere.
+- Risks and tricky areas:
+  - This file is layout-sensitive. Any change to struct packing, field ranges, shifts, or enum values can corrupt hardware programming without compiler warnings.
+  - It mixes v2 and v3/HIP09-specific constants in one header; callers must gate usage correctly by device revision.
+  - Many limits are encoded as magic hardware values or derived shifts; misuse can cause page-table misconfiguration or invalid CQ/QP contexts.
+- Study notes:
+  - Treat this as the hardware schema reference, not just a helper header.
+  - The most important areas to map while reading the `.c` file are `QPC_*`, `CQC_*`, `SRQC_*`, `MPT_*`, `CQE_*`, and CMQ opcode definitions.
+  - The field macros are the key to decoding every mailbox/context update path in the implementation.

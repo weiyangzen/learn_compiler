@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/gpu/drm/drm_bridge.c
+
+Source group: `group-001627-98ed060ed774`
+Grouped report: `Docs/researches/groups/group-001627-98ed060ed774_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/drm_bridge.c`
+- Purpose: core DRM bridge infrastructure for registering bridge devices, attaching them into encoder bridge chains, managing lifetime/refcounting, sequencing bridge callbacks, and exposing bridge-backed connector helpers.
+- Important symbols/configuration: global `bridge_list` and `bridge_lingering_list` under `bridge_lock`; unplug protection via `DEFINE_STATIC_SRCU(drm_bridge_unplug_srcu)` and `drm_bridge_enter()/exit()/unplug()`; managed allocation with `__devm_drm_bridge_alloc()`; registration with `drm_bridge_add()/remove()`; chain attach/detach with `drm_bridge_attach()/detach()`.
+- Atomic/chain logic: `drm_bridge_is_atomic()` gates `drm_atomic_private_obj_init()` usage; `drm_atomic_bridge_chain_*()` implements ordered `pre_enable/enable/disable/post_disable`; `pre_enable_prev_first` alters ordering for DSI-like hosts/peripherals; `drm_atomic_bridge_chain_check()` first negotiates bus formats through `atomic_get_output_bus_fmts()` and `atomic_get_input_bus_fmts()`, then propagates bus flags and runs `atomic_check()` or legacy `mode_fixup()`.
+- Connector-facing integration: `drm_bridge_detect()`, `drm_bridge_get_modes()`, `drm_bridge_edid_read()`, and HPD helpers are gated by `bridge->ops` flags such as `DRM_BRIDGE_OP_DETECT`, `EDID`, `HPD`, `MODES`, `HDMI`; OF lookup is provided by `of_drm_find_and_get_bridge()` with refcounting, while `of_drm_find_bridge()` is kept as a deprecated unsafe compatibility wrapper.
+- Dependencies/integration role: ties together DRM atomic state helpers, encoder bridge chains, EDID/connector plumbing, debugfs, SRCU, and device-managed lifetime hooks. This file is the central control plane for bridge drivers and encoder drivers.
+- Risks/study notes: lifetime is subtle because unregister moves bridges to a lingering list before final free; attach only warns for missing `devm_drm_bridge_alloc()` or `drm_bridge_add()` instead of hard-failing; atomic bus-format negotiation assumes drivers implementing format hooks also implement atomic state hooks; DSI ordering via `pre_enable_prev_first` is nontrivial and worth tracing with the examples in the file comments; `devm_drm_put_bridge()` is explicitly marked unsafe.

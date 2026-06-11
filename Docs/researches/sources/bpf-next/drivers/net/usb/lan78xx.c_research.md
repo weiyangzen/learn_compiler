@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/net/usb/lan78xx.c
+
+Source group: `group-002709-dbbd9dcec761`
+Grouped report: `Docs/researches/groups/group-002709-dbbd9dcec761_research.md`
+
+## `sources/bpf-next/drivers/net/usb/lan78xx.c`
+- Purpose: full USB NIC driver for Microchip LAN7800/LAN7801/LAN7850-class devices, implementing device bring-up, register/EEPROM/OTP access, MDIO/phylink integration, RX/TX URB pipelines, ethtool, WoL, suspend/resume, VLAN/filter programming, and interrupt-domain plumbing.
+- Important symbols/config: `struct lan78xx_net` is the core runtime object; `struct lan78xx_priv` holds filter/VLAN state and deferred work; `lan78xx_reset()` programs core registers and feature defaults; `lan78xx_phy_init()` + `lan78xx_phylink_setup()` decide GMII/RGMII/fixed-link behavior; `lan78xx_start_xmit()`, `lan78xx_tx_bh()`, `rx_complete()`, `lan78xx_rx()` implement packet flow; event bits like `EVENT_TX_HALT`, `EVENT_DEV_ASLEEP`, `EVENT_STAT_UPDATE` gate recovery and PM behavior.
+- Dependencies: heavy use of USB core, netdev/NAPI, phylink/phylib/MDIO, irqdomain/irqchip, ethtool, OF/DT helpers, VLAN helpers, and register definitions from `lan78xx.h`. Device PM is tightly coupled through `usb_autopm_get/put_interface*()`.
+- Integration role: this is a standalone high-feature driver rather than a `usbnet` wrapper. It owns queueing, URB pooling, interrupt URB handling, stats rollover expansion, MAC/PHY negotiation, and WoL policy. It also bridges DT configuration into LED and MAC/PHY timing decisions, especially for LAN7801 RGMII/fixed-link setups.
+- Risks: many control paths rely on precise stop/flush/start ordering (`lan78xx_mac_link_down/up`, suspend/resume); EEPROM/OTP code has chip-specific LED mux side effects; fixed-link fallback for LAN7801 is intentionally board-specific; multiple async contexts touch shared state (`rfe_ctl`, queues, PM, IRQ enable register), so lock/PM ordering is critical; RX parsing and tx aggregation assume hardware framing correctness and can silently drop on malformed metadata.
+- Study notes: track initialization order as `probe -> bind -> reset -> mdio_init -> phy_init -> register_netdev`; understand RX/TX queue ownership transitions (`*_free`, `txq_pend`, `txq`, `rxq_done`, `rxq_overflow`); phylink callbacks are the main link-state orchestration point; suspend paths split between autosuspend “good frame wake” and explicit WoL programming.

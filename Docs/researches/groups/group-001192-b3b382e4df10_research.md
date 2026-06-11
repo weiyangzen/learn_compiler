@@ -1,0 +1,144 @@
+## `sources/bpf-next/drivers/clk/tegra/clk-tegra20.c`
+- Purpose: Tegra20 CAR clock driver. It builds the early clock tree from MMIO CAR/PMC registers, registers PLLs/super/peripheral/audio clocks, exposes them to DT/clkdev consumers, and installs CPU clock/reset callbacks.
+- Important symbols/config:
+  - Large register map for `OSC_CTRL`, PLL bases/misc regs, burst-policy regs, peripheral source regs, and CPU reset/clock regs.
+  - PLL frequency tables and `tegra_clk_pll_params` for `pll_c/m/p/a/d/u/x/e`; `pll_x_params` wires `pre_rate_change` / `post_rate_change` hooks for CPU clock transitions.
+  - `devclks[]`, `tegra20_clks[]`, `init_table[]`, and `tegra_clk_duplicates[]` define DT IDs, clkdev aliases, boot-time rates, and duplicate lookup names.
+  - `tegra20_car_initialized` gates most clock consumers until phase-2 probe finishes.
+- Dependencies:
+  - Linux common clock framework plus Tegra helpers from local `clk.h` / `clk-id.h`.
+  - DT bindings `tegra20-car.h`.
+  - PMC mapping via `pmc_match`; EMC relies on helper APIs like `tegra20_clk_register_emc()` and `tegra20_clk_emc_driver_available()`.
+- Integration role:
+  - `tegra20_clock_init()` is `CLK_OF_DECLARE_DRIVER` early init: map CAR/PMC, create base clocks (`clk_m`, `pll_ref`), fixed clocks, PLLs, super clocks, periphs, audio clocks, DT provider, CPU CAR ops.
+  - `tegra20_car_probe()` is late phase: registers `sclk`, clkdev lookups, applies `init_table`, then flips `tegra20_car_initialized=true`.
+  - `tegra20_clk_src_onecell_get()` deliberately defers most users until late init; special-cases `CDEV1/CDEV2/CSUS` parent availability and EMC driver readiness.
+- Risks:
+  - Heavy use of `BUG()` / `BUG_ON()` for unexpected oscillator encoding and PLL ref divider values means malformed boot state is fatal.
+  - Many rate defaults assume boot firmware/programmed oscillator wiring is sane; parent lists and mux bitfields are hand-coded.
+  - Two-phase registration means consumers that bypass normal probe ordering can hit `-EPROBE_DEFER`.
+  - CPU suspend/resume logic restores PLLX and burst policy directly; subtle if another agent mutates CAR state.
+- Study notes:
+  - `tegra20_clk_measure_input_freq()` does not measure dynamically; it decodes boot-programmed `OSC_CTRL`.
+  - `tegra20_periph_clk_init()` mixes custom one-off clocks (`ac97`, `emc`, `pex`, `cdev*`, `csus`) with table-driven registration.
+  - `audio` path is `audio_mux -> gate -> fixed-factor doubler -> periph gate`.
+  - Good reference for older Tegra split-init model and deferred EMC exposure.
+
+## `sources/bpf-next/drivers/clk/tegra/clk-tegra210-emc.c`
+- Purpose: Implements the Tegra210 EMC clock as a custom CCF clock whose rate changes are mediated by an external EMC timing provider.
+- Important symbols/config:
+  - `struct tegra210_clk_emc` stores the hardware clock, CAR register base, provider, and parent handles.
+  - `CLK_SOURCE_EMC` fields define parent source, same-frequency flag, and divider encoding.
+  - `tegra210_clk_emc_ops` provides `.get_parent`, `.recalc_rate`, `.determine_rate`, `.set_rate`.
+  - Provider attachment API: `tegra210_clk_emc_attach()` / `tegra210_clk_emc_detach()`.
+- Dependencies:
+  - Common clock framework.
+  - External `struct tegra210_clk_emc_provider` with `configs[]`, `num_configs`, `set_rate()`, `owner`, and `dev`.
+  - Parent clock names are hardcoded (`pll_m`, `pll_c`, `pll_p`, `clk_m`, `pll_m_ud`, `pll_mb_ud`, `pll_mb`, `pll_p_ud`).
+- Integration role:
+  - `tegra210_clk_register_emc()` creates the `emc` clock object with 8 possible parents and `CLK_IS_CRITICAL | CLK_GET_RATE_NOCACHE`.
+  - The provider later attaches timing tables; until then `determine_rate()` degrades to current rate and `set_rate()` rejects changes.
+  - `set_rate()` can temporarily switch to an alternate parent if the current parent must change rate and cannot be modified in place safely.
+- Risks:
+  - Parent selection and rate matching depend on provider config correctness; invalid divider parity, ambiguous MC/EMC ratio, or mismatched fixed-parent rates cause attach failure.
+  - `tegra210_clk_emc_find_parent()` resolves parents by name through `__clk_lookup()` every time; comments note missing cache.
+  - `set_rate()` mutates `config->value` in place when changing source bits, so provider-owned config tables are treated as writable state.
+  - Error handling around parent enable/disable is careful but still sensitive to partially switched states if provider `set_rate()` side effects are not atomic.
+- Study notes:
+  - `recalc_rate()` explicitly ignores CCF’s cached `parent_rate` and re-reads the live parent because EMC rate changes can also reparent.
+  - For PLLM/PLLM_UD parents, attach computes `parent_rate` from requested EMC rate plus divider; for other parents it requires an exact pre-existing parent rate.
+  - This file is a narrow bridge between generic CCF and board/firmware-specific EMC timing logic.
+
+## `sources/bpf-next/drivers/clk/tegra/clk-tegra210.c`
+- Purpose: Main Tegra210 CAR driver. It defines PLL behavior, special hardware sequences, peripheral clocks, EMC/MC clocks, reset hooks, suspend/resume handling, and MBIST workarounds.
+- Important symbols/config:
+  - Extensive MMIO register definitions for PLLs, UTMIP/XUSB/SATA sequences, EMC DLL, MBIST override registers, and CPU/reset state.
+  - Many `tegra_clk_pll_params` plus frequency tables for `pll_x/c/c2/c3/c4/m/mb/e/re/p/a/a1/d/d2/dp/u`; several include `set_defaults`, SDM/SSC support, dynamic ramp, or VCO-out semantics.
+  - `tegra210_pg_mbist_war[]` describes per-powergate workaround handlers and dependent clocks.
+  - `init_table[]`, `devclks[]`, `tegra210_clks[]`, `tegra210_audio_plls[]` drive registration and boot-time setup.
+- Dependencies:
+  - Generic Tegra clock helpers, CCF, reset framework, syscore PM, PMC APIs, DT bindings for clocks/resets, and local Tegra210 EMC clock implementation.
+  - Direct ioremaps of CAR plus APE/DISPA/VIC MMIO for MBIST workarounds.
+- Integration role:
+  - `tegra210_clock_init()` is the single early init path: map resources, derive oscillator / `pll_ref`, register fixed clocks, PLLs, periphs, audio clocks, special resets, DT provider, clkdev aliases, MBIST clock caches, CPU CAR ops, and syscore callbacks.
+  - `tegra210_periph_clk_init()` registers Tegra210-specific derived/periph clocks including SOR, DPAUX, LA, SDMMC2/4, `emc`, and `mc`.
+  - Exports helper APIs for PLLE/XUSB/SATA hardware sequencing, EMC DLL programming, MBIST handling, and UTMIPLL IDDQ control for other Tegra subsystems.
+- Risks:
+  - Many boot-state assumptions: default-check helpers only warn, but later code depends on firmware not leaving PLLs in hostile states.
+  - MBIST WAR code touches unrelated IP blocks directly and depends on clock bulk-preparation plus exact magic bits; failures are hard to reason about.
+  - Several paths are timing-sensitive (`udelay`, `fence_udelay`, lock polling) and operate before full kernel subsystems are available.
+  - Early ioremap failures return without unwinding prior mappings; acceptable for init-only code but worth noting.
+  - Special reset IDs are offset past peripheral reset banks; callers must use Tegra210-specific numbering correctly.
+- Study notes:
+  - Good reference for Tegra’s advanced PLL programming model: fixed-MDIV calculation, fractional SDM handling, dynamic ramp (`PLLX`), and VCO/post-divider exposure.
+  - `tegra210_init_pllu()` is unusual: it may enable PLLU manually, then switch it into hardware-controlled sequencing mode.
+  - SOR clock comments explain a semantic compatibility shim with newer BPMP-managed SoCs.
+  - `tegra210_clock_apply_init_table()` is deferred via global hook in `clk.c`, not applied directly in `tegra210_clock_init()`.
+
+## `sources/bpf-next/drivers/clk/tegra/clk-tegra30.c`
+- Purpose: Tegra30 CAR clock driver, structurally similar to Tegra20 but with expanded oscillator support, extra PLLs/peripherals, split early/late init, and PMC-backed CPU power checks.
+- Important symbols/config:
+  - Register definitions for oscillator decoding, PLLs, audio sync blocks, super-clock policy registers, EMC, and CPU reset/clock control.
+  - PLL tables/params for `pll_c/m/p/a/d/d2/u/x/e`; `pll_m_params` uses PMC override regs and is marked fixed.
+  - `devclks[]`, `tegra30_clks[]`, `init_table[]`, `tegra_clk_duplicates[]`, `tegra30_audio_plls[]` encode published clocks, aliases, and initial boot policy.
+  - `tegra30_car_initialized` gates DT clock access until phase-2 probe finishes.
+- Dependencies:
+  - CCF/Tegra helper layer, PMC API (`tegra_pmc_cpu_is_powered()`), DT bindings `tegra30-car.h`, and shared EMC registration helper `tegra20_clk_register_emc()`.
+- Integration role:
+  - `tegra30_clock_init()` early-maps CAR/PMC, initializes oscillator/fixed clocks, partial PLLs, super clocks, peripheral clocks, audio clocks, duplicate clkdevs, DT provider, and CPU CAR ops.
+  - `tegra30_car_probe()` late-registers remaining runtime-PM-sensitive clocks (`pll_c`, `pll_e`, `pll_m`, `sclk`), publishes clkdev aliases, applies `init_table`, and marks CAR initialized.
+  - `tegra30_clk_src_onecell_get()` defers most consumers until late init and additionally defers EMC until its driver is available.
+- Risks:
+  - Same two-phase exposure hazards as Tegra20; premature consumers get `-EPROBE_DEFER`.
+  - Boot-state validation is lighter than Tegra210; misprogrammed oscillator or PLL settings mostly surface later as bad rates.
+  - Some mappings/aliases appear typo-prone or legacy-shaped, e.g. `"tengra_camera"` in one `devclks` entry.
+  - CPU suspend/resume directly restores PLLX/burst context and assumes policy encoding only uses idle/run cases; other policy states hit `BUG()`.
+- Study notes:
+  - `tegra30_pll_init()` intentionally leaves some critical PLL registration for late probe, unlike Tegra210’s mostly single-pass init.
+  - Audio sync clocks are delegated to common `tegra_audio_clk_init()`, while periph tables handle only a small Tegra30-specific subset.
+  - `tegra30_cpu_rail_off_ready()` combines CAR reset state and PMC power state checks, unlike Tegra20’s simpler reset-bit test.
+
+## `sources/bpf-next/drivers/clk/tegra/clk-utils.c`
+- Purpose: Small utility file for divider programming math used by Tegra clock code.
+- Important symbols/config:
+  - `div_frac_get(rate, parent_rate, width, frac_width, flags)` computes encoded divider value with support for fractional dividers, integer-only mode, and round-up semantics.
+  - `div_mask(w)` bounds the returned encoded field to register width.
+- Dependencies:
+  - `do_div` from `asm/div64.h`.
+  - Divider behavior flags from `clk.h`, especially `TEGRA_DIVIDER_INT` and `TEGRA_DIVIDER_ROUND_UP`.
+- Integration role:
+  - Converts requested `rate` and `parent_rate` into Tegra register-field form where hardware stores `(divider - 1)` and may use fractional scaling.
+- Risks:
+  - Returns `0` both for “rate is zero” and for minimum-divider encoding, so callers must know that zero rate is invalid or separately handled.
+  - Saturates silently to field max on overflow.
+  - Uses `unsigned parent_rate` while `rate` is `unsigned long`; on wider-rate systems this asymmetry could matter, though likely acceptable for Tegra clocks.
+- Study notes:
+  - The algorithm first computes divider in “units x1 or fractional units”, then converts to hardware’s minus-one encoding.
+  - Integer-divider mode delays fractional multiplication until after division; non-integer mode scales before division.
+
+## `sources/bpf-next/drivers/clk/tegra/clk.c`
+- Purpose: Shared Tegra clock infrastructure: clock-array allocation, peripheral reset controller, suspend/resume context for peripheral enable/reset banks, DT provider installation, clkdev registration, and global init-table application hook.
+- Important symbols/config:
+  - Global `tegra_cpu_car_ops` pointer defaults to dummy ops and is overridden by SoC drivers.
+  - `periph_regs[]` maps enable/reset MMIO offsets for clock banks L/H/U/V/W/X/Y.
+  - `tegra_clk_init()` allocates `periph_clk_enb_refcnt`, clock array, and PM suspend context.
+  - `tegra_add_of_provider()` finalizes missing entries as `ERR_PTR(-EINVAL)`, installs the DT clock provider, and registers the reset controller.
+- Dependencies:
+  - CCF, clkdev, reset framework, DT core, runtime PM, Tegra fuse/chipid read helper (`tegra_read_chipid()`), and SoC-specific callbacks provided via globals.
+- Integration role:
+  - Reset controller:
+    - `tegra_clk_rst_assert/deassert/reset()` handle banked peripheral resets and optional SoC-specific “special resets”.
+    - Peripheral reset assert flushes APB side effects via `tegra_read_chipid()`.
+  - Clock infrastructure:
+    - `tegra_init_from_table()` applies parent/rate/enable policy to a `struct tegra_clk_init_table`.
+    - `tegra_register_devclks()` exposes clocks through clkdev, plus debug aliases under `"tegra-clk-debug"`.
+    - `tegra_clk_dev_register()` can create platform devices for runtime-PM-backed clock providers by matching child DT nodes.
+- Risks:
+  - Heavy global state (`clk_base`, `clks`, `clk_num`, reset callbacks) means only one Tegra CAR instance is assumed.
+  - `tegra_add_of_provider()` converts NULL entries to hard error pointers, which is useful for diagnostics but means downstream code must not treat missing clocks as NULL.
+  - `tegra_clk_dev_register()` creates child platform devices opportunistically; availability depends on DT node names matching clock names after `_` to `-` replacement.
+  - Reset IDs past `periph_banks * 32` are passed directly to special-reset handlers without local rebasing, so handler contracts must match this numbering.
+- Study notes:
+  - `tegra_clocks_apply_init_table()` is an `arch_initcall` indirection point; SoC drivers can populate `tegra_clk_apply_init_table` during early init.
+  - Suspend/resume restores peripheral enable state, waits, then restores reset state; comments explain the ordering and propagation delays.
+  - `tegra_lookup_dt_id()` is a convenience bridge between SoC-local `tegra_clk[]` presence tables and the shared `clks[]` array.

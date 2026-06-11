@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/gc/gc_12_0_0_offset.h`
+
+This chunk is a generated-style AMD GPU register offset header for GC 12.0.0. It contains only preprocessor constants mapping symbolic register names to MMIO/register offsets plus companion `*_BASE_IDX` values. The visible content is organized by `// addressBlock` comments with base addresses, covering graphics shader/export, texture/depth/color, rasterization, cache, RMI/UTCL1, power/CAC, RAS, and performance counter blocks.
+
+Important symbols include large register families such as `regSPI_SHADER_*`, `regDB_*`, `regCB_COLOR*`, `regPA_SC_*`, `regPA_CL_*`, `regSQ_*`, `regTCP_*`, `regGL1*`, `regSE_CAC_*`, and `reg*_PERFCOUNTER*`. Many families are indexed by stage or slot: PS/GS/HS shader program and user-data registers, 16 viewport/scissor sets, 8 color render targets, 16 CU resource reservation registers, and paired low/high performance counters. `*_BASE_IDX` is consistently `0` for early address blocks and `1` for later blocks whose comments show higher base addresses such as `0x28000`, `0x2a500`, `0x30000`, and `0x34000`.
+
+Dependencies are implicit: consumers must include this header and use these macro names with AMDGPU register access helpers elsewhere. This file does not define field masks, structs, functions, enums, or access policy. It depends on exact naming alignment with related generated headers and driver code that reference these `reg...` names.
+
+Its integration role is ABI/binary-tooling-relevant: these constants are the numeric contract between driver code and GC 12.0.0 hardware register layout. Incorrect values can cause writes to the wrong GPU register, affecting rendering state, shader setup, cache behavior, debug/trap handling, RAS reporting, or perf counter collection.
+
+Risks: the chunk starts mid-definition context and ends truncated at `#define regSQG_PERFCOUNTER7_HI`, so completeness cannot be verified from this view. Duplicate aliases are visible, notably `regGB_ADDR_CONFIG` and `regGB_ADDR_CONFIG_1` sharing `0x13de`, which may be intentional but should be treated carefully by tooling. The offset space resets within blocks, for example `gfxdec0` begins at `0x0000` with `BASE_IDX 1`, so consumers must not treat raw macro values as globally comparable without considering `BASE_IDX` and the register access convention.
+
+Study notes: read this as a register map, not executable logic. The addressBlock comments are the main structure. Pair each `regFOO` with its immediate `regFOO_BASE_IDX`. Families with sequential numbering are useful for recognizing arrays that may be programmed in loops elsewhere, but this header itself exposes them as individual macros rather than array metadata.

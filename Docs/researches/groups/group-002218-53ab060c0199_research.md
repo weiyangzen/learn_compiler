@@ -1,0 +1,47 @@
+## `sources/bpf-next/drivers/media/platform/synopsys/dw-mipi-csi2rx.c`
+Generic V4L2 subdevice bridge for Synopsys DesignWare MIPI CSI-2 RX, with SoC-specific `drvdata` for RK3568 and i.MX93 register layouts and reset/IPI hooks. Key pieces are `dw_mipi_csi2rx_device`, the register indirection helpers, the format table, async notifier setup from firmware endpoints, and stream start/stop paths that derive PHY timing from `V4L2_CID_LINK_FREQ` and power/manage the external PHY. It integrates as a two-pad media entity that mirrors sink/source formats and forwards frame descriptors and stream enable/disable to the upstream source. Main risk visible here: `imx93_csi2rx_dphy_ipi_enable()` programs `csi2->formats->csi_dt`, which is the first entry of the static format table, not the currently selected active format, so IPI datatype selection looks wrong for most formats; C-PHY is also explicitly unsupported.
+
+## `sources/bpf-next/drivers/media/platform/synopsys/hdmirx/Kconfig`
+Defines `VIDEO_SYNOPSYS_HDMIRX` as a Rockchip-oriented HDMI RX capture driver with V4L2 subdev/media-controller, VB2 DMA-contig, CEC, and HDMI dependencies. The secondary `VIDEO_SYNOPSYS_HDMIRX_LOAD_DEFAULT_EDID` option changes out-of-box behavior by preloading a Linux Foundation-branded EDID, otherwise userspace must supply EDID before the driver is practically usable. Study note: this Kconfig makes EDID policy a build-time product decision, not runtime policy.
+
+## `sources/bpf-next/drivers/media/platform/synopsys/hdmirx/Makefile`
+Build glue only: `synopsys-hdmirx-objs := snps_hdmirx.o snps_hdmirx_cec.o`, producing `synopsys-hdmirx.o` when `CONFIG_VIDEO_SYNOPSYS_HDMIRX` is enabled. Integration point is that CEC support is compiled into the same module, not split into a separate Kconfig target.
+
+## `sources/bpf-next/drivers/media/platform/synopsys/hdmirx/snps_hdmirx.c`
+Main Synopsys/RK3588 HDMI RX controller driver: it exposes a V4L2 capture device, manages hotplug, EDID, DV timings, pixel-format detection, DMA programming, IRQ handling, workqueues for hotplug/resolution changes, and hands CEC registration to the companion file. Important symbols are `snps_hdmirx_dev`, `hdmirx_stream`, the large register-programming helpers (`hdmirx_phy_config`, `hdmirx_controller_init`, `hdmirx_dma_config`), VB2 ops, and the delayed-work state machine around `hdmirx_plugin()/plugout()/wait_signal_lock()`. Dependencies are heavy: Rockchip syscon/regmap, GPIO HPD detection, reset/clock control, V4L2/VB2/CEC frameworks, and the register ABI from `snps_hdmirx.h`. Notable risks are the amount of timing-sensitive sequencing and concurrent state transitions, ignored return from `hdmirx_enable(dev)` in probe, dependence on an optional-looking HPD GPIO that is later treated as required for IRQ setup, and several helpers returning plain `-1` instead of standard errno values.
+
+## `sources/bpf-next/drivers/media/platform/synopsys/hdmirx/snps_hdmirx.h`
+Central register/bitfield map for the Synopsys HDMI RX block and adjacent RK3588 GRF glue. It is effectively the hardware ABI for `snps_hdmirx.c` and `snps_hdmirx_cec.c`, defining controller, PHY, DMA, interrupt, EDID, SCDC, and CEC register offsets plus packing macros like `UPDATE()`/`HIWORD_UPDATE()`. Study note: this file is the quickest way to understand subsystem boundaries and interrupt domains; there is also a duplicated `OPMODE_STS_MASK` define, which is harmless if identical but is maintenance noise.
+
+## `sources/bpf-next/drivers/media/platform/synopsys/hdmirx/snps_hdmirx_cec.c`
+CEC shim layered on top of the HDMI RX register block, exposing a `cec_adapter` and wiring TX/RX IRQ handling to the media CEC core. Core symbols are `hdmirx_cec`, `hdmirx_cec_ops`, adapter callbacks for log address/transmit/enable, and the split hardirq/thread handlers that translate controller status bits into `cec_transmit_attempt_done()` and `cec_received_msg()`. It depends on register access callbacks supplied by the main driver and the register definitions from `snps_hdmirx.h`. Risks: transmit path ignores `attempts` and only partially documents `signal_free_time` handling as delegated to hardware; RX/TX state is shared across hardirq/thread via flags and barriers, so ordering correctness matters.
+
+## `sources/bpf-next/drivers/media/platform/synopsys/hdmirx/snps_hdmirx_cec.h`
+Small interface header defining the callback contract between the main HDMI RX driver and the CEC layer. It provides `hdmirx_cec_ops`, constructor input `hdmirx_cec_data`, runtime state `hdmirx_cec`, and the register/unregister prototypes. Integration role is straightforward: it keeps the CEC implementation decoupled from the large capture driver while still sharing the same MMIO space.
+
+## `sources/bpf-next/drivers/media/platform/ti/Kconfig`
+Top-level TI media platform menu that selects helper modules (`VIDEO_TI_VPDMA`, `VIDEO_TI_SC`, `VIDEO_TI_CSC`) and exposes TI capture/mem2mem drivers including CAL, VIP, VPE, and J721E CSI2RX. It encodes platform gating (`SOC_DRA7XX`, `ARCH_K3`, `COMPILE_TEST`) and pulls in subdirectories via `source`. Study note: this is the configuration entry point for the TI media stack; `VIDEO_TI_CAL_MC` makes CAL media-controller-centric behavior a default policy knob.
+
+## `sources/bpf-next/drivers/media/platform/ti/Makefile`
+Directory-level build routing for TI media drivers. It always descends into `am437x/`, `cal/`, `vpe/`, `davinci/`, `j721e-csi2rx/`, `omap/`, and `omap3isp/`, with actual object selection delegated to each subdirectory’s Kconfig/Makefile.
+
+## `sources/bpf-next/drivers/media/platform/ti/am437x/Kconfig`
+Defines `VIDEO_AM437X_VPFE`, the TI AM437x VPFE capture driver, with media-controller, V4L2 subdev API, VB2 DMA-contig, and fwnode parsing support. Dependency set is narrow and platform-specific (`SOC_AM43XX || COMPILE_TEST`). Integration role: this is a classic capture-node driver, not a pure bridge/subdevice.
+
+## `sources/bpf-next/drivers/media/platform/ti/am437x/Makefile`
+Single-target build file: `am437x-vpfe.o` is built when `CONFIG_VIDEO_AM437X_VPFE` is enabled. No special linkage beyond the one translation unit.
+
+## `sources/bpf-next/drivers/media/platform/ti/am437x/am437x-vpfe.c`
+Full AM437x VPFE capture driver combining legacy CCDC register programming, async subdevice binding, format negotiation, input/std selection, cropping, VB2 DMA capture, IRQ-driven buffer rotation, and suspend/resume context save/restore. Important symbols are `vpfe_device`, `vpfe_ccdc` helpers, `vpfe_config_image_format()`, `vpfe_set_input()`, the VB2 ops, and the ISR/field-handling logic for progressive vs interlaced capture. Dependencies include one upstream V4L2 subdevice discovered through DT graph/fwnode, runtime PM, `am437x-vpfe.h`, and the CCDC register ABI in `am437x-vpfe_regs.h`. Visible risks are significant: `vpfe_async_bound()` indexes the `asd` argument as if it were an array, `vpfe_ccdc_get_pixel_format()` returns `V4L2_PIX_FMT_YUYV` even for raw Bayer mode, and raw pixel-format acceptance in `vpfe_ccdc_set_pixel_format()` appears inconsistent with the advertised Bayer formats, so format/reporting correctness deserves scrutiny first.
+
+## `sources/bpf-next/drivers/media/platform/ti/am437x/am437x-vpfe.h`
+Primary private header for the VPFE driver, defining bus interface types, subdevice/config plumbing, CCDC configuration structures, buffer wrappers, and the top-level `vpfe_device`. It bridges Linux public ABI (`linux/am437x-vpfe.h`, V4L2/VB2 headers) with the driver’s internal capture pipeline. Study note: the driver is architected around one subdevice and one input (`VPFE_MAX_SUBDEV`/`VPFE_MAX_INPUTS` both 1), even though some helper code is written in a more generic style.
+
+## `sources/bpf-next/drivers/media/platform/ti/am437x/am437x-vpfe_regs.h`
+Register offsets and bit definitions for the AM437x VPFE/CCDC block. This is the hardware programming reference consumed by the main driver for timing, buffer addressing, sync polarity, interrupt enable/clear, and packing/alignment behavior. Integration role is ABI-like: any bug in these constants propagates directly into capture timing and DMA setup.
+
+## `sources/bpf-next/drivers/media/platform/ti/cal/Makefile`
+Build file for TI CAL: emits `ti-cal.o` from `cal.o`, `cal-camerarx.o`, and `cal-video.o` when `CONFIG_VIDEO_TI_CAL` is enabled. This shows `cal-camerarx.c` is only one part of the CAL pipeline and depends on core/video pieces not shown here.
+
+## `sources/bpf-next/drivers/media/platform/ti/cal/cal-camerarx.c`
+Implements the TI CAL CAMERARX CSI-2 receiver/PHY-side V4L2 subdevice: DT endpoint parsing, per-instance register/regmap setup, lane/polarity programming, D-PHY timing calculation from upstream link frequency, power/reset sequencing, IRQ enablement, routing/state management, and stream propagation to the remote sensor/bridge. Key symbols are `cal_camerarx`, `cal_camerarx_start()/stop()`, `cal_camerarx_get_ext_link_freq()`, the pad ops, and the create/destroy helpers that register each CAMERARX instance as a media entity. Dependencies are CAL core data (`cal.h`, `cal_regs.h`), syscon/regmap fields, V4L2 routing/state APIs, and an upstream source subdevice discovered from OF graph. Main visible risk: `cal_camerarx_get_ext_link_freq()` calls `v4l2_subdev_get_locked_active_state()` and has early returns without any matching unlock, which looks like a lock leak; more broadly, the stream enable path assumes simple 1:1 routing/stream usage even though multistream state is partially supported.

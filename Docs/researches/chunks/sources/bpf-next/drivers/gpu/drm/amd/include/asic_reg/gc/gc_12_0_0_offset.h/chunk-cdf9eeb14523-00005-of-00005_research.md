@@ -1,0 +1,15 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/gc/gc_12_0_0_offset.h`
+
+This chunk is the tail of an AMD GPU register-offset header for GC 12.0.0. It contains preprocessor constants mapping hardware register names to numeric offsets, plus matching `_BASE_IDX` constants for MMIO-style `reg*` entries. There is no executable logic here; its role is ABI/hardware-interface definition for driver code that programs or reads GPU blocks.
+
+Important symbols are grouped by visible `addressBlock` comments. The first visible region defines many `*_PERFCOUNTER*_LO/HI` registers for SX, TA, TD, TCP, GL1C/GL1XC, CB, DB, RMI, PA_PH, UTCL1, GL1A/GL1XA. The `gc_gfx_se_gfx_se_perfsdec` block defines performance counter select/control registers such as `regSQ_PERFCOUNTER*_SELECT`, `regSQG_PERFCOUNTER_CTRL`, `regSQ_THREAD_TRACE_*`, and per-block select registers for PA, SPI, PC, SX, TA, TD, TCP, cache, CB, DB, RMI, and UTCL1. Later power/hypervisor/security blocks define clock-gating and user-visible topology controls including `regGFX_ICG_*`, `regCGTT_*`, `regGC_USER_SHADER_ARRAY_CONFIG`, `regGC_USER_RB_BACKEND_DISABLE`, remap controls, and `regUTCL1_SECURITY`.
+
+The `ix*` constants are indirect-register offsets rather than normal `reg*` MMIO offsets. Visible indirect spaces include `cpwd_gccacind` for GC CAC accessors and LUT/status/perf pattern registers, `rtavfs_rtavfs_ind_reg_blk` with sequential `ixRTAVFS_REG0` through `ixRTAVFS_REG194`, `dbgu_gfx_ports_blk` with `ixPACKER_CONTROL`, `gfx_se_sqind` with SQ wave/debug registers, and `gfx_se_secacind` with `ixSE_CAC_ID` and `ixSE_CAC_CNTL`.
+
+Dependencies are purely textual: downstream C/C++ driver code includes this header and uses these macro names with AMD register access helpers. The constants depend on companion headers for bitfield masks/shifts and on access macros that know how to apply `_BASE_IDX` or indirect index spaces; those are not visible in this chunk.
+
+Integration role is low-level and brittle: these definitions are the contract between the DRM AMDGPU driver and GC 12.0.0 hardware register layout. Perf monitoring, SQ thread tracing, clock-gating, shader-array/RB disable configuration, CAC/RTAVFS indirect access, and wave debug tooling can all depend on these exact offsets.
+
+Risks are mostly data correctness risks. A wrong hex value, duplicate alias, missing `_BASE_IDX`, or confusing `reg*` versus `ix*` access path can cause reads/writes to the wrong hardware register. Some names intentionally alias the same offset, for example `regGRBMH_CP_PERFMON_CNTL` and `regCP_PERFMON_CNTL_1` at `0x3808`, or `regGRBMH_GC_USER_SA_UNIT_DISABLE` and `regGC_USER_SA_UNIT_DISABLE_1` at `0x5b92`; consumers must treat aliases as hardware naming variants, not separate registers.
+
+Study notes: read this file as generated hardware metadata, not hand-authored logic. Preserve numeric formatting, ordering, and block comments when comparing versions. For code navigation, search for the macro name used by driver logic rather than trying to infer behavior from this header alone.

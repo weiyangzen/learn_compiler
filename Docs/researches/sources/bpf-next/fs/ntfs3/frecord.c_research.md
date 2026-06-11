@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/fs/ntfs3/frecord.c
+
+Source group: `group-003635-21026b24e448`
+Grouped report: `Docs/researches/groups/group-003635-21026b24e448_research.md`
+
+## `sources/bpf-next/fs/ntfs3/frecord.c`
+
+- Purpose: internal NTFS inode/MFT-record management. This file handles attribute lookup across base and subrecords, attribute-list creation/expansion, resident/nonresident insertion/removal, compressed-frame I/O, filename/reparse bookkeeping, inode writeback, and delayed-allocation finalization.
+- Important symbols: `ni_ins_mi()`, `ni_find_mi()`, `ni_add_mi()`, and `ni_remove_mi()` maintain an rbtree of loaded `mft_inode` subrecords. `ni_find_attr()` and `ni_enum_attr_ex()` are the core attribute walkers, transparently switching between the primary record and `ATTR_LIST`-described extension records. `ni_create_attr_list()`, `ni_expand_list()`, `ni_ins_attr_ext()`, and `ni_insert_attr()` implement spillover from the base MFT record into child records, with special handling for `$MFT::$DATA` via `ni_expand_mft_list()`.
+- Attribute/data operations: `ni_insert_nonresident()` and `ni_insert_resident()` build new attribute headers and pack mapping pairs. `ni_remove_attr()`, `ni_remove_attr_le()`, and `ni_delete_all()` remove attributes and deallocate runs/subrecords. `ni_try_remove_attr_list()` attempts to fold external attributes back into the base record when space permits.
+- Compression/reparse support: `ni_parse_reparse()` classifies reparse points, including WOF/LZX/XPRESS compressed files and deduplication. `ni_read_folio_cmpr()`, `ni_read_frame()`, and `ni_write_frame()` implement compressed frame reads/writes. Under `CONFIG_NTFS3_LZX_XPRESS`, `ni_decompress_file()` converts externally compressed WOF files back to plain data and strips `ATTR_REPARSE`/`WofCompressedData`.
+- Metadata integration: `ni_add_name()`, `ni_remove_name()`, `ni_remove_name_undo()`, and `ni_rename()` synchronize `ATTR_NAME` records with directory indexes. `ni_write_inode()` updates standard-info timestamps/flags, flushes dirty subrecords, updates parent duplicate info via `ni_update_parent()`, and persists dirty attribute lists. `ni_allocate_da_blocks()` and `ni_allocate_da_blocks_locked()` force delayed allocations into real clusters.
+- Risks and study notes: this is the main mutation-heavy metadata layer. Pointer invalidation is a known hazard during attribute-list growth; `ni_ins_new_attr()` explicitly warns that `name` may move. Several corruption paths call `_ntfs_bad_inode()`. Compression mode changes in `ni_new_attr_flags()` rewrite attribute header layout in place and swap address-space ops, so empty-file and header-size checks are critical.

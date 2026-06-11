@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/gpu/drm/amd/display/dc/dml/dcn20/dcn20_fpu.c
+
+Source group: `group-001398-e55c814282cf`
+Grouped report: `Docs/researches/groups/group-001398-e55c814282cf_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/amd/display/dc/dml/dcn20/dcn20_fpu.c`
+- Purpose: centralized FPU-enabled DML/DCN2.x bandwidth, watermark, bounding-box, and pipe-population logic for DCN2.0, DCN2.01, and DCN2.1. It replaces the older scalar-array model with richer `display_e2e_pipe_params_st` and DML2-style SoC/IP structures.
+- Important symbols/configuration: large static model tables `dcn2_0_ip`, `dcn2_0_nv14_ip`, `dcn2_1_ip` and `dcn2_0_soc`, `dcn2_0_nv14_soc`, `dcn2_0_nv12_soc`, `dcn2_1_soc`; multiple watermark tables (`ddr4_wm_table_*`, `lpddr4_wm_table_*`); key orchestration functions include `dcn20_populate_dml_pipes_from_context()`, `dcn20_calculate_wm()`, `dcn20_calculate_dlg_params()`, `dcn20_validate_bandwidth_fp()`, `dcn21_validate_bandwidth_fp()`, and `dcn21_update_bw_bounding_box_fpu()`.
+- Dependencies: broad coupling to resource management, clock manager, hubbub/IOMMU state, link services, writeback, SubVP classification, audio helpers, DML getters like `get_wm_*`, `get_vstartup`, `rq_dlg_get_*`, and bandwidth fast-validate entry points `dcn20_fast_validate_bw`/`dcn21_fast_validate_bw`.
+- Integration role: this is the main runtime adapter between `dc_state` and DML for DCN2.x. It populates per-pipe source/destination/scaler/output/writeback descriptors, computes clocks and all watermark sets, patches bounding boxes from firmware/SMU/debug overrides, sets DLG/RQ regs, decides Z-state support, and supports variant-specific clock-table reconstruction.
+- Risks: many behavior branches depend on ASIC generation, debug overrides, memory type, and firmware tables; pipe grouping logic (`hsplit_grp`, ODM combine, `pipe_split_from`) is nontrivial and sensitive to split/merge invariants; dummy pstate fallback in `dcn20_validate_bandwidth_fp()` assumes a second validation pass should always succeed and `ASSERT(false)` if not; several helpers only look at `pipes[0]` for voltage/DCF/SOC clock inputs by convention.
+- Study notes: follow three layers separately. First, static hardware models and watermark tables. Second, context-to-DML translation (`populate_*_pipes_from_context`, writeback population, swizzle/format mapping). Third, validation/programming flow: fast validate -> calculate WM -> calculate DLG/RQ. DCN2.1 extends the DCN2.0 flow mainly through per-WM-set tables and updated bounding-box reconstruction.

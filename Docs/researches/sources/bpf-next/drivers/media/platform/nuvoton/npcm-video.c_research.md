@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/media/platform/nuvoton/npcm-video.c
+
+Source group: `group-002191-cf99e61c89bf`
+Grouped report: `Docs/researches/groups/group-002191-cf99e61c89bf_research.md`
+
+## `sources/bpf-next/drivers/media/platform/nuvoton/npcm-video.c`
+Full V4L2 capture driver for NPCM VCD, with optional ECE-backed HEXTILE output. Important symbols are the main state structs (`npcm_video`, `npcm_ece`, rectangle helpers), format list (`RGB565`, `HEXTILE`), timing capabilities, resolution/pixel-clock detection from GFXI, frame capture state machine, ECE encode helpers, IRQ handler, control ops (`V4L2_CID_NPCM_CAPTURE_MODE`, `V4L2_CID_NPCM_RECT_COUNT`), vb2 queue ops, and probe/init paths. Dependencies include regmap, resets, reserved memory, videobuf2 DMA-contig, custom uAPI header `<uapi/linux/npcm-video.h>`, and syscon phandles for GCR/GFXI plus optional ECE phandle. Integration role: this driver bridges host display timing to a capture device, either dumping full RGB565 frames or packaging changed rectangles as HEXTILE, with resolution-change events surfaced via V4L2 source-change events. Risks/study notes: memory ownership is subtle because diff rectangles are tracked per vb2 buffer index and freed on `buf_finish`; several helpers use arithmetic on tile counts/offsets that are easy to get wrong at non-multiple-of-16 dimensions; probe currently allocates `video` with `kzalloc_obj()` but the visible remove path never frees it, so lifetime likely relies on omitted infrastructure or needs checking.

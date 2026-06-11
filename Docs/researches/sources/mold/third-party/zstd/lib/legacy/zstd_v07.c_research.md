@@ -1,0 +1,12 @@
+# Research: sources/mold/third-party/zstd/lib/legacy/zstd_v07.c
+
+Source group: `group-007446-d637ecc465ea`
+Grouped report: `Docs/researches/groups/group-007446-d637ecc465ea_research.md`
+
+## `sources/mold/third-party/zstd/lib/legacy/zstd_v07.c`
+- Purpose: monolithic legacy `zstd` v0.7 decompression implementation. It embeds low-level memory helpers, bitstream reader, FSE/HUF table readers and decoders, frame/block parsing, dictionary loading, and buffered streaming decompression.
+- Important symbols/configuration: `ZSTDv07_DCtx_s` is the core state object, holding FSE/HUF decode tables, history pointers (`base`, `vBase`, `dictEnd`, `previousDstEnd`), repeat offsets, frame params, stage machine (`ZSTDv07_dStage`), checksum state, and literal/header scratch buffers. `ZBUFFv07_DCtx_s` wraps that for pull-style streaming. Key constants include window/block limits, FSE/HUF table logs, `ZSTDv07_MAGIC_SKIPPABLE_START`, `ZSTDv07_DICT_MAGIC`, and the default LL/ML/OF normalization tables.
+- Dependencies: standard C memory/allocation APIs, `../common/xxhash.h` for frame checksum handling, `../common/compiler.h` for inline/static macros, `../common/error_private.h` for `ERROR()` / `ERR_isError()`, plus the public declarations from `zstd_v07.h`.
+- Integration role: this is the compatibility implementation behind the legacy v0.7 API surface. It exports one-shot decompression, block decompression, context and digested-dictionary management, frame-size probing, and the `ZBUFFv07_*` buffered interface used when the library is built with legacy support.
+- Risks: many paths require exact input sizes and exact state sequencing; malformed input is handled with explicit corruption checks, but correctness relies on internal padding assumptions such as `ZSTDv07_wildcopy()`. `ZSTDv07_decompressContinue()` does not handle `bt_rle` block bodies and returns `ERROR(GENERIC)` there, unlike full-frame decompression. Dictionary handling is strict about `dictID` and entropy-table validity. Behavior also branches on 32-bit vs 64-bit and endian assumptions.
+- Study notes: the main decode pipeline is `ZSTDv07_getFrameParams()` -> `ZSTDv07_decodeFrameHeader()` -> `ZSTDv07_decodeLiteralsBlock()` -> `ZSTDv07_decodeSeqHeaders()` / `ZSTDv07_decodeSequence()` -> `ZSTDv07_execSequence()`. For legacy-dictionary decoding, follow `ZSTDv07_decompress_insertDictionary()` and `ZSTDv07_loadEntropy()`. For buffered streaming, `ZBUFFv07_decompressContinue()` is a thin state machine around `ZSTDv07_nextSrcSizeToDecompress()` and `ZSTDv07_decompressContinue()`.

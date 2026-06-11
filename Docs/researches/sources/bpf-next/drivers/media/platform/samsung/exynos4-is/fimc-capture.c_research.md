@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/media/platform/samsung/exynos4-is/fimc-capture.c
+
+Source group: `group-002210-34cd4b755750`
+Grouped report: `Docs/researches/groups/group-002210-34cd4b755750_research.md`
+
+## `sources/bpf-next/drivers/media/platform/samsung/exynos4-is/fimc-capture.c`
+Purpose: V4L2 capture-side driver for FIMC camera input, including pipeline negotiation, vb2 buffer management, subdev pad ops, streaming control, and suspend/resume handling. Important symbols: `fimc_capture_hw_init()` programs camera/scaler/output DMA state; `fimc_capture_irq_handler()` rotates active/pending buffer queues and handles metadata plane forwarding to CSIS; `__video_try_or_set_format()` and `fimc_pipeline_try_format()` negotiate capture format across the media pipeline; `fimc_register_capture_device()` and `fimc_initialize_capture_subdev()` create the capture node and processing subdev. Dependencies include `fimc-core.h`, `fimc-reg.h`, media graph APIs, vb2 DMA-contig, V4L2 subdev/pipeline calls, and helpers from `media-dev.h`. Integration role: this is the capture half of the FIMC block, distinct from mem2mem mode, and it registers both a video node and a subdevice used in the media graph. Risks/study notes: queue state and hardware state are split across mutexes, spinlocks, bitflags, and linked lists, so ordering bugs are plausible; JPEG/user-defined formats bypass normal scaler/crop assumptions; several paths depend on external subdevs correctly implementing `set_fmt`, `get_fmt`, `set_frame_desc`, and stream control.

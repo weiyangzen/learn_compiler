@@ -1,0 +1,13 @@
+## `sources/binutils-gdb/gas/testsuite/gas/tilegx/t_insns.s` (chunk 1/3)
+
+Purpose: this is a Tile-Gx GAS testsuite assembly corpus that exercises instruction parsing and bundle encoding rules, not application logic. The visible chunk is dominated by exhaustive-looking valid instruction combinations, especially VLIW bundle forms like `{ insn ; branch }`, `{ branch ; insn }`, and 3-slot bundles such as `{ add ... ; addi ... ; ld... }`.
+
+Important symbols/configuration: the only visible label is `target:`, preceded by a long `nop` sled so many branch/jump forms can target a stable in-file destination. The file uses Tile-Gx bundle syntax with braces and semicolon-separated slots, and repeatedly varies register/immediate shapes (`r5/r6/r7`, `r15/r16/r17`, small immediates like `5`, larger immediates like `0x1234`).
+
+Visible instruction families: integer ALU (`add`, `addx`, `sub`, `and`, `or`, `xor`, shifts), comparisons (`cmpeq`, `cmplts`, `cmpltu`, immediate forms), branches/jumps (`beqz`, `bnez`, `jal`, `jr`, `jrp`, `jalr`, `jalrp`), loads/stores/prefetch (`ld*`, `st*`, `prefetch*`, `ldnt*`, `stnt*`), atomics (`fetchadd*`, `fetchand*`, `fetchor*`, `cmpexch*`), FP (`fdouble_*`, `fsingle_*`, `fnop`), vector/SIMD (`v1*`, `v2*`, `v4*`), and privileged/system-flavored ops (`mfspr`, `mtspr`, `iret`, `flush`, `inv`, `dtlbpr`, `info`, `infol`, `ill`).
+
+Dependencies and integration role: this source depends on the Tile-Gx target support inside GNU `gas` and the surrounding `gas/testsuite` harness to assemble it and compare outcomes against expected encodings/acceptance. Within the testsuite, it functions as a broad compatibility matrix for the backend’s parser/scheduler rules: which instructions may coexist in the same bundle, in which slot orderings, and with which branch/control-flow forms.
+
+Risks: the file is extremely dense and likely machine-generated or at least mechanically curated, so manual edits are error-prone. Its value is in coverage breadth, but that also makes gaps hard to spot; a missing permutation can silently reduce backend validation. Because this chunk is only part 1 of 3 and is truncated mid-entry, conclusions should stay limited to visible positive-case bundle coverage rather than full-file intent or any negative/error tests.
+
+Study notes: focus on Tile-Gx packet syntax and repeated permutation patterns rather than individual instructions one by one. A good reading strategy is to classify rows by bundle template: `ALU + branch`, `branch + ALU`, `control + memory`, `3-slot mixed bundles`, then note how the same small set of control/memory/system ops is paired against many arithmetic, FP, and vector instructions to stress assembler legality and encoding paths.

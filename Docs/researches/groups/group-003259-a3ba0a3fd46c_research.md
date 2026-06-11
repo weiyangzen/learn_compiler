@@ -1,0 +1,146 @@
+## `sources/bpf-next/drivers/scsi/qla2xxx/qla_dfs.c`
+- Purpose: implements `debugfs` support for `qla2xxx`, exposing per-host, per-target, per-rport, firmware-resource, and FCE tracing state to developers/operators.
+- Important symbols:
+  - Global root management: `qla2x00_dfs_root`, `qla2x00_dfs_root_count`.
+  - Per-rport accessors: `qla_dfs_rport_get/set`, macro-generated `DEFINE_DEBUGFS_ATTRIBUTE` wrappers, and `qla2x00_dfs_create_rport` / `qla2x00_dfs_remove_rport`.
+  - Show handlers: `qla2x00_dfs_tgt_sess_show`, `qla2x00_dfs_tgt_port_database_show`, `qla_dfs_fw_resource_cnt_show`, `qla_dfs_tgt_counters_show`, `qla2x00_dfs_fce_show`, `qla_dfs_naqp_show`.
+  - Writable controls: FCE toggle via `qla2x00_dfs_fce_write`; multi-queue active-count via `qla_dfs_naqp_write`.
+  - Setup/teardown: `qla2x00_dfs_setup`, `qla2x00_dfs_remove`.
+- Dependencies/configuration:
+  - Uses `debugfs`, `seq_file`, DMA helpers, mailbox/wait helpers, queue-pair accounting, and NVMe-FC only when `CONFIG_NVME_FC` is enabled.
+  - Feature gating is heavily adapter-family-based (`IS_QLA25XX/81XX/83XX/27XX/28XX`) and capability-based (`NVME_TARGET`, `qpairs_available`, `ql2xenforce_iocb_limit`).
+- Integration role:
+  - Bridges internal driver state into human-readable files under a per-driver root and per-host directory.
+  - Per-rport tree surfaces session/login/NVMe fields from `struct fc_port`; host-level files surface target lists, firmware counts, counters, and tracing buffers.
+  - FCE open/release deliberately pauses and resumes tracing so reads capture a stable snapshot.
+- Risks:
+  - `naqp` is created with mode `0400` but uses RW fops; visible intent and permissions differ.
+  - `qla_dfs_naqp_write` uses `simple_strtoul`, unlike newer parsing used elsewhere.
+  - Several outputs are intentionally lock-light estimates; comments explicitly say IOCB stats are approximate.
+  - Most `debugfs_create_*` calls do not fail hard; setup returns `0` even after partial node creation failure.
+- Study notes:
+  - The macro layer (`DEFINE_QLA_DFS_RPORT_*`, `QLA_DFS_*`) is the main pattern for adding new debugfs nodes.
+  - FCE handling is the most stateful path: user enable/disable, buffer allocation, firmware dump buffer adjustment, snapshot pause/resume.
+
+## `sources/bpf-next/drivers/scsi/qla2xxx/qla_dsd.h`
+- Purpose: defines compact data-segment-descriptor helpers used when building firmware IOCBs.
+- Important symbols:
+  - `struct dsd32` and `append_dsd32()`: 32-bit DMA address + length.
+  - `struct dsd64` and `append_dsd64()`: 64-bit DMA address + 32-bit length, `__packed`.
+- Dependencies/configuration:
+  - Depends on `linux/unaligned.h` and `scatterlist` DMA accessors (`sg_dma_address`, `sg_dma_len`).
+- Integration role:
+  - Shared low-level utility included by `qla_fw.h`; callers advance a descriptor pointer in-place while encoding SG entries in little-endian format.
+- Risks:
+  - No bounds checking; caller must ensure descriptor space exists.
+  - `dsd32` truncates DMA addresses to 32 bits, so it is only valid where firmware/adapter format expects that layout.
+- Study notes:
+  - This file is intentionally minimal; its value is ABI correctness for on-ring IOCB layouts.
+
+## `sources/bpf-next/drivers/scsi/qla2xxx/qla_edif.c`
+- Purpose: implements EDIF/FC-SP security control flow: application-facing BSG commands, SA database/index management, doorbell/event queues, pending ELS buffering, SA update/delete IOCBs, and EDIF-aware SCSI submission.
+- Important symbols:
+  - Doorbell/event queue: `struct edb_node`, `qla_edb_*`, `qla_edif_dbell_bsg`, `qla_edif_consume_dbell`, `qla_edif_timer`.
+  - Pending ELS queue: `struct enode`, `qla_enode_*`, `qla_pur_get_pending`, `qla24xx_auth_els`.
+  - App management entrypoint: `qla_edif_app_mgmt`, dispatching `QL_VND_SC_*` to `qla_edif_app_start/stop/authok/authfail/getfcinfo/getstats/ack`.
+  - SA control/indexing: `qla_edif_add_sa_ctl`, `qla_edif_find_sa_ctl_by_index`, `qla24xx_check_sadb_avail_slot`, `qla_edif_sadb_get_sa_index`, `qla_edif_sadb_delete_sa_index`, free-pool helpers.
+  - Rekey/delayed RX delete logic: `qla_edif_list_add_sa_update_index`, timer callback `qla2x00_sa_replace_iocb_timeout`, `__chk_edif_rx_sa_delete_pending`, `qla24xx_issue_sa_replace_iocb`.
+  - IOCB builders/completions: `qla24xx_sa_update_iocb`, `qla24xx_sa_replace_iocb`, `qla28xx_sa_update_iocb_entry`, `qla28xx_start_scsi_edif`.
+- Dependencies/configuration:
+  - Depends on many core driver services declared in `qla_gbl.h`: workqueue posting, SRB allocation/start/completion, session deletion, async GFF_ID, AEN posting, PUREX copying, and qpair/buffer/resource management.
+  - Uses protocol layouts from `qla_edif.h`, `qla_edif_bsg.h`, and firmware IOCB structures from `qla_fw.h`.
+  - Gated at runtime by `hw->flags.edif_enabled`, `DBELL_ACTIVE/INACTIVE`, adapter online state, topology (`N2N_TOPO`), and initiator mode checks.
+- Integration role:
+  - Acts as the control-plane glue between a userspace authentication app and firmware/hardware state.
+  - Maintains two app-visible asynchronous channels: buffered inbound AUTH ELS (`enode`) and doorbell events (`edb_node`).
+  - Tracks SA lifecycle in three layers: free bitmaps, per-handle SADB entries, and per-port `edif_sa_ctl` lists; completion paths feed app notifications and teardown.
+  - `qla28xx_start_scsi_edif` is the data-plane hook that emits EDIF-enabled Type 6 command IOCBs and updates per-port byte counters.
+- Risks:
+  - Concurrency is dense: multiple spinlocks (`db_lock`, `pur_lock`, `sadb_lock`, `sadb_fp_lock`, per-port list locks) plus timers and workqueues; ordering mistakes would be hard to diagnose.
+  - Some helpers use `list_for_each_entry_safe` without deletion need; safe but noisier than necessary.
+  - Delayed RX delete is subtle: it can complete on observed traffic, timer expiry, forced delete, or cleanup paths.
+  - BSG reply/error handling is split between synchronous completion and deferred completion; `done`/`bsg_job_done` paths require careful reasoning.
+  - `qla28xx_start_scsi_edif` has several early error branches after SG mapping/resource allocation; cleanup is present but should be studied closely in future changes.
+- Study notes:
+  - Read this file in layers: app/BSG API, event queues, SA bookkeeping, firmware IOCB build/completion, then EDIF SCSI send path.
+  - The key state fields are on `fcport->edif`: `*_sa_set`, `*_sa_pending`, `auth_state`, `app_stop`, `app_sess_online`, `rekey_cnt`, and byte counters.
+  - RX rekey behavior is the most nuanced part of the implementation.
+
+## `sources/bpf-next/drivers/scsi/qla2xxx/qla_edif.h`
+- Purpose: private EDIF driver header defining in-kernel state, flags, and firmware-facing SA update IOCB layout.
+- Important symbols:
+  - `struct edif_sa_ctl`: per-SA control object holding list linkage, flags, state bits, owning `fc_port`, optional `bsg_job`, and copied `qla_sa_update_frame`.
+  - Queue state: `struct pur_core` for pending ELS storage and `struct edif_dbell` for doorbell events.
+  - Activity/state macros: `DBELL_ACTIVE/INACTIVE`, `EDIF_SESSION_DOWN`, `EDIF_NEGOTIATION_PENDING`, `EDIF_SESS_DELETE`, `EDIF_CAP`.
+  - Firmware structure: `struct sa_update_28xx` plus completion-status and control-flag definitions (`CS_PORT_EDIF_*`, `SA_FLAG_*`, `SA_CNTL_*`).
+  - Buffered ELS structures: `struct pur_ninfo`, `struct purexevent`, `struct enode`, `RX_ELS_SIZE`.
+- Dependencies/configuration:
+  - Assumes `struct fc_port`, `struct bsg_job`, `port_id_t`, `ELS_MAX_PAYLOAD`, and `qla_ini_mode_enabled()` are available from surrounding headers.
+  - `EDIF_CAP` ties capability to module/global policy `ql2xsecenable` plus `IS_QLA28XX`.
+- Integration role:
+  - Supplies the internal ABI used by `qla_edif.c` and the firmware IOCB contract used when programming EDIF SA updates.
+- Risks:
+  - `state` bit definitions in `edif_sa_ctl` are ordinal bit numbers, not bit masks; callers must use `set_bit/test_bit` consistently.
+  - Several macros encode policy in compound conditions; misuse elsewhere could easily diverge from intended session semantics.
+- Study notes:
+  - This header is the compact map of EDIF driver state; it is the best starting point before reading `qla_edif.c`.
+
+## `sources/bpf-next/drivers/scsi/qla2xxx/qla_edif_bsg.h`
+- Purpose: defines the userspace BSG/vendor command ABI for EDIF authentication, SA updates, stats, and doorbell events.
+- Important symbols:
+  - Versioning/constants: `EDIF_VERSION1`, `ELS_MAX_PAYLOAD`, `QL_VND_SC_*`, `VND_CMD_AUTH_STATE_*`, `QL_VND_SA_STAT_*`, `QL_VND_RX_SA_KEY`, `QL_VND_TX_SA_KEY`.
+  - App identity and lifecycle: `struct app_id`, `app_start`, `app_stop`, `app_start_reply`.
+  - Auth/ELS transport: `enum auth_els_sub_cmd`, `struct extra_auth_els`, `qla_bsg_auth_els_request/reply`, `auth_complete_cmd`.
+  - FC info/stat queries: `app_pinfo_req`, `app_pinfo`, `app_pinfo_reply`, `app_sinfo_req`, `app_sinfo`, `app_stats_reply`.
+  - SA update ABI: `struct qla_sa_update_frame` with `SAU_FLG_*` and embedded `fast_sa_index` bitfield.
+  - Async event ABI: `struct edif_read_dbell`, `struct edif_app_dbell`, `struct edif_sa_update_aen`, `struct aen_complete_cmd`.
+- Dependencies/configuration:
+  - Uses `fc_bsg_request/reply`, `port_id_t`, packed structs, and explicit endian-sensitive `remote_pid` layout handling.
+- Integration role:
+  - This is the stable wire format between the kernel driver and the authentication app. `qla_edif.c` copies these structs directly to/from SG payloads.
+- Risks:
+  - The ABI relies on packed structs and fixed padding/reserved fields; layout changes are highly compatibility-sensitive.
+  - `fast_sa_index` is a 10-bit bitfield inside a packed request, so compiler/layout assumptions matter.
+  - Endianness of `remote_pid` is explicitly conditional and must stay aligned with userspace expectations.
+- Study notes:
+  - Map these types directly to the `switch` in `qla_edif_app_mgmt`; that gives a complete command-to-structure view.
+
+## `sources/bpf-next/drivers/scsi/qla2xxx/qla_fw.h`
+- Purpose: central firmware/hardware ABI header for qla2xxx, defining mailbox values, NVRAM/init blocks, queue IOCBs, register layouts, flash tables, and status codes.
+- Important symbols in the visible subset:
+  - Includes `qla_dsd.h`, so DSD layouts become part of ring entry definitions.
+  - Port/login metadata: `struct port_database_24xx`, `get_name_list[_extended]`, `vp_database_24xx`.
+  - Adapter init/NVRAM: `struct nvram_24xx`, `init_cb_24xx`, `nvram_81xx`, `init_cb_81xx`, with `firmware_options_*` bit definitions including FC-SP security enable bits.
+  - Command/status IOCBs: `cmd_type_6`, `cmd_type_7`, `cmd_bidir`, `cmd_type_crc_2`, `sts_entry_24xx`.
+  - EDIF-relevant fields: `cmd_type_6.control_flags` contains `CF_EN_EDIF` / `CF_NEW_SA`; `sts_entry_24xx` union exposes `edif_sa_index`.
+  - Pass-through/security transport: `purex_entry_24xx`, `els_entry_24xx`, `els_sts_entry_24xx`, `logio_entry_24xx`, `sa-related constants used by EDIF paths`.
+  - Hardware register block: `struct device_reg_24xx` and extensive register/flash/semaphore constants.
+- Dependencies/configuration:
+  - Pulls in Linux NVMe and NVMe-FC headers.
+  - Many definitions are packed/little-endian and clearly firmware-facing.
+- Integration role:
+  - Serves as the binary contract for IOCBs and register programming used throughout the driver; `qla_edif.c` directly builds and interprets several of these entries.
+  - `qla28xx_start_scsi_edif` specifically depends on `cmd_type_6` layout and the EDIF control bits defined here.
+- Risks:
+  - This file is ABI-sensitive: structure packing, field order, and endian annotations must match firmware exactly.
+  - Some unions reinterpret the same bytes for multiple protocols/features; incorrect status-path decoding would be easy.
+- Study notes:
+  - For the EDIF subset, focus on `cmd_type_6`, `sts_entry_24xx`, `purex_entry_24xx`, `els_entry_24xx`, and `logio_entry_24xx`.
+  - The rest of the file is broader hardware contract surface for initialization, flash, and queue control.
+
+## `sources/bpf-next/drivers/scsi/qla2xxx/qla_gbl.h`
+- Purpose: umbrella prototype/header exporting cross-file APIs, globals, and selected feature hooks for the qla2xxx driver.
+- Important symbols:
+  - Declares debugfs entrypoints: `qla2x00_dfs_setup/remove`, `qla2x00_dfs_create_rport/remove_rport`.
+  - Declares EDIF APIs: `qla_edif_*`, `qla24xx_sadb_update`, `qla24xx_issue_sa_replace_iocb`, `qla28xx_start_scsi_edif`, `qla24xx_sa_update_iocb`, `qla24xx_auth_els`, `qla28xx_sa_update_iocb_entry`.
+  - Exposes many core services consumed by the visible files: work posting, mailbox waits, firmware tracing, qpair/SRB/IOCBC allocation, session deletion, async discovery, PUREX copying, and buffer-pool/resource helpers.
+  - Global tunables relevant here include `ql2xsecenable`, `ql2xenforce_iocb_limit`, `ql2xnvmeenable`, `ql2xmqsupport`, and others.
+- Dependencies/configuration:
+  - Includes only `<linux/interrupt.h>` directly; function signatures rely on many driver-private types from other headers.
+- Integration role:
+  - Defines the coupling surface between implementation units. The visible `.c` files rely on this header to call into the rest of the driver stack.
+- Risks:
+  - Prototype density is high; stale or mismatched declarations would be costly because many subsystems cross-call through this file.
+  - Feature scope is broad, so header churn here likely has wide rebuild impact.
+- Study notes:
+  - This file is best used as an index: when reading `qla_dfs.c` or `qla_edif.c`, check here to see which helpers are external versus locally implemented.

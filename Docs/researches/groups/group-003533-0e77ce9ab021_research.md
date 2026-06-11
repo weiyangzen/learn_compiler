@@ -1,0 +1,177 @@
+## `sources/bpf-next/fs/btrfs/discard.c`
+- Purpose: implements Btrfs async discard/TRIM for free space outside transaction commit, using delayed work plus multiple block-group queues to rate-limit and prioritize trims.
+- Core configuration:
+  - `BTRFS_DISCARD_DELAY` and `BTRFS_DISCARD_UNUSED_DELAY` defer trimming to favor block reuse.
+  - `BTRFS_DISCARD_MIN_DELAY_MSEC`, `BTRFS_DISCARD_MAX_DELAY_MSEC`, `BTRFS_DISCARD_MAX_IOPS` bound scheduling.
+  - `discard_minlen[]` defines queue-specific minimum discard sizes; index `0` is special for unused/full-free groups.
+- Important symbols:
+  - Queue/list management: `__add_to_discard_list()`, `add_to_discard_unused_list()`, `remove_from_discard_list()`, `find_next_block_group()`, `peek_discard_list()`.
+  - Execution/scheduling: `btrfs_discard_queue_work()`, `__btrfs_discard_schedule_work()`, `btrfs_discard_workfn()`, `btrfs_discard_calc_delay()`.
+  - Lifecycle: `btrfs_discard_resume()`, `btrfs_discard_stop()`, `btrfs_discard_init()`, `btrfs_discard_cleanup()`.
+- Dependencies:
+  - Heavily tied to `struct btrfs_discard_ctl`/`struct btrfs_block_group` state from `ctree.h`, `block-group.h`, `fs.h`.
+  - Invokes trim helpers from free-space/block-group code: `btrfs_trim_block_group_extents()`, `btrfs_trim_block_group_bitmaps()`, `btrfs_trim_fully_remapped_block_group()`, `btrfs_mark_bg_unused()`.
+  - Uses workqueues, atomics, list APIs, spinlocks, and filesystem flags like `BTRFS_FS_DISCARD_RUNNING`.
+- Integration role:
+  - `disk-io.c` enables the subsystem through `btrfs_discard_init()` during fs setup and `btrfs_discard_resume()` on successful RW mount; cleanup runs during unmount.
+  - Acts as the async path replacing/supplementing synchronous transaction-commit trimming and also intercepts `unused_bgs` handling.
+- Risks:
+  - Lock/refcount correctness is critical: block groups are pinned/unpinned across queue transitions and active work.
+  - `peek_discard_list()` has explicit infinite-loop avoidance when a formerly-unused block group becomes non-empty.
+  - Discard state is intentionally approximate for bitmaps; comments note possible overtrimming due to coarse “trimmed” state.
+  - Mixed block groups are explicitly unsupported.
+- Study notes:
+  - The discard state machine matters more than individual helpers: `RESET_CURSOR -> EXTENTS -> BITMAPS` or `FULLY_REMAPPED`.
+  - Rate limiting combines fixed delay, IOPS-derived delay, bytes/sec delay, and block-group eligibility time.
+  - Empty/remapped block groups follow a distinct unused-list path before finally entering `unused_bgs`.
+
+## `sources/bpf-next/fs/btrfs/discard.h`
+- Purpose: public interface and constants for the async discard subsystem.
+- Important configuration:
+  - `BTRFS_ASYNC_DISCARD_DEFAULT_MAX_SIZE`, `BTRFS_ASYNC_DISCARD_MAX_FILTER`, `BTRFS_ASYNC_DISCARD_MIN_FILTER` expose discard sizing policy shared with implementation.
+- Exported operations:
+  - Queue/control: `btrfs_discard_cancel_work()`, `btrfs_discard_queue_work()`, `btrfs_discard_schedule_work()`.
+  - Metrics/tuning: `btrfs_discard_calc_delay()`, `btrfs_discard_update_discardable()`, `btrfs_discard_check_filter()`.
+  - Lifecycle: `btrfs_discard_punt_unused_bgs_list()`, `btrfs_discard_resume()`, `btrfs_discard_stop()`, `btrfs_discard_init()`, `btrfs_discard_cleanup()`.
+- Dependencies:
+  - Forward-declares `btrfs_fs_info`, `btrfs_discard_ctl`, `btrfs_block_group`; relies on definitions elsewhere.
+- Integration role:
+  - Consumers such as mount/unmount code in `disk-io.c` use this header to initialize, resume, and stop async discard.
+- Risks:
+  - Header exposes lifecycle entry points but not invariants; callers must obey mount-state and block-group eligibility rules implemented in `discard.c`.
+- Study notes:
+  - Minimal API surface; most semantics live in `discard.c` comments and block-group/discard control structs outside this prompt.
+
+## `sources/bpf-next/fs/btrfs/disk-io.c`
+- Purpose: central Btrfs disk/tree I/O, mount/unmount, root loading, superblock validation/writing, worker/kthread lifecycle, and transaction cleanup.
+- Major areas and symbols:
+  - Tree block checksum/validation: `csum_tree_block()`, `btrfs_buffer_uptodate()`, `btrfs_read_extent_buffer()`, `btree_csum_one_bio()`, `btrfs_validate_extent_buffer()`.
+  - Root management: `btrfs_alloc_root()`, `btrfs_global_root_insert()/delete()/...`, `btrfs_read_tree_root()`, `btrfs_get_fs_root()`, `btrfs_put_root()`, `btrfs_create_tree()`.
+  - Mount path: `btrfs_init_fs_info()`, `init_mount_fs_info()`, `btrfs_init_workqueues()`, `load_global_roots()`, `btrfs_read_roots()`, `init_tree_roots()`, `open_ctree()`, `btrfs_start_pre_rw_mount()`, `btrfs_check_features()`.
+  - Unmount/error cleanup: `close_ctree()`, `btrfs_cleanup_transaction()`, `btrfs_cleanup_one_transaction()`, `btrfs_cleanup_dirty_bgs()`.
+  - Superblock I/O: `btrfs_validate_super()`, `btrfs_validate_write_super()`, `write_dev_supers()`, `wait_dev_supers()`, `write_all_supers()`, `btrfs_commit_super()`.
+- Important configuration/behavior:
+  - Supports up to `BTRFS_SUPER_MIRROR_MAX` superblock mirrors.
+  - Validates superblock fields, feature dependencies, and runtime limitations such as remap-tree constraints and mixed-group restrictions.
+  - Creates many dedicated workqueues including `discard_ctl.discard_workers`.
+  - Starts two core kthreads: `cleaner_kthread` and `transaction_kthread`.
+- Dependencies:
+  - Broad integration with almost every Btrfs subsystem in the include list: transactions, block groups, free-space, qgroups, relocation, scrub, zoned mode, device replace, logging, extent trees, sysfs, etc.
+  - Directly depends on `discard.h` and calls `btrfs_discard_init()`, `btrfs_discard_resume()`, `btrfs_discard_cleanup()`.
+- Integration role:
+  - This file is effectively the filesystem bootstrap and teardown coordinator.
+  - It wires on-disk metadata validation to in-memory objects (`btrfs_root`, `extent_buffer`, `btrfs_fs_info`) and ensures background workers exist before subsystems start using them.
+  - Error paths abort transactions, stop workers, drop roots, free block groups, and invalidate page cache state.
+- Risks:
+  - Extremely high concurrency complexity: many locks, workqueues, kthreads, refcounts, and staged shutdown ordering.
+  - Mount/unmount error paths are intricate; missing one flush or kthread park/stop can cause UAFs or hangs. The comments in `close_ctree()` document several past race classes.
+  - Superblock write path must tolerate partial device failure while preserving primary-super semantics.
+  - Root caching distinguishes global roots, fs roots, commit-root-only temporary roots, and dead roots; misuse can break consistency.
+- Study notes:
+  - `open_ctree()` is the main control-flow spine for mount.
+  - `close_ctree()` is worth studying as a shutdown-order reference; it documents subsystem dependencies better than many headers.
+  - Global-root support is feature-sensitive (`EXTENT_TREE_V2`), and remap-tree support changes which roots exist and how they are loaded.
+  - Validation paths separate mount-time and write-time checks, which is important for understanding what corruptions are detected when.
+
+## `sources/bpf-next/fs/btrfs/disk-io.h`
+- Purpose: declares the disk/tree I/O, root-management, superblock, and mount/unmount interfaces exposed by `disk-io.c`.
+- Important symbols/configuration:
+  - `BTRFS_SUPER_MIRROR_MAX`, `BTRFS_SUPER_MIRROR_SHIFT`, `BTRFS_BDEV_BLOCKSIZE`.
+  - `btrfs_sb_offset()` computes mirror offsets for superblock copies.
+  - `btrfs_grab_root()` provides safe refcount acquisition without guaranteeing the root is not being dropped.
+- Exported APIs:
+  - Mount/lifecycle: `open_ctree()`, `close_ctree()`, `btrfs_init_fs_info()`, `btrfs_free_fs_info()`, `btrfs_start_pre_rw_mount()`.
+  - Validation/I/O: `btrfs_check_super_csum()`, `btrfs_validate_super()`, `btrfs_validate_extent_buffer()`, `btrfs_read_extent_buffer()`, `btree_csum_one_bio()`.
+  - Root management: `btrfs_read_tree_root()`, `btrfs_get_fs_root()`, `btrfs_get_new_fs_root()`, `btrfs_get_fs_root_commit_root()`, `btrfs_put_root()`, `btrfs_drop_and_free_fs_root()`.
+  - Transaction/superblock write helpers: `write_all_supers()`, `btrfs_commit_super()`, cleanup helpers.
+- Dependencies:
+  - Pulls in `ctree.h`, `bio.h`, `ordered-data.h`; the interface surface is tightly coupled to core Btrfs types.
+- Integration role:
+  - Serves as the primary cross-subsystem contract for tree-root access and filesystem open/close behavior.
+- Risks:
+  - Many functions expose low-level invariants without documenting them in the header; callers need code knowledge from `disk-io.c`.
+- Study notes:
+  - The header is a good map of what `disk-io.c` owns: tree block reading, roots, superblocks, and global fs lifecycle.
+
+## `sources/bpf-next/fs/btrfs/export.c`
+- Purpose: implements exportfs/NFS-style file handle encoding and reverse lookup for Btrfs dentries, including cross-subvolume parent handling.
+- Important symbols:
+  - File-handle sizing macros: `BTRFS_FID_SIZE_NON_CONNECTABLE`, `BTRFS_FID_SIZE_CONNECTABLE`, `BTRFS_FID_SIZE_CONNECTABLE_ROOT`.
+  - Encoding/decoding: `btrfs_encode_fh()`, `btrfs_fh_to_dentry()`, `btrfs_fh_to_parent()`.
+  - Lookup helpers: `btrfs_get_dentry()`, `btrfs_get_parent()`, `btrfs_get_name()`.
+  - Export vtable: `btrfs_export_ops`.
+- Dependencies:
+  - Uses `disk-io.h` root lookup via `btrfs_get_fs_root()`.
+  - Uses inode/root accessors from `btrfs_inode.h`, tree search APIs (`btrfs_search_slot()`, `btrfs_alloc_path()`), and structure accessors from `accessors.h`.
+- Integration role:
+  - Bridges VFS export operations with Btrfs-specific inode/root identifiers so exported file handles can resolve across subvolumes.
+  - Special-cases the first free objectid (`BTRFS_FIRST_FREE_OBJECTID`) to represent subvolume roots and uses root backrefs instead of normal inode refs.
+- Risks:
+  - Correctness depends on stable root/inode generations; stale generation returns `-ESTALE`.
+  - File-handle decoding is format-sensitive; wrong `fh_len`/`fh_type` returns `NULL`.
+  - Parent/name lookup uses low-level tree walking and assumes specific key layouts for inode refs vs root backrefs.
+- Study notes:
+  - The cross-root case is the main Btrfs-specific wrinkle: a parent may live in a different root, so the file handle may need `parent_root_objectid`.
+  - `btrfs_get_parent()` and `btrfs_get_name()` are useful examples of how Btrfs navigates metadata items directly.
+
+## `sources/bpf-next/fs/btrfs/export.h`
+- Purpose: header for Btrfs exportfs support.
+- Important symbols:
+  - `struct btrfs_fid` packed on-disk/in-handle layout: objectid/root/generation plus optional parent objectid/generation/parent root.
+  - `btrfs_export_ops`, `btrfs_get_dentry()`, `btrfs_get_parent()`.
+- Dependencies:
+  - Depends on `linux/exportfs.h` and VFS `dentry`/`super_block` types.
+- Integration role:
+  - Defines the exact file-handle payload format that `export.c` populates and decodes.
+- Risks:
+  - `__attribute__((packed))` makes layout explicit; any field/order change is ABI-sensitive for file handles.
+- Study notes:
+  - This header is effectively the ABI contract for exported Btrfs file handles visible to VFS/exportfs consumers.
+
+## `sources/bpf-next/fs/btrfs/extent-io-tree.c`
+- Purpose: implements the generic Btrfs extent-state range tree, an RB-tree over byte ranges with per-range state bits used for locks, delalloc, dirty tracking, and related metadata.
+- Core data/behavior:
+  - Uses `struct extent_state` nodes keyed by `[start, end]` inclusive ranges with `state` bitmask and waitqueue.
+  - Supports state insertion, splitting, merging, waiting, counting, and range queries under `tree->lock`.
+  - Tree lifetime helpers: `btrfs_extent_io_tree_init()`, `btrfs_extent_io_tree_release()`, slab cache init/free.
+- Important symbols:
+  - Allocation/debug: `alloc_extent_state()`, `btrfs_free_extent_state()`, debug leak tracking under `CONFIG_BTRFS_DEBUG`.
+  - Structural helpers: `tree_search_for_insert()`, `tree_search_prev_next()`, `split_state()`, `merge_state()`, `insert_state()`.
+  - Bit operations: `btrfs_set_extent_bit()`, `btrfs_clear_extent_bit_changeset()`, `btrfs_convert_extent_bit()`, `btrfs_lock_extent_bits()`, `btrfs_try_lock_extent_bits()`, `wait_extent_bit()`.
+  - Queries: `btrfs_find_first_extent_bit()`, `btrfs_find_contiguous_extent_bit()`, `btrfs_find_delalloc_range()`, `btrfs_find_first_clear_extent_bit()`, `btrfs_count_range_bits()`, `btrfs_test_range_bit()`.
+- Dependencies:
+  - Depends on bit definitions and public API in `extent-io-tree.h`, plus `extent_io.h`, `btrfs_inode.h`, tracing, and messages/panic helpers.
+  - Integrates with inode-specific delalloc accounting via callbacks like `btrfs_set_delalloc_extent()`, `btrfs_split_delalloc_extent()`, `btrfs_merge_delalloc_extent()`, `btrfs_clear_delalloc_extent()`.
+- Integration role:
+  - This is foundational shared infrastructure used by inode I/O trees, pinned/extcluded extent trees, transaction dirty-page tracking, device allocation state, and more.
+  - The owner tag (`IO_TREE_*`) changes semantics: some trees carry an inode, others only `fs_info`.
+- Risks:
+  - Range surgery is subtle: many operations split one node into two or three logical parts and rely on merge rules after bit transitions.
+  - Lock bits are exclusive and can sleep; other bits are mergeable. Mixing semantics incorrectly would corrupt synchronization.
+  - `EXTENT_NOWAIT` is encoded as a pseudo-bit and must be masked out before state mutation.
+  - Panic paths (`extent_io_tree_panic`) indicate corruption/logic bugs are treated as fatal.
+- Study notes:
+  - Understanding search/split/merge flow is key; most public helpers are wrappers over `set_extent_bit()` and `btrfs_clear_extent_bit_changeset()`.
+  - Inclusive end offsets matter everywhere.
+  - Cached extent-state pointers are an optimization but require tree-membership/refcount checks before reuse.
+
+## `sources/bpf-next/fs/btrfs/extent-io-tree.h`
+- Purpose: public definitions for the extent-state tree subsystem.
+- Important symbols/configuration:
+  - Extent state bits enum includes dirty, lock, DIO lock, delalloc, boundary, qgroup/data/meta reservation control bits, `EXTENT_CLEAR_ALL_BITS`, and pseudo-bit `EXTENT_NOWAIT`.
+  - Derived masks: `EXTENT_DO_ACCOUNTING`, `EXTENT_CTLBITS`, `EXTENT_LOCK_BITS`.
+  - Reused allocation-tree aliases: `CHUNK_ALLOCATED`, `CHUNK_TRIMMED`, `CHUNK_STATE_MASK`.
+  - Owner enum `IO_TREE_*` identifies how a tree is used and whether `inode` or `fs_info` is valid.
+  - `struct extent_io_tree` and `struct extent_state` define the core in-memory ABI for this subsystem.
+- Exported APIs:
+  - Init/release, set/clear/lock helpers, range queries, contiguous/delalloc search, range counting, cache-slab lifecycle, and `btrfs_next_extent_state()`.
+  - Inline wrappers provide common operations like `btrfs_lock_extent()`, `btrfs_unlock_extent()`, `btrfs_clear_extent_dirty()`, and DIO-specific lock helpers.
+- Dependencies:
+  - Includes RB-tree, spinlock, refcount, waitqueue primitives and `misc.h`; forward-declares `btrfs_fs_info`, `btrfs_inode`, `extent_changeset`.
+- Integration role:
+  - Establishes the contract that many Btrfs subsystems use for per-range state management and synchronization.
+- Risks:
+  - Bit namespace mixes persistent state bits and control/request bits; callers must distinguish them correctly.
+  - `struct extent_state` layout and semantics are heavily relied upon by the implementation and tracing/debug code.
+- Study notes:
+  - Read this header first to understand bit meanings, then `extent-io-tree.c` for mutation rules and lock/wait behavior.

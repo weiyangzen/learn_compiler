@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/net/ethtool/ioctl.c
+
+Source group: `group-004059-949fef87abe9`
+Grouped report: `Docs/researches/groups/group-004059-949fef87abe9_research.md`
+
+## `sources/bpf-next/net/ethtool/ioctl.c`
+- Purpose: legacy `SIOCETHTOOL` ioctl dispatcher and compatibility layer. It translates userspace `ETHTOOL_*` commands into `net_device->ethtool_ops` calls, enforces capability checks, handles user-copy marshalling, and emits modern netlink notifications after successful mutations.
+- Important symbols: `__dev_ethtool()` is the main command switch under `rtnl_lock()` and `netdev_lock_ops()`. `dev_ethtool()` wraps it with command prefetch and devlink compatibility state. Helper families cover feature flags (`ethtool_get/set_features()`, `__ethtool_get/set_flags()`), link settings (`__ethtool_get_link_ksettings()`, `ethtool_get/set_link_ksettings()`, legacy conversion helpers), RSS/RXNFC (`ethtool_get/set_rxfh*()`, `ethtool_get/set_rxnfc()`), EEPROM/module access, coalesce/rings/channels/pause/WoL/EEE/FEC/tunables, and notification helpers like `ethtool_notify()`.
+- Dependencies: heavy use of `ethtool_ops`, optional `ethtool_phy_ops`, PHY/SFP helpers, devlink fallback (`netdev_to_devlink_get()`), queue-busy checks, PM runtime, RTNL/netdev ops locking, and kernel usercopy APIs. Exports utility symbols used elsewhere: `ethtool_op_get_link`, `ethtool_op_get_ts_info`, link-mode conversion helpers, RSS key fill, RX flow rule creation/destruction.
+- Integration role: this is the backward-compatible control plane for drivers still serving ioctl callers. It also bridges old operations into newer subsystems via `ethtool_notify()` and devlink compatibility for firmware flash / running version reporting.
+- Risks: very large switch surface and many user-controlled variable-length copies; correctness depends on strict size handshakes (`link_mode_masks_nwords`, RSS sizes, RXNFC compat layout). Locking is subtle around RSS context xarrays, PM runtime, `begin/complete`, and `ethtool_phys_id()` temporarily dropping RTNL. The file also mixes old and new APIs, so behavior drift between ioctl and netlink paths is a maintenance hazard.
+- Study notes: trace one end-to-end path such as `ETHTOOL_GLINKSETTINGS`, `ETHTOOL_SRSSH`, or `ETHTOOL_GMODULEEEPROM` to learn common patterns: validate ops, copy struct header, allocate buffers, call driver, copy back, notify on success. The RX flow rule builder at the end is a separate reusable translation from legacy flow specs to flow dissector/action objects.

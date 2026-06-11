@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_7_2_0_sh_mask.h`
+
+This chunk is a generated-style AMD NBIO 7.2.0 register bitfield mask/shift header for PCIe/BIF PLR configuration blocks. It contains only preprocessor constants, mapping register fields to `__SHIFT` bit positions and `_MASK` bit masks for use by low-level AMDGPU register access code.
+
+Important symbol groups visible here include `BIFPLR1_0_*` and `BIFPLR2_0_*`. `BIFPLR1_0` covers later PCIe enhanced capabilities such as DLF, 16 GT/s equalization, lane margining, CCIX/ESM controls, and 20/25 GT/s ESM per-lane equalization presets. `BIFPLR2_0` begins a second PCIe configuration decode block, defining standard PCI/PCIe config-space fields: vendor/device IDs, command/status, class/revision, bridge bus windows, PM, MSI, PCIe capability, link/device/slot/root control/status, AER, ACS, multicast, L1 PM substate, DPC, RP PIO error logging, and ESM capability bitmaps.
+
+The file’s dependency surface is purely C preprocessor based. Consumers are expected to combine these constants with register address definitions from companion AMD ASIC register headers and common read/modify/write helpers. The constants use `L`-suffixed integer masks, so code should treat them as register-width bit masks, typically 16-bit or 32-bit depending on the PCIe capability register.
+
+Integration-wise, this header is ABI/hardware-description material: it lets the driver encode/decode hardware register fields without hard-coded literals. It is especially relevant for PCIe link training, equalization, power management, error reporting, hotplug/root-port behavior, MSI routing, ACS isolation, DPC containment, and CCIX/ESM data-rate negotiation.
+
+Risks are mostly around mechanical correctness. A wrong shift or mask can silently corrupt neighboring fields in MMIO/config-space writes. Many repeated lane definitions differ only by lane number, making copy-generation errors hard to spot manually. The chunk begins and ends mid-definition, so it is not independently compilable as shown. Some masks cover reserved fields or whole registers, and writing those blindly could violate hardware expectations; consumers should preserve reserved bits unless the surrounding driver code documents otherwise.
+
+Study notes: recognize the naming pattern `REGISTER__FIELD__SHIFT` plus `REGISTER__FIELD_MASK`. Multi-bit fields require masking then shifting; single-bit fields can be tested directly against the mask. Repeated structures include lane 0-15 equalization and margining controls, PCIe extended capability list headers with `CAP_ID`, `CAP_VER`, `NEXT_PTR`, and error-status/mask/severity triplets for AER and RP PIO handling.

@@ -1,0 +1,178 @@
+## `sources/bpf-next/drivers/infiniband/core/mad.c`
+- Purpose: core InfiniBand/OPA MAD transport layer for kernel RDMA. It owns MAD agent registration, per-port QP/CQ/PD setup, send/receive queueing, routing of incoming MADs to agents or device `process_mad`, direct-routed SMI handling, timeout/retry, and lifecycle hooks via `ib_client`.
+- Important symbols/config:
+  - Module params `send_queue_size` / `recv_queue_size` clamp queue depths at init.
+  - Global registries: `ib_mad_clients` xarray keyed by high 24 bits of TID for response routing, and `ib_mad_port_list` for per-device/per-port state.
+  - Exported API includes `ib_register_mad_agent`, `ib_unregister_mad_agent`, `ib_create_send_mad`, `ib_post_send_mad`, `ib_free_send_mad`, `ib_modify_mad`, `ib_response_mad`, `ib_is_mad_class_rmpp`, `ib_get_mad_data_offset`.
+  - `ib_mad_send_wr_private` state machine is driven through `change_mad_state()` with `INIT/QUEUED/SEND_START/WAIT_RESP/EARLY_RESP/CANCELED/DONE`.
+- Dependencies:
+  - RDMA core verbs and capabilities (`ib_create_qp`, `ib_post_send/recv`, `ib_modify_qp`, `rdma_cap_*`, `rdma_query_ah`, `rdma_query_gid`, `ib_get_cached_lmc`).
+  - Internal helpers from `mad_priv.h`, `mad_rmpp.h`, `smi.h`, `opa_smi.h`, `agent.h`, `core_priv.h`.
+  - Security hooks via `ib_mad_agent_security_setup/cleanup`, `ib_mad_enforce_security`.
+  - Tracepoints from `trace/events/ib_mad.h`.
+- Integration role:
+  - Acts as the glue between device driver MAD processing (`device->ops.process_mad`) and higher-level MAD consumers registered by class/method/OUI.
+  - Initializes/tears down MAD infrastructure per RDMA device/port through `mad_client.add/remove`.
+  - Cooperates with RMPP code: kernel RMPP agents are segmented/reassembled here but data-path specifics are delegated to `mad_rmpp.c`.
+- Risks:
+  - Heavy concurrency: port/global spinlocks, agent refcounts, delayed work, xarray lookup under RCU, and ordered workqueues must stay consistent.
+  - Registration tables are manually maintained; vendor/OUI/class cleanup paths are subtle and easy to leak or corrupt.
+  - Receive/send error handling mixes completion callbacks, retries, and QP state transitions; regressions can cause lost completions or stuck backlog.
+  - Direct-routed SMP paths differ between IB and OPA and can complete locally without hitting wire, so behavior depends on device capabilities and MAD class/version.
+- Study notes:
+  - Read in order: agent registration/lookup, send buffer creation/posting, receive completion path, timeout/retry flow, port open/start/close.
+  - The response matching key is not only TID; it also checks class and GID/LID symmetry, except for directed-route MADs.
+  - Solicited flow control (`sol_fc_*`) is a separate throttle layer distinct from send queue occupancy.
+
+## `sources/bpf-next/drivers/infiniband/core/mad_priv.h`
+- Purpose: private definitions backing the MAD core and RMPP implementation.
+- Important symbols/config:
+  - Queue sizing constants (`IB_MAD_QP_SEND_SIZE`, `IB_MAD_QP_RECV_SIZE`, min/max bounds, SG counts).
+  - Registration table limits: `MAX_MGMT_CLASS`, `MAX_MGMT_VERSION`, `MAX_MGMT_OUI`, `MAX_MGMT_VENDOR_RANGE2`.
+  - Core private structs: `ib_mad_private`, `ib_mad_agent_private`, `ib_mad_send_wr_private`, `ib_mad_qp_info`, `ib_mad_port_private`, and vendor/class/method registration tables.
+  - `enum ib_mad_state` defines the send WR state model used throughout `mad.c`.
+  - Lockdep-only state assertion helpers `expect_mad_state*()` and `not_expect_mad_state()`.
+- Dependencies:
+  - Public RDMA headers `rdma/ib_mad.h`, `rdma/ib_smi.h`, `rdma/opa_smi.h`.
+  - Linux workqueue/completion/refcount/list infrastructure.
+- Integration role:
+  - Establishes the in-memory ABI between `mad.c` and `mad_rmpp.c`; both files depend on exact field layout and semantics.
+  - Encodes that each port has two core QPs (`IB_MAD_QPS_CORE`: QP0/QP1 minimum).
+- Risks:
+  - `ib_mad_private` and header structs are `__packed`; any field changes affect DMA buffer layout and completion container logic.
+  - `union { completion comp; rcu_head rcu; }` in `ib_mad_agent_private` requires correct phase separation between shutdown waiting and final `kfree_rcu`.
+- Study notes:
+  - `send_list`, `wait_list`, `backlog_list`, and `rmpp_list` are distinct queues with different ownership/lifetime rules.
+  - `ib_mad_send_wr_private` embeds both verbs send state and RMPP transport state; many bugs in `mad.c` are really about these mixed responsibilities.
+
+## `sources/bpf-next/drivers/infiniband/core/mad_rmpp.c`
+- Purpose: RMPP segmentation/reassembly engine layered on top of MAD send/receive paths.
+- Important symbols/config:
+  - Internal receive tracker `struct mad_rmpp_recv` stores reassembly state, timeout/cleanup work, AH for ACK/NACK replies, and tuple keys (`tid`, `src_qp`, `slid`, class/version/method).
+  - Exported hooks used by `mad.c`: `ib_process_rmpp_recv_wc`, `ib_send_rmpp_mad`, `ib_process_rmpp_send_wc`, `ib_retry_rmpp`, `ib_cancel_rmpp_recvs`, `ib_rmpp_send_handler`.
+  - RMPP state enums/results distinguish handled, consumed, internal control messages, and unhandled traffic.
+- Dependencies:
+  - Depends on `mad_priv.h` private queue/agent types and `mad_rmpp.h` result codes.
+  - Uses AH creation/destruction helpers and `ib_post_send_mad`/`ib_create_send_mad` for ACK/ABORT traffic.
+- Integration role:
+  - For receive: intercepts active RMPP MADs, reassembles multi-segment messages, and only returns a completed `ib_mad_recv_wc` to upper layers once whole payload is available.
+  - For send: segments active RMPP data transfers, interprets ACK/STOP/ABORT control frames, advances windowing, and retries from the last ACKed segment.
+- Risks:
+  - Reassembly correctness depends on list ordering and `seg_num`/window tracking; duplicate/out-of-window segments are dropped or NACKed.
+  - Timeout constants are fixed heuristics (`40s` receive timeout, `10s` cleanup, `2s` ACK wait cap) rather than dynamically derived from path lifetime.
+  - `find_rmpp_recv()` keys on TID/QP/LID/class/version/method, but not GRH/GID, so behavior assumes those fields sufficiently identify an RMPP stream in this layer.
+- Study notes:
+  - `start_rmpp()` and `continue_rmpp()` are the main receive entry points; `send_next_seg()` and `process_rmpp_ack()` are the send-side core.
+  - Directed service RMPP completion includes a DS ACK exchange even when no application response is expected.
+
+## `sources/bpf-next/drivers/infiniband/core/mad_rmpp.h`
+- Purpose: small private interface for RMPP helpers used by MAD core.
+- Important symbols/config:
+  - Result enum: `IB_RMPP_RESULT_PROCESSED`, `CONSUMED`, `INTERNAL`, `UNHANDLED`.
+  - Declares send/receive processing, retry, cancellation, and the special send completion handler for internally generated RMPP control traffic.
+- Dependencies:
+  - Depends on `ib_mad_send_wr_private`, `ib_mad_agent_private`, and `ib_mad_recv_wc` types from private/public MAD headers.
+- Integration role:
+  - Keeps `mad.c` decoupled from RMPP implementation details while allowing send/receive completion paths to branch on RMPP-specific outcomes.
+- Risks:
+  - Semantics of the result enum are subtle; callers must distinguish “message handled internally” from “completion should continue normally”.
+- Study notes:
+  - Best read side-by-side with the RMPP call sites in `mad.c` (`ib_post_send_mad`, `ib_mad_complete_recv`, `ib_mad_complete_send_wr`, timeout retry path).
+
+## `sources/bpf-next/drivers/infiniband/core/mr_pool.c`
+- Purpose: simple MR pool helpers for QP-scoped memory region reuse.
+- Important symbols/config:
+  - `ib_mr_pool_get`/`put` pop and return `ib_mr` objects from caller-provided lists under `qp->mr_lock`, while maintaining `qp->mrs_used`.
+  - `ib_mr_pool_init` bulk-allocates either normal MRs or integrity MRs depending on `enum ib_mr_type`.
+  - `ib_mr_pool_destroy` deregisters and frees all pooled MRs.
+- Dependencies:
+  - Public verbs APIs from `rdma/ib_verbs.h` and pool declarations from `rdma/mr_pool.h`.
+  - Relies on `struct ib_qp` owning `mr_lock`, `mrs_used`, and list nodes in `struct ib_mr`.
+- Integration role:
+  - Utility layer for upper RDMA code that wants amortized MR allocation cost without embedding pool logic itself.
+- Risks:
+  - Pool list ownership is entirely external; misuse of the same list from multiple contexts can corrupt the pool.
+  - Destroy path drops the spinlock around `ib_dereg_mr`, so callers must ensure no concurrent pool users remain.
+- Study notes:
+  - The code is intentionally minimal; most semantics come from `struct ib_qp` and whichever subsystem chooses to maintain the pool list.
+
+## `sources/bpf-next/drivers/infiniband/core/multicast.c`
+- Purpose: SA-backed multicast membership manager for RDMA devices, including join serialization, local membership tracking, and event-driven recovery.
+- Important symbols/config:
+  - `mcast_client` registers per-device state with ib_core; `sa_client` is used for SA queries.
+  - Core objects: `mcast_device` owns per-port `mcast_port`; each port holds an RB tree of `mcast_group`; each join request is a `mcast_member`.
+  - Group/member state machines: `MCAST_*` enums for individual membership and group processing/error states.
+  - Public APIs: `ib_sa_join_multicast`, `ib_sa_free_multicast`, `ib_sa_get_mcmember_rec`, `ib_init_ah_from_mcmember`.
+- Dependencies:
+  - Subnet administration APIs via `sa.h` and `ib_sa_mcmember_rec_query`.
+  - RDMA cache/GID/AH helpers.
+  - Ordered workqueue `mcast_wq` for serial group processing.
+- Integration role:
+  - Centralizes multicast group sharing: multiple consumers joining the same MGID on a port are coalesced into one tracked SA membership plus local refcounts per join-state type.
+  - Reacts to port, LID, client re-register, and P_Key events by invalidating active memberships and re-driving state through workqueue recovery.
+- Risks:
+  - Join semantics depend on `cmp_rec()` compatibility checks; mismatched requests to same MGID are rejected even if MGID matches.
+  - `mgid0` is treated specially by allowing duplicates in the RB tree insertion path; that behavior is visible here but rationale is external.
+  - Group teardown and callback ordering rely on several refcounts/completions; misordered frees would be hard to debug.
+- Study notes:
+  - `mcast_work_handler()` is the control center: it drains pending joins, handles deferred leaves, and transitions groups between idle/busy/error.
+  - `adjust_membership()` plus `get_leave_state()` explain why one SA group membership can represent several local membership flavors.
+
+## `sources/bpf-next/drivers/infiniband/core/netlink.c`
+- Purpose: common RDMA netlink transport/dispatch layer shared by multiple RDMA netlink clients.
+- Important symbols/config:
+  - `rdma_nl_types[]` stores per-client callback tables and an `rw_semaphore` guarding unregister vs in-flight commands.
+  - `is_nl_msg_valid()` hardcodes supported client op-counts and uses `BUILD_BUG_ON(RDMA_NL_NUM_CLIENTS != 6)` to force updates when protocol count changes.
+  - Public helpers: `rdma_nl_register`, `rdma_nl_unregister`, `rdma_nl_unicast`, `rdma_nl_unicast_wait`, `rdma_nl_multicast`, `ibnl_put_msg`, `ibnl_put_attr`, `rdma_nl_chk_listeners`.
+- Dependencies:
+  - Linux netlink core, per-net RDMA socket storage via `rdma_dev_net`, and protocol constants from `rdma/rdma_netlink.h`.
+  - `core_priv.h` for RDMA net namespace plumbing.
+- Integration role:
+  - Validates incoming RDMA netlink message type/op, lazily `request_module()`s missing client handlers, enforces admin capability when flagged, and routes to `.doit` or `.dump`.
+  - Owns the per-net namespace RDMA netlink socket creation/destruction.
+- Risks:
+  - Callback table lifetime depends on unregister taking the write semaphore while readers hold read semaphore; handlers themselves must still tolerate device/module teardown.
+  - Only NLDEV is allowed outside `init_net`; other clients silently reject non-init namespaces.
+  - RDMA_NL_LS is special-cased for backward request/reply semantics and overloading of `NLM_F_ROOT`; behavior differs from conventional netlink dispatch.
+- Study notes:
+  - `get_cb_table()` is where lazy module loading happens.
+  - `rdma_nl_rcv_skb()` deliberately accepts some non-`NLM_F_REQUEST` messages for LS; that exception is central to understanding the receive loop.
+
+## `sources/bpf-next/drivers/infiniband/core/nldev.c`
+- Purpose: implementation of the `RDMA_NL_NLDEV` netlink client, exposing RDMA devices, ports, resources, counters, FRMR pools, and monitor notifications to userspace.
+- Important symbols/config:
+  - Large `nldev_policy[]` defines the userspace attribute ABI and expected types/sizes.
+  - `nldev_cb_table` maps each `RDMA_NLDEV_CMD_*` command to `.doit`/`.dump` handlers and admin-only flags.
+  - Global `privileged_qkey` toggles whether unprivileged users may specify controlled QKEYs; exposed via `rdma_nl_get_privileged_qkey()`.
+  - Resource dump machinery is generic: `fill_entries[]`, `res_get_common_doit()`, and `res_get_common_dumpit()` dispatch per restrack type using `fill_res_*_entry` callbacks.
+- Dependencies:
+  - RDMA core objects and restrack infrastructure (`rdma_restrack_*`, `ib_device_get_by_index`, `ib_query_qp`, `ib_query_port`).
+  - CMA, uverbs, FRMR pool, and device-subdevice helpers through included private headers.
+  - Netlink transport from `netlink.c` via `rdma_nl_register()`/`rdma_nl_unicast()`/`rdma_nl_multicast()`.
+- Integration role:
+  - Serves as the main administrative and introspection userspace interface for RDMA core state.
+  - Uses device ops hooks (`fill_res_*`, raw fill hooks, `fill_stat_mr_entry`, link ops, FRMR pool setters) to extend generic reporting with driver-specific details.
+  - Emits monitor multicast events (`RDMA_REGISTER_EVENT`, attach/detach, rename, etc.) for observers.
+- Risks:
+  - ABI surface is large; changing attribute meanings/order/types breaks userspace tools.
+  - Many handlers mix capability gating, namespace filtering, and per-resource visibility rules; security-sensitive fields like keys are conditionally exposed only to admin.
+  - Dump paths iterate xarrays/RB trees while building variable-length nested netlink messages; partial dumps and restart indices must remain consistent.
+  - Some behavior is explicitly driver-specific, e.g. `.dellink` comment mentions RXE while generic code invokes driver link ops.
+- Study notes:
+  - Read top-down by feature: device/port info, restrack resource dumps, stats/counters, link creation/deletion, system settings, FRMR pools, monitor events.
+  - `fill_res_name_pid()` captures the user/kernel distinction in most resource reports.
+  - The “raw” resource commands are admin-only and require driver callbacks; they are separate from normal resource summaries.
+
+## `sources/bpf-next/drivers/infiniband/core/opa_smi.h`
+- Purpose: private OPA SMI helper declarations and inline local-handling predicates for directed-route SMPs.
+- Important symbols/config:
+  - Declares OPA-specific DR helpers: `opa_smi_handle_dr_smp_recv`, `opa_smi_get_fwd_port`, `opa_smi_check_forward_dr_smp`, `opa_smi_handle_dr_smp_send`.
+  - Inline `opa_smi_check_local_smp()` and `opa_smi_check_local_returning_smp()` determine when a DR SMP should be handed to local `device->ops.process_mad`.
+- Dependencies:
+  - Public IB/OPA SMI headers plus local `smi.h` enums (`smi_action`, `smi_forward_action`).
+- Integration role:
+  - Used by `mad.c` to branch between IB and OPA SMP handling for send and receive paths.
+- Risks:
+  - Inline rules encode OPA spec-derived hop-pointer semantics; any mismatch with actual wire rules would misroute DR SMPs between forwarding and local handling.
+- Study notes:
+  - This header is small but behaviorally important because `mad.c` uses these predicates to decide whether an outgoing or incoming OPA DR SMP is locally consumed, forwarded, or discarded.

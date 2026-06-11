@@ -1,0 +1,7 @@
+# Research: sources/binutils-gdb/gdb/dwarf2/expr.c
+
+Source group: `group-000297-b183c41e273d`
+Grouped report: `Docs/researches/groups/group-000297-b183c41e273d_research.md`
+
+## `sources/binutils-gdb/gdb/dwarf2/expr.c`
+Purpose: implements GDB’s DWARF expression evaluator, including stack-machine execution, piecewise value composition, synthetic pointers, entry values, and typed DWARF operations. Important symbols: `dwarf_expr_context` methods (`evaluate`, `execute_stack_op`, `fetch_result`, `deref`, `dwarf_call`, `push_dwarf_reg_entry_value`), helpers like `read_addr_from_reg`, `sect_variable_value`, `safe_read_{u,s}leb128`, block recognizers (`dwarf_block_to_*`), and the `piece_closure` / `pieced_value_funcs` machinery for lazily reading/writing `DW_OP_piece` results. Dependencies: frame API, types/values, DWARF readers, call-site metadata, target memory/register access, TLS translation, architecture hooks. Integration role: shared evaluator for variable locations, frame/CFA expressions, synthetic references, and call-site entry value recovery. Risks: extremely stateful; correctness depends on frame/per-CU availability for many ops, recursion depth limits, exact endian/bitfield handling, and nuanced semantics for optimized-out/unavailable pieces. Study notes: key conceptual split is between `m_location` (memory/register/stack/literal/etc.) and `m_pieces`; implicit pointers are converted into pieced values at the end to reuse value machinery.

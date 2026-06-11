@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/gpu/drm/radeon/kv_dpm.c
+
+Source group: `group-001779-ef5886337198`
+Grouped report: `Docs/researches/groups/group-001779-ef5886337198_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/radeon/kv_dpm.c`
+- Purpose: Kabini/Mullins (“KV”) dynamic power management implementation. It builds SMU DPM tables from BIOS/driver state, programs firmware-visible structures, enables/disables DPM features, manages forced levels, and power-gates media/auxiliary blocks.
+- Important symbols/configuration: `KV_MAX_DEEPSLEEP_DIVIDER_ID`, `KV_MINIMUM_ENGINE_CLOCK`, `SMC_RAM_END`; the `didt_config_kv[]` register script; state accessors `kv_get_ps()`/`kv_get_pi()`; enable path `kv_dpm_enable()` and disable path `kv_dpm_disable()`; power-state transition path `kv_dpm_pre_set_power_state()` / `kv_dpm_set_power_state()` / `kv_dpm_post_set_power_state()`; table-population helpers for graphics/UVD/VCE/SAMU/ACP; BIOS parsers `kv_parse_sys_info_table()` and `kv_parse_power_table()`.
+- Dependencies/integration: depends on `kv_dpm.h` structures, `kv_smc.c` messaging/SRAM helpers, `cikd.h` register definitions, ATOM BIOS parsing from Radeon core, and external block helpers like `uvd_v1_0_start`, `vce_v2_0_resume`, `cik_enter_rlc_safe_mode`, `cik_update_cg`. It sits between generic `radeon_pm` state selection and SMU/hardware programming.
+- Control/data flow: initialization parses ATOM tables, patches voltage encodings, constructs a boot power level, then on enable uploads `SMU7_Fusion_DpmTable` fields into SMU SRAM. Runtime state changes clamp requested clocks/voltages, compute valid DPM ranges, deep-sleep and NBPS settings, then update enabled masks and per-block DPM/power-gating state.
+- Risks: several paths ignore helper return values after important side effects, for example `kv_upload_dpm_settings()` in `kv_dpm_set_power_state()`. Stable-P-state logic in `kv_apply_state_adjust_rules()` looks suspicious because after finding a matching clock it may reset `stable_p_state_sclk` to `table->entries[0].clk`. `kv_get_acp_boot_level()` uses `if (table->entries[i].clk >= 0)`, which is effectively always true for unsigned clocks and tends to return level 0. Multiple policies assume fixed level layouts, e.g. direct writes to `graphics_level[1..4]`.
+- Study notes: the key mental model is “host computes table, SMU enforces policy.” Also track endianness carefully: many SMU table fields are stored with `cpu_to_be*()`, matching the SRAM write logic in `kv_smc.c`.

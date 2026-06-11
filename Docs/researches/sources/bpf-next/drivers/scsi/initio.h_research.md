@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/scsi/initio.h
+
+Source group: `group-003210-41116f834405`
+Grouped report: `Docs/researches/groups/group-003210-41116f834405_research.md`
+
+## `sources/bpf-next/drivers/scsi/initio.h`
+- Purpose: hardware/software contract header for the Initio driver. It defines the Tulip/Jasmin register map, command/status bitfields, SCSI phase constants, EEPROM/NVRAM layout, and the in-memory control structures shared across driver code paths.
+- Important symbols: register offsets `TUL_*`; SCSI command/status bits `TSC_*`, `TSS_*`, `TAX_*`; SCB opcodes/status/flags (`ExecSCSI`, `BusDevRst`, `AbortCmd`, `SCB_*`, `SCF_*`); per-target flags (`TCF_*`); host flags (`HCF_*`); NVRAM defaults/signature (`INI_SIGNATURE`, `NBC1_DEFAULT`, `NCC1_DEFAULT`, `NTC_DEFAULT`).
+- ABI-relevant structures: `struct sg_entry` is the adapter SG descriptor; `struct scsi_ctrl_blk` is the per-command firmware/software control block with target/lun, CDB, DMA pointers, SG list, completion callback, and status fields; `struct target_control` stores negotiated width/sync and BIOS geometry; `struct initio_host` is the live adapter state block; `NVRAM`/`NVRAM_SCSI` model the 64-byte EEPROM image.
+- Dependencies: the header includes only `<linux/types.h>` but uses `spinlock_t`, `struct pci_dev`, `struct scsi_cmnd`, and `dma_addr_t`, so it is not standalone and relies on inclusion order from the `.c` file. The inline helper `initio_priv()` ties the driver to the SCSI command private-data facility.
+- Integration role: this file is the only local definition source for the hardware register protocol and for the memory layouts consumed by `initio.c`. The probe path, state machine, DMA programming, EEPROM reader, and midlayer glue all depend on these constants matching the device and on the structs matching the driver’s internal assumptions.
+- Visible risks: several structures appear layout-sensitive but are not marked `__packed`; `scsi_ctrl_blk`, `NVRAM`, and `NVRAM_SCSI` assume compiler/architecture padding will still match the adapter/EEPROM expectations. The `ALPHA` conditional reserved field count shows prior architecture-specific layout issues. Address-bearing fields in `sg_entry` and `scsi_ctrl_blk` are `u32`, making the contract explicitly 32-bit DMA.
+- Study notes: read this header as the decoder ring for the `.c` file. The most important parts for behavior are `SCF_*`/`SCB_*`, the SCSI phase and interrupt bits, `struct scsi_ctrl_blk`, and the `TCF_*` negotiation flags. The NVRAM defaults also explain why `initio_init()` derives termination, reset behavior, target count, sync/wide policy, and BIOS geometry the way it does.

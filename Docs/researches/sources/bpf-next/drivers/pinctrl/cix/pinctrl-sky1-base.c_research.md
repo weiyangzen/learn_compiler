@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/pinctrl/cix/pinctrl-sky1-base.c
+
+Source group: `group-002996-ec5ddac2f7be`
+Grouped report: `Docs/researches/groups/group-002996-ec5ddac2f7be_research.md`
+
+## `sources/bpf-next/drivers/pinctrl/cix/pinctrl-sky1-base.c`
+Purpose: Shared base driver for Cix Sky1 pinctrl, implementing one-pin-per-group muxing, DT parsing of packed `pinmux` cells, and group-level pull/drive pinconf. Important symbols: register field definitions assume 4-byte per-pin registers with mux bits 8:7, pull bits 6:5, and drive strength bits 3:0; `CIX_GET_PIN_NO/FUNC` decode `pinmux` DT cells; `sky1_pctrl_dt_subnode_to_map()` builds mux/config maps from child nodes; `sky1_pmx_set_one_pin()` and `sky1_pconf_*()` directly read-modify-write per-pin MMIO registers. Dependencies/integration: pinctrl core, generic pinconf parser, `pinctrl-sky1.h` for SoC pin descriptors, platform resource 0 MMIO, and `pinctrl_provide_dummies()` to force default/sleep state transitions across split controllers. Risks: `sky1_pmx_get_func_groups()` advertises all groups for every function, with real validation deferred to `sky1_pctrl_is_function_valid()` at set time; `sky1_ds_to_index()` loops with `sizeof(sky1_ds_table)` rather than `ARRAY_SIZE`, correct only because element type is `unsigned char`; group config storage keeps only the last packed config word, not the full applied set. Study notes: this driver models every pin as its own group named after the pin, which simplifies DT mapping and matches the hardware’s per-pin control granularity.

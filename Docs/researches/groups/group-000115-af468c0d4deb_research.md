@@ -1,0 +1,55 @@
+## `sources/binutils-gdb/bfd/elf32-s390.c`
+- Purpose: 32-bit S/390 ELF BFD backend implementing relocation semantics, linker state, GOT/PLT/TLS/IFUNC handling, dynamic section sizing/finalization, GC hooks, and core-note parsing/writing.
+- Relocation model: `elf_howto_table[]` defines the ABI-facing relocation catalog, including classic absolute/PC/GOT/PLT forms, TLS forms, large-displacement relocs (`R_390_20` family via `s390_elf_ldisp_reloc`), and GNU vtable metadata relocs. `elf_s390_reloc_type_lookup`, `elf_s390_reloc_name_lookup`, and `elf_s390_info_to_howto` are the mapping layer from BFD/ELF encodings to `reloc_howto_type`.
+- Important symbols/state:
+  - `struct elf_s390_link_hash_entry`: extends generic ELF hash entries with `gotplt_refcount`, TLS mode tracking (`tls_type`), and IFUNC resolver bookkeeping.
+  - `struct elf_s390_obj_tdata`: per-object local PLT and local GOT TLS state.
+  - `struct elf_s390_link_hash_table`: backend-wide dynamic section shortcuts plus `tls_ldm_got`.
+  - `ELF_DYNAMIC_INTERPRETER`, `PLT_FIRST_ENTRY_SIZE`, `PLT_ENTRY_SIZE`, `GOT_ENTRY_SIZE`, `ELIMINATE_COPY_RELOCS` drive emitted ABI layout and policy.
+- Integration role in linker flow:
+  - `elf_s390_check_relocs` is the first-pass classifier: counts GOT/PLT/TLS/IFUNC needs, creates dynamic sections, records dynamic reloc requirements, and captures C++ GC metadata.
+  - `allocate_dynrelocs` and `elf_s390_late_size_sections` materialize sizes/offsets for GOT, PLT, iplt, reloc sections, and local IFUNC plumbing.
+  - `elf_s390_relocate_section` performs the main relocation rewrite/fixup pass, including TLS model transitions, GOT/PLT resolution, IFUNC special cases, relaxation of some GOT loads into direct PC-relative forms, and emission of runtime relocs.
+  - `elf_s390_finish_dynamic_symbol`, `elf_s390_finish_ifunc_symbol`, and `elf_s390_finish_dynamic_sections` synthesize final PLT/GOT bytes and `.rela*` contents.
+- Dependencies and coupling: heavily coupled to generic BFD/ELF helpers/macros (`_bfd_elf_*`, `bfd_elf32_swap_*`, `RELOC_FOR_GLOBAL_SYMBOL`, GC helpers, dynamic symbol machinery) plus `elf/s390.h`. It also includes shared backend logic via `#include "elf-s390-common.c"`, so behavior is split between this file and common S/390 support.
+- Notable implementation details:
+  - TLS optimization is aggressive: `elf_s390_tls_transition` and relocation-time instruction rewriting convert GD/LD/IE sequences toward LE when possible.
+  - IFUNC is first-class: local/global IFUNC references may allocate iplt/igotplt/irelplt entries and may be rewritten through PLT even for non-shared links for pointer-equality/runtime-resolution reasons.
+  - PLT emission is architecture-specific bytecode, with multiple PIC variants chosen by GOT offset range (`<4k`, `<32k`, generic).
+  - Large-displacement relocs pack 20-bit values into split instruction fields manually.
+- Risks:
+  - Many correctness-sensitive sentinel conventions (`offset | 1` marks initialized GOT entries, `-1` means absent) are easy to break.
+  - TLS and IFUNC flows interact with PIC/non-PIC, executable/shared, and symbol-locality state; regressions here are likely subtle and runtime-only.
+  - Hand-coded instruction rewriting and PLT templates are ABI-fragile; off-by-one/offset-width mistakes would corrupt code generation.
+  - Comments note a known limitation for local IFUNC calls in some 31-bit cases where GOT setup assumptions may fail.
+- Study notes: trace `check_relocs -> late_size_sections -> relocate_section -> finish_dynamic_symbol/sections` for lifecycle understanding. Pay special attention to `h->plt.offset`, `h->got.offset`, `tls_type`, and local symbol arrays (`elf_s390_local_plt`, `elf_s390_local_got_tls_type`) because they carry state across phases.
+
+## `sources/binutils-gdb/bfd/elf32-score.c`
+- Purpose: 32-bit SCORE ELF backend covering both SCORE3 and SCORE7 variants, with relocation decoding/application, GOT/stub management, small-data/GP-relative handling, dynamic relocation emission, section flag shaping, GC/discard helpers, and core-note support.
+- Architecture split: this file contains concrete SCORE3 implementations (`s3_*`) plus dispatch wrappers (`_bfd_score_*`) that select SCORE3 vs SCORE7 by `bfd_get_mach(...)`. SCORE7 logic is referenced but not visible here, so this file is both implementation and variant multiplexer.
+- Relocation model:
+  - `elf32_score_howto_table[]` defines SCORE relocations, including split HI16/LO16 encodings, GP-relative forms, GOT/CALL relocs, 48-bit immediate encodings (`R_SCORE_IMM30`, `R_SCORE_IMM32`), and GNU vtable metadata relocs.
+  - Nonstandard instruction-field packing is handled by custom accessors like `score3_bfd_getl32/getl48` and custom relocators such as `score_elf_hi16_reloc`, `score_elf_lo16_reloc`, `score_elf_got_lo16_reloc`, `score_elf_gprel15_reloc`, and `score_elf_final_link_relocate`.
+- Important symbols/state:
+  - `struct score_elf_link_hash_entry`: tracks possible dynamic reloc counts, readonly-reloc presence, stub suppression (`no_fn_stub`), and forced-local GOT conversion.
+  - `struct score_got_info` and `struct score_got_entry`: central GOT planning/allocation structures, including local/global counts and a hash table of unique entries.
+  - `_score_elf_section_data`: per-section backend payload with GOT info, `.pdr` discard scratch, and stored HI16 relocation address.
+  - Constants like `ELF_SCORE_GP_OFFSET`, `SCORE_ELF_GOT_MAX_SIZE`, `SCORE_FUNCTION_STUB_SIZE`, and stub instruction words define ABI/codegen layout.
+- Integration role in linker flow:
+  - `s3_bfd_score_elf_check_relocs` scans relocs to create `.got`/`.rel.dyn`, reserve GOT entries, mark symbols needing stubs, and record dynamic-reloc pressure.
+  - `s3_bfd_score_elf_early_size_sections` sizes GOT and stub space after input/output layout is known; `score_elf_sort_hash_table` reorders dynsym indices so GOT-bearing globals cluster at the end.
+  - `s3_bfd_score_elf_relocate_section` resolves each relocation, including merge-section adjustments, dynamic relocation creation, GP-disp magic symbol handling, and final instruction patching through `score_elf_final_link_relocate`.
+  - `s3_bfd_score_elf_finish_dynamic_symbol` emits per-symbol stubs and global GOT initializers; `s3_bfd_score_elf_finish_dynamic_sections` fills `.dynamic`, GOT headers, and sorts `.rel.dyn`.
+- Dependencies and coupling: relies on generic BFD/ELF link infrastructure, ELF symbol/dynamic helpers, `hashtab.h`, and SCORE-specific definitions from `elf/score.h` and `elf32-score.h`. Many helpers assume linker-created sections (`.got`, `.rel.dyn`, `.SCORE.stub`) exist and carry backend-private state.
+- Notable implementation details:
+  - GP-relative handling is explicit: `_gp` is discovered from output symbols (`score_elf_assign_gp`), cached in BFD state, and used by GP relocs and GOT offset calculations.
+  - SCORE small-data support maps eligible commons to `.scommon`/`SHN_SCORE_SCOMMON`.
+  - Dynamic function calls use stubs in `.SCORE.stub`, not a conventional ELF PLT; stub payload includes the dynamic symbol index.
+  - GOT management deduplicates entries with a hash table and distinguishes local literal/address entries from global symbol-backed entries.
+  - `.pdr` cleanup logic (`s3_bfd_score_elf_discard_info` / `s3_bfd_score_elf_write_section`) compacts procedure descriptor records when referenced functions are discarded.
+- Risks:
+  - The backend is stateful and mutation-heavy: dynsym reordering, forced-local conversion, and GOT hash-table rewrites can invalidate assumptions if touched casually.
+  - Several code paths depend on matching paired relocs or adjacent instructions (`HI16`/`LO16`, `GOT15`/`GOT_LO16`); malformed input or refactors can silently desynchronize them.
+  - SCORE3 little-endian word/48-bit packing is bespoke; incorrect accessor reuse would corrupt reloc extraction/insertion.
+  - There are visible rough edges: global `score3/score7` switches, comments noting uncertainty, and size-limit warnings without hard failure for oversized GOTs.
+- Study notes: follow the SCORE3 path first since it is fully visible. The key mental model is `check_relocs -> sort dynsym/GOT plan -> early/late size -> relocate_section -> finish_dynamic_*`, with `score_got_info` as the long-lived state carrier.

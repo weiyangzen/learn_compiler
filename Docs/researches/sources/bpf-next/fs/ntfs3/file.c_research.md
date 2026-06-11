@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/fs/ntfs3/file.c
+
+Source group: `group-003635-21026b24e448`
+Grouped report: `Docs/researches/groups/group-003635-21026b24e448_research.md`
+
+## `sources/bpf-next/fs/ntfs3/file.c`
+
+- Purpose: VFS-facing regular-file implementation for ntfs3. This file wires NTFS into Linux `inode_operations` and `file_operations`, covering `ioctl`, `getattr/setattr`, `mmap`, `read_iter/write_iter`, `splice`, `fallocate`, `fsync`, `llseek`, `open`, and `release`.
+- Important symbols: `ntfs_dio_alignment()` and `ntfs_should_use_dio()` decide direct-I/O eligibility from residency, delayed-allocation state, and block-size alignment. `ntfs_ioctl()` exposes `FITRIM`, filesystem label get/set, and a private `NTFS3_IOC_SHUTDOWN`. `ntfs_getattr()` publishes NTFS birth time and NTFS-backed `STATX_ATTR_*` flags. `ntfs_extend()`, `ntfs_truncate()`, and `ntfs_extend_initialized_size()` manage the split between file size and initialized/valid data size (`ni->i_valid`).
+- Read/write path: `check_read_restriction()` and `check_write_restriction()` reject bad inodes, forced shutdown, encryption, deduplication, and immutable writes. `ntfs_file_read_iter()` and `ntfs_file_write_iter()` prefer iomap DIO when aligned, otherwise fall back to buffered I/O; both explicitly handle delayed allocation via `ni_allocate_da_blocks()`. Reads past `i_valid` but below `i_size` are zero-filled. Partial DIO writes can fall back to buffered I/O and then flush/invalidate cache pages to preserve DIO semantics.
+- Compression/sparse handling: `ntfs_file_mmap_prepare()` blocks unsupported encrypted/deduplicated mappings and disallows writable mmap on compressed files. `ntfs_compress_write()` performs frame-based read/modify/write for native compressed files via `ntfs_get_frame_pages()`, `ni_read_frame()`, and `ni_write_frame()`. `ntfs_fallocate()` has separate logic for hole punch, collapse/insert range, sparse/compressed allocation, and `KEEP_SIZE`.
+- Integration role and study notes: this is the policy layer above lower-level attribute/run helpers in ntfs3 core. Key cross-file dependencies are `attr_*`, `ni_*`, `ntfs_iomap_ops`, and parent metadata writeback via `ni_write_parents()`. Main risk area is the dual-size model (`i_size` vs `i_valid`) combined with mmap, DIO fallback, sparse files, and compressed frames; many branches exist only to preserve correct zeroing and allocation ordering.

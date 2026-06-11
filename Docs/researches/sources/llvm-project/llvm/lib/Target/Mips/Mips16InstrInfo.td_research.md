@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/llvm/lib/Target/Mips/Mips16InstrInfo.td
+
+Source group: `group-006532-db02c5a3e180`
+Grouped report: `Docs/researches/groups/group-006532-db02c5a3e180_research.md`
+
+## `sources/llvm-project/llvm/lib/Target/Mips/Mips16InstrInfo.td`
+- Purpose: TableGen definition file for the MIPS16 ISA subset. It defines operand shapes, instruction-format helper classes, concrete instructions, pseudo-instructions, and DAG selection patterns that map LLVM IR/MipsISD nodes onto MIPS16 encodings.
+- Important symbols/configuration: `addr16`/`addr16sp` `ComplexPattern`s drive frame-index address selection; `mem16`, `mem16sp`, `mem16_ea`, and `pcrel16` describe operand printing/encoding. Format classes such as `FRI16_*`, `FEXT_RI16_*`, `FRR16_*`, `FRRR16_ins`, and `FJAL16_ins` factor encoding/asm strings. Traits like `ArithLogic16Defs`, `branch16`, `cbranch16`, `MayLoad`, and `MayStore` attach scheduler/CFG/memory metadata.
+- Concrete ISA coverage visible here: arithmetic/logical ops (`addiu`, `addu`, `and`, `or`, `xor`, `subu`, shifts), branches/calls (`beqz`, `bnez`, `b`, `jal`, `jr/jrc`), loads/stores, compare/setcc helpers, save/restore pseudos, constant materialization (`Constant32`, `LwConstant32`), and MIPS16-specific conditional-move/select pseudos (`Sel*`).
+- Dependencies/integration: relies on base classes and registers defined elsewhere (`FI16`, `FRR16`, `MipsPseudo16`, `CPU16Regs`, `SP`, `RA`, `T8`, `ZERO`, predicates like `InMips16Mode`). `PrintMethod`/`EncoderMethod` hook into `MipsAsmPrinter` and backend encoder helpers. Pattern sections integrate with instruction selection and legalize MIPS16 addressing, branching, setcc, relocations, and constant loads.
+- Risks/quirks: `mem16sp` deliberately lies about operand register class (`CPU16RegsPlusSP` instead of `CPUSPReg`) to placate verifier/assembler constraints; several instructions use `DecodeFIXMEInstruction`, so disassembly/decoder support is incomplete here. Many pseudos are `isCodeGenOnly` plus `usesCustomInserter`, meaning correctness depends on later custom lowering. Comments note some branch/setcc patterns are uncertain or untested, with disabled alternatives left commented out.
+- Study notes: focus on three layers: helper operand/format classes, concrete defs, then `Mips16Pat` patterns. The `Sel`/`SelT`/`SeliT` families are especially important because they synthesize conditional moves from compare+branch+move sequences using implicit `T8`.

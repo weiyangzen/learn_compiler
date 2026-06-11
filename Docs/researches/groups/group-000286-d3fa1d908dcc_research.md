@@ -1,0 +1,263 @@
+## `sources/binutils-gdb/gdb/breakpoint.h`
+- Purpose: Core breakpoint/watchpoint API and data model for GDB. This header defines the high-level `breakpoint` abstraction, low-level `bp_location` instances, stop-status plumbing (`bpstat`), lifecycle enums, and the public breakpoint-management entry points used across the debugger.
+- Important symbols/configuration:
+  - Large breakpoint taxonomy in `enum bptype`, covering user breakpoints, watchpoints, internal stepping/call-dummy/exception/solib/thread/JIT/tracepoint kinds, and GNU ifunc resolver handling.
+  - `bp_target_info` captures target-facing insertion data: placed/requested addresses, cached shadow bytes, kind, target-side conditions/commands, and persistence.
+  - `bp_location` is refcounted and intrusive-list-backed; it stores per-location address, condition bytecode, insertion/enabled state, program space/address space ties, overlay/shlib state, and retirement bookkeeping for moribund locations.
+  - `breakpoint` is the abstract base with virtual hooks for reset, insert/remove, hit detection, printing, condition handling, and resource accounting; subclasses include `code_breakpoint`, `watchpoint`, `tracepoint`, and `catchpoint`.
+  - `bpstat` and `bpstat_what` model stop explanation and post-stop action selection.
+  - Feature flags/globals include `debug_breakpoint`, `target_exact_watchpoints`, and formatting toggles like `fix_multi_location_breakpoint_output_globally`.
+- Dependencies:
+  - Pulls in frame/value/expression support, command scripts, probes, location specs, wait statuses, intrusive/refcount utilities, and target abstractions.
+  - Uses many forward-declared GDB internals (`program_space`, `thread_info`, `inferior`, `symtab`, `symbol`, `minimal_symbol`, `gdbarch`).
+- Integration role:
+  - This is the central contract between breakpoint creation commands, stop processing, target insertion/removal, scripting bindings, and special runtime facilities like longjmp/exception handling and tracepoints.
+  - The header exposes the functions that higher layers use to create, enable, disable, print, re-evaluate, and retire breakpoints.
+- Risks:
+  - State is distributed across both `breakpoint` and `bp_location`; correctness depends on preserving owner/location/bpstat relationships, especially after deletion or location recreation.
+  - Thread/inferior/task/program-space scoping is subtle and partially inconsistent by comment.
+  - Many internal breakpoint kinds encode debugger control flow; regressions here can break stepping, inferior calls, exception catching, or solib handling.
+  - Multi-location and target-side-condition synchronization (`needs_update`, `condition_changed`) are easy places for stale state.
+- Study notes:
+  - Read top-down by abstraction: enums -> `bp_target_info` -> `bp_location` -> `breakpoint` subclasses -> `bpstat`.
+  - The comments are unusually important: they explain lifetime edge cases, especially moribund locations, watchpoint scope breakpoints, and call-dummy/longjmp chains.
+  - Public function prototypes near the end outline the operational surface area better than the class definitions alone.
+
+## `sources/binutils-gdb/gdb/bsd-kvm.c`
+- Purpose: Implements a GDB target backed by BSD `libkvm`, allowing debugging against kernel memory images or live kernel memory.
+- Important symbols/configuration:
+  - Global state: `bsd_kvm_corefile`, `core_kd`, `bsd_kvm_paddr`, `bsd_kvm_supply_pcb`, `bsd_kvm_ptid`.
+  - `bsd_kvm_target` derives from `process_stratum_target` and implements `close`, `fetch_registers`, `xfer_partial`, `files_info`, `thread_alive`, and `pid_to_str`.
+  - `bsd_kvm_target_open` opens the kernel/core pair via `kvm_openfiles`, installs the target, creates a synthetic thread, fetches registers, and prints the selected frame.
+  - `fetch_registers` resolves the PCB from one of: explicit `bsd_kvm_paddr`, `_dumppcb`, `_proc0paddr`, or `_thread0` (FreeBSD-style) and delegates register reconstruction to arch-specific `bsd_kvm_supply_pcb`.
+  - CLI helpers `kvm proc` and `kvm pcb` let the user set context explicitly.
+- Dependencies:
+  - Uses `libkvm`, `nlist`, BSD kernel structs (`pcb`, `proc`, `thread`, maybe `lwp`), and standard GDB target/thread/frame infrastructure.
+  - Requires an architecture-specific PCB decoder supplied through `bsd_kvm_add_target`.
+- Integration role:
+  - Bridges BSD kernel crash/live-memory access into the normal target stack, exposing memory/register access through GDB’s target API.
+  - Relies on external arch code to turn a kernel PCB snapshot into register values.
+- Risks:
+  - Heavy use of global mutable state means only one effective kvm session/context is modeled.
+  - Symbol-name probing (`_dumppcb`, `_proc0paddr`, `_thread0`) is ABI/version-sensitive.
+  - `thread_alive` always returns `true`; thread/process modeling is intentionally minimal.
+  - Memory/register fetch failures become hard errors; there is little graceful degradation.
+- Study notes:
+  - The real architecture hook is `bsd_kvm_supply_pcb`; without that, the target can open memory but not reconstruct registers.
+  - Context switching is synthetic: GDB treats kernel memory as one pseudo-thread (`<kvm>`), not as enumerated live kernel tasks.
+
+## `sources/binutils-gdb/gdb/bsd-kvm.h`
+- Purpose: Minimal public declaration for the BSD `libkvm` target registration hook.
+- Important symbols/configuration:
+  - `bsd_kvm_add_target (int (*supply_pcb)(struct regcache *, struct pcb *))`.
+- Dependencies:
+  - Forward declares `pcb` and `regcache`; callers only need the function signature.
+- Integration role:
+  - Lets architecture-specific code register the kvm target and provide the PCB-to-register-cache decoder.
+- Risks:
+  - The contract is narrow but critical: bad `supply_pcb` logic compromises all register views for this target.
+- Study notes:
+  - The comment has a typo (`CUPPLY_PCB`), but the API intent is clear from the implementation file.
+
+## `sources/binutils-gdb/gdb/bsd-uthread.c`
+- Purpose: Adds a thread-stratum target that maps BSD user-level thread library state onto GDB threads.
+- Important symbols/configuration:
+  - `bsd_uthread_target` overrides thread-layer operations: fetch/store registers, wait/resume, thread liveness, thread list refresh, extra thread info, PID formatting, close, and mourn.
+  - Per-architecture registry `bsd_uthread_ops` stores callbacks `supply_uthread` and `collect_uthread`.
+  - Activation looks up thread-library symbols/offsets: `_thread_run`, `_thread_list`, `_thread_state_offset`, `_thread_next_offset`, `_thread_ctx_offset`.
+  - Magic/state constants: `BSD_UTHREAD_PTHREAD_MAGIC`, `BSD_UTHREAD_PS_RUNNING`, `BSD_UTHREAD_PS_DEAD`.
+  - Observers activate/deactivate the layer on inferior creation and solib load/unload.
+- Dependencies:
+  - Uses inferior/thread APIs, symbol lookup (`lookup_minimal_symbol`), solib observers, register caches, and typed memory reads.
+  - Depends on thread-library ABI conventions exported as symbols in supported shared libs (`/usr/lib/libc_r.so`, `/usr/lib/libpthread.so`).
+- Integration role:
+  - Sits above the process target and rewrites GDB’s thread model to surface user threads, including inactive-thread register reconstruction from saved contexts in memory.
+  - Updates `ptid` to encode user-thread address in `tid()`.
+- Risks:
+  - ABI coupling is strong: field offsets and symbol names come from the thread library image and must match memory layout exactly.
+  - Several operations temporarily overwrite `inferior_ptid`; correctness relies on scoped restoration.
+  - The code explicitly notes a static-link/startup hazard where `_thread_run` may be read from the wrong image before exec.
+  - Activation is global-ish (`bsd_uthread_active`, cached addresses/offsets), so per-inferior nuances are limited.
+- Study notes:
+  - The key split is active thread vs inactive thread: active threads delegate to the lower target, inactive threads use saved context plus arch callbacks.
+  - `wait` and `update_thread_list` are the places where raw library state becomes GDB-visible threads.
+
+## `sources/binutils-gdb/gdb/bsd-uthread.h`
+- Purpose: Public API for architecture code to register BSD user-thread context supply/collect callbacks.
+- Important symbols/configuration:
+  - `bsd_uthread_set_supply_uthread`
+  - `bsd_uthread_set_collect_uthread`
+- Dependencies:
+  - Uses `gdbarch`, `regcache`, `CORE_ADDR`.
+- Integration role:
+  - Decouples generic thread-library discovery from arch-specific register layout handling.
+- Risks:
+  - Missing `collect_uthread` would make register writes for inactive threads unsupported or incorrect.
+- Study notes:
+  - This header pairs directly with the per-`gdbarch` registry in `bsd-uthread.c`.
+
+## `sources/binutils-gdb/gdb/bt-utils.c`
+- Purpose: Async-signal-safe support for printing an internal backtrace of GDB itself, typically on crashes or fatal internal errors.
+- Important symbols/configuration:
+  - `gdb_internal_backtrace_set_cmd` enforces compile-time support for any boolean setting that enables internal backtraces.
+  - `sig_write` writes to `gdb_stderr` if available, otherwise raw fd `2`.
+  - Backtrace backend is selected at compile time:
+    - `libbacktrace` path: `libbacktrace_error`, `libbacktrace_print`, `gdb_internal_backtrace_1`.
+    - `execinfo` path: `backtrace`/`backtrace_symbols_fd`.
+  - `gdb_internal_backtrace_init_str` initializes a translatable header string.
+  - `gdb_internal_backtrace` guards on `current_ui` and emits header/body/footer if support exists.
+- Dependencies:
+  - UI/CLI command framework, async-safe stream support, and optionally `libbacktrace` or `execinfo`.
+- Integration role:
+  - Provides the low-level implementation behind “print GDB’s own stack” diagnostics and reusable set-command validation.
+- Risks:
+  - Async-signal-safety is best-effort and backend-sensitive; any non-safe dependency here is dangerous.
+  - `libbacktrace_print` stops on `"main"`, which truncates intentionally.
+  - If no compile-time support is present, callers must tolerate no-op behavior except for set-command rejection.
+- Study notes:
+  - The compile-time macros in the header are essential to understand which code paths even exist.
+  - This file is about GDB process diagnostics, not inferior backtraces.
+
+## `sources/binutils-gdb/gdb/bt-utils.h`
+- Purpose: Declares internal-backtrace support and selects the implementation backend via preprocessor logic.
+- Important symbols/configuration:
+  - Feature-selection macros:
+    - `GDB_PRINT_INTERNAL_BACKTRACE`
+    - `GDB_PRINT_INTERNAL_BACKTRACE_USING_LIBBACKTRACE`
+    - `GDB_PRINT_INTERNAL_BACKTRACE_USING_EXECINFO`
+    - `GDB_PRINT_INTERNAL_BACKTRACE_INIT_ON`
+  - Public functions: `gdb_internal_backtrace`, `gdb_internal_backtrace_set_cmd`, `gdb_internal_backtrace_init_str`, `sig_write`.
+- Dependencies:
+  - Optional inclusion of `backtrace.h` / `backtrace-supported.h` and `execinfo.h`.
+  - Uses `cmd_list_element` from the command framework.
+- Integration role:
+  - Centralizes compile-time capability detection so command/settings code can default correctly and implementation code can compile one backend.
+- Risks:
+  - Backend selection depends on both library presence and allocator constraints (`! BACKTRACE_USES_MALLOC`), so behavior varies significantly by build configuration.
+- Study notes:
+  - `GDB_PRINT_INTERNAL_BACKTRACE_INIT_ON` is the intended bridge into user-visible set/show settings.
+
+## `sources/binutils-gdb/gdb/btrace.c`
+- Purpose: Implements per-thread branch tracing: enabling/disabling recording, fetching raw trace from targets, decoding it into function/instruction history, bridging decode gaps, iterating through history, and exposing maintenance commands.
+- Important symbols/configuration:
+  - Debugging macros `DEBUG` / `DEBUG_FTRACE`.
+  - Large ftrace pipeline:
+    - Segment naming/helpers: `ftrace_print_function_name`, `ftrace_print_filename`, `ftrace_print_insn_addr`.
+    - Function-segment construction and linking: `ftrace_new_function`, `ftrace_new_call`, `ftrace_new_tailcall`, `ftrace_new_return`, `ftrace_new_switch`, `ftrace_new_gap`.
+    - Call-stack repair: `ftrace_update_caller`, `ftrace_fixup_caller`, `ftrace_connect_backtrace`, `ftrace_bridge_gap`, `btrace_bridge_gaps`.
+    - Instruction classification/update: `ftrace_classify_insn`, `ftrace_update_function`, `ftrace_update_insns`.
+  - BTS decode path: `btrace_compute_ftrace_bts`.
+  - Intel PT decode path (conditional on `HAVE_LIBIPT`): packet/insn decoding, event-to-aux-insn translation, memory callback, CPU errata config, gap handling, finalization.
+  - Runtime control: `btrace_enable`, `btrace_disable`, `btrace_teardown`, `btrace_fetch`, `btrace_clear`, `btrace_free_objfile`.
+  - Iterators and history management: `btrace_insn_*`, `btrace_call_*`, `btrace_set_*_history`, replay/empty queries.
+  - Maintenance packet history commands and `maintenance btrace` initialization.
+- Dependencies:
+  - Uses target branch-trace APIs, register/frame/current-thread handling, symbol lookup, disassembly helpers, record subsystem, and optionally `libipt`.
+  - PT decode depends on reading inferior code bytes through `target_read_code`.
+- Integration role:
+  - This is the implementation backbone for GDB’s branch-trace recording mode and execution-history/replay features.
+  - It converts target-provided raw traces (`BTS` or `PT`) into a normalized `btrace_thread_info` model defined in `btrace.h`.
+  - Also exposes maintenance/debug views of raw packets/blocks.
+- Risks:
+  - The call/return/tailcall reconstruction heuristics are intricate and architecture-sensitive; subtle symbol or decoder differences can corrupt logical history.
+  - Gap bridging is heuristic, not proof-based; it can reconnect traces incorrectly when symbol identity is ambiguous.
+  - PT support is highly conditional on libipt version/features; auxiliary event handling changes with compile-time capability.
+  - Delta-stitching for BTS mutates both old and new trace state and assumes specific target semantics around partial blocks/current PC.
+- Study notes:
+  - Best reading order: fetch/enable/clear APIs first, then BTS/PT decode entry points, then the ftrace segment/linking helpers.
+  - The “current PC” is appended as a synthetic final instruction/function segment and must be excluded by many iterators; several helpers encode this convention.
+  - Maintenance commands operate on raw trace representations, not decoded function history.
+
+## `sources/binutils-gdb/gdb/btrace.h`
+- Purpose: Public data structures and APIs for GDB’s per-thread branch tracing subsystem.
+- Important symbols/configuration:
+  - `btrace_insn_class`, `btrace_insn_flag`, `btrace_insn`.
+  - `btrace_function_flag`, `btrace_function`, modeling decoded function segments, gaps, pseudo-call-stack links, and normalized nesting level.
+  - Iterator/state types: `btrace_insn_iterator`, `btrace_call_iterator`, `btrace_insn_history`, `btrace_call_history`.
+  - Thread-wide state in `btrace_thread_info`: target handle, raw data, decoded functions, aux data, ptwrite callback/context, gap count, replay position, stop reason, maintenance data.
+  - Optional PT packet struct `btrace_pt_packet` and maintenance-union types.
+  - Public lifecycle and iterator APIs: `btrace_enable/fetch/clear/...`, `btrace_insn_*`, `btrace_call_*`, history setters, replay/empty queries.
+- Dependencies:
+  - Relies on `gdbsupport/btrace-common.h` for raw trace/config types, `waitstatus.h`, enum flag helpers, and optionally `intel-pt.h`.
+- Integration role:
+  - Defines the contract shared by target backends, the record/replay UI, maintenance commands, and architecture-specific PT extensions.
+- Risks:
+  - `btrace_thread_info` mixes ownership of raw data, decoded data, callbacks, history caches, and maintenance state; cleanup order matters.
+  - Gap semantics are encoded structurally as empty `btrace_function` segments, so callers must not assume every function has instructions.
+- Study notes:
+  - The comments on `prev`/`next`/`up` in `btrace_function` are essential for understanding how a linear execution trace is turned into a reconstructable call history.
+
+## `sources/binutils-gdb/gdb/buffered-streams.c`
+- Purpose: Implements chronological buffering across multiple `ui_file` streams so mixed stdout/stderr/log/ui_out output can be replayed in original order.
+- Important symbols/configuration:
+  - `buffer_group::output_unit::flush` replays one buffered message/wrap/flush action.
+  - `buffer_group::write` splits incoming output by line and coalesces adjacent writes to the same stream when possible.
+  - `buffer_group::wrap_here` and `flush_here` record structural output operations.
+  - `get_unbuffered` unwraps nested `buffering_file` layers.
+  - `buffered_streams` constructor swaps global redirectable GDB streams and relevant `ui_out` streams to buffering wrappers; `remove_buffers` restores originals.
+  - `buffer_group::flush` first removes the wrappers, then replays buffered output.
+- Dependencies:
+  - Depends on `ui_file`, `ui_out`, and global redirectable stream accessors from the GDB UI subsystem.
+- Integration role:
+  - Supports “run some function with buffered output, then flush in-order” behavior, used to avoid interleaving or premature emission across GDB output channels.
+- Risks:
+  - Buffering is global for the redirected standard streams during scope lifetime; unexpected nested use or stream redirection changes could be tricky.
+  - `write`’s line-splitting logic treats the last character specially; callers relying on partial-line semantics need to understand how coalescing works.
+  - Flushing after removing buffers avoids recursive buffering, but replay can still call arbitrary stream methods.
+- Study notes:
+  - The ordering guarantee comes from storing every stream event in one `m_buffered_output` vector, not from per-stream buffers.
+
+## `sources/binutils-gdb/gdb/buffered-streams.h`
+- Purpose: Declares the buffering wrappers and the scope helper for buffered output execution.
+- Important symbols/configuration:
+  - `buffer_group` owns buffered output records and a `buffered_streams` attachment object.
+  - `do_with_buffered_output` is a template wrapper that installs buffering, runs a callback, flushes on success, and preserves the original exception if flush itself throws during error handling.
+  - `buffering_file` subclasses `ui_file` and records writes/wraps/flushes into its `buffer_group` while delegating tty/style capabilities to the underlying stream.
+  - `buffered_streams` attaches wrappers for `stdout`, `stderr`, `stdlog`, `stdtarg`, and up to two `ui_out` current streams.
+- Dependencies:
+  - Uses `ui-file.h`, `ui_out`, `std::optional`, and GDB exception handling.
+- Integration role:
+  - Provides the reusable API surface for any code path that wants output buffering without changing downstream writers.
+- Risks:
+  - Style escape buffering is stateful via `m_applied_style`; mismatches between buffered and underlying stream style state could be subtle.
+  - `do_with_buffered_output` assumes flushing can be deferred safely until the wrapped function completes.
+- Study notes:
+  - The exception path in `do_with_buffered_output` is the main behavioral nuance: it prefers preserving the original exception over flush errors.
+
+## `sources/binutils-gdb/gdb/build-id.c`
+- Purpose: Build-id lookup and verification for object files, separate debug files, executables, remote/sysroot paths, debuginfod, and extension-language fallback.
+- Important symbols/configuration:
+  - `build_id_bfd_get` extracts `bfd_build_id` from object/core BFDs.
+  - `build_id_verify` warns on missing/mismatched build-ids.
+  - `build_id_to_debug_bfd_1` resolves `.build-id/...` entries, following local or target paths, handling seqno suffixes, remote `stat`/`readlink`, and build-id verification.
+  - `build_id_to_bfd_suffix` constructs `.build-id/xx/yyyy...` lookup paths under `debug_file_directory` and optionally `gdb_sysroot`.
+  - `build_id_to_debug_bfd` and internal `build_id_to_exec_bfd` specialize by suffix.
+  - `find_separate_debug_file_by_buildid` finds separate debug info for an `objfile`.
+  - `find_objfile_by_build_id` searches local build-id directories first, then `debuginfod`, then extension-language hooks.
+- Dependencies:
+  - BFD/GDB-BFD wrappers, objfile/symfile infrastructure, debug-file-directory/sysroot globals, remote file I/O, debuginfod support, extension hooks, and inferior context for target filesystem operations.
+- Integration role:
+  - Centralizes all build-id-based file discovery used when matching stripped binaries, separate debug info, and missing objfiles/shared libraries.
+  - Bridges local, remote, sysrooted, and service-assisted discovery paths under one verification policy.
+- Risks:
+  - Remote lookup behavior depends on target file I/O error semantics; the seqno loop has an arbitrary cap of 10 specifically to bound bad-remote behavior.
+  - Extension-provided filenames bypass build-id re-verification by design.
+  - Build-id lookups require at least 2 bytes because of the `.build-id/xx/rest` path scheme.
+- Study notes:
+  - The function layering matters: `build_id_to_bfd_suffix` is the path constructor; `_1` is the path resolver/opener/verifier.
+  - The code distinguishes separate debug files from executable/shared-object lookup only by suffix and later search policy.
+
+## `sources/binutils-gdb/gdb/build-id.h`
+- Purpose: Public declarations and small inline helpers for build-id retrieval, verification, lookup, formatting, and equality checks.
+- Important symbols/configuration:
+  - Retrieval/verification: `build_id_bfd_get`, `build_id_verify`.
+  - Lookup: `build_id_to_debug_bfd`, `find_separate_debug_file_by_buildid`, `find_objfile_by_build_id`.
+  - Helpers: `build_id_to_string`, overloaded `build_id_equal`.
+- Dependencies:
+  - Uses `gdb_bfd.h` and `gdbsupport/rsp-low.h`, plus `bfd_build_id` and `program_space/objfile` types.
+- Integration role:
+  - Exposes the build-id services used by symbol loading and separate-debug resolution logic elsewhere in GDB.
+- Risks:
+  - Inline helpers assert non-null arguments, so callers must validate beforehand.
+- Study notes:
+  - `find_objfile_by_build_id` is broader than `build_id_to_debug_bfd`: it is for locating the actual executable/shared object, not just `.debug` companions.

@@ -1,0 +1,101 @@
+## `sources/llvm-project/llvm/lib/Transforms/Scalar/SimpleLoopUnswitch.cpp`
+- Purpose: implements `SimpleLoopUnswitchPass`, hoisting loop-invariant control flow out of loops. It handles both trivial unswitching (no loop cloning) and non-trivial unswitching (clone/rebuild loop regions when profitable).
+- Important symbols/config:
+  - CLI knobs: `enable-nontrivial-unswitch`, `unswitch-threshold`, `enable-unswitch-cost-multiplier`, `simple-loop-unswitch-guards`, `freeze-loop-unswitch-cond`, `simple-loop-unswitch-inject-invariant-conditions`, `simple-loop-unswitch-memoryssa-threshold`.
+  - Core structs: `NonTrivialUnswitchCandidate`, `InjectedInvariant`, `CompareDesc`.
+  - Main entrypoints: `unswitchLoop`, `unswitchAllTrivialConditions`, `unswitchBestCondition`, `unswitchNontrivialInvariants`, `SimpleLoopUnswitchPass::run`.
+  - Stats: `NumBranches`, `NumSwitches`, `NumTrivial`, `NumSelects`, `NumGuards`, `NumInvariantConditionsInjected`.
+- Dependencies: heavily coupled to `LoopInfo`, `DominatorTree`, `MemorySSAUpdater`, `ScalarEvolution`, `AssumptionCache`, `TargetTransformInfo`, LCSSA/dedicated-exit utilities, CFG split/clone helpers, and profile metadata utilities.
+- Integration role:
+  - Trivial path rewrites invariant branches/switches by splitting preheaders/exits and updating PHIs.
+  - Non-trivial path collects invariant/select/guard/partial-IV candidates, cost-models them, optionally injects new invariant checks, clones only needed loop regions, rebuilds `LoopInfo`, repairs LCSSA/dedicated exits, and revisits or deletes loops through `LPMUpdater`.
+  - Explicitly expects prior CFG cleanup; comments repeatedly defer dead-branch folding and final cleanup to `simplifycfg`.
+- Risks:
+  - High correctness surface: CFG edits must keep `DT`, `LI`, `MSSA`, LCSSA, exit blocks, and loop parentage in sync.
+  - Poison/undef handling is subtle; `freeze` insertion is used to avoid hoisting UB.
+  - Metadata semantics matter: branch weights, `make.implicit`, loop attributes disabling repeated partial/injected unswitch.
+  - Non-trivial unswitching is blocked for unsafe-to-clone loops, convergent calls, token-typed cross-block uses, irreducible CFG, and some EH exits.
+- Study notes:
+  - Read top-down as: candidate discovery -> cost selection -> transform -> loop/analysis repair.
+  - The hardest code is loop cloning/reconstruction: `buildClonedLoopBlocks`, `buildClonedLoops`, `rebuildLoopAfterUnswitch`, `postUnswitch`.
+  - Partial unswitching and invariant-injection are specialized extensions beyond classic “full invariant branch hoist”.
+
+## `sources/llvm-project/llvm/lib/Transforms/Scalar/SimplifyCFGPass.cpp`
+- Purpose: pass driver/orchestrator for CFG simplification, dead block removal, block merging, and related peephole control-flow cleanup.
+- Important symbols/config:
+  - CLI overrides: `bonus-inst-threshold`, `keep-loops`, `switch-range-to-icmp`, `switch-to-lookup`, `forward-switch-cond`, `hoist-common-insts`, `sink-common-insts`, `speculate-unpredictables`.
+  - Driver helpers: `performBlockTailMerging`, `tailMergeBlocksWithSimilarFunctionTerminators`, `iterativelySimplifyCFG`, `simplifyFunctionCFGImpl`, `applyCommandLineOverridesToOptions`.
+  - Pass frontends: `SimplifyCFGPass` (new PM) and `CFGSimplifyPass` (legacy PM).
+- Dependencies: `DomTreeUpdater`, `TargetTransformInfo`, `AssumptionCache`, `SimplifyCFGOptions`, `removeUnreachableBlocks`, and the external `simplifyCFG` utility implementation.
+- Integration role:
+  - Runs an outer cleanup loop: remove unreachable blocks -> tail-merge terminal blocks -> iteratively call `simplifyCFG` until convergence -> rerun unreachable cleanup if needed.
+  - Optionally preserves dominator tree when `RequireAndPreserveDomTree` is enabled.
+  - Renumbers blocks after successful new-PM execution.
+- Risks:
+  - This file is mostly orchestration; core rewrites live elsewhere, so behavior depends on `simplifyCFG(...)`.
+  - Tail merging is intentionally conservative: only `ret`/`resume`, no `musttail`, no `experimental_deoptimize`, no token operands.
+  - Iteration has a hard convergence guard (`< 2000`) to catch non-converging simplification loops.
+  - Command-line flags mutate pass options at construction time, so runtime behavior can differ from default pipeline configuration.
+- Study notes:
+  - Best read as a pass wrapper, not as the implementation of CFG transforms.
+  - Tail merging is the notable local transform here; everything else is scheduling and analysis preservation.
+
+## `sources/llvm-project/llvm/lib/Transforms/Scalar/Sink.cpp`
+- Purpose: implements code sinking, moving instructions into later successor blocks so they execute only on paths that need them.
+- Important symbols/config:
+  - Safety checks: `isSafeToMove`, `IsAcceptableTarget`.
+  - Transform core: `SinkInstruction`, `ProcessBlock`, `iterativelySinkInstructions`.
+  - Pass frontends: `SinkingPass` and `SinkingLegacyPass`.
+  - Stats: `NumSunk`, `NumSinkIter`.
+- Dependencies: requires `AliasAnalysis`, `DominatorTree`, and `LoopInfo`; preserves CFG shape.
+- Integration role:
+  - Walks each block bottom-up, tracks encountered stores, finds the nearest common dominator of all uses, and sinks the instruction there if legality/profitability checks pass.
+  - Uses loop structure to avoid sinking across loop boundaries in unsafe/unprofitable ways.
+- Risks:
+  - Conservative memory model: any potential store/load or store/call interference blocks motion.
+  - No critical-edge splitting; many otherwise movable instructions are rejected if the successor has multiple predecessors.
+  - Does not attempt intra-block sinking, so live-range shortening is incomplete by design.
+  - Explicitly avoids unreachable blocks to prevent pathological iteration on unreachable loops.
+- Study notes:
+  - The transform is intentionally simple: legality first, then choose a sink target via dominator-tree NCD of all uses.
+  - The `Stores` set makes behavior path-sensitive only within the current reverse block walk, not globally.
+
+## `sources/llvm-project/llvm/lib/Transforms/Scalar/SpeculativeExecution.cpp`
+- Purpose: hoists instructions out of simple conditional regions to enable speculative execution, mainly for branch-divergent targets such as GPUs.
+- Important symbols/config:
+  - CLI knobs: `spec-exec-max-speculation-cost`, `spec-exec-max-not-hoisted`, `spec-exec-only-if-divergent-target`.
+  - Main logic: `runImpl`, `runOnBasicBlock`, `considerHoistingFromTo`, `ComputeSpeculationCost`.
+  - Pass frontends: `SpeculativeExecutionPass` and `SpeculativeExecutionLegacyPass`.
+- Dependencies: relies on `TargetTransformInfo` for branch-divergence gating and per-instruction cost, plus `isSafeToSpeculativelyExecute`.
+- Integration role:
+  - Matches simple triangle/diamond CFG shapes and hoists safe, cheap instructions from the taken block into the predecessor.
+  - Preserves CFG; later passes are expected to capitalize on the hoisted code or sink it back if unhelpful.
+- Risks:
+  - Very shape-limited: only simple if-then / if-else / degenerate diamond patterns.
+  - Cost model is whitelist-based; anything not explicitly allowed gets invalid cost and is never hoisted.
+  - Debug intrinsics are intentionally left behind to avoid changing source variable visibility semantics.
+  - Profitability is heuristic: too many speculative instructions or too many unhoisted leftovers aborts the transform.
+- Study notes:
+  - This is more aggressive than SimplifyCFG’s local speculation, but still bounded by simple structural and cost checks.
+  - The hoist loop depends on “all preceding uses from the source block already hoisted”, so source-block order matters.
+
+## `sources/llvm-project/llvm/lib/Transforms/Scalar/StraightLineStrengthReduce.cpp`
+- Purpose: implements straight-line strength reduction (SLSR), rewriting arithmetic/GEP expressions in non-loop straight-line code to reuse dominating equivalent computations.
+- Important symbols/config:
+  - Candidate model: `StraightLineStrengthReduce::Candidate` with `Kind` (`Add`, `Mul`, `GEP`) and `DKind` (`IndexDelta`, `BaseDelta`, `StrideDelta`).
+  - Core flow: `allocateCandidatesAndFindBasis*`, `setBasisAndDeltaFor`, `searchFrom`, `compressPath`, `rewriteCandidate`, `emitBump`, `runOnFunction`.
+  - Support state: `CandidateDict`, `SCEVToInsts`, `DependencyGraph`, `RewriteCandidates`, `SortedCandidateInsts`.
+  - Debug/testing: `StraightLineStrengthReduceCounter`, `EnablePoisonReuseGuard`.
+- Dependencies: deeply tied to `ScalarEvolution`, `DominatorTree`, `TargetTransformInfo`, `DataLayout`, `ValueTracking`, and GEP/addressing-mode legality.
+- Integration role:
+  - Scans dominator-tree order so bases are seen before derived candidates.
+  - Builds candidate relations by matching forms like `B + i*S`, `(B + i)*S`, `&B[i*S]`.
+  - Chooses an immediate dominating basis, computes a reusable delta, topologically orders rewrites by dependency, rewrites users, then deletes dead old instructions.
+- Risks:
+  - Correctness depends on SCEV faithfully modeling reusable expressions; poison reuse is explicitly guarded via `SE->canReuseInstruction`.
+  - Profitability is heuristic and local; `Mul` only supports index-delta rewrites because other deltas are often not worthwhile.
+  - Typed/index-width issues for GEPs are carefully handled with sign-extend/truncate, implying easy room for subtle bugs.
+  - This pass preserves CFG and major analyses, so any bad rewrite risks latent value/poison bugs rather than structural failures.
+- Study notes:
+  - The main abstraction is “candidate + basis + delta”; most code exists to classify candidates and pick a safe/profitable basis.
+  - `compressPath` is a useful optimization detail: it shortens rewrite chains to improve ILP and avoid building unnecessary dependency ladders.

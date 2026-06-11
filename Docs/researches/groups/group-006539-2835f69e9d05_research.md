@@ -1,0 +1,116 @@
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsSEISelLowering.cpp`
+- Purpose: main SelectionDAG lowering implementation for MIPS32/64 “SE” targets. It configures legal types/ops in the constructor, custom-lowers unsupported or target-specific DAG nodes, performs MIPS-specific DAG combines, and expands many MSA/DSP pseudos into real machine CFG/instruction sequences.
+- Important symbols/config:
+  - `NoDPLoadStore` (`mno-ldc1-sdc1`) forces `f64` loads/stores to split into two `i32` accesses via `lowerLOAD`/`lowerSTORE`.
+  - `getPreferredVectorAction()` widens small MSA vectors so instruction rail size matches `.h/.w/.d`.
+  - Constructor is the policy table: `addRegisterClass`, `setOperationAction`, `setCondCodeAction`, `setTargetDAGCombine`, and many subtarget gates (`hasDSP`, `hasMSA`, `hasMips32r6`, `isR5900`, `isGP64bit`, `useSoftFloat`).
+  - MSA helpers: `addMSAIntType`, `addMSAFloatType`; DSP/MSA intrinsic lowering lives in `lowerINTRINSIC_*`.
+  - Custom inserters: `emitBPOSGE32`, `emitMSACBranchPseudo`, `emitCOPY_*`, `emitINSERT_*`, `emitFILL_*`, `emitLD/ST_F16_PSEUDO`, `emitFPEXTEND/FPROUND`, `emitFEXP2_*`.
+- Dependencies visible here:
+  - Core LLVM codegen DAG APIs (`SelectionDAG`, `ISD`, `MachineInstrBuilder`, `MachineBasicBlock`, `MachineMemOperand`).
+  - MIPS target-specific enums/classes from `MipsISelLowering`, `MipsSubtarget`, `MipsRegisterInfo`, `MipsMachineFunction`, and `IntrinsicsMips`.
+- Integration role:
+  - Bridges generic LLVM IR/legalized DAGs to MIPS-specific nodes such as `MipsISD::Mult`, `VEXTRACT_*`, `VSHF`, `ILVEV`, `ThreadPointer`, etc.
+  - Encodes feature-specific behavior for DSP, MSA, r6, R5900, FR mode, and ABI width before instruction selection.
+  - Rewrites some pseudos after ISel by building new machine blocks and PHIs, so it affects both node selection and later machine CFG shape.
+- Risks:
+  - Heavy feature gating means regressions are easy when adding new subtarget combinations; R5900 and r6 paths are especially specialized.
+  - Endianness handling appears in several vector/f64 helpers (`lowerMSASplatZExt`, `getBuildVectorSplat`, split f64 load/store/bitcast) and is easy to get subtly wrong.
+  - Many intrinsics do immediate-range validation with `report_fatal_error`; frontend/IR mismatches surface as hard backend failures.
+  - The helper `isConstantOrUndefBUILD_VECTOR()` returns true if any operand is constant/undef, despite its name reading like an “all operands” predicate; behavior may be intentional in `lowerBUILD_VECTOR`, but the naming is a review hazard.
+- Study notes:
+  - Read constructor first: it is the backend capability matrix.
+  - Then trace `LowerOperation()` dispatch to see which generic ops become custom nodes/libcalls.
+  - For vector lowering, follow `lowerBUILD_VECTOR`, `lowerVECTOR_SHUFFLE`, then `PerformDAGCombine`.
+  - For emitted pseudos, study the comments above each `emit*` function; they document exact machine expansions well.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsSEISelLowering.h`
+- Purpose: declaration surface for the SE-specific target lowering class.
+- Important symbols/config:
+  - `MipsSETargetLowering : public MipsTargetLowering`.
+  - Public overrides define the main extension points: `allowsMisalignedMemoryAccesses`, `getPreferredVectorAction`, `LowerOperation`, `PerformDAGCombine`, `EmitInstrWithCustomInserter`, `getRepRegClassFor`.
+  - `isShuffleMaskLegal()` is hardcoded `false`, forcing custom handling instead of claiming generic shuffle legality.
+  - Private helpers mirror the `.cpp` structure: intrinsic lowering, vector lowering, select/load/store/bitcast lowering, and custom inserters.
+- Dependencies visible here:
+  - Inherits from `MipsISelLowering.h`; uses LLVM DAG and value-type classes.
+- Integration role:
+  - Acts as the contract consumed by SelectionDAG/legalization and later custom-inserter hooks.
+  - Keeps SE-only lowering separate from the generic MIPS base lowering.
+- Risks:
+  - The interface is large and feature-dense; changes in one helper often require constructor action-table updates too.
+  - Minor comment/name drift is visible: some comments for `emitLD_F16_PSEUDO`/`emitST_F16_PSEUDO` mention the wrong pseudo names, and `emitFPROUND_PSEUDO`’s parameter name is `BBi` in the declaration. Not functional by itself, but easy maintenance friction.
+- Study notes:
+  - Use this header as a map: public overrides show LLVM entry points, private helpers show the main implementation clusters in the `.cpp`.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsSEInstrInfo.cpp`
+- Purpose: MIPS32/64 instruction-info implementation used after instruction selection: physical register copies, stack spill/reload opcode selection, pseudo expansion after RA, branch metadata, immediate materialization, and some FPU/HI-LO special handling.
+- Important symbols/config:
+  - `getUnconditionalBranch()` chooses `B/J` vs microMIPS forms, and PIC vs non-PIC.
+  - `copyPhysReg()` is a large dispatch table across GPR/FPR/HI/LO/DSP/MSA/control-register classes, with special cases for r6 compare/select register-copy patterns.
+  - `storeRegToStack()` / `loadRegFromStack()` map register classes to concrete spill opcodes, including MSA vector stores/loads and interrupt-specific HI/LO handling via `K0`.
+  - `expandPostRAPseudo()` expands return, HI/LO pseudos, FP-int convert pseudos, `BuildPairF64`, `ExtractElementF64`, and EH return.
+  - `loadImmediate()` uses `MipsAnalyzeImmediate` to synthesize constants efficiently.
+- Dependencies visible here:
+  - `MipsAnalyzeImmediate`, `MipsTargetMachine`, `MachineInstrBuilder`, `MachineRegisterInfo`, `TargetRegistry`, `MathExtras`.
+- Integration role:
+  - Sits in the post-ISel / post-RA pipeline, turning abstract machine ops into encodable instructions while respecting exact register-class and ABI constraints.
+  - Supplies branch-analysis utilities used by generic machine CFG passes.
+- Risks:
+  - `copyPhysReg()` has many architecture- and mode-specific escape hatches; incorrect register-class detection here can silently miscompile.
+  - Several FPR64/FPR32 workarounds rely on “white lie” dependencies and pattern-sensitive checks (`isWritedByFCMP`, `isOnlyReadsBySEL`) to avoid scheduler-visible hazards; this is fragile but explicitly documented.
+  - Interrupt paths alter normal HI/LO spill semantics; that logic needs careful preservation if stack or CSR handling changes.
+- Study notes:
+  - Start with `copyPhysReg()` and `expandPostRAPseudo()`; they explain most unusual MIPS post-RA behavior.
+  - The comments in `expandBuildPairF64` and `expandExtractElementF64` are important for understanding FPXX/FP64 corner cases and current backend compromises.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsSEInstrInfo.h`
+- Purpose: declaration of the SE-specific `TargetInstrInfo`.
+- Important symbols/config:
+  - `MipsSEInstrInfo` owns a `const MipsSERegisterInfo RI`.
+  - Public overrides cover stack-slot detection, physical register copy, spills/reloads, pseudo expansion, branch inversion, stack-pointer adjustment.
+  - `loadImmediate()` is exposed for reuse by frame-index elimination and stack adjustment code.
+  - Private helpers match the implementation’s major pseudo-expansion families.
+- Dependencies visible here:
+  - Inherits from `MipsInstrInfo`; includes `MipsSERegisterInfo.h`.
+- Integration role:
+  - Central machine-instruction policy object shared by later codegen phases for SE targets.
+  - Couples instruction semantics with SE register info.
+- Risks:
+  - Tight coupling between this class and `MipsSERegisterInfo` means opcode/register-class additions usually require synchronized changes in both files.
+- Study notes:
+  - This header is a compact checklist for what the SE backend customizes after DAG lowering: copies, spills, branches, pseudos, and immediates.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsSERegisterInfo.cpp`
+- Purpose: SE-specific register/frame-index handling, especially stack-object addressing and large-offset materialization.
+- Important symbols/config:
+  - `requiresRegisterScavenging()` and `requiresFrameIndexScavenging()` both return `true`.
+  - `intRegClass()` maps 4-byte to `GPR32`, 8-byte to `GPR64`.
+  - `getLoadStoreOffsetSizeInBits()` encodes per-op immediate width, including scaled 10-bit MSA offsets and inline-asm `ZC` constraint handling.
+  - `getLoadStoreOffsetAlign()` gives scale/alignment expectations for MSA memory ops.
+  - `eliminateFI()` chooses the base register (`SP`, base ptr, or frame reg), computes final offset, and rewrites the instruction. If the offset does not fit, it inserts `ADDiu` or synthesizes a larger immediate using `MipsSEInstrInfo::loadImmediate()`.
+- Dependencies visible here:
+  - `MipsMachineFunction`, `MipsSEInstrInfo`, `MipsSubtarget`, `MipsTargetMachine`, frame/codegen core classes.
+- Integration role:
+  - This is the point where abstract frame indices become concrete base+offset addressing, so it directly determines whether later machine instructions are encodable.
+  - It is also where MSA scaled-offset encoding constraints become enforced.
+- Risks:
+  - Addressing-policy logic is subtle: special cases for callee-saves, EH data regs, ISR CP0 saves, stack realignment, fixed objects, var-sized objects.
+  - Offset fitting for MSA loads/stores is stricter than normal 16-bit MIPS addressing; bugs here would show up only for particular vector spill layouts.
+  - Inline-asm constraint handling is mixed into offset-size logic, so backend changes to asm constraints can affect FI elimination.
+- Study notes:
+  - Read `eliminateFI()` carefully; it is the key stack-address materialization path.
+  - The two small static helpers explain why SE frame lowering must care about opcode-specific scaled immediates, not just raw 16-bit offsets.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsSERegisterInfo.h`
+- Purpose: declaration of the SE-specific register-info class.
+- Important symbols/config:
+  - `MipsSERegisterInfo : public MipsRegisterInfo`.
+  - Declares scavenging requirements, integer register-class selection, and private `eliminateFI()` override.
+- Dependencies visible here:
+  - Inherits from `MipsRegisterInfo.h`.
+- Integration role:
+  - Provides the SE target’s register and frame-index policy used by instruction info, frame lowering, and machine register allocation/fixup passes.
+- Risks:
+  - Small header, but it fronts a high-impact implementation: any change to `eliminateFI()` semantics affects stack references across the backend.
+- Study notes:
+  - Treat this file as the API boundary; the real behavior is concentrated in the `.cpp`, especially offset encoding and base-register selection.

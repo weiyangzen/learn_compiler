@@ -1,0 +1,132 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/vega10_ip_offset.h`
+- Purpose: generated-style register base map for Vega10 IP blocks. It defines a generic `IP_BASE_INSTANCE`/`IP_BASE` container plus both `static const` tables and per-instance/per-segment preprocessor macros.
+- Important symbols/configuration:
+  - `MAX_INSTANCE 5`, `MAX_SEGMENT 5` fix the array geometry for all users.
+  - One `IP_BASE` object per block (`NBIF_BASE`, `GC_BASE`, `SDMA0_BASE`, `CLK_BASE`, etc.).
+  - Macro aliases like `GC_BASE__INST0_SEG1` provide compile-time constants parallel to the struct initializers.
+- Dependencies:
+  - Uses `__maybe_unused` but does not include the header defining it; callers must reach this file through normal kernel include chains.
+  - Uses plain `unsigned int` offsets, so consumers must know the address-space semantics externally.
+- Integration role: this is lookup data for register header consumers, ASIC bring-up code, and block-specific drivers that need family-specific base offsets without hardcoding them inline.
+- Risks:
+  - The file defines generic type names `struct IP_BASE_INSTANCE` and `struct IP_BASE`; including multiple offset headers in one translation unit would cause redefinition conflicts.
+  - Several entries are annotated `not exist` or “does not contain registers”; consumers must not assume every declared base is valid hardware.
+  - `UVD_BASE`/`VCN_BASE` note that “GLN does not use the first segment”, so segment numbering is not uniformly meaningful across IPs.
+- Study notes:
+  - `CLK_BASE` is the main multi-instance outlier here, with five populated instances instead of one populated instance with multiple segments.
+  - `NBIF_BASE` and `NBIO_BASE`, and `DCE_BASE` and `DCN_BASE`, are duplicated numerically, suggesting compatibility aliases rather than distinct layouts.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/include/vega20_ip_offset.h`
+- Purpose: Vega20 equivalent of the IP offset map, expanded to `MAX_INSTANCE 6` and `MAX_SEGMENT 6`.
+- Important symbols/configuration:
+  - `struct IP_BASE` itself is marked `__maybe_unused`; most instances are not.
+  - Major block tables: `ATHUB_BASE`, `CLK_BASE`, `GC_BASE`, `NBIO_BASE`, `UVD_BASE`, `VCE_BASE`, `RSMU_BASE`, etc.
+  - `UVD_BASE` uses instance 1 / segment 1 (`0x00009000`), unlike most blocks that only populate instance 0.
+- Dependencies:
+  - Same implicit dependency on kernel definitions for `__maybe_unused`.
+  - Designed to pair with ASIC register headers and PM/display/media IP code that interpret these base numbers.
+- Integration role: family-specific address indirection for Vega20 register programming, especially where one logical IP spans several segment bases.
+- Risks:
+  - Same type-name collision problem as other offset headers.
+  - Visible inconsistency: the `VCE_BASE` struct initializer intentionally uses `0x00007E00` with a comment about reusing `vce_4_0` headers, but the macro `VCE_BASE__INST0_SEG0` is `0x00008800`. Code using struct data vs macros could observe different offsets.
+  - `MP0_BASE` and `MP1_BASE` are identical here; any code assuming distinct base ranges would be wrong.
+- Study notes:
+  - `CLK_BASE` packs six segment values into `instance[0]`, whereas Vega10 spread clock bases across instances; users must not assume one family’s layout pattern applies to another.
+  - Compared with Vega10, this file appears more curated for compatibility hacks, especially around VCE/UVD.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/include/vi_structs.h`
+- Purpose: fixed-layout data structures for VI-era MQDs and graphics/IB preemption metadata. This is ABI-like driver-to-hardware/firmware layout code, not general-purpose C structs.
+- Important symbols/configuration:
+  - `struct vi_sdma_mqd`: SDMA queue descriptor with many reserved DWORDs and two driver-internal fields at slots 126/127: `sdma_engine_id`, `sdma_queue_id`.
+  - `struct vi_mqd`: large compute MQD containing dispatch state, user-data registers, HQD state, save/restore timing fields, and trailing `reserved_t[256]`.
+  - `struct vi_mqd_allocation`: wraps `vi_mqd` plus extra software-tracked memory fields.
+  - `vi_ce_ib_state`, `vi_de_ib_state`, and chained-IB variants model CE/DE preemption payloads.
+  - `vi_gfx_meta_data` and `vi_gfx_meta_data_chained_ib` are explicitly sized to 4 KB.
+- Dependencies:
+  - Relies on `uint32_t`; the defining include is not present here, so upstream include order matters.
+  - Consumers must preserve exact field order and width; no packing directives are present.
+- Integration role: shared layout contract between kernel queue management, command submission/preemption logic, and hardware microcode expectations.
+- Risks:
+  - Layout is fragile: changing field order, width, or compiler packing assumptions would break hardware-facing ABI.
+  - The header contains many reserved fields; reusing them without version gating would be dangerous.
+  - There is an odd identifier `cp_mqd_connect_endvi_sdma_mqd_pq_wptr`, which looks like a concatenation/typo but is part of the visible ABI surface.
+- Study notes:
+  - Comments encode alignment requirements for embedded payloads, which matter as much as field content.
+  - The chained and non-chained metadata structs are separate 4 KB formats, not a single optional superset.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/include/yellow_carp_offset.h`
+- Purpose: Yellow Carp family register base map, broader than Vega files and covering APU/platform blocks like `ACP`, `FCH`, `PCIE`, and multi-channel `UMC`.
+- Important symbols/configuration:
+  - `MAX_INSTANCE 7`, `MAX_SEGMENT 6`.
+  - `IP_BASE_INSTANCE` and `IP_BASE` are both marked `__maybe_unused`.
+  - Rich block set: `ACP_BASE`, `ATHUB_BASE`, `CLK_BASE`, `DBGU_IO_BASE`, `DCN_BASE`, `DPCS_BASE`, `DF_BASE`, `FCH_BASE`, `IOHC0_BASE`, `PCIE_BASE`, `VCN_BASE`, etc.
+  - Several blocks use multiple actual instances (`CLK_BASE`, `PCIE_BASE`, `SMUIO_BASE`, `UMC_BASE`), unlike mostly-singleton Vega blocks.
+- Dependencies:
+  - Same implicit kernel macro dependency for `__maybe_unused`.
+  - Intended for consumers that understand segment numbering as distinct BAR/MMIO regions.
+- Integration role: central source of platform-specific MMIO/register base constants for display, media, memory, IO hub, and system-management blocks on Yellow Carp.
+- Risks:
+  - Same generic-struct redefinition hazard if mixed with other offset headers.
+  - Some logical blocks share segment values (`GC_BASE` and `SDMA0_BASE` overlap visibly), so callers must use the correct block namespace rather than assuming global uniqueness.
+  - The file mixes low MMIO-style offsets with large SoC physical-looking bases; consumers must know which bus/translation domain each segment belongs to.
+- Study notes:
+  - `DCN_BASE` and `DPCS_BASE` are numerically identical, indicating aliasing of the same register space for different functional views.
+  - `UMC_BASE` is the clearest example of true multi-instance hardware in this file: two populated instances with separate segment sets.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/pm/Makefile`
+- Purpose: build wiring for the AMDGPU power-management subtree.
+- Important symbols/configuration:
+  - `subdir-ccflags-y` injects include paths for register headers, common PM headers, SW SMU generations (`smu11` through `smu15`), powerplay, and legacy DPM.
+  - `PM_LIBS = swsmu powerplay legacy-dpm` drives recursive inclusion of subordinate `Makefile`s via `AMD_PM`.
+  - `PM_MGR = amdgpu_dpm.o amdgpu_pm.o amdgpu_dpm_internal.o` are the top-level manager objects.
+  - Final aggregation is through `AMD_POWERPLAY_FILES += $(AMD_PM_POWER)`.
+- Dependencies:
+  - Requires `FULL_AMD_PATH` from the surrounding build system.
+  - Depends on included per-subdir `Makefile`s to populate additional object lists.
+- Integration role: this is the composition point that unifies legacy DPM, PowerPlay, and software SMU code into the DRM AMD build.
+- Risks:
+  - Build correctness depends heavily on path conventions; a wrong `FULL_AMD_PATH` breaks both includes and recursive `Makefile` inclusion.
+  - The object list is appended into `AMD_POWERPLAY_FILES`, so ordering/duplication behavior is controlled externally.
+- Study notes:
+  - This file shows the PM stack is intentionally layered: common manager wrappers in this directory, implementation families below it.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/pm/amdgpu_dpm.c`
+- Purpose: main PM/DPM façade for AMDGPU. Almost every function is a wrapper that validates capability, serializes on `adev->pm.mutex`, and delegates to either `adev->powerplay.pp_funcs` or SW-SMU helpers.
+- Important symbols/configuration:
+  - `amdgpu_dpm_enable_bapm` and `amdgpu_dpm_is_legacy_dpm` macros encode common delegation shortcuts.
+  - `amdgpu_dpm_set_powergating_by_smu()` is a key stateful helper: it maps IP block types to SMU power-gating calls and updates `adev->pm.pwr_state[]`.
+  - `amdgpu_dpm_compute_clocks()` is central: updates display bandwidth, waits for ready rings to drain, then calls `pm_compute_clocks`.
+  - Reset and low-power entry points include BACO, mode1/mode2 reset, link reset, SDMA/VCN reset, gfxoff metrics, ECC info, PM policy, power profiles, thermal/power limits, and many sysfs/debugfs-facing helpers.
+  - Legacy exceptions remain for SI-family UVD/VCE handling and for non-SW-SMU overdrive paths.
+- Dependencies:
+  - Internal AMDGPU headers: `amdgpu.h`, `amdgpu_dpm.h`, `amdgpu_smu.h`, `hwmgr.h`, display/i2c/ATOM helpers.
+  - Kernel APIs: `mutex_lock`, `atomic_read/set`, `atomic64_read`, `msleep`, `power_supply_is_system_supplied`, `seq_file`, error codes.
+  - Runtime contract with `struct amd_pm_funcs` and `struct smu_context`.
+- Integration role: this file is the stable PM service layer used by the rest of the driver. It isolates callers from whether power management is implemented by legacy PowerPlay, PP hwmgr, or modern SMU backends.
+- Risks:
+  - Error handling is intentionally inconsistent by operation: some unsupported paths return `0`, others `-EOPNOTSUPP`, `-ENOENT`, or `-EINVAL`; callers must know each function’s contract.
+  - Many functions assume `adev->powerplay.pp_funcs` exists before dereferencing subfields; initialization ordering must guarantee that.
+  - `amdgpu_dpm_set_powergating_by_smu()` special-cases VCN multi-instance state caching; shared `pwr_state[AMD_IP_BLOCK_TYPE_VCN]` may hide per-instance nuance.
+  - UMD profile transitions in `amdgpu_dpm_force_performance_level()` manipulate GFX gating around profile-mode entry/exit; failures must keep those transitions balanced.
+- Study notes:
+  - The dominant pattern is: capability check, optional virtualization/APU guard, `pm.mutex`, backend call, unlock.
+  - This file cleanly exposes the architectural split between legacy DPM (`pp_handle == adev`) and software SMU (`is_support_sw_smu()`).
+  - `guard(mutex)` appears once in `amdgpu_dpm_set_soft_freq_range()`, while most other functions use explicit lock/unlock.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/pm/amdgpu_dpm_internal.c`
+- Purpose: helper logic for deriving the current display configuration that PM code feeds into clock/power decisions.
+- Important symbols/configuration:
+  - Single function: `amdgpu_dpm_get_display_cfg(struct amdgpu_device *adev)`.
+  - Operates on `adev->pm.pm_display_cfg`, filling `min_vblank_time`, `vrefresh`, `crtc_index`, `line_time_in_us`, `display_clk`, and `num_display`.
+  - Iterates active CRTCs only, populating `displays[num_crtcs++]` with `controller_id` and `pixel_clock`.
+- Dependencies:
+  - DRM mode objects (`drm_device`, `drm_crtc`, `mode_config.crtc_list`, `drm_mode_vrefresh`).
+  - AMDGPU display types (`amdgpu_crtc`, `amdgpu_connector`) and conversion helpers.
+- Integration role: bridges DRM display state into the PM-side `amd_pp_display_configuration` structure, which backend PM logic can use for memory-clock switching and display-aware power decisions.
+- Risks:
+  - The function updates fields in `pm_display_cfg` incrementally but does not visibly reset all of them first; correctness depends on callers zeroing or reinitializing the struct elsewhere.
+  - The array write `displays[num_crtcs++]` assumes the destination capacity matches the maximum active display count.
+  - Legacy non-DC behavior forces `vblank_time_us = 0` above 120 Hz to disable mclk switching; that is policy embedded in a data-collection helper.
+- Study notes:
+  - `min_vblank_time` is initialized to `0xffffffff` as a sentinel meaning “displays off”.
+  - The chosen `crtc_index` is the smallest active CRTC ID, not simply the first list entry.

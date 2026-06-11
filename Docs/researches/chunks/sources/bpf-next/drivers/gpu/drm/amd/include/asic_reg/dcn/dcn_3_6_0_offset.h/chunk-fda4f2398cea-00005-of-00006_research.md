@@ -1,0 +1,15 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dcn/dcn_3_6_0_offset.h`
+
+This chunk is a generated-style AMD DCN 3.6.0 ASIC register offset header. It defines numeric register address macros and matching `_BASE_IDX` macros for display I/O, DisplayPort, HDMI/DIG, AUX/I2C, GPIO, power sequencing, UNIPHY, DSC, and DC perf monitor blocks. There is no executable logic here; the file is an address map consumed by driver code that performs MMIO register access.
+
+Important symbols are grouped by `addressBlock` comments. The visible chunk covers repeated per-instance blocks such as `regDP2_*`, `regDP3_*`, `regDP4_*`, `regDIG2_*`, `regDIG3_*`, `regDIG4_*`, `regAFMT0_*` through `regAFMT4_*`, `regVPG0_*` through `regVPG4_*`, and `regDME0_*` through `regDME4_*`. It also includes shared or indexed control areas: `regDP_AUX0_*` through `regDP_AUX4_*`, `regDC_I2C_*`, `regDIO_*`, `regDCIO_*`, `regDC_GPIO_*`, `regPWRSEQ0_*`/`regPWRSEQ1_*`, `regDSCC0_*` through partial `regDSCC2_*`, `regDSCCIF*`, `regDSC_TOP*`, and `regDC_PERFMON18/19/20_*`.
+
+The `_BASE_IDX` value is consistently `2` in the visible section, indicating these offsets belong to the same register base/index domain expected by AMD register access macros. Address values are hexadecimal register offsets such as `regDP3_DP_LINK_CNTL 0x248a`, `regDC_I2C_CONTROL 0x1e98`, `regDCIO_CLOCK_CNTL 0x286a`, and `regDSCC0_DSCC_CONFIG0 0x300a`.
+
+Dependencies are implicit: this header is meant to be included by AMD DRM/DC register programming code, likely alongside matching mask/shift headers and generated register-list tables. The macro naming convention is the integration contract: callers reference symbolic names like `regDP4_DP_DSC_CNTL` rather than hard-coded offsets.
+
+Integration role: this file maps hardware blocks to driver-visible constants. DisplayPort link setup, HDMI packet/audio programming, AUX/DDC transactions, GPIO/HPD handling, panel power sequencing, UNIPHY routing, DSC configuration, and perf counters all depend on these constants being exact for DCN 3.6.0 hardware.
+
+Risks are mostly data correctness risks. A wrong offset or instance suffix can program the wrong hardware register, causing display bring-up failures, broken link training, AUX/I2C failures, bad audio/infoframes, DSC corruption, or power sequencing issues. Repeated register patterns make copy/paste or generator errors hard to spot manually. Since this is a partial chunk, the header guards, includes, earlier DP/DIG instances, and file-ending consistency are not visible.
+
+Study notes: read this as generated ABI-like hardware metadata, not as normal C logic. Compare repeated instance strides when auditing: DP/DIG/AFMT/VPG/DME blocks advance in recognizable per-instance patterns, while shared blocks like I2C, DIO misc, DCIO, GPIO, and PWRSEQ are singleton or small-instance control planes. For deeper understanding, pair this offset file with the corresponding mask/shift header and the AMD DC code that builds register tables from `reg*` macros.

@@ -1,0 +1,10 @@
+# Research: sources/libabigail/src/abg-btf-reader.cc
+
+Source group: `group-004734-b7c96be65bc4`
+Grouped report: `Docs/researches/groups/group-004734-b7c96be65bc4_research.md`
+
+## `sources/libabigail/src/abg-btf-reader.cc`
+- Purpose: optional BTF front-end (`#ifdef WITH_BTF`) that reads BTF debug info from ELF files and constructs libabigail IR/corpus objects, with special handling for Linux kernel `vmlinux` plus split-module BTF.
+- Important symbols/configuration: `btf_offset_to_string`; `btf_type_to_abi_artifact_map_type`; class `abigail::btf::reader : public elf_based_reader`; state fields `base_btf_handle_`, `split_btf_handle_`, `cur_tu_`, `types_to_canonicalize_`, `btf_type_to_artifacts_`. Main flow is `read_corpus()` -> `read_debug_info_into_corpus()` -> `build_ir_node_from_btf_type()`, with per-kind builders such as `build_int_type`, `build_enum_type`, `build_class_or_union_type`, `build_function_decl`, `build_variable_decl`. Feature gating depends on `WITH_BTF`, `WITH_BTF__GET_NR_TYPES` / `WITH_BTF__TYPE_CNT`, `WITH_BTF_ENUM64`, `WITH_BTF_KIND_TYPE_TAG`, `WITH_BTF_KIND_DECL_TAG`.
+- Dependencies/integration: depends on libbpf `<bpf/btf.h>`, ELF helpers, IR internals, and corpus/origin machinery. It marks the corpus with `corpus::BTF_ORIGIN`, builds one artificial translation unit for all BTF-emitted artifacts, and uses ELF symbol export checks to decide whether to materialize functions/variables unless `load_all_types` is enabled.
+- Risks/study notes: resource management is manual around raw `::btf*` handles; split BTF handles are intentionally retained until the whole kernel corpus group is finished because type memory lives in those handles. Some semantic fidelity is approximate: locations are mostly empty, many alignments are `0`, the artificial TU is hardcoded with 64-bit address size, and several BTF kinds (`DATASEC`, type/decl tags) are ignored. The artifact map caches by `const btf_type*`, so correctness depends on handle lifetime. The builder also immediately scopes/canonicalizes many synthesized types, so this file is central to BTF-to-IR identity behavior.

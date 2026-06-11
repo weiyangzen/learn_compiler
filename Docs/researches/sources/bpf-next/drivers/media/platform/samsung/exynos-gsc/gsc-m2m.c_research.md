@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/media/platform/samsung/exynos-gsc/gsc-m2m.c
+
+Source group: `group-002210-34cd4b755750`
+Grouped report: `Docs/researches/groups/group-002210-34cd4b755750_research.md`
+
+## `sources/bpf-next/drivers/media/platform/samsung/exynos-gsc/gsc-m2m.c`
+Purpose: V4L2 mem2mem frontend for the Exynos G-Scaler, wiring vb2 queues, V4L2 ioctls, context lifetime, and job submission/completion around the lower-level `gsc_hw_*` helpers. Important symbols: `gsc_m2m_device_run()` programs source/destination addresses and re-applies format/scaler/rotation state when `GSC_PARAMS` is set; `gsc_m2m_job_finish()` propagates timestamps/timecode and completes both buffers; `gsc_m2m_ctx_stop_req()` and `__gsc_m2m_job_abort()` implement stop/abort synchronization through `irq_queue` and context state bits. Dependencies are mostly `v4l2_m2m_*`, `vb2_*`, runtime PM, and many helpers/macros from `gsc-core.h` such as format negotiation, address preparation, scaler validation, and state locking. Integration role: this is the userspace-visible `/dev/videoX` mem2mem node registered by `gsc_register_m2m_device()`. Risks/study notes: stop/abort correctness depends on interrupt-side clearing of `GSC_CTX_STOP_REQ`; error paths in `gsc_m2m_device_run()` drop out without explicitly finishing the job, so the completion path must exist elsewhere; selection handling appears easy to misread because capture/output target selection is mapped onto `s_frame`/`d_frame` state with scaler-ratio validation.

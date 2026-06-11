@@ -1,0 +1,132 @@
+## `sources/bpf-next/drivers/pinctrl/pinctrl-rk805.c`
+- Purpose: compact pinctrl + GPIO driver for Rockchip PMIC pins on `RK805`, `RK806`, and `RK816`. It exposes PMIC pins both through gpiolib and the generic pinctrl/pinconf interfaces.
+- Important symbols:
+  - `struct rk805_pctrl_info`: per-device state; binds parent `struct rk808`, pin tables, gpio chip, and pinctrl descriptors.
+  - `struct rk805_pin_config`: per-pin register layout (`reg`, `fun_reg`, `fun_msk`, `dir_msk`, `val_msk`), which is the core hardware description.
+  - Variant-specific tables: `rk805_*_pins_desc`, `rk80[5|6|16]_pin_functions`, `rk80[5|6|16]_pin_groups`, `rk80[5|6|16]_gpio_cfgs`.
+  - GPIO path: `rk805_gpio_get/set/get_direction/direction_output`.
+  - Pinmux path: `_rk805_pinctrl_set_mux`, `rk805_pinctrl_gpio_request_enable`, `rk805_pmx_gpio_set_direction`.
+  - Pinconf path: `rk805_pinconf_get/set` supports only `PIN_CONFIG_LEVEL` and `PIN_CONFIG_INPUT_ENABLE`.
+- Dependencies/integration:
+  - Depends on parent RK8xx MFD device via `dev_get_drvdata(pdev->dev.parent)` and `rk808->regmap`.
+  - Uses Linux pinctrl core, pinconf generic DT mapping, and gpiochip APIs.
+  - `device_set_node(&pdev->dev, dev_fwnode(pdev->dev.parent))` makes the PMIC pinctrl child inherit firmware node data from the parent.
+- Integration role:
+  - Bridges very small PMIC pin sets into the standard kernel pinctrl model.
+  - `rk805_pinctrl_probe` selects all per-variant descriptors, then registers GPIO, pinctrl, and a 1:1 GPIO-to-pin range.
+- Risks / caveats visible here:
+  - `_rk805_pinctrl_set_mux()` logs regmap failures but still returns `0`; mux programming errors are swallowed.
+  - `rk805_pinconf_set()` ignores return values from `rk805_gpio_set()` and `rk805_pmx_gpio_set_direction()`, so pinconf may report success on HW write failure.
+  - `rk805_pinctrl_set_mux()` assumes `group` equals pin offset; this works only because every group in this file is exactly one pin.
+  - `rk805_pinconf_get()` answers `PIN_CONFIG_INPUT_ENABLE` by reading GPIO value, not direction state.
+- Study notes:
+  - RK805 is output-only GPIO, so many direction/function masks are intentionally absent.
+  - RK806 GPIO mode is represented by mux option `FUN5`, unlike RK805/RK816 where GPIO is a dedicated enum value.
+  - This file is a good example of a small table-driven PMIC pinctrl driver layered on top of regmap.
+
+## `sources/bpf-next/drivers/pinctrl/pinctrl-rockchip.c`
+- Purpose: primary Rockchip SoC pinctrl driver. It handles DT parsing, mux selection, per-SoC register addressing, pull/drive/schmitt pinconf, routing quirks, and pinctrl registration for many Rockchip families from `RK2928` through `RK3588`.
+- Important symbols/configuration:
+  - Bank/SoC description macros: `PIN_BANK*`, `RK_MUXROUTE_*`, `WRITE_MASK_VAL`.
+  - Core helpers: `pin_to_bank()`, `bank_num_to_bank()`, `rockchip_get_mux()`, `rockchip_set_mux()`, `rockchip_set_pull()`, `rockchip_set_drive_perpin()`, `rockchip_set_schmitt()`.
+  - DT parsing: `rockchip_pinctrl_child_count()`, `rockchip_pinctrl_parse_groups()`, `rockchip_pinctrl_parse_functions()`, `rockchip_pinctrl_parse_dt()`.
+  - Registration/probe: `rockchip_pinctrl_register()`, `rockchip_pinctrl_get_soc_data()`, `rockchip_pinctrl_probe()`.
+  - SoC-specific data model: large `*_pin_banks[]`, `*_pin_ctrl`, `*_mux_recalced_data[]`, and `*_mux_route_data[]` tables.
+- Dependencies/integration:
+  - Depends on `pinctrl-rockchip.h` for all internal types.
+  - Integrates with DT via `rockchip,pins`, child function/group nodes, optional `rockchip,grf`, `rockchip,pmu`, and `rockchip,ioc1` syscon phandles.
+  - Uses regmap heavily; register access may go to GRF, PMU, separate pull regmaps, or IOC1 depending on SoC and bank.
+  - Populates child GPIO bank platform devices via `of_platform_populate()`.
+- Integration role:
+  - Central pinctrl implementation shared by many Rockchip SoCs.
+  - Encodes SoC differences mostly as data tables plus per-SoC `pull_calc_reg`, `drv_calc_reg`, and `schmitt_calc_reg` callbacks.
+  - Converts DT pin groups/functions into generic kernel pinctrl structures, then defers actual GPIO-level I/O to child bank drivers.
+- Risks / caveats visible here:
+  - Very high special-case density: `RV1103B`, `RV1126`, `RK3506`, `RK3568`, `RK3576`, `RK3588`, etc. all have bespoke offset logic. Regressions are easy when extending tables or generic helpers.
+  - `rockchip_pmx_set()` reverts already-programmed pins to mux `0` on partial failure, not to the original mux. Recovery is lossy.
+  - `rockchip_pinconf_set()` checks `rockchip_set_mux(...) != RK_FUNC_GPIO`; since success is `0`, this only works if `RK_FUNC_GPIO` is also `0`.
+  - Several calc helpers only `dev_err()` on unsupported bank/pin combinations and still continue unless they explicitly return an error; callers must rely on each helper’s exact behavior.
+  - DT parsing assumes the `rockchip,pins` property is strictly `<bank pin mux phandle>` quads; malformed or stale bindings fail hard.
+- Study notes:
+  - The file’s architecture is “generic engine + giant SoC tables”.
+  - Mux handling is the densest logic: width can be 2/3/4 bits, source may be PMU/GRF split, and some pins require “recalced” locations or extra route register writes.
+  - Pull/drive/schmitt support appears incrementally by SoC generation; older SoCs often lack drive/schmitt callbacks entirely.
+  - Suspend/resume has an RK3288-only fixup for `GPIO6_C6` because Maskrom can disturb mux state across resume.
+
+## `sources/bpf-next/drivers/pinctrl/pinctrl-rockchip.h`
+- Purpose: shared internal header for Rockchip pinctrl/gpio drivers. It defines the pin numbering scheme, SoC type enums, bank/controller metadata, and pin group/function/config structures consumed by `pinctrl-rockchip.c` and related Rockchip GPIO code.
+- Important symbols:
+  - Global pin number macros `RK_GPIO0_A0` through `RK_GPIO4_D7`.
+  - `enum rockchip_pinctrl_type`: identifies SoC families and gates special-case logic.
+  - `struct rockchip_pin_bank`: main per-bank object; includes GPIO resources, iomux/drive/pull descriptors, deferred pinconf list, route/recalc masks, and gpiochip state.
+  - `struct rockchip_pin_ctrl`: per-SoC static description including bank array, mux offsets, route/recalc tables, and register-calculation callbacks.
+  - `struct rockchip_iomux`, `struct rockchip_drv`, `enum rockchip_pin_drv_type`, `enum rockchip_pin_pull_type`.
+  - `struct rockchip_mux_recalced_data` and `struct rockchip_mux_route_data`: encode hardware exceptions that do not fit linear register formulas.
+  - `struct rockchip_pin_group`, `struct rockchip_pmx_func`, `struct rockchip_pin_deferred`.
+- Dependencies/integration:
+  - Pulls in kernel `gpio_chip`, `irq_domain`, `regmap`, `clk`, `pinctrl_gpio_range`, and `pin_config_param` abstractions.
+  - Serves as the ABI between the generic Rockchip pinctrl logic and per-SoC static tables.
+- Integration role:
+  - Makes the C file table-driven: most SoC differences are expressible by filling these structs rather than writing separate drivers.
+  - The deferred pinconf mechanism in `rockchip_pin_bank` is important for ordering between pinctrl and child GPIO-bank probe.
+- Risks / caveats visible here:
+  - `u8` storage for `bank_num`, `nr_pins`, and some route fields is compact but assumes small bank counts and pin ranges.
+  - Comments on `struct rockchip_mux_route_data` appear mismatched to field meanings; readers should trust field names and usage in `.c` over the docblock text.
+  - The header exposes many mutable pointers (`char *name`, table pointers) even for mostly static data, so misuse elsewhere could corrupt shared SoC descriptions.
+- Study notes:
+  - Read this header first when navigating `pinctrl-rockchip.c`; it explains almost every table shape used there.
+  - `pull_type[4]` and `drv[4]` are per-8-pin-slice descriptors, matching the common Rockchip bank subdivision model.
+
+## `sources/bpf-next/drivers/pinctrl/pinctrl-rp1.c`
+- Purpose: Raspberry Pi RP1 pinctrl/GPIO/IRQ driver for 54 GPIOs across 3 banks. It combines mux, pad control, GPIO direction/value, legacy DT translation, and IRQ delivery in one driver.
+- Important symbols/configuration:
+  - Hardware description: `rp1_gpio_fields`, `rp1_inte_fields`, `rp1_rio_fields`, `rp1_pad_fields`, `rp1_iobanks`.
+  - Pin/function metadata: `enum funcs`, `rp1_gpio_groups[]`, `rp1_func_names[]`, `rp1_gpio_pin_funcs[]`, and `legacy_fsel_map`.
+  - Per-pin state: `struct rp1_pin_info` stores bank/offset plus per-register `regmap_field *` handles.
+  - Core pin ops: `rp1_get_fsel()/rp1_set_fsel()`, `rp1_get_dir()/rp1_set_dir()`, `rp1_get_value()/rp1_set_value()`.
+  - IRQ path: `rp1_gpio_irq_handler`, `rp1_irq_set_type`, `rp1_gpio_irq_chip`.
+  - DT mapping: `rp1_pctl_dt_node_to_map()` supports both generic bindings and Broadcom-style legacy `brcm,pins`/`brcm,function`/`brcm,pull`.
+- Dependencies/integration:
+  - Uses three MMIO resources and wraps them with three regmaps: GPIO control, RIO, and pads.
+  - Integrates with gpiolib IRQ domains using one gpiochip that spans all banks.
+  - Exposes both pinctrl generic bindings and backward-compatible Broadcom/Raspberry Pi bindings.
+- Integration role:
+  - Acts as the RP1 top-level GPIO mux/pad controller for firmware-described boards.
+  - `rp1_gen_regfield()` precomputes per-pin register-field handles, so later GPIO/pinconf operations are simple field reads/writes.
+- Risks / caveats visible here:
+  - `rp1_gpio_irq_handler()` uses `rp1_get_pin(chip, bit_pos)` even for banks 1/2; it should likely offset by `bank->min_gpio`, otherwise IRQ handling for higher banks looks wrong.
+  - The loop in `rp1_gpio_irq_handler()` scans 32 bits regardless of actual bank width; without the missing offset fix, mapping correctness is especially fragile.
+  - `RP1_ALL_LEGACY_PINS` contains `"gpio22", "gpio32", "gpio24"`; `"gpio32"` in that position looks suspicious.
+  - `RP1_FNC(dpi, ...)` includes `"dpi_18bit, dpi_18bit_cpadhi"` as one string literal, which appears to merge two group names accidentally.
+  - `rp1_pctl_dt_node_to_map()` uses `rp1_gpio_groups[pin].name` for generic `function` handling in the legacy path; that assumes pin index and group index align, which is not generally true.
+  - Global static `rp1_pinctrl_data` means the driver is effectively singleton-oriented.
+- Study notes:
+  - The RP1 function model has two layers: raw hardware FSEL values (`0..8`) and semantic `enum funcs`; `rp1_gpio_pin_funcs[]` is the translation table.
+  - `persist_gpio_outputs` is a module parameter controlling whether freeing a GPIO leaves output state intact.
+  - This file is both modern pinctrl code and a compatibility shim for older Raspberry Pi DT bindings.
+
+## `sources/bpf-next/drivers/pinctrl/pinctrl-scmi.c`
+- Purpose: generic SCMI-backed pinctrl driver. It exposes firmware-owned pins, groups, functions, and pin configuration through Linux pinctrl by delegating all operations to the SCMI pinctrl protocol.
+- Important symbols/configuration:
+  - Global protocol vtable pointer: `pinctrl_ops`.
+  - `struct scmi_pinctrl`: device state, SCMI protocol handle, pinctrl descriptor, and a cached `functions` array.
+  - Pinctrl ops: `pinctrl_scmi_get_group*`, `pinctrl_scmi_get_function*`, `pinctrl_scmi_func_set_mux()`.
+  - Pin ownership ops: `pinctrl_scmi_request()` / `pinctrl_scmi_free()`.
+  - Pinconf mapping layer: `pinctrl_scmi_map_pinconf_type*()`, `pinctrl_scmi_pinconf_get/set()`, `pinctrl_scmi_pinconf_group_get/set()`.
+  - Allocation helpers: `pinctrl_scmi_alloc_configs()` / `pinctrl_scmi_free_configs()` choose stack vs heap for config arrays.
+- Dependencies/integration:
+  - Depends entirely on `SCMI_PROTOCOL_PINCTRL` via `handle->devm_protocol_get(...)`.
+  - Uses generic pinctrl/pinconf helpers for DT mapping (`pinconf_generic_dt_node_to_map_all`).
+  - Device is registered as an `scmi_driver`, not a platform driver.
+- Integration role:
+  - Thin translation layer from Linux pinctrl semantics to SCMI protocol calls (`count_get`, `name_get`, `group_pins_get`, `mux_set`, `settings_conf`, `settings_get_one`, etc.).
+  - `pinctrl_scmi_get_pins()` builds local `pinctrl_pin_desc` entries from firmware-reported pin names/counts.
+- Risks / caveats visible here:
+  - `pinctrl_ops` is a global static pointer, so multiple SCMI pinctrl instances would share one protocol vtable implicitly.
+  - `pinctrl_scmi_pinconf_set()` silently skips `PIN_CONFIG_PERSIST_STATE`; callers may think it was applied.
+  - `pinctrl_scmi_get_function_groups()` lazily caches `func->groups` with heap allocation but never frees per-function groups explicitly; safe with devm-lifetime driver teardown, but worth noting.
+  - The blocklist (`fsl,imx94`, `imx95`, `imx952`) hard-disables this driver on those machines even if SCMI advertises pinctrl.
+- Study notes:
+  - This file is almost entirely adaptation logic; the real hardware behavior lives in SCMI firmware.
+  - `PIN_CONFIG_LEVEL` is special-cased: reads map to `SCMI_PIN_INPUT_VALUE`, writes map to `SCMI_PIN_OUTPUT_VALUE`.
+  - Error normalization matters: SCMI `-EOPNOTSUPP` is translated to Linux pinctrl’s expected `-ENOTSUPP` on get paths.

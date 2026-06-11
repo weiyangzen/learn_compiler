@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/gpu/drm/amd/display/dc/dce/dmub_abm_lcd.c
+
+Source group: `group-001392-ec595458a84a`
+Grouped report: `Docs/researches/groups/group-001392-ec595458a84a_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/amd/display/dc/dce/dmub_abm_lcd.c`
+Purpose: implements LCD/eDP-specific ABM behavior by programming local ABM registers and sending DMUB commands for level, config, pause, save/restore, pipe binding, backlight, and event control. Important symbols are `dmub_abm_init`, `dmub_abm_enable_fractional_pwm`, `dmub_abm_set_level`, `dmub_abm_init_config`, `dmub_abm_save_restore`, `dmub_abm_set_pipe`, `dmub_abm_set_backlight_level`, and `dmub_abm_set_event`; all build `union dmub_rb_cmd` payloads and call `dc_wake_and_execute_dmub_cmd`. Dependencies include `dce_abm` register metadata, DMUB service/scratch buffer access, `dc` debug/config fields, and register helpers for initial hardware setup. Integration role: concrete backend used by `dmub_abm.c` once a panel is deemed LCD-capable. Risks/study notes: scratch framebuffer memory is used as a staging buffer for config/save-restore data, so coherence/size assumptions matter; `dmub_abm_set_pause` writes `payload_bytes` through `cmd.abm_set_level.header`, which works only if those headers alias identically inside the union and is easy to misread; panel targeting is always bitmask-based and assumes `inst < 8`.

@@ -1,0 +1,15 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/mmhub/mmhub_4_2_0_sh_mask.h`
+
+**Purpose:** Partial generated AMDGPU ASIC register field definition header for MMHUB 4.2.0. It defines C preprocessor constants for bit shifts and masks used to read, compose, and decode 32-bit MMHUB hardware registers.
+
+**Important symbols/configuration:** The file is guarded by `_mmhub_4_2_0_SH_MASK_HEADER` and contains only `#define` constants. Naming follows `REGISTER__FIELD__SHIFT` and `REGISTER__FIELD_MASK`. Visible address blocks cover DAGB control, CANE clock-gating override, MMUTCL2/MMVM shared and L2 page-fault blocks, MM/ATC/L2 performance counters, frame-buffer/AGP/system apertures, VM context controls, context disable bits, invalidate engine semaphores/requests/acks, and invalidate address ranges.
+
+Key register groups visible include `MMVM_L2_CNTL*`, `MMVM_L2_STATUS`, `MMVM_L2_PROTECTION_FAULT_*`, `MMVM_CONTEXT0_CNTL` through `MMVM_CONTEXT15_CNTL`, `MMVM_INVALIDATE_ENG0_*` through `MMVM_INVALIDATE_ENG17_*`, `MMMC_VM_*`, `MMUTCL2_*`, and `MM_ATC_L2_*`. Several repeated register families expose identical bit layouts across numbered contexts, counters, or invalidate engines.
+
+**Dependencies:** This chunk has no includes and no executable code. It depends on consumers knowing the corresponding register offsets from another generated header and using these mask/shift symbols consistently, likely through register field helper macros elsewhere. The constants are ABI/hardware-interface data: names and bit positions must match the MMHUB 4.2.0 hardware specification.
+
+**Integration role:** Consumers use these macros when programming MMHUB virtual memory behavior: L2 cache enable/invalidation, page table depth/block size, protection fault handling, dummy/default fault pages, address apertures, VMID invalidation, semaphore/ack handling, clock-gating controls, and performance counter setup/readout. The header is meant to be paired with MMHUB register address definitions for low-level AMDGPU driver register access.
+
+**Risks:** Correctness is entirely data-driven; a wrong mask or shift can silently program the wrong hardware field. Some visible definitions are asymmetric: `DAGB*_CNTL_MISC2__DISABLE_MCA_INTR_REQ_FGCG__SHIFT` appears without a matching visible mask, and `MMVM_L2_STATUS__FOUND_PDE3_CACHE_PARITY_ERRORS__SHIFT` appears without a visible mask before the next register. That may be intentional generated output, but it is worth checking against the full generated file/spec. The chunk ends mid-definition at `MMVM_CONTEXT13_PAGE_TABLE_BASE_ADDR_LO32__...`, so the file cannot be assessed for completion from this view alone.
+
+**Study notes:** Treat this file as generated hardware metadata, not hand-written logic. The useful way to study it is by grouping register families: global MMHUB/L2 controls, page-fault reporting, VM context setup, invalidation engines, aperture/base-address registers, and performance counters. Pay attention to field widths implied by masks, especially VMID/context bitmaps, physical/logical address high/low splits, and interrupt/fault enable defaults.

@@ -1,0 +1,47 @@
+## `sources/llvm-project/clang/test/OpenMP/target_teams_distribute_parallel_for_simd_private_messages.cpp`
+- Purpose: Sema/parse coverage for `private(...)` on `#pragma omp target teams distribute parallel for simd`, using `-verify` under both full OpenMP and `-fopenmp-simd`.
+- Important symbols/config: `omp_allocator_handle_t` plus the standard allocator handles support malformed `allocate(...)`/`uses_allocators(...)` cases; fixture types `S1`-`S5`, globals `a`-`h`, and `#pragma omp threadprivate(h)` create incomplete-type, constness, constructor-access, static-shared, and threadprivate test cases.
+- Dependencies: Clang OpenMP clause parser, Sema data-sharing analysis, constructor accessibility checks, threadprivate tracking, and allocator-trait diagnostics.
+- Integration role: Locks down exact diagnostics for bad syntax (`private` without parens, empty lists, expressions instead of variables), illegal privatization targets (`const`, forward-declared, static shared, threadprivate), and clause conflicts (`firstprivate(i), private(i)`).
+- Risks: Highly brittle to wording changes in diagnostics/notes and to OpenMP semantic rule changes. Some positive cases are implicit only (`shared(i)`, `private(j)`, `reduction(+:i)`, nested usage), so behavior beyond “no diagnostic” is not validated.
+- Study notes: `private(j)` shows reference variables are accepted as list items; `private(e, g)` specifically exercises implicit copy construction via inaccessible constructors; `allocate(omp_thread_mem_alloc: ba)` warns that thread-trait allocators are unspecified on this composite target directive.
+
+## `sources/llvm-project/clang/test/OpenMP/target_teams_distribute_parallel_for_simd_proc_bind_codegen.cpp`
+- Purpose: IR/codegen regression test for `proc_bind(...)` on `target teams distribute parallel for simd`, including PCH replay and both `-fopenmp` and `-fopenmp-simd`.
+- Important symbols/config: `main()` emits `proc_bind(spread)` and `proc_bind(close)`; template `tmain<T>()` emits `proc_bind(master)`. `RUN:` lines target offloading to `powerpc64le-ibm-linux-gnu`; `CHECK1` validates offload IR, `CHECK3` validates the `-fopenmp-simd` fallback shape.
+- Dependencies: Clang OpenMP offload lowering, `__tgt_target_kernel`, outlined device-entry functions, `__kmpc_fork_teams`, `__kmpc_fork_call`, `__kmpc_for_static_init_4`, and `__kmpc_push_proc_bind`.
+- Integration role: Confirms that composite directive lowering creates the expected host launch packets plus nested outlined regions, and that `proc_bind` becomes the right runtime enum in device IR: `master -> 2`, `close -> 3`, `spread -> 4`.
+- Risks: Very sensitive to IR layout, helper signatures, launch packet layout, and runtime enum encodings. The `-fopenmp-simd` path does not offload and mostly proves the clause is ignored/flattened into plain loop IR without `proc_bind` runtime calls.
+- Study notes: The generated structure is consistently two-level for full offload (`fork_teams` then inner `fork_call` for the parallel-for region). The `struct S` fixture is effectively unused and only provides a nominal C++ type environment.
+
+## `sources/llvm-project/clang/test/OpenMP/target_teams_distribute_parallel_for_simd_proc_bind_messages.cpp`
+- Purpose: Diagnostic coverage for `proc_bind(...)` syntax and allowed values on the same composite directive, across OpenMP 5.0 and 5.1 semantics.
+- Important symbols/config: `-verify=expected,omp50` and `-verify=expected,omp51` differentiate accepted identifiers. The template `tmain` and non-template `main` duplicate the same cases to ensure template instantiation does not change diagnostics.
+- Dependencies: OpenMP parser/Sema version gating for `proc_bind`, duplicate-clause detection, and directive clause legality checks.
+- Integration role: Verifies missing-parenthesis errors, empty-argument errors, duplicate `proc_bind` rejection, and version-specific token sets: OpenMP 5.0 allows `master|close|spread`, while 5.1 also allows `primary`.
+- Risks: Mostly diagnostic-string brittle. There is no `primary` success case, only the versioned error text, so acceptance of the new spelling is checked indirectly.
+- Study notes: The accepted cases are `proc_bind(master)` and `proc_bind(spread)` nested under an outer `parallel proc_bind(close)` to ensure inner composite directives still parse their own `proc_bind`.
+
+## `sources/llvm-project/clang/test/OpenMP/target_teams_distribute_parallel_for_simd_reduction_codegen.cpp`
+- Purpose: Large IR regression suite for `reduction(+: ...)` on `target teams distribute parallel for simd`, covering full offload vs `-fopenmp-simd`, 64-bit vs 32-bit targets, template instantiation, and lambda capture paths.
+- Important symbols/config: `tmain<T>()` reduces `t_var`; `main()` reduces static `sivar`; `LAMBDA` switches to a lambda body with a nested lambda mutating the reduction variable. `CHECK1/3/5` validate offload IR, `CHECK7/9/11` validate non-offloading `-fopenmp-simd` lowering.
+- Dependencies: Host offload launcher (`__tgt_target_kernel`), team/parallel outlined functions, loop scheduling runtime, reduction runtime (`__kmpc_reduce_nowait`, `__kmpc_end_reduce_nowait`), generated reduction combiner functions, and target-dependent pointer/size layouts.
+- Integration role: Confirms the full lowering pipeline: host maps reduction vars into kernel args, outer teams region creates a local reduction accumulator, inner parallel region reduces into its own private accumulator, and final combination occurs via generated combiner helpers or atomic fallback.
+- Risks: Extremely brittle to IR churn, line-number drift, pointer-width differences, runtime API signature changes, and lambda ABI changes. The `vec[]` local is initialized and mapped in the template path but is not used in the loop body, so it mainly exercises mapping layout rather than semantics.
+- Study notes: The offload path shows two-stage reduction accumulation (`SIVAR1`/`SIVAR2`, `T_VAR1`/`T_VAR2`); the simd-only path collapses to local accumulation plus a final scalar add with no OpenMP runtime reduction calls. The lambda variant proves captured reduction storage is threaded through nested closures before the reduction combine step.
+
+## `sources/llvm-project/clang/test/OpenMP/target_teams_distribute_parallel_for_simd_reduction_messages.cpp`
+- Purpose: Exhaustive negative Sema test for `reduction(...)` on the composite directive, across OpenMP 4.5, 5.1, 5.2, and 6.0, including `-fopenmp` and `-fopenmp-simd`.
+- Important symbols/config: `#pragma omp requires dynamic_allocators` enables allocator-related cases. The file defines many fixtures (`S1`-`S6`, globals `a`-`o`, `threadprivate(h)`, namespace alias `B::x`) to trigger incomplete-type, const, operator accessibility, copy/assignment, threadprivate, reference-identity, and arithmetic-type diagnostics. `xxx()` separately checks uninitialized-variable warnings inside reduction clauses.
+- Dependencies: OpenMP reduction parser/Sema, versioned operator set rules, user-defined operator lookup, reference/object identity analysis, constructor/copy semantics, allocator warnings, and template instantiation diagnostics.
+- Integration role: Pins down syntax errors, invalid reduction identifiers, deprecated `-` handling in 5.2+, const/shared/threadprivate prohibitions, private-operator access failures, illegal reference reductions, duplicate reductions, and invalid `task` modifier use on simd/worksharing constructs.
+- Risks: Very sensitive to exact diagnostic wording and version-specific rule text. Many tests rely on subtle C++ overload and access-control behavior, so unrelated Sema changes can break expectations.
+- Study notes: OpenMP 6.0 intentionally drops `-` from the builtin reduction-identifier list in diagnostics; `reduction(+ : o)` fails via missing viable assignment after implicit conversion; `allocate(omp_thread_mem_alloc: fl) reduction(+ : fl)` checks only the allocator warning, not reduction legality.
+
+## `sources/llvm-project/clang/test/OpenMP/target_teams_distribute_parallel_for_simd_safelen_messages.cpp`
+- Purpose: Diagnostic test for `safelen(...)` parsing and constant-expression validation on `target teams distribute parallel for simd`.
+- Important symbols/config: Template parameters `N` and `ST` let the file probe compile-time positive/negative constants during instantiation; `foobool` and `argv` cases test non-ICE expressions and wrong types. Both full OpenMP and `-fopenmp-simd` run the same expectations.
+- Dependencies: OpenMP clause parser, integer constant expression evaluation, positivity checks, duplicate-clause detection, and template-instantiation note emission.
+- Integration role: Verifies malformed syntax, empty/missing parens, extra-token warnings, repeated `safelen` rejection, “strictly positive integer value” enforcement, type errors for non-integral expressions, and error recovery when the following statement is not a `for` loop.
+- Risks: Diagnostics depend on C++ language mode (`C++98` vs newer ICE wording) and on template-instantiation note stability. The nested `safelen(safelen(tmain<...>` case is intentionally malformed and can be fragile under parser recovery changes.
+- Study notes: `safelen((ST > 0) ? 1 + ST : 2)` is a valid template-dependent ICE case; `safelen(N)` becomes invalid in the instantiated negative-`N` test; the final malformed pragma also validates that parser recovery still diagnoses “statement after pragma must be a for loop.”

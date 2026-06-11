@@ -1,0 +1,126 @@
+## `sources/bpf-next/drivers/net/ethernet/intel/iavf/iavf_ethtool.c`
+- Purpose: implements the VF driver’s `ethtool_ops`, covering link reporting, stats, ring/coalesce settings, RSS hash configuration, queue/channel controls, and Flow Director rule management exposed through ethtool.
+- Important symbols:
+  - `struct iavf_stats`, `IAVF_STAT`, `IAVF_QUEUE_STAT`, `iavf_gstrings_stats`, `iavf_gstrings_queue_stats`: declarative stat metadata used to generate `-S` names and values.
+  - `iavf_add_one_ethtool_stat`, `iavf_add_queue_stats`, `iavf_add_stat_strings`: generic helpers for safe stat extraction and string formatting.
+  - `iavf_get_link_ksettings`: maps VF-reported link speed fields to ethtool output; uses `ADV_LINK_SUPPORT(adapter)` fast path and legacy `VIRTCHNL_LINK_SPEED_*` fallback.
+  - Coalesce path: `__iavf_get_coalesce`, `iavf_set_itr_per_queue`, `__iavf_set_coalesce`; stores interrupt moderation in per-ring `itr_setting` and updates `q_vector->{rx,tx}.target_itr`.
+  - Flow Director helpers: `iavf_fltr_to_ethtool_flow`, `iavf_ethtool_flow_to_fltr`, `iavf_add_fdir_fltr_info`, `iavf_add_fdir_ethtool`, `iavf_del_fdir_ethtool`.
+  - Advanced RSS helpers: `iavf_adv_rss_parse_hdrs`, `iavf_adv_rss_parse_hash_flds`, `iavf_set_rxfh_fields`, `iavf_get_rxfh_fields`.
+- Dependencies/configuration:
+  - Depends heavily on `struct iavf_adapter`, `struct iavf_ring`, virtchnl enums, and queue/vector state from `iavf.h`.
+  - Schedules PF/firmware work indirectly through `iavf_schedule_aq_request()` and reset paths via `iavf_reset_step()`.
+  - Uses locking primitives expected by the rest of the driver: `rcu_read_lock()`, `spin_lock_bh()`, `netdev_assert_locked()`, `u64_stats_fetch_begin/retry()`.
+- Integration role:
+  - This is the control-plane bridge from userspace ethtool into VF state and PF virtchnl requests.
+  - It coordinates with `iavf_fdir.c` for filter serialization/validation and with `iavf_main.c` for resets, queue sizing, AQ scheduling, and RSS programming.
+- Risks:
+  - Stat string/value arrays must stay format-compatible; comments note all entries in an array must have identical printf-style argument structure.
+  - `iavf_set_rxfh()` copies user-provided indirection entries directly into `adapter->rss_lut`; queue validity is delegated to lower layers or PF behavior.
+  - Flow Director user-defined flex parsing only accepts full masks and very limited offset patterns.
+  - `iavf_set_itr_per_queue()` rejects changing fixed usecs while adaptive mode is enabled, so user-visible failures can depend on existing per-queue state.
+- Study notes:
+  - Read this alongside `iavf_fdir.c` for the ethtool Rx classification path.
+  - The AQ flags set here (`IAVF_FLAG_AQ_*`) are consumed later by the watchdog/admin queue machinery in `iavf_main.c`.
+
+## `sources/bpf-next/drivers/net/ethernet/intel/iavf/iavf_fdir.c`
+- Purpose: implements Flow Director filter validation, translation from VF-side filter structs into virtchnl protocol-header messages, duplicate detection, logging, and filter list add/delete state handling.
+- Important symbols:
+  - `iavf_validate_fdir_fltr_masks()`: enforces “all-or-nothing” masks for Ethernet/IP/L4 fields; partial masks are rejected with `-EOPNOTSUPP`.
+  - Header builders: `iavf_fill_fdir_eth_hdr`, `iavf_fill_fdir_ip4_hdr`, `iavf_fill_fdir_ip6_hdr`, `iavf_fill_fdir_{tcp,udp,sctp,ah,esp,l4}_hdr`.
+  - Flex-payload protocol support: `iavf_fill_fdir_gtpu_hdr`, `iavf_fill_fdir_pfcp_hdr`, `iavf_fill_fdir_nat_t_esp_hdr`, dispatched by `iavf_fill_fdir_udp_flex_pay_hdr`.
+  - `iavf_fill_fdir_add_msg()`: top-level serializer into `struct virtchnl_fdir_add`.
+  - List/state helpers: `iavf_fdir_is_dup_fltr`, `iavf_find_fdir_fltr`, `iavf_fdir_add_fltr`, `iavf_fdir_del_fltr`.
+- Dependencies/configuration:
+  - Depends on `struct iavf_fdir_fltr` and state enums from `iavf_fdir.h`, plus virtchnl protocol-header/action macros and types from `iavf.h` / virtchnl headers.
+  - Uses adapter-owned `fdir_list_head`, `fdir_fltr_lock`, `link_up`, and AQ scheduling via `iavf_schedule_aq_request()`.
+- Integration role:
+  - This is the serialization/queueing layer beneath ethtool and TC U32 rule creation.
+  - It prepares PF-facing ABI objects (`virtchnl_fdir_add`) and maintains VF-local lifecycle state until AQ completions reconcile the list.
+- Risks:
+  - Duplicate detection compares `flow_type`, `eth_data`, `ip_data`, and `ext_data`, but not masks or action/queue; distinct masked rules with identical match values can be treated as duplicates.
+  - `iavf_fill_fdir_add_msg()` combines helper return values with bitwise `|`, so both helpers execute even if the first fails; error provenance is also collapsed.
+  - Flex-word parsing is narrow: only 2 words, only specific offsets, and protocol-specific assumptions about UDP payload layout.
+  - Non-IP Ethernet filters explicitly reject `ETH_P_IP` and `ETH_P_IPV6` at L2.
+- Study notes:
+  - The code makes PF parser expectations explicit: packet parsing starts at MAC, UDP header fields may be ignored for certain encapsulations, and raw-vs-parsed FDIR rules are distinguished by `proto_hdrs.count`.
+  - State transitions (`ADD_REQUEST`, `DEL_REQUEST`, `INACTIVE`, etc.) matter as much as match fields; follow them with `iavf_main.c` reset/down/up flows.
+
+## `sources/bpf-next/drivers/net/ethernet/intel/iavf/iavf_fdir.h`
+- Purpose: declares Flow Director state, match/data structures, and public helper APIs shared across the driver.
+- Important symbols:
+  - `enum iavf_fdir_fltr_state_t`: lifecycle model for add/delete/disable/inactive/active states, including PF-request and PF-pending phases.
+  - `enum iavf_fdir_flow_type`: VF-internal normalized flow taxonomy for IPv4/IPv6 TCP/UDP/SCTP/AH/ESP/OTHER and non-IP L2.
+  - `IAVF_FLEX_WORD_NUM`: hard limit of 2 user-defined flex words, matching ethtool `m_ext.data[2]`.
+  - `struct iavf_fdir_fltr`: central per-rule object containing masks/data, flex data, action, rule identifiers (`loc`, `cls_u32_handle`), queue, and embedded `virtchnl_fdir_add` message.
+  - `iavf_is_raw_fdir()`: treats rules with zero `proto_hdrs.count` as “raw” TC-U32-origin filters.
+- Dependencies/configuration:
+  - Relies on kernel list infrastructure, `struct in6_addr`, virtchnl action/message types, and driver-private adapter definition.
+- Integration role:
+  - Serves as the common contract between ethtool rule parsing, TC U32 raw rule building, FDIR AQ processing, reset restore/disable logic, and PF completion handling.
+- Risks:
+  - `struct iavf_fdir_fltr` mixes user intent, runtime state, and serialized PF message in one object; callers must keep those representations consistent.
+  - `iavf_is_raw_fdir()` keys off `proto_hdrs.count`, so any future path that forgets to populate headers could accidentally classify a parsed rule as raw.
+- Study notes:
+  - This header is the best entry point for understanding what information persists per filter and how raw TC-U32 rules differ from parsed ethtool rules.
+
+## `sources/bpf-next/drivers/net/ethernet/intel/iavf/iavf_main.c`
+- Purpose: main VF driver implementation: probe/remove, startup state machine, AQ/watchdog/reset orchestration, queue/vector allocation, netdev ops, VLAN/MAC/filter management, RSS setup, TC offload plumbing, and feature negotiation.
+- Important symbols/configuration:
+  - Driver identity: `iavf_driver_name`, `iavf_pci_tbl`, module metadata, `iavf_driver`.
+  - Error translation: `iavf_status_to_errno()`, `virtchnl_status_to_errno()`.
+  - Work/state engine: `iavf_watchdog_step`, `iavf_watchdog_task`, `iavf_process_aq_command`, `iavf_reset_step`, `iavf_adminq_task`, `iavf_finish_config`.
+  - Queue/interrupt lifecycle: `iavf_alloc_queues`, `iavf_set_interrupt_capability`, `iavf_alloc_q_vectors`, `iavf_map_rings_to_vectors`, `iavf_request_{misc,traffic}_irqs`, `iavf_configure_{tx,rx}`.
+  - Netdev lifecycle: `iavf_open`, `iavf_close`, `iavf_down`, `iavf_change_mtu`, `iavf_set_features`, `iavf_fix_features`, `iavf_setup_tc`.
+  - Filter management: MAC/VLAN helpers, cloud filter parsing from flower, TC-U32 to raw FDIR translation, FDIR restore/disable on open/down/reset.
+  - RSS/PTP/QoS: `iavf_init_rss`, `iavf_config_rss`, advanced queue shaper callbacks, PTP capability negotiation and timestamp config wiring.
+- Dependencies/configuration:
+  - Pulls in `iavf.h`, `iavf_ptp.h`, `iavf_prototype.h`, tracepoints, linux netdev locking, and many kernel networking subsystems.
+  - Most runtime operations are deferred through `adapter->aq_required` flags and handled asynchronously by watchdog/adminq workers.
+  - Uses ordered workqueue, multiple spinlocks, waitqueues, NAPI, MSI-X, PCI, DMA, and virtchnl admin queue services.
+- Integration role:
+  - Central coordinator for the whole VF: all ethtool, TC, RSS, VLAN, FDIR, and reset behavior eventually funnels through this file.
+  - It is the consumer of AQ flags raised by `iavf_ethtool.c` and the owner of list/state cleanup semantics referenced by `iavf_fdir.c`.
+- Risks:
+  - State handling is complex and heavily asynchronous; correctness depends on `adapter->state`, `aq_required`, `current_op`, and several flag bits staying in sync across workqueue contexts.
+  - `iavf_close()` temporarily strips/restores AQ flags to avoid deadlock/order issues; this is subtle and easy to regress.
+  - Reset paths preserve and replay multiple filter/config classes; partial failures can disable the VF entirely via `iavf_disable_vf()`.
+  - Feature gating is capability-sensitive and intertwined: VLAN stripping/insertion, CRC stripping, NTUPLE/FDIR, ADQ, and advanced RSS all affect what netdev advertises and can accept.
+- Study notes:
+  - Best reading order is startup state machine, then AQ command dispatcher, then open/close/reset, then feature/filter helpers.
+  - `adapter->aq_required` is effectively a command queue encoded as bits; understanding which functions set each bit is key to following control flow.
+
+## `sources/bpf-next/drivers/net/ethernet/intel/iavf/iavf_osdep.h`
+- Purpose: Linux OS-abstraction layer for MMIO access, flush semantics, DMA/virtual memory wrappers, and debug logging helpers used by shared driver code.
+- Important symbols:
+  - `wr32/rd32`, `wr64/rd64`: register access macros over `hw->hw_addr`.
+  - `iavf_flush(a)`: read from `IAVF_VFGEN_RSTAT` to flush posted writes.
+  - `struct iavf_dma_mem`, `struct iavf_virt_mem`: canonical allocation descriptors shared with lower-level code.
+  - `iavf_allocate_dma_mem(...)`: macro forwarding to Linux-specific `iavf_allocate_dma_mem_d`.
+  - `iavf_debug(...)`: debug-mask-gated `pr_info` logger annotated with bus/device/function.
+- Dependencies/configuration:
+  - Includes Linux ethernet/VLAN/TCP/PCI/types headers and `io-64-nonatomic-lo-hi.h` for 64-bit MMIO compatibility on 32-bit kernels.
+- Integration role:
+  - This is the thin portability boundary between shared Intel VF code and Linux kernel primitives.
+- Risks:
+  - Register helpers are raw macros with no type safety.
+  - `iavf_debug` is `pr_info`-based, so verbose masks can generate substantial log noise.
+- Study notes:
+  - Small file, but it defines the conventions used throughout the driver for register IO and memory object layout.
+
+## `sources/bpf-next/drivers/net/ethernet/intel/iavf/iavf_prototype.h`
+- Purpose: declares shared-code and admin-queue function prototypes used before full driver initialization and across module boundaries.
+- Important symbols:
+  - Admin queue lifecycle/API: `iavf_init_adminq`, `iavf_shutdown_adminq`, `iavf_clean_arq_element`, `iavf_asq_send_command`, `iavf_asq_done`.
+  - Debug/status helpers: `iavf_debug_aq`, `iavf_check_asq_alive`, `iavf_aq_queue_shutdown`, `iavf_stat_str`.
+  - RSS AQ helpers: `iavf_aq_set_rss_lut`, `iavf_aq_set_rss_key`.
+  - PF messaging/config parsing: `iavf_vf_parse_hw_config`, `iavf_aq_send_msg_to_pf`.
+- Dependencies/configuration:
+  - Includes `iavf_type.h`, `iavf_alloc.h`, and Linux virtchnl ABI header `linux/avf/virtchnl.h`.
+- Integration role:
+  - Acts as the interface surface between `iavf_main.c` and the lower/shared admin-queue implementation.
+  - Defines the PF/VF ABI touchpoints most central to initialization, RSS configuration, and command submission.
+- Risks:
+  - This file exposes low-level AQ and PF messaging entry points without policy; correctness is entirely in callers.
+- Study notes:
+  - Useful as a map of which services are expected from the shared hardware/adminq layer, but behavior details are not visible here.

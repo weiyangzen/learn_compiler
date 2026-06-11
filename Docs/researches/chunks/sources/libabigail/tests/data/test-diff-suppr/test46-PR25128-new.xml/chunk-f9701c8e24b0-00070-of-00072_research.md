@@ -1,0 +1,13 @@
+## `sources/libabigail/tests/data/test-diff-suppr/test46-PR25128-new.xml`
+
+**Purpose:** Partial ABIXML test fixture describing a 64-bit Linux/Android kernel ABI surface. The visible chunk records types, layout metadata, enums, function pointer signatures, and exported function declarations for networking subsystems, especially `mac80211`, plus `tipc`, `rfkill`, `sysctl_net`, and beginning of `vsock`.
+
+**Important symbols/configuration:** Uses `<abi-instr version='1.0' address-size='64' language='LANG_C89'>` blocks keyed by original source path. Major visible ABI types include `ieee80211_sta`, `ieee80211_vif`, `ieee80211_bss_conf`, `ieee80211_tx_info`, `rate_control_ops`, `tipc_sock`, `rfkill_ops`, and `vsock_sock`. Exported functions include hardware lifecycle APIs such as `ieee80211_alloc_hw_nm`, `ieee80211_register_hw`, TX/RX/status APIs, key iteration and TKIP helpers, rate-control registration, queue/scheduling helpers, TIPC diagnostic walkers, and rfkill allocation/state/register APIs.
+
+**Dependencies:** The XML references many kernel header/source origins through `filepath`, including `include/net/mac80211.h`, `include/linux/ieee80211.h`, `net/mac80211/*.c`, `net/tipc/socket.c`, `include/uapi/linux/tipc.h`, `net/rfkill/core.c`, and `net/sysctl_net.c`. Types are connected through `type-id-*` references, pointer type definitions, qualified const types, arrays, anonymous structs/unions, and function-type declarations.
+
+**Integration role:** This is binary/API tooling data, not executable code. It supplies libabigail with a serialized ABI graph for comparison/suppression tests. The “new” filename suggests it is one side of a before/after ABI diff fixture, with exact type layouts and symbol signatures used as test oracle input.
+
+**Risks:** The file is generated-style and extremely sensitive to `type-id` consistency, struct sizes, layout offsets, enum values, and function signatures. Manual edits are high risk. Some entries expose odd bit offsets for packed/bitfield data, e.g. `ieee80211_tx_rate.flags` has a very large offset value, so consumers must preserve libabigail’s expected representation rather than “normalizing” it casually. The chunk starts and ends mid-file, so XML well-formedness and surrounding context are not visible here.
+
+**Study notes:** Read this as an ABI inventory: `class-decl` records struct/union layouts, `enum-decl` records stable numeric constants, `function-decl` records exported symbols, and `function-type` plus pointer typedefs model callback tables such as `rate_control_ops` and mac80211 driver ops. The densest study area is mac80211, where public driver-facing structs and callbacks dominate the visible ABI surface.

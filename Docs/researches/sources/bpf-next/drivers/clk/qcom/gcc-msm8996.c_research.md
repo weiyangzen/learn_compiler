@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/clk/qcom/gcc-msm8996.c
+
+Source group: `group-001141-31954c2a72e6`
+Grouped report: `Docs/researches/groups/group-001141-31954c2a72e6_research.md`
+
+## `sources/bpf-next/drivers/clk/qcom/gcc-msm8996.c`
+- Purpose: Qualcomm GCC driver for MSM8996. It models the SoC global clock controller as static clock, reset, and power-domain descriptors, then registers them against the common QCOM clock framework.
+- Important symbols/configuration: `gpll0_early`, `gpll0`, `gpll4_early`, `gpll4`, many `clk_rcg2` roots (`usb30_master_clk_src`, `sdcc1_apps_clk_src`, `blsp1_uart1_apps_clk_src`, `ufs_axi_clk_src`, `qspi_ser_clk_src`), and a large set of `clk_branch` gates that expose consumer-facing clocks. Parent selection is encoded through `parent_map`/`clk_parent_data` pairs; rate programming is mostly in `freq_tbl` arrays using `F(...)`.
+- Dependencies: Linux common clock framework plus Qualcomm helpers from `common.h`, `clk-alpha-pll.h`, `clk-rcg.h`, `clk-branch.h`, `gdsc.h`, and `reset.h`; ABI-facing IDs come from `dt-bindings/clock/qcom,gcc-msm8996.h`. Several clocks depend on external firmware-named parents like `cxo`, `sleep_clk`, `aud_ref_clk`, `usb3_phy_pipe_clk_src`, `pcie_*_pipe_clk_src`, and UFS symbol clocks.
+- Integration role: `gcc_msm8996_clocks[]`, `gcc_msm8996_gdscs[]`, `gcc_msm8996_resets[]`, and `gcc_msm8996_hws[]` are the registration tables consumed by `gcc_msm8996_desc`. `gcc_msm8996_probe()` maps the regmap, sets `HMSS_AHB_CLK_SLEEP_ENA` via `regmap_update_bits(regmap, 0x52008, BIT(21), BIT(21))`, then calls `qcom_cc_really_probe()`. The driver binds to `qcom,gcc-msm8996` via `core_initcall`.
+- Risks: this file is highly table-driven and repetitive, so address/bit mismatches are easy to introduce. Some clocks intentionally skip or relax halt checking (`BRANCH_HALT_SKIP`, `BRANCH_HALT_DELAY`, `BRANCH_HALT_VOTED`), which makes runtime failures subtle. Rate tables contain fractional divisors like `12.5`, `9.5`, and `2.5`; correctness depends on the `F(...)` macro and RCG implementation understanding those literals exactly.
+- Study notes: the useful reading path is `freq_tbl`/parent map -> `clk_rcg2` source -> `clk_branch` gate -> exported ID in `gcc_msm8996_clocks[]`. Also note that a few non-regmap clocks (`xo`, `gpll0_early_div`, UFS fixed-factor helpers) are exposed through `gcc_msm8996_hws[]`, not the main regmap clock array.

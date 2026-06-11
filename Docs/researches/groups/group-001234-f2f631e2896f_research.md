@@ -1,0 +1,155 @@
+## `sources/bpf-next/drivers/crypto/hifn_795x.c`
+- Purpose: full PCI driver for HIFN 7955/7956 crypto accelerators. It owns device bring-up, descriptor-ring DMA, IRQ/tasklet/workqueue servicing, Linux crypto skcipher registration, and optional hardware RNG registration.
+- Important symbols/config:
+  - `hifn_pll_ref` module param selects PLL source/frequency (`ext`/`pci`, optional MHz suffix).
+  - Core state is in `struct hifn_device`, `struct hifn_dma`, `struct hifn_context`, and `struct hifn_request_context`.
+  - Ring sizing and ABI-like hardware layout are hard-coded by many `HIFN_*` register/descriptor constants and fixed ring sizes (`HIFN_D_*_RSIZE`).
+  - Supported skciphers come from `hifn_alg_templates`: AES/DES/3DES in ECB/CBC only.
+- Dependencies:
+  - Linux PCI/MMIO/DMA APIs, tasklets/workqueues/IRQs, crypto skcipher internals, DES key validators, optional `hwrng`.
+  - Hardware-facing logic depends on 32-bit DMA (`dma_set_mask(...32)`), little-endian descriptor encoding, and fixed BAR layout.
+- Integration role:
+  - `hifn_probe()` maps BARs, allocates coherent ring memory, requests IRQ, starts the chip, registers RNG/algs, and schedules watchdog work.
+  - Request path is `hifn_setup_crypto*()` -> `hifn_setup_session()` -> descriptor programming -> interrupt/tasklet completion -> `skcipher_request_complete()`.
+  - `hifn_work()` is a recovery/watchdog loop that disables idle DMA rings and force-resets on repeated lack of forward progress.
+- Risks:
+  - Source/destination pages are DMA-mapped in `hifn_setup_src_desc()` / `hifn_setup_dst_desc()` but no visible unmap path exists in completion/reset paths; that is a strong lifetime/leak/cache-coherency risk.
+  - Misaligned destination handling can hit an explicit `BUG()` path in `hifn_cipher_walk()`.
+  - The driver exposes many hardware “magic” constants (`0x10342`, unlock sequence, PLL assumptions) with limited documentation.
+  - Queue/ring accounting is manual and spread across IRQ/tasklet/workqueue code, so reset races or bookkeeping drift are worth studying.
+- Study notes:
+  - Good entry points: `hifn_start_device()`, `hifn_init_registers()`, `hifn_setup_dma()`, `hifn_interrupt()`, `hifn_clear_rings()`.
+  - The public key/RNG block is initialized in `hifn_init_pubrng()`, but this file only exposes RNG; public-key ops are not wired into the crypto API here.
+
+## `sources/bpf-next/drivers/crypto/hisilicon/Kconfig`
+- Purpose: Kconfig menu for HiSilicon crypto accelerators under `drivers/crypto/hisilicon`.
+- Important symbols/config:
+  - `CRYPTO_DEV_HISI_SEC`, `CRYPTO_DEV_HISI_SEC2`, `CRYPTO_DEV_HISI_QM`, `CRYPTO_DEV_HISI_ZIP`, `CRYPTO_DEV_HISI_HPRE`, `CRYPTO_DEV_HISI_TRNG`.
+  - `SEC2`, `ZIP`, and `HPRE` all depend on `PCI_MSI`, `ACPI`, and `UACCE || UACCE=n`; `HPRE` also selects `CRYPTO_DH`, `CRYPTO_RSA`, `CRYPTO_ECDH`.
+- Dependencies:
+  - Architecture gating is mostly `ARM64` with `COMPILE_TEST` escape hatches.
+  - `CRYPTO_DEV_HISI_QM` is the common queue-manager layer selected by SEC2/ZIP/HPRE.
+- Integration role:
+  - This file controls which subdirectories and common objects get built, and it documents expected module names (`hisi_sec`, etc.).
+- Risks:
+  - Feature availability is fragmented by platform constraints (`ACPI`, `PCI_MSI`, `UACCE`, endian restrictions), so build/test matrices matter.
+  - `CRYPTO_DEV_HISI_QM` is invisible/tristate-only infrastructure; consumers must select it correctly.
+- Study notes:
+  - HPRE support is intentionally tied to the kernel crypto asymmetric APIs via Kconfig `select`s; that helps explain why `hpre_crypto.c` registers RSA/DH/ECDH only when this symbol is enabled.
+
+## `sources/bpf-next/drivers/crypto/hisilicon/Makefile`
+- Purpose: build orchestration for the HiSilicon crypto subtree.
+- Important symbols/config:
+  - Directory objects are conditionally included by config: `hpre/`, `sec/`, `sec2/`, `zip/`, `trng/`.
+  - Common queue-manager module is `hisi_qm.o` built from `qm.o sgl.o debugfs.o`.
+- Dependencies:
+  - Tied directly to the Kconfig symbols above.
+- Integration role:
+  - Shows that `debugfs.c` belongs to the shared `hisi_qm` support layer, not to any one accelerator.
+- Risks:
+  - None in logic, but object composition matters when tracing exported symbols: anything in `debugfs.c` is linked into `hisi_qm.o`.
+- Study notes:
+  - The HPRE driver is a separate module directory; its local `Makefile` further splits control-plane and crypto-algorithm code.
+
+## `sources/bpf-next/drivers/crypto/hisilicon/debugfs.c`
+- Purpose: shared debugfs support for HiSilicon QM-based accelerators. It provides register dumps, queue/context dump commands, usage/state views, diff-reg tracking, and per-device debug knobs.
+- Important symbols/config:
+  - Debug commands are table-driven via `qm_cmd_dump_table` and written to `qm/cmd`.
+  - `qm_dfx_regs`, `qm_vf_dfx_regs`, and `qm_diff_regs` define the register views/snapshots.
+  - Exported helpers: `hisi_qm_regs_dump()`, `hisi_qm_regs_debugfs_init()`, `hisi_qm_regs_debugfs_uninit()`, `hisi_qm_acc_diff_regs_dump()`, `hisi_qm_debug_init()`, `hisi_qm_debug_regs_clear()`.
+  - Per-file controls include `current_qm`, `current_q`, `clear_enable`, `status`, `regs`, `cmd`, `diff_regs`, `dev_usage`, `qm_state`.
+- Dependencies:
+  - Relies on `struct hisi_qm`, mailbox/XQC helpers such as `qm_set_and_get_xqc()`, DFX access serialization via `hisi_qm_get_dfx_access()`, and debugfs/seq_file infrastructure.
+- Integration role:
+  - Common service layer consumed by HPRE and likely SEC/ZIP. HPRE calls `hisi_qm_regs_debugfs_init()` and `hisi_qm_debug_init()` from its own debugfs setup.
+  - The command parser can dump SQC/CQC/EQC/AEQC/SQ/CQ/EQ/AEQ structures, which is useful for live queue inspection.
+- Risks:
+  - Debugfs write paths directly mutate hardware selection registers (`current_qm`, `current_q`, clear-on-read enable), so misuse can perturb diagnostics.
+  - Many dumps read live device memory/registers without broader snapshotting; results are inherently race-prone.
+  - Command parsing is hand-written with `strsep`/`kstrtou32`; robust enough for debugfs, but easy to extend incorrectly.
+- Study notes:
+  - `dfx_regs_init()`/`qm_diff_regs_init()` capture baseline register snapshots for later “diff” reporting.
+  - `qm_usage_show()` and `qm_state_show()` already handle suspended devices via `-EAGAIN` from DFX access helpers.
+
+## `sources/bpf-next/drivers/crypto/hisilicon/hpre/Makefile`
+- Purpose: build rule for the HPRE driver.
+- Important symbols/config:
+  - `hisi_hpre.o` is composed from `hpre_main.o` and `hpre_crypto.o`.
+- Dependencies:
+  - Enabled by `CONFIG_CRYPTO_DEV_HISI_HPRE`.
+- Integration role:
+  - Separates hardware/platform/QM lifecycle code (`hpre_main.o`) from crypto algorithm implementations (`hpre_crypto.o`).
+- Risks:
+  - None in logic; useful mainly for navigation.
+- Study notes:
+  - When tracing symbols, exported/public helpers declared in `hpre.h` can be implemented in either object.
+
+## `sources/bpf-next/drivers/crypto/hisilicon/hpre/hpre.h`
+- Purpose: shared HPRE driver header defining device-private structures, SQE format, debugfs bookkeeping, algorithm type values, and exported local prototypes.
+- Important symbols/config:
+  - `struct hpre` wraps `struct hisi_qm`.
+  - `struct hpre_sqe` is the hardware submission format; `HPRE_SQE_SIZE` is derived from it.
+  - Algorithm types include RSA/DH/ECC opcodes (`enum hpre_alg_type`), and queue-type split `HPRE_V2_ALG_TYPE` vs `HPRE_V3_ECC_ALG_TYPE`.
+  - Debug infra types: `struct hpre_debug`, `struct hpre_dfx`, `struct hpre_debugfs_file`.
+  - Capability enums (`enum hpre_cap_table_type`) align with capability register tables queried in `hpre_main.c`.
+- Dependencies:
+  - Depends on `linux/hisi_acc_qm.h` for QM core types.
+- Integration role:
+  - Central ABI between `hpre_main.c` and `hpre_crypto.c`; crypto code uses `hpre_create_qp()`, `hpre_check_alg_support()`, and algorithm register helpers declared here.
+- Risks:
+  - `struct hpre_sqe` layout is hardware-facing; any field/order/size drift would break device ABI.
+  - The header exposes many cross-file enums whose ordering must stay synchronized with debugfs arrays and capability tables.
+- Study notes:
+  - The split between controller debug files and DFX counters is explicit; that makes `hpre_main.c` easier to read when following debugfs setup.
+
+## `sources/bpf-next/drivers/crypto/hisilicon/hpre/hpre_crypto.c`
+- Purpose: crypto API implementation for HPRE asymmetric acceleration: RSA akcipher, DH kpp, and ECDH kpp over selected NIST curves.
+- Important symbols/config:
+  - Context/request state lives in `struct hpre_ctx` and `struct hpre_asym_request`; per-algorithm key material is in `hpre_rsa_ctx`, `hpre_dh_ctx`, `hpre_ecdh_ctx`.
+  - Request completion uses SQE tag back-pointers plus callbacks (`hpre_rsa_cb`, `hpre_dh_cb`, `hpre_ecdh_cb`).
+  - Hardware result validation is centralized in `hpre_alg_res_post_hf()`.
+  - Registered algorithms: `rsa`, `dh`, and `ecdh_curves[]` for `ecdh-nist-p192/p256/p384`.
+  - Fallback policy is explicit: unsupported key sizes or missing QPs route to software tfms (`rsa-generic`, generic `dh`, generic `ecdh-*`).
+- Dependencies:
+  - Linux crypto asymmetric APIs (`akcipher`, `kpp`), RSA/DH/ECDH key decoders/parsers, scatterwalk, DMA APIs, QM send path via `hisi_qp_send()`.
+  - ECC support depends on `ecc_get_curve()` and driver V3/ECC queue type support.
+- Integration role:
+  - `hpre_ctx_init()` allocates a QM queue pair from the shared HPRE device pool; `hpre_algs_register()` / `hpre_algs_unregister()` manage global algorithm registration across device instances.
+  - `hpre_main.c` supplies device/QM lifetime; this file supplies per-request formatting and completion logic.
+- Risks:
+  - Several fast paths assume `sg_virt()` availability for request buffers; non-linear/highmem-backed scatterlists would be fragile if callers violate expectations.
+  - DMA lifetime handling is split across multiple helpers and differs between RSA/DH/ECDH, which makes cleanup bugs easy to introduce.
+  - Global registration count `hpre_available_devs` means algorithm registration is process-wide, while actual work still depends on per-tfm queue allocation and fallback behavior.
+  - ECC support is narrower than the device capability enum suggests: only P192/P256/P384 are exposed here.
+- Study notes:
+  - RSA key storage layout is hardware-specific: public key buffer stores `e || n`, private key buffer stores `d || n`, CRT buffer stores `dq || dp || q || p || qinv`.
+  - DH special-cases `g == 2` with `ctx->crt_g2_mode`, mapping to `HPRE_ALG_DH_G2`.
+  - ECDH pads hardware operands to 256- or 384-bit lanes and post-processes output back to compact `x || y`.
+
+## `sources/bpf-next/drivers/crypto/hisilicon/hpre/hpre_main.c`
+- Purpose: HPRE PCI/QM driver proper. It handles probe/remove, hardware init, capability discovery, error handling, PM/SR-IOV/UACCE integration, debugfs wiring, and registration into the shared HiSilicon QM framework.
+- Important symbols/config:
+  - Module params: `uacce_mode`, `pf_q_num`, `vfs_num`.
+  - Capability tables: `hpre_basic_info` and `hpre_cap_query_info`.
+  - Debug register maps: `hpre_com_dfx_regs`, `hpre_cluster_dfx_regs`, `hpre_diff_regs`.
+  - Error plumbing is grouped under `hpre_err_ini` and helpers like `hpre_hw_error_enable()`, `hpre_get_err_result()`, `hpre_dev_is_abnormal()`.
+  - `hpre_devices` is the shared device list used for QM queue allocation and crypto registration.
+- Dependencies:
+  - PCI, ACPI `_DSM`, PM runtime, debugfs, UACCE, SR-IOV, and the common `hisi_qm` infrastructure.
+  - Uses many generic QM services: init/start/stop/uninit, alg registration, list management, PM/error recovery, DFX/debugfs helpers.
+- Integration role:
+  - `hpre_qm_init()` populates `struct hisi_qm`, fetches capability registers, and publishes supported algorithm names.
+  - `hpre_probe()` sequences QM init -> hardware init -> QM start -> debugfs -> crypto/uacce registration -> optional SR-IOV.
+  - `hpre_create_qp()` is the allocator that `hpre_crypto.c` uses to get hardware queues for RSA/DH/ECC work.
+- Risks:
+  - Hardware init is register-heavy and version-conditional (`QM_HW_V2` vs `V3+`), with many magic masks and timeouts; bring-up regressions are likely to be platform-specific.
+  - ACPI `_DSM` is mandatory on some paths (`hpre_cfg_by_dsm()` for Kunpeng 920 behavior); firmware mismatches can block init.
+  - Error handling mixes device-local and QM-global masks/shutdown controls; subtle mistakes here affect reset and reporting behavior.
+  - Debugfs/control files can issue cluster inquiries and clear-on-read toggles against live hardware.
+- Study notes:
+  - Good top-down path: `hpre_probe()` -> `hpre_qm_init()` -> `hpre_probe_init()` -> `hpre_set_user_domain_and_cache()`.
+  - Version split matters:
+    - V1 is rejected.
+    - V2 has PASID/DSM/FLR quirks and RSA-only type enable.
+    - V3+ adds ECC enable, clock gating, prefetch/SVA handling, and type-rate shaping.
+  - `hpre_check_alg_support()` gates algorithm registration using capability register `HPRE_DRV_ALG_BITMAP`.

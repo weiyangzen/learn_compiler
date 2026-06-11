@@ -1,0 +1,118 @@
+## `sources/bpf-next/fs/ext4/super.c`
+- Purpose: central ext4 superblock and mount lifecycle implementation. It wires filesystem registration, fs_context parsing, mount/remount/unmount, journal setup, feature/geometry validation, error handling, lazy inode-table init, quota hooks, NFS export hooks, checksum helpers, and superblock persistence.
+- Important symbols/configuration:
+  - `ext4_context_ops`, `ext4_sops`, `ext4_export_ops`, `ext4_fs_type`, plus optional `ext2_fs_type` / `ext3_fs_type` aliases.
+  - Mount parsing pipeline: `ext4_param_specs[]`, `ext4_mount_opts[]`, `ext4_parse_param()`, `ext4_validate_options()`, `ext4_check_opt_consistency()`, `ext4_apply_options()`.
+  - Mount state carrier: `struct ext4_fs_context` with `spec` bits like `EXT4_SPEC_*` to distinguish explicitly supplied options.
+  - Superblock IO/checksum helpers: `ext4_sb_bread*()`, `ext4_superblock_csum*()`, `ext4_group_desc_csum*()`.
+  - Lifecycle core: `ext4_fill_super()`, `__ext4_fill_super()`, `ext4_put_super()`, `ext4_reconfigure()`, `ext4_kill_sb()`.
+  - Journal path: `ext4_load_journal()`, `ext4_load_and_init_journal()`, `ext4_init_journal_params()`, `ext4_clear_journal_err()`, `ext4_mark_recovery_complete()`.
+  - Error path: `save_error_info()`, `ext4_handle_error()`, `update_super_work()`, `__ext4_error*()`, `__ext4_std_error()`.
+  - Background init: lazy inode-table state in `ext4_li_info`, `ext4_li_request`, `ext4_lazyinit_thread()`.
+- Dependencies/integration:
+  - Heavy coupling to `jbd2` journaling, block layer buffer heads, VFS `fs_context`, quota, fscrypt, fsverity, DAX, Unicode/casefold, sysfs/procfs, mballoc, extents, orphan handling, and ext4 metadata checksum code.
+  - Calls into many ext4 subsystems declared elsewhere: inode IO, mballoc, xattr, orphan cleanup, fast commit, extent status tree, system zone management, MMP, etc.
+  - `sysfs.c` depends on exported routines and state here, e.g. `ext4_seq_options_show()`, `print_daily_error_info()`, `ext4_register_sysfs()`, `ext4_notify_error_sysfs()`.
+- Integration role:
+  - This is the top-level orchestrator for an ext4 mount. It validates the on-disk format, derives runtime policy from superblock defaults plus mount options, initializes per-sb structures, then exposes the filesystem through `super_operations`.
+  - It also acts as the bridge between persistent on-disk error state and runtime error policy, deciding whether to continue, remount read-only, abort the journal, or panic.
+- Risks:
+  - Extremely stateful code with many config gates (`CONFIG_QUOTA`, `CONFIG_UNICODE`, `CONFIG_FS_DAX`, `CONFIG_EXT4_DEBUG`, etc.); behavior changes materially across builds.
+  - Mount/remount logic is subtle: option parsing uses mask/value/spec fields, and remount must preserve lock ordering (`s_writepages_rwsem`, journal locks, `s_umount`).
+  - Error handling mixes immediate writes, deferred workqueue updates, journal aborts, and emergency read-only state; easy area for missed persistence or recursion bugs.
+  - Geometry/descriptor checks are critical ABI/on-disk correctness boundaries; silent corruption prevention relies on these routines.
+- Study notes:
+  - Best reading path: `ext4_fill_super()` -> `__ext4_fill_super()` -> validation helpers -> journal init -> root inode load -> `ext4_setup_super()`.
+  - For mount options, trace `ext4_param_specs[]` + `ext4_mount_opts[]` into `ext4_parse_param()` and then into `ext4_apply_options()`.
+  - For persistence of counters/errors, focus on `ext4_update_super()` / `ext4_commit_super()`.
+  - For background initialization behavior, isolate `ext4_register_li_request()` and `ext4_lazyinit_thread()`.
+
+## `sources/bpf-next/fs/ext4/symlink.c`
+- Purpose: ext4 symlink inode operations, mainly handling fast symlinks, encrypted symlinks, and legacy inline/block-backed link retrieval.
+- Important symbols/configuration:
+  - `ext4_encrypted_get_link()` reads encrypted symlink payload either from in-inode fast symlink storage (`EXT4_I(inode)->i_data`) or block 0 via `ext4_bread()`, then delegates decode to `fscrypt_get_symlink()`.
+  - `ext4_get_link()` handles non-encrypted block-backed or inline-data symlinks; for RCU pathwalk (`!dentry`) it uses `ext4_getblk(...CACHED_NOWAIT)` and returns `-ECHILD` if data is unavailable without blocking.
+  - `ext4_encrypted_symlink_getattr()` layers `fscrypt_symlink_getattr()` on top of `ext4_getattr()`.
+  - Exported ops tables: `ext4_encrypted_symlink_inode_operations`, `ext4_symlink_inode_operations`, `ext4_fast_symlink_inode_operations`.
+- Dependencies/integration:
+  - Depends on ext4 inode layout helpers (`ext4_inode_is_fast_symlink()`, inline-data helpers), buffer-head IO, VFS delayed-call cleanup, and fscrypt.
+  - `simple_get_link` is used for fast symlinks already resident in inode memory.
+- Integration role:
+  - This file provides the symlink-specific inode operations selected elsewhere based on inode format and encryption state.
+  - It is a small but important adaptation layer between ext4 storage formats and generic VFS symlink traversal.
+- Risks:
+  - RCU pathwalk behavior is delicate: returning `-ECHILD` is intentional when blocking IO would be required.
+  - Corruption detection is minimal but explicit: missing block 0 for a non-fast symlink triggers `EXT4_ERROR_INODE(... "bad symlink.")` and `-EFSCORRUPTED`.
+  - Inline symlink support is read-only compatibility code; comment says new inlined symlink creation is unsupported.
+- Study notes:
+  - Compare three storage cases: fast symlink, inline-data symlink, regular block-backed symlink.
+  - The encrypted path differs mostly in handing plaintext recovery to fscrypt and in its custom getattr hook.
+
+## `sources/bpf-next/fs/ext4/sysfs.c`
+- Purpose: sysfs and procfs exposure for per-filesystem ext4 runtime state, tuning knobs, counters, and supported feature advertisements.
+- Important symbols/configuration:
+  - Attribute metadata type: `struct ext4_attr` with `attr_id`, pointer mode (`ptr_explicit`, `ptr_ext4_sb_info_offset`, `ptr_ext4_super_block_offset`), size, and offset/pointer union.
+  - Macro-generated attributes populate `ext4_attrs[]` and `ext4_feat_attrs[]`; groups exported via `ATTRIBUTE_GROUPS(ext4)` and `ATTRIBUTE_GROUPS(ext4_feat)`.
+  - Show/store dispatch: `ext4_attr_show()`, `ext4_attr_store()`, with generic helpers `ext4_generic_attr_show()` and `ext4_generic_attr_store()`.
+  - Writable knobs include `reserved_clusters`, `inode_readahead_blks`, allocator tuning fields, ratelimit parameters, `sb_update_sec`, `sb_update_kb`, and `err_report_sec`.
+  - Proc entries created under `fs/ext4/<sb-id>/`: `options`, `es_shrinker_info`, `fc_info`, `mb_groups`, `mb_stats`, `mb_structs_summary`.
+- Dependencies/integration:
+  - Pulls data from `struct ext4_sb_info` and on-disk `struct ext4_super_block`.
+  - Relies on functions from `super.c` and other ext4 subsystems: `print_daily_error_info()`, `ext4_seq_options_show()`, fast-commit and mballoc seq show ops, `ext4_notify_error_sysfs()`.
+  - Uses kobject lifecycle with completion in `ext4_sb_release()`; teardown ordering matters with `ext4_put_super()`.
+- Integration role:
+  - Provides the operator/debug surface for a mounted ext4 instance and a global `/sys/fs/ext4/features` capability view.
+  - Also exposes procfs observability for mount options and allocator/fast-commit internals.
+- Risks:
+  - Generic pointer-offset attribute machinery is compact but easy to misuse if type/endianness expectations are wrong.
+  - Some stores update live runtime fields directly with little synchronization beyond the underlying field type.
+  - `trigger_fs_error` intentionally injects ext4 errors; gated only by `CAP_SYS_ADMIN`.
+  - Timer handling in `err_report_sec_store()` must stay aligned with timer setup/teardown in mount/unmount code.
+- Study notes:
+  - Start with `ext4_attrs[]` to see the supported ABI surface.
+  - Then read `ext4_attr_show()` / `ext4_attr_store()` to understand which fields are raw, transformed, or validated.
+  - `calc_ptr()` is the key abstraction for how one attribute definition maps to live memory.
+
+## `sources/bpf-next/fs/ext4/truncate.h`
+- Purpose: small inline helpers for truncate-related recovery and journal credit sizing.
+- Important symbols/configuration:
+  - `ext4_truncate_failed_write()` invalidates pagecache pages beyond `i_size`, then calls `ext4_truncate(inode)` while holding `filemap_invalidate_lock()`.
+  - `ext4_blocks_for_truncate()` derives the next truncate transaction credit estimate from `inode->i_blocks`, clamps to `[2, EXT4_MAX_TRANS_DATA]`, then adds `EXT4_DATA_TRANS_BLOCKS(sb)`.
+- Dependencies/integration:
+  - Depends on core truncate implementation `ext4_truncate()` and VFS pagecache invalidation helpers.
+  - Intended for inclusion in ext4 write/truncate paths rather than standalone compilation.
+- Integration role:
+  - Encapsulates two common truncate-side policies: cleaning up failed extending writes, and sizing a safe bounded journal transaction for block removal.
+- Risks:
+  - Credit computation explicitly assumes on-disk corruption is possible; the clamp prevents wild journal reservations but also shows this path is defensive.
+  - `ext4_truncate_failed_write()` assumes blocks being removed were never user-visible, so it skips layout-breaking logic.
+- Study notes:
+  - This header is mostly policy commentary. The comments explain why cache invalidation and transaction bounding are necessary.
+
+## `sources/bpf-next/fs/ext4/verity.c`
+- Purpose: ext4 implementation of `fsverity_operations`, storing fs-verity Merkle tree data and descriptor past EOF rather than in xattrs.
+- Important symbols/configuration:
+  - Layout helpers:
+    - `ext4_verity_metadata_pos()` starts verity metadata at the next 64 KiB boundary after `i_size`.
+    - `ext4_write_verity_descriptor()` writes descriptor after the Merkle tree, with descriptor size stored in the last 4 bytes of the last allocated filesystem block.
+    - `ext4_get_verity_descriptor_location()` locates the descriptor by inspecting the last extent and reading that trailing size field.
+  - IO helpers bypass normal file read/write rules:
+    - `pagecache_read()` reads beyond `i_size` via folios.
+    - `pagecache_write()` writes through `a_ops->write_begin/write_end()` because the file is readonly to userspace.
+  - Enablement lifecycle:
+    - `ext4_begin_enable_verity()` validates inode state, attaches jbd2/quota state, converts inline data, requires extents, truncates past-EOF blocks, and adds the inode to the orphan list while marking `EXT4_STATE_VERITY_IN_PROGRESS`.
+    - `ext4_end_enable_verity()` writes descriptor, flushes pages, persists `EXT4_INODE_VERITY`, removes orphan state, or cleans up on failure.
+  - Exported ops table: `ext4_verityops`.
+- Dependencies/integration:
+  - Depends on extents, orphan tracking, journaling, quota init, inline-data conversion, pagecache/folio helpers, and generic fs-verity helpers.
+  - Mounted in `super.c` via `sb->s_vop = &ext4_verityops` when `CONFIG_FS_VERITY` is enabled.
+- Integration role:
+  - Bridges fs-verity’s generic enable/read APIs to an ext4-specific on-disk metadata placement strategy that works with encryption and large descriptors.
+  - Uses orphan handling as crash-safety scaffolding while verity metadata is being appended beyond EOF.
+- Risks:
+  - The design relies on ext4 internals tolerating hidden blocks beyond `i_size`; ordering is critical, especially writing pages before clearing `EXT4_STATE_VERITY_IN_PROGRESS`.
+  - Only extent-based files are supported; DAX and non-extent files are rejected.
+  - Descriptor discovery trusts the last allocated extent and trailing size field; corruption here yields `-EFSCORRUPTED`.
+- Study notes:
+  - Read enable flow in order: `ext4_begin_enable_verity()` -> generic fs-verity writes via `write_merkle_tree_block` -> `ext4_end_enable_verity()`.
+  - The file comments explain the storage rationale well: encryption compatibility and avoiding large xattr dependence are the key drivers.

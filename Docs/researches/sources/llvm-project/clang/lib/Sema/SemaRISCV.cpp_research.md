@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/clang/lib/Sema/SemaRISCV.cpp
+
+Source group: `group-004978-495ffb3b2b60`
+Grouped report: `Docs/researches/groups/group-004978-495ffb3b2b60_research.md`
+
+## `sources/llvm-project/clang/lib/Sema/SemaRISCV.cpp`
+- Purpose: Implements RISC-V semantic analysis for vector/scalar builtins, lazy intrinsic declaration, RVV type/feature validation, interrupt and multiversioning attributes, and special-case builtin argument/range checks.
+- Important symbols/configuration: `RISCVIntrinsicManagerImpl` lazily constructs intrinsic metadata and declarations for RVV/SiFive/Andes families; `ConstructRVVIntrinsics` expands records across base types, LMULs, masking, and policy schemes; `RVVType2Qual` maps internal RVV type descriptors to Clang `QualType`; `SemaRISCV::CheckBuiltinFunctionCall` is the main builtin validator; `checkRVVTypeSupport`, `isValidRVVBitcast`, `handleInterruptAttr`, `checkTargetVersionAttr`, and `checkTargetClonesAttr` cover type legality and attribute semantics.
+- Dependencies: Relies on generated intrinsic metadata from `riscv_*_builtin_sema.inc`, `RISCVVIntrinsicUtils`, `RISCVIntrinsicManager`, `TargetInfo` feature maps, parsed target attributes, and many generic Sema helpers like `BuiltinConstantArgRange`, `PerformCopyInitialization`, and declaration attribute builders.
+- Integration role: Provides the semantic bridge from frontend names such as `__riscv_*` to concrete `FunctionDecl`s with builtin alias/target attrs, and enforces ISA/profile constraints before codegen. It also guards RVV sizeless types and special target attributes so invalid constructs are rejected early.
+- Risks: The builtin switch is extremely large and feature-sensitive; omissions or misindexed argument checks can silently miscompile or misdiagnose. Intrinsic generation depends on tight synchronization with generated tables and emitter conventions. Feature checks combine target-wide and per-function attributes, so subtle mismatches can be hard to reason about.
+- Study notes: Separate the file into two themes: lazy intrinsic construction and semantic validation. For intrinsic construction, `IntrinsicList` stores fully expanded signatures, while `Intrinsics` and `OverloadIntrinsics` index concrete and overloadable frontend names. For validation, many cases are pure constant-range checks, but some compute constraints from vector element width/count or required VLEN/LMUL relationships.

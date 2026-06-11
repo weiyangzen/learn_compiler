@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/target/sbp/sbp_target.c
+
+Source group: `group-003356-69b828ab843c`
+Grouped report: `Docs/researches/groups/group-003356-69b828ab843c_research.md`
+
+## `sources/bpf-next/drivers/target/sbp/sbp_target.c`
+- Purpose: Linux target-fabric driver for SBP-2 over IEEE1394/FireWire. It exposes SCSI target-core LUNs to SBP initiators, handles management ORBs, command ORBs, data movement, status delivery, and configfs-backed target creation.
+- Important symbols: `sbp_management_request_login/reconnect/logout()` implement the SBP session/login lifecycle; `sbp_target_agent_register()` maps a FireWire address handler per login for command ORBs; `sbp_handle_command()` bridges fetched SBP CDBs into `target_submit_cmd()`; `sbp_rw_data()` performs FireWire block transfers against target-core SG lists; `sbp_update_unit_directory()` rebuilds the FireWire Config ROM unit directory from current LUN/config state.
+- Dependencies: tightly coupled to FireWire core (`fw_core_add_address_handler`, `fw_run_transaction`, descriptors), SCSI helpers (`scsi_command_size`), and target core (`target_setup_session`, `target_submit_cmd`, `target_execute_cmd`, `transport_generic_free_cmd`, `core_tpg_register`).
+- Integration role: this file is the concrete `target_core_fabric_ops` implementation for fabric name `sbp`; it creates TPGs/tports from configfs, advertises them in Config ROM, translates SBP protocol objects into target-core requests, and converts target-core completion/sense back into SBP status blocks.
+- Concurrency/state model: sessions and logins are tracked under `session_lock`/per-session `lock`; reconnect handling is driven by delayed work; per-login command agents use FireWire MMIO callbacks plus workqueue processing; request objects are borrowed from `se_session->sess_cmd_map` via the tag pool.
+- Visible risks: several SBP management functions are explicitly unimplemented (`QUERY LOGINS`, password, aborts, resets); `sbp_login_release()` still carries `FIXME: abort/wait on tasks`; `sbp_rw_data()` logs that page size is ignored; reconnect/reset races are delicate because request paths snapshot `sess->card/node_id/generation` while maintenance work can invalidate them; `sbp_parse_wwn()` has noisy debug `printk()` behavior for parse failures.
+- Study notes: follow the flow `sbp_mgt_agent_rw()` -> `sbp_mgt_agent_process()` -> login creation -> target agent MMIO writes -> `tgt_agent_fetch_work()` -> `sbp_handle_command()` -> target-core callbacks (`write_pending`, `queue_data_in`, `queue_status`). The unit directory code is also important because it is how FireWire initiators discover the exported LUNs.

@@ -1,0 +1,16 @@
+# Research: sources/bpf-next/drivers/net/ethernet/qlogic/qed/qed_cxt.c
+
+Source group: `group-002614-9a36e3410a52`
+Grouped report: `Docs/researches/groups/group-002614-9a36e3410a52_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qed/qed_cxt.c`
+- Purpose: implements the QED context manager for connection/task resources. It sizes and lays out ILT clients, allocates DMA-backed shadow tables, manages CID/TID ownership, and programs PF/common runtime registers for CDU/QM/DORQ/TM/PRS/SRC.
+- Important sizing/config symbols: `QM_PQ_ELEMENT_SIZE`, `DQ_RANGE_ALIGN`, `TM_ALIGN`, `ILT_DEFAULT_HW_P_SIZE`, `ILT_PAGE_IN_BYTES()`, `CONN_CXT_SIZE()`, `TYPE0_TASK_CXT_SIZE()`, `TYPE1_TASK_CXT_SIZE()`. These drive page packing, roundup rules, and hardware register values.
+- Core data flow: `qed_cxt_set_pf_params()` fills per-protocol `conn_cfg`; `qed_cxt_cfg_ilt_compute()` converts counts into per-client/per-block ILT geometry; `qed_cxt_tables_alloc()` allocates backing memory (`ilt_shadow`, SRC T2, CID bitmaps); `qed_cxt_hw_init_common()` and `qed_cxt_hw_init_pf()` emit RT register programming.
+- Protocol-specific counting helpers matter: `src_proto()`, `tm_cid_proto()`, `tm_tid_proto()`, plus `qed_cxt_cdu_iids()`, `qed_cxt_src_iids()`, `qed_cxt_tm_iids()`, `qed_cxt_qm_iids()`. They decide which protocols consume Searcher, Timer, QM, and CDU resources and include VF expansions and `arfs_count`.
+- ILT layout logic is split by client: CDUC for connection contexts, CDUT for task working/forced-load memory, QM for queue manager tables, SRC for searcher entries, TM for timer rows, TSDM for SRQ/XRC SRQ contexts. `qed_ilt_cli_blk_fill()` and `qed_ilt_cli_adv_line()` are the key block/line accounting helpers.
+- Dynamic allocation path is RDMA-oriented: `qed_ilt_blk_alloc()` skips CDUT/TSDM in RDMA personalities; `qed_cxt_dynamic_ilt_alloc()` allocates pages on demand for RoCE CXT/TASK/SRQ/XRC_SRQ, updates PSWRQ2 ILT via DMAE, and pre-initializes `tdif_context->flags1` for a documented RoCE DIF workaround.
+- Ownership and lookup: CIDs are tracked per protocol and per VF with bitmaps (`qed_cid_map_alloc()`, `_qed_cxt_acquire_cid()`, `_qed_cxt_release_cid()`). `qed_cxt_get_cid_info()` and `qed_cxt_get_task_ctx()` translate IID/TID into shadow-table pointers after validating allocation.
+- Dependencies/integration: relies heavily on types/macros from `qed_cxt.h`, `qed_hsi.h`, `qed_reg_addr.h`, and device helpers such as `qed_qm_pf_rt_init()`, `qed_dmae_host2grc()`, `qed_ptt_acquire()`, `qed_wr()`, `STORE_RT_REG[_AGG]`, `RESC_START/RESC_NUM`, and SR-IOV info in `p_iov_info`.
+- Risks: many assumptions are implicit and hardware-specific: only one protocol may own each TID segment; ILT page size is assumed large enough for CDUT offset math; dynamic/free range logic is RoCE-centric; `qed_cxt_free_ilt_range()` iterates `i < shadow_end_line`, so end-line handling deserves scrutiny; failures after partial DMA allocation depend on cleanup paths being correct.
+- Study notes: trace the lifecycle in this order: `qed_cxt_mngr_alloc()` -> `qed_cxt_set_pf_params()` -> `qed_cxt_cfg_ilt_compute()` -> `qed_cxt_tables_alloc()` -> `qed_cxt_hw_init_*()` -> CID/TID acquire/use/free paths. The file is both allocator and hardware-programming glue.

@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/net/wireless/realtek/rtlwifi/btcoexist/halbtc8723b1ant.c
+
+Source group: `group-002859-e675cdbc65a0`
+Grouped report: `Docs/researches/groups/group-002859-e675cdbc65a0_research.md`
+
+## `sources/bpf-next/drivers/net/wireless/realtek/rtlwifi/btcoexist/halbtc8723b1ant.c`
+
+- Purpose: coexistence controller for RTL8723B in a 1-antenna design. Compared with the 2-ant code, it also owns antenna-path switching, explicit Wi-Fi power-save orchestration, and more aggressive heuristics for scan/AP/noisy-channel handling.
+- Important symbols/configuration: `halbtc8723b1ant_set_ant_path()` is the core RF/antenna mux routine with firmware-version, interface, external-switch, and AP/MP-mode branches; `halbtc8723b1ant_ps_tdma()` is the large firmware TDMA preset table, including 100+ “translated” variants and AP-mode byte rewrites; `btc8723b1ant_tdma_dur_adj_for_acl()` auto-tunes Wi-Fi/BT slot balance from BT retry and priority counters; `halbtc8723b1ant_monitor_wifi_ctr()` reads CCK/OFDM CRC counters and infers `cck_lock`; `ex_btc8723b1ant_bt_info_notify()` parses BT C2H, corrects likely misreported profiles using counter heuristics, and drives the coexistence state machine.
+- Dependencies: same `struct btc_coexist` callback interface is used extensively for register/H2C/RF/BT-reg access and framework state queries. This file additionally depends on firmware-version semantics, interface type (`USB/PCI/SDIO`), antenna position metadata in `board_info`, and various common Wi-Fi link-status flags.
+- Integration role: exported `ex_btc8723b1ant_*` callbacks cover power-on setup, init, IPS/LPS, scan/connect/media/special packet notifications, BT info, RF on/off, halt, PnP sleep/wake, periodic servicing, and debug output. The implementation is event-driven, with `halbtc8723b1ant_run_coexist_mechanism()` as the main dispatcher.
+- Risks: state and policy are highly heuristic and branch-heavy, especially around false profile correction (`wrong_profile_notification`), noisy environment handling (`scan_ap_num`, `cck_lock`), and dynamic TDMA; many register constants and H2C payloads are opaque and duplicated across cases; file-scope singleton state again couples all callbacks; `halbtc8723b1ant_set_ant_path()` includes calibration wait loops and firmware-version-specific behavior, so small edits can have large hardware effects.
+- Study notes: follow `ex_btc8723b1ant_bt_info_notify()` into `halbtc8723b1ant_run_coexist_mechanism()` first, then separately study `halbtc8723b1ant_set_ant_path()` because antenna ownership is central to 1-ant behavior. `display_coex_info()` is also useful because it reveals which counters/registers the design considers authoritative.

@@ -1,0 +1,55 @@
+## `sources/binutils-gdb/bfd/coff-tic30.c`
+- Purpose: BFD COFF backend for TI TMS320C30 objects. It wires TMS320C30 relocation semantics into the generic `coffcode.h` framework and publishes the `tic30_coff_vec` target descriptor.
+- Important symbols/configuration: `tic30_coff_howto_table[]` defines 16/24/32-bit absolute relocs, `LDP`, and 16-bit PC-relative relocations; `tic30_coff_reloc_type_lookup` and `tic30_coff_reloc_name_lookup` map generic BFD relocation codes and names into that table; `rtype2howto` performs on-disk `r_type` to `howto` conversion; `BADMAG`, `TIC30`, `SWAP_*_RELOC_*`, `CALC_ADDEND`, and `RELOC_PROCESSING` customize `coffcode.h`.
+- Dependencies: Relies on `coff/tic30.h` for relocation/magic constants, `coff/internal.h` and `libcoff.h` for internal COFF structures/macros, and `coffcode.h` for the generic backend implementation.
+- Integration role: Provides a big-endian data / little-endian header target (`tic30_coff_vec`), exposing standard COFF object/archive/link hooks while overriding relocation decoding and symbol-index handling.
+- Risks: Unknown relocation types silently become `NULL` howtos; bad symbol indices only warn and fall back to the absolute section; addends are taken directly from `r_offset`, so correctness depends on TI COFF encoding conventions matching this assumption.
+- Study notes: This file is small and mostly declarative; the key reading path is `howto` table layout, `reloc_processing`, then the target vector fields consumed by `coffcode.h`.
+
+## `sources/binutils-gdb/bfd/coff-tic4x.c`
+- Purpose: BFD backend for TI TMS320C4x COFF variants, including multiple header-endianness/version combinations (`coff0`, `coff1`, `coff2` and `beh` variants).
+- Important symbols/configuration: `tic4x_howto_table[]` includes normal and “absolute bank” duplicates of relocations; `ticoff_bfd_is_local_label_name` recognizes TI local labels; `tic4x_relocation` updates relocation addresses during partial relocation; `tic4x_lookup_howto` selects banked howtos based on `r_symndx == -1`; `coff_tic4x_rtype_to_howto` assigns addends for TI “internal relocations.”
+- Dependencies: Uses `coff/tic4x.h` constants, TI COFF swap tables (`ticoff0_swap_table`, `ticoff1_swap_table`, `COFF_SWAP_TABLE`), and generic `coffcode.h` target-construction macros.
+- Integration role: Bridges TI COFF peculiarities into the generic linker/reader, especially the internal-relocation convention and local-label syntax, then instantiates six concrete `bfd_target` variants with chained fallback vectors.
+- Risks: `tic4x_lookup_howto` aborts on unsupported relocation types, so malformed inputs can terminate processing rather than degrade gracefully; symbol index validation is defensive but still falls back to absolute; bank selection depends on the `-1` sentinel and duplicated table ordering.
+- Study notes: The most architecture-specific logic is the banked relocation model. Read `tic4x_lookup_howto`, `coff_tic4x_rtype_to_howto`, and the target-creation macros together.
+
+## `sources/binutils-gdb/bfd/coff-tic54x.c`
+- Purpose: BFD backend for TI TMS320C54x COFF, with special support for its unusual 32-bit byte layout and multiple TI COFF header variants.
+- Important symbols/configuration: `tic54x_getl32`, `tic54x_putl32`, and `tic54x_getl_signed_32` implement the architecture’s mixed word/longword octet order; `bfd_ticoff_set_section_load_page` / `bfd_ticoff_get_section_load_page` encode page info in `lma`; `tic54x_howto_table[]` defines normal-bank and absolute-bank relocation forms plus `STAB`; `coff_tic54x_rtype_to_howto` and `tic54x_lookup_howto` implement TI internal relocation handling.
+- Dependencies: Uses `coff/tic54x.h` for relocation/page constants, `coffcode.h` for the generic COFF engine, and TI swap tables for COFF v0/v1/v2 variants.
+- Integration role: Publishes six explicit `bfd_target` descriptors instead of macro-generated ones, mainly to customize data accessors and mixed header/data endianness. It also overrides local-label recognition and section page encoding.
+- Risks: The custom 32-bit load/store logic is easy to break and ABI-critical; relocation bank selection again hinges on `r_symndx == -1`; unsupported relocation types only set `howto = NULL` after an error, so downstream behavior depends on callers handling that cleanly.
+- Study notes: This file’s core is not just relocation mapping but data representation. The custom 32-bit accessor trio is the first thing to understand before the target vectors.
+
+## `sources/binutils-gdb/bfd/coff-x86_64.c`
+- Purpose: BFD backend for AMD64 COFF, serving both generic COFF and PE/PE+ style configurations via compile-time feature macros.
+- Important symbols/configuration: `coff_amd64_reloc` is the central relocation-adjustment hook, handling common-symbol quirks, relocatable output, PC-relative bias, `IMAGEBASE`, and variable-size writes; `howto_table[]` defines PE names (`IMAGE_REL_AMD64_*`) plus GNU-extended ELF-style names (`R_X86_64_*`); `CALC_ADDEND` is a nontrivial macro that reconstructs original addends from COFF symbol state; `coff_amd64_rtype_to_howto` adjusts addends further for PE rules, `SECREL`, and special `REL32_n` forms.
+- Dependencies: Pulls constants from `coff/x86_64.h`, generic COFF infrastructure from `libcoff.h`/`coffcode.h`, and PE-specific helpers through conditional `COFF_WITH_PE` / `COFF_WITH_pex64` code paths.
+- Integration role: Supplies the relocation model, target descriptor(s), and PE-specific section relocation pass (`coff_pe_amd64_relocate_section`) needed for AMD64 object reading/linking. Optional bigobj support exports a second `bfd_target`.
+- Risks: This is heavily macro- and mode-dependent; behavior changes materially between plain COFF and PE builds. Addend handling is intentionally “hackish” in comments and easy to regress, especially for common symbols, weak symbols, `IMAGEBASE`, and section-relative relocs. PE `R_SECTION` rewriting mutates reloc types in place before generic relocation runs.
+- Study notes: Read in layers: `howto_table[]`, `coff_amd64_reloc`, `CALC_ADDEND`, then `coff_amd64_rtype_to_howto`. The target vector is straightforward compared with the relocation logic.
+
+## `sources/binutils-gdb/bfd/coff-z80.c`
+- Purpose: BFD COFF backend for Z80, with custom 16-bit-style relocation application logic for byte/word fragments, 24-bit immediates, JR branches, and big-endian 16-bit immediates.
+- Important symbols/configuration: `howto_table[]` couples `bfd_reloc_code_real_type` values with concrete `HOWTO` records; `rtype2howto`, `coff_z80_reloc_type_lookup`, and `coff_z80_reloc_name_lookup` translate among BFD codes, strings, and file `r_type`; `extra_case` is the real architecture-specific linker path, applying relocations directly for `R_OFF8`, `R_JR`, `R_BYTE*`, `R_WORD*`, `R_IMM24`, `R_IMM16BE`, etc.
+- Dependencies: Uses `coff/z80.h` for relocation constants and `bfd_coff_reloc16_*` helpers supplied through generic COFF support.
+- Integration role: Hooks `coff_reloc16_extra_cases`, `bfd_coff_reloc16_get_relocated_section_contents`, and `bfd_coff_reloc16_relax_section` into the standard COFF backend to support Z80-specific relocation encoding and relaxation.
+- Risks: `extra_case` must manually enforce bounds and signed ranges; branch calculations depend on precise `dot` computation from output offsets/vmas; name lookup assumes `howto.name` is valid for every table row, which is true here but fragile if the table changes.
+- Study notes: Unlike larger backends, most interesting behavior is concentrated in `extra_case`; that function is the effective relocation ABI for linked Z80 output.
+
+## `sources/binutils-gdb/bfd/coff-z8k.c`
+- Purpose: BFD backend for Zilog Z8000 COFF, with custom relocation emit/apply logic for immediate fields and several branch/displacement encodings.
+- Important symbols/configuration: Individual static `reloc_howto_type` objects (`r_imm32`, `r_imm4l`, `r_da`, `r_jr`, `r_disp7`, `r_callr`, `r_rel16`) keep the backend simple; `rtype2howto` and the lookup functions map among file reloc types, BFD codes, and names; `extra_case` implements relocation application, including 23-bit address repacking inside `R_IMM32` and branch-range validation for `JR`, `DISP7`, `CALLR`, and `REL16`.
+- Dependencies: Uses `coff/z8k.h`, generic COFF relocation16 helpers, and `coffcode.h`.
+- Integration role: Similar to the Z80 backend, it plugs custom relocation materialization into the generic COFF framework and exports a big-endian target via `CREATE_BIG_COFF_TARGET_VEC`.
+- Risks: Several relocations encode halfword-addressed branch deltas; overflow checks depend on exact parity/range tests. `R_IMM32` changes behavior depending on whether the symbol’s section has flags, so section metadata directly affects encoded value layout.
+- Study notes: The file is compact; focus on `extra_case` because it documents the architecture’s executable encoding rules better than the `HOWTO` records alone.
+
+## `sources/binutils-gdb/bfd/coff64-rs6000.c`
+- Purpose: Full XCOFF64 backend for RS/6000 / PowerPC64 AIX, covering object I/O, archives, relocation semantics, loader-section formats, stubs/glink support, synthetic `rtinit` generation, and two target variants (`aixcoff64-rs6000`, `aix5coff64-rs6000`).
+- Important symbols/configuration: Large sets of `GET_/PUT_` macros switch COFF field widths to 64-bit; `xcoff64_calculate_relocation[]` dispatches relocation types to architecture-specific calculators; `xcoff64_howto_table[]`, `xcoff64_rtype2howto`, and `xcoff64_reloc_type_lookup` define XCOFF64 relocation decoding; `_bfd_xcoff64_swap_*` and `xcoff64_swap_ld*_*` serialize symbols/auxents/relocs/loader records; `xcoff64_ppc_relocate_section` delegates to `_bfd_xcoff_relocate_section`; `xcoff64_reloc_type_br` implements complex branch relocation rewriting/stub decisions; `xcoff64_slurp_armap` and `xcoff64_archive_p` parse big-format XCOFF archives; `xcoff64_generate_rtinit` synthesizes a tiny object file.
+- Dependencies: Builds on `coff/xcoff.h`, `coff/rs6k64.h`, `libcoff.h`, and `libxcoff.h`, plus many external `_bfd_xcoff*` helpers. The backend data records are the main integration surface with generic COFF/XCOFF code.
+- Integration role: This is not a thin wrapper around `coffcode.h`; it is a broad XCOFF64 specialization layer supplying format validation, archive handling, loader metadata, relocation dispatch, symbol-string handling, and target jump tables.
+- Risks: High complexity and many ABI-sensitive encodings. Notable sharp edges are aux-entry class/auxtype validation, relocation size/type cross-checking in `xcoff64_rtype2howto`, manual archive-table parsing with fixed-width ASCII fields, stub/glink rewriting in `xcoff64_reloc_type_br`, and hand-built `rtinit` object serialization. Several unsupported cases set `bfd_error_bad_value`, so malformed input can fail hard.
+- Study notes: Best read in slices: 1. swap/serialization helpers, 2. relocation tables and `xcoff64_reloc_type_br`, 3. archive parsing, 4. backend-data records and final target vectors. This file defines a platform backend, not just relocations.

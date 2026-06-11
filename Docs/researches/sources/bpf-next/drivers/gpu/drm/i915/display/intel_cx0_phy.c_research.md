@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/gpu/drm/i915/display/intel_cx0_phy.c
+
+Source group: `group-001650-ec8ba5b75df9`
+Grouped report: `Docs/researches/groups/group-001650-ec8ba5b75df9_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/i915/display/intel_cx0_phy.c`
+- Purpose: control logic for CX0 display PHYs (C10/C20) on newer Intel platforms, covering message-bus access, PHY register read/write/reset, PLL table selection/calculation, signal-level programming, enable/disable sequences, TBT clock handling, powerdown sequencing, hardware state readout, comparison, and verification.
+- Important symbols: low-level bus helpers `intel_cx0_read()/write()/rmw()/wait_for_ack()/bus_reset()`, transaction guards `intel_cx0_phy_transaction_begin()/end()`, PHY classification `intel_encoder_is_c10phy()`, signal programming `intel_cx0_phy_set_signal_levels()`, PLL-state builders `intel_c10pll_calc_state()` / `intel_c20pll_calc_state()` / `intel_cx0pll_calc_state()`, enable/disable paths `intel_cx0pll_enable()` / `intel_cx0pll_disable()`, readout `intel_cx0pll_readout_hw_state()`, comparison `intel_cx0pll_compare_hw_state()`, and table verification `intel_cx0pll_verify_plls()`.
+- Configuration/details: the file embeds large precomputed PLL tables for DP/eDP/HDMI and for multiple platform families; C10 uses byte-addressed VDR registers and optional SNPS HDMI fallback calculation, while C20 uses context SRAM plus VDR rate/custom-width fields. SSC handling is partly table-driven and partly read from panel/port state.
+- Dependencies: DRM logging, many i915 display subsystems (`intel_dp`, `intel_hdmi`, `intel_ddi_buf_trans`, `intel_tc`, `intel_psr`, `intel_dpll`, `intel_panel`, `intel_alpm`, `intel_snps_hdmi_pll`), and MMIO fields from `intel_cx0_phy_regs.h`.
+- Integration role: this is the core programming layer for modern dedicated display PHY PLLs and per-lane analog state. It sits below encoder/crtc policy and above raw register definitions, translating desired `intel_crtc_state` link settings into PHY programming sequences with power-domain, PSR, and Type-C ownership rules.
+- Risks: correctness depends on strict sequencing and platform checks; many paths assume PSR/DC-off coordination, lane ownership, and alt-mode state are correct before touching msgbus. Several comments call out workarounds, retries, and FIXME/TODO areas, which suggests unstable hardware behaviors and incomplete abstraction.
+- Study notes: separate the file mentally into four blocks: msgbus transport, PLL tables/calculation, enable/disable sequencing, and debug/verification. The table-selection helpers and `intel_program_port_clock_ctl()` are the main bridge between logical link rate and actual PHY state.

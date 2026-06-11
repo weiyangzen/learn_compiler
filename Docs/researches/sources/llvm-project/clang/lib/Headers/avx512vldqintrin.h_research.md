@@ -1,0 +1,15 @@
+# Research: sources/llvm-project/clang/lib/Headers/avx512vldqintrin.h
+
+Source group: `group-004928-14be62b7545c`
+Grouped report: `Docs/researches/groups/group-004928-14be62b7545c_research.md`
+
+## `sources/llvm-project/clang/lib/Headers/avx512vldqintrin.h`
+
+- Purpose: AVX-512VL+AVX-512DQ header for 128-bit/256-bit “DQ” features, especially 64-bit integer arithmetic, FP logical ops with masks, FP/int64 conversions, range/reduce/fpclass controls, broadcasts, and extract/insert helpers.
+- Important symbols/configuration: `__DEFAULT_FN_ATTRS128` / `__DEFAULT_FN_ATTRS256` target `avx512vl,avx512dq`, with C++11+ `constexpr` companions. Inclusion is forced through `immintrin.h`.
+- Core API surface: masked logical wrappers for `and`, `andnot`, `or`, `xor` on `__m128/__m256` and `__m128d/__m256d`; 64-bit multiply low (`_mm*_mullo_epi64`); broad conversion families between `pd/ps` and signed or unsigned 64-bit integers, including truncating forms; mask/vector conversion helpers for 32-bit and 64-bit lanes; 128-to-256 broadcast helpers (`broadcast_f32x2`, `broadcast_i64x2`, etc.); extract/insert macros for 64-bit halves; `range`, `reduce`, and `fpclass` macro wrappers around immediate-controlled builtins.
+- Dependencies visible here: combines base SSE/AVX intrinsics (`_mm256_and_pd`, `_mm_setzero_ps`, `_mm256_setzero_si256`) with Clang builtins such as `__builtin_ia32_selectps/selectpd/selectd/selectq_*`, `__builtin_ia32_cvt*`, `__builtin_convertvector`, `__builtin_shufflevector`, and the `range/reduce/fpclass` builtin families.
+- Integration role: this is the user-visible naming layer that makes AVX-512DQ features available at VL widths while keeping masked behavior uniform. Many routines are simple compositions rather than dedicated x86 builtins, which means the header itself encodes part of the lowering strategy.
+- Risks and subtleties: many APIs depend on immediate-control operands (`range`, `reduce`, `extract`, `insert`, `fpclass`) and assume callers obey builtin constraints; FP/int64 conversions have rounding, saturation, and exception behavior defined by the underlying ISA builtins, so “same shape” APIs can differ materially; outputs sometimes shrink width, e.g. `_mm256_cvtepi64_ps` returns `__m128` because four 64-bit integers become four 32-bit floats.
+- Notable visible inconsistency: the first `_mm256_mullo_epi64` family is annotated with `__DEFAULT_FN_ATTRS128_CONSTEXPR` rather than the 256-bit attribute macro used elsewhere. It still carries the right target feature set, but the minimum vector width annotation is inconsistent and worth verifying if this file is being audited for attribute correctness.
+- Study notes: this header is useful for understanding three implementation patterns in Clang intrinsics: direct mapping to target builtins for conversion-heavy instructions, generic vector operations (`__builtin_convertvector`, vector `*`) when the IR can express the semantics directly, and macro-based wrappers for immediates where Clang wants the builtin call shape exposed verbatim.

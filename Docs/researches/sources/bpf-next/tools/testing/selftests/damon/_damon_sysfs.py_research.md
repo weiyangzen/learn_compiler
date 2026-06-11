@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/tools/testing/selftests/damon/_damon_sysfs.py
+
+Source group: `group-004608-68bb70c93ffc`
+Grouped report: `Docs/researches/groups/group-004608-68bb70c93ffc_research.md`
+
+## `sources/bpf-next/tools/testing/selftests/damon/_damon_sysfs.py`
+Purpose: Python object model and sysfs writer/reader for configuring and querying DAMON admin sysfs. Important symbols: global `sysfs_root` auto-discovery, file helpers `write_file()`/`read_file()`, and the class hierarchy `DamosAccessPattern`, `DamosQuotaGoal`, `DamosQuota`, `DamosWatermarks`, `DamosFilter`, `DamosFilters`, `DamosDest`, `DamosDests`, `Damos`, `DamonTarget`, `IntervalsGoal`, `DamonAttrs`, `DamonCtx`, `Kdamond`, `Kdamonds` with `stage()`, `start()`, `commit()`, and update methods. Dependencies: root, mounted sysfs with DAMON admin enabled, and exact sysfs directory/file layout. Integration role: this is the core test-side abstraction used by nearly all Python DAMON tests to synthesize configs and read back tried regions/stats/effective quotas. Risks: several constructors use mutable default arguments (`[]`/object instances), which can share state across instances; `DamosFilter.__init__` stores `memcg_path` as a singleton tuple because of a trailing comma; some methods lack explicit `return None`, relying on implicit `None`. Study notes: the file mirrors sysfs structure very directly, making it useful as a map of DAMON admin ABI surface.

@@ -1,0 +1,127 @@
+## `sources/bpf-next/drivers/hv/mshv_vtl_main.c`
+- Purpose: implements the Microsoft Hyper-V VTL driver module, exposing multiple misc devices for user space control of VTL setup and execution paths: `/dev/mshv` for capability checks and VTL creation, per-VTL anon-inode fds for register/return/mmap operations, `/dev/mshv_sint` for VMBus message/event relay, `/dev/mshv_hvcall` for direct hypercalls, and `/dev/mshv_vtl_low` for mapping VTL0 address space into a VTL2 process.
+- Important symbols/config:
+  - `struct mshv_vtl`, `struct mshv_vtl_per_cpu`, `struct mshv_vtl_hvcall_fd`, `struct mshv_vtl_poll_file` are the main state carriers.
+  - Per-CPU state: `mshv_vtl_per_cpu`, `mshv_vtl_poll_file`, `num_vtl0_transitions`.
+  - Capability state comes from `mshv_vsm_page_offsets`, `mshv_vsm_capabilities`, and `mshv_has_reg_page`.
+  - IOCTL entry points split across devices: `mshv_dev_ioctl()`, `mshv_vtl_ioctl()`, `mshv_vtl_sint_ioctl()`, `mshv_vtl_hvcall_dev_ioctl()`.
+  - Register fast path: `mshv_vtl_get_set_reg()` handles selected debug registers and MTRR MSRs locally via `native_{get,set}_debugreg`, `rdmsrl`, `wrmsrl`, otherwise falls back to Hyper-V VP register hypercalls.
+  - VTL entry/exit loop is `mshv_vtl_ioctl_return_to_lower_vtl()`, driven by `hv_vp_assist_page->vtl_entry_reason`.
+- Dependencies:
+  - Tight coupling to Hyper-V internals: `hv_call_get_vp_registers`, `hv_call_set_vp_registers`, `hv_do_hypercall`, `hv_do_fast_hypercall8`, `hv_post_message`, `hv_setup_vmbus_handler`, `vmbus_isr`, `vmbus_signal_eom`.
+  - Linux kernel subsystems used heavily: miscdevice, anon inode, wait queues, tasklets, CPU hotplug, eventfd, VM fault/mmap, per-CPU storage, RCU, and page mapping APIs like `devm_memremap_pages()`.
+  - Depends on ABI definitions from `uapi/linux/mshv.h` and Hyper-V register/message layouts from `hyperv/hvhdk.h` and `asm/mshyperv.h`.
+- Integration role:
+  - Bridges user space in VTL2 with lower-VTL execution and VMBus/SynIC traffic.
+  - Hooks the global VMBus ISR via `hv_setup_vmbus_handler(mshv_vtl_vmbus_isr)` so it can siphon selected VTL2 VMBus messages/events before delegating to normal `vmbus_isr()`.
+  - Uses mmap fault offsets to expose per-CPU run pages and optional register pages to user space.
+  - Uses `mshv_vtl_low` huge-fault handlers to map raw PFN-backed VTL0 memory into a process.
+- Risks:
+  - Security-sensitive surface: direct hypercall support is gated by `CAP_SYS_ADMIN` and a one-time allow-bitmap, but still exposes powerful host interfaces.
+  - `mshv_vtl_hvcall_call()` allocates `in`/`out` pages and then `copy_from_user(in, ...)` without checking allocation failure first; a failed `__get_free_page()` would make this unsafe.
+  - `mshv_vtl_alloc_context()` uses `this_cpu_ptr()` even though it is passed a `cpu` argument from CPU hotplug setup; correctness depends on callback execution on the target CPU.
+  - Several flows assume OpenHCL/VTL2 does not support CPU hotplug after online checks; comments state this explicitly, so portability is narrow.
+  - `mshv_vtl_ioctl_add_vtl0_mem()` intentionally leaks `pgmap` lifetime until shutdown; this is design-driven but makes teardown asymmetric.
+- Study notes:
+  - Read in layers: device registration/init, VSM partition setup, per-CPU run/reg page lifecycle, then the user-visible IOCTL groups.
+  - Track the two message paths separately: intercept/return flow via assist page vs. VMBus relay flow via `/dev/mshv_sint`.
+  - The register table is a useful ABI map for which VP register names are handled locally versus via hypercall.
+
+## `sources/bpf-next/drivers/hv/ring_buffer.c`
+- Purpose: provides core Hyper-V VMBus ring-buffer mechanics for channel I/O, including initialization, cleanup, producer writes, consumer reads, iterator-based packet traversal, and signaling decisions.
+- Important symbols/config:
+  - Central type is `struct hv_ring_buffer_info`; public helpers include `hv_ringbuffer_init()`, `hv_ringbuffer_cleanup()`, `hv_ringbuffer_write()`, `hv_ringbuffer_read()`, `hv_pkt_iter_first()`, `__hv_pkt_iter_next()`, `hv_pkt_iter_close()`, and `hv_ringbuffer_get_debuginfo()`.
+  - `VMBUS_PKT_TRAILER` is fixed at 8 bytes and is part of packet stepping logic.
+  - Ring init double-maps data pages with `vmap()` (`page_cnt * 2 - 1` page array) so copies across wrap-around become linear.
+  - `feature_bits.value = 1` enables flow control support; later read as `feat_pending_send_sz`.
+  - Synchronization is split: `ring_buffer_mutex` for lifetime/debug access, `ring_lock` for outbound write serialization, and explicit memory barriers (`virt_mb`, `virt_rmb`, `virt_load_acquire`) for host/guest shared-memory ordering.
+- Dependencies:
+  - Consumed by VMBus channel code via `struct vmbus_channel`, `vmbus_setevent()`, `hv_get_bytes_to_write()`, `hv_get_bytes_to_read()`, and packet descriptor definitions from `hyperv_vmbus.h`.
+  - Relies on Hyper-V shared-memory semantics and host protocol expectations around `interrupt_mask`, `pending_send_sz`, and index updates.
+- Integration role:
+  - Outbound path: `hv_ringbuffer_write()` serializes guest->host packets, assigns/patches transaction IDs, appends previous indices, updates write index, then conditionally signals host via `hv_signal_on_write()`.
+  - Inbound path: iterator API copies a packet from shared ring memory into `pkt_buffer`, advances `priv_read_index`, and `hv_pkt_iter_close()` commits the real read index and decides whether to wake the host because space was freed.
+  - Debug path: exported debuginfo supports sysfs visibility in `vmbus_drv.c`.
+- Risks:
+  - `hv_ringbuffer_init()` leaks the vmapped ring if `pkt_buffer` allocation fails after `vmap()` succeeds; no rollback is visible in this file.
+  - Signaling logic is intentionally conservative and protocol-dependent; incorrect changes would risk host throttling or missed wakeups.
+  - Packet validation is defensive but partial: malformed host data gets clamped (`pkt_len`, `pkt_offset`) rather than rejected, which preserves robustness but may hide protocol issues.
+  - Caller must respect iterator discipline: `hv_pkt_iter_first()`/`__hv_pkt_iter_next()`/`hv_pkt_iter_close()` form a transaction.
+- Study notes:
+  - The most important logic is not copying bytes but the memory-ordering comments; they explain the guest/host race model.
+  - Compare outbound signaling (`interrupt_mask`, empty->non-empty transition) with inbound signaling (`pending_send_sz`, blocked->unblocked transition); they are intentionally different.
+
+## `sources/bpf-next/drivers/hv/vmbus_drv.c`
+- Purpose: main Hyper-V VMBus bus driver, handling bus registration, device/driver matching, channel/message interrupt dispatch, sysfs exposure, ACPI/OF resource discovery, MMIO pool management, suspend/hibernate integration, and module lifecycle.
+- Important symbols/config:
+  - Core globals: `vmbus_root_device`, `vmbus_irq`, `vmbus_interrupt`, `is_confidential`, `hyperv_mmio`, `fb_mmio`, `hyperv_cpuhp_online`.
+  - Bus object: `hv_bus` with match/probe/remove/shutdown/PM/sysfs hooks.
+  - Driver extensibility: dynamic IDs via `struct vmbus_dynid`, `new_id`/`remove_id` sysfs handlers, and `hv_vmbus_get_id()`.
+  - Interrupt path: `vmbus_isr()` -> `__vmbus_isr()` -> `vmbus_chan_sched()` plus `vmbus_message_sched()`. Under `CONFIG_PREEMPT_RT`, work is deferred to per-CPU `vmbus_irq/%u` threads.
+  - Message path: `__vmbus_on_msg_dpc()` copies Hyper-V messages into private memory, validates type/length, and either invokes handlers directly or queues work based on `channel_message_table`.
+  - Sysfs coverage is extensive: bus-level, device-level, and per-channel attributes, including optional mmap-enabled `ring` binary attribute.
+- Dependencies:
+  - Directly depends on the Hyper-V core and SynIC APIs: `hv_init`, `hv_synic_alloc`, `hv_synic_init`, `hv_synic_cleanup`, `vmbus_connect`, `vmbus_disconnect`, `vmbus_request_offers`, `vmbus_onmessage`, `vmbus_initiate_unload`, `hv_setup_vmbus_handler`.
+  - Uses ring-buffer helpers from `ring_buffer.c` for debugging and data-path coordination.
+  - Integrates with Linux bus/device model, sysfs/kobjects, ACPI, OF, IRQ APIs, workqueues, tasklets, PM/noirq, syscore ops, panic/kexec/crash notifiers, and MMIO resource management.
+- Integration role:
+  - It is the central coordinator for all Hyper-V channel drivers registered through `__vmbus_driver_register()`.
+  - Creates child `hv_device` instances, exposes per-channel kobjects under `channels/`, and mediates channel CPU retargeting through `vmbus_channel_set_cpu()`.
+  - Manages host resource windows and exports `vmbus_allocate_mmio()`/`vmbus_free_mmio()` for drivers needing guest physical MMIO ranges.
+  - Exports `vmbus_isr` specifically for the `mshv_vtl` module, matching the coupling seen in `mshv_vtl_main.c`.
+- Risks:
+  - Multiple comments document real races around offer/rescind ordering and sysfs creation vs. probe timing; callers must tolerate missing `channels/` entries transiently.
+  - Suspend/hibernate flow is intricate, especially for hv_sock and subchannels; correctness depends on workqueue draining, rescind forcing, and relid remapping.
+  - MMIO allocation walks a shared global resource list under a mutex; misuse by callers can fragment or overlap scarce Hyper-V-provided address windows.
+  - PREEMPT_RT behavior meaningfully changes interrupt execution model; latency and locking assumptions differ from non-RT path.
+- Study notes:
+  - Read this file as four subsystems: bus/device model, interrupt/message delivery, sysfs/channel observability, and platform/MMIO initialization.
+  - The long comments around `vmbus_add_dynid()`, rescind handling, and suspend/resume are high-value because they define the expected concurrency contract more clearly than the code alone.
+
+## `sources/bpf-next/drivers/hwmon/Kconfig`
+- Purpose: top-level Kconfig menu for hardware monitoring support, defining the `HWMON` subsystem gate and a very large catalog of sensor/fan/power driver options plus a few shared/internal symbols.
+- Important symbols/config:
+  - `menuconfig HWMON` is the global switch, `tristate`, `default y`, and depends on `HAS_IOMEM`.
+  - Shared/internal knobs include `HWMON_VID` and `HWMON_DEBUG_CHIP`.
+  - Driver entries are mostly `tristate` with explicit bus/platform dependencies (`I2C`, `SPI`, `PCI`, `USB_HID`, `ACPI_WMI`, `MFD_*`, `ARCH_*`, etc.), plus `select`/`imply` relationships into subsystems like `REGMAP_*`, `CRC8`, `THERMAL`, `WATCHDOG_CORE`.
+  - Includes nested subtrees via `source "drivers/hwmon/occ/Kconfig"`, `peci/Kconfig`, and `pmbus/Kconfig`.
+  - Some options define shared components rather than end-user drivers, e.g. `SENSORS_ADT7X10`, `SENSORS_LTC2947`, `SENSORS_NCT6775_CORE`, `SENSORS_SCH56XX_COMMON`.
+- Dependencies:
+  - Encodes build-time coupling across large parts of the kernel: I/O buses, platform firmware, MFD parents, thermal, watchdog, regmap, DMI, and architecture guards.
+  - Works in tandem with `drivers/hwmon/Makefile`, which maps these symbols to object files and subdirectories.
+- Integration role:
+  - Governs visibility and buildability of all hwmon drivers in this directory.
+  - Establishes module naming conventions in help text that should match object names in the Makefile.
+  - Shared symbols (`*_CORE`, `HWMON_VID`) allow common code or helpers to build only when selected by concrete drivers.
+- Risks:
+  - Kconfig/Makefile drift is a maintenance risk because there are many symbols and many shared/helper objects.
+  - `select` usage can pull in helper subsystems implicitly; wrong dependency modeling here can make configs compile but fail semantically elsewhere.
+  - Some defaults and auto-detect toggles (`SENSORS_CROS_EC`, `SENSORS_SPD5118_DETECT`) have boot-time or probing implications.
+- Study notes:
+  - Best read as taxonomy plus dependency map, not as implementation.
+  - For any given driver, check three things here: top-level dependency, selected helper libs, and whether it is a standalone driver or part of a shared core split.
+
+## `sources/bpf-next/drivers/hwmon/Makefile`
+- Purpose: maps hwmon Kconfig symbols to concrete objects/subdirectories built under `drivers/hwmon`, including core files, individual drivers, composite objects, and nested directories.
+- Important symbols/config:
+  - Core: `obj-$(CONFIG_HWMON) += hwmon.o`, `obj-$(CONFIG_HWMON_VID) += hwmon-vid.o`.
+  - Debug build knob: `ccflags-$(CONFIG_HWMON_DEBUG_CHIP) := -DDEBUG`.
+  - Composite/shared builds:
+    - `obj-$(CONFIG_SENSORS_LTC2947) += ltc2947-core.o`
+    - `obj-$(CONFIG_SENSORS_NCT6775_CORE) += nct6775-core.o`
+    - `nct6775-objs := nct6775-platform.o`
+  - Subdirectory inclusion is configuration-gated: `occ/`, `peci/`, `pmbus/`.
+  - Ordering comment at the top is meaningful: `asb100` then `w83781d` are intentionally listed early because they can override other drivers’ addresses.
+- Dependencies:
+  - Directly consumes the Kconfig symbols from `drivers/hwmon/Kconfig`.
+  - Reflects additional structural dependencies not obvious from Kconfig alone, such as shared core objects reused by bus-specific frontends.
+- Integration role:
+  - This is the build-system manifestation of the hwmon menu: every enabled symbol becomes an object, composite object, or subdir here.
+  - Provides the authoritative module/object filename mapping that should align with Kconfig help text.
+- Risks:
+  - Symbol/object mismatches are easy to introduce in such a long list; e.g. internal helper symbols must not accidentally become user-facing standalone modules unless intended.
+  - Composite object naming requires attention: `nct6775` is a logical module built from `nct6775-platform.o`, while `nct6775-core.o` is separately gated.
+  - Ordering-sensitive drivers at the top indicate probing conflicts can exist; changing order may alter runtime behavior.
+- Study notes:
+  - Use this file together with Kconfig when tracing “what gets built for symbol X”.
+  - The handful of shared-core and subdirectory entries are the highest-signal parts; the rest is mostly one-symbol-to-one-object plumbing.

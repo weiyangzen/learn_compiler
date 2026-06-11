@@ -1,0 +1,14 @@
+# Research: sources/bpf-next/drivers/net/wireless/mediatek/mt76/mt7996/mcu.c
+
+Source group: `group-002844-ae85cbdc5cf0`
+Grouped report: `Docs/researches/groups/group-002844-ae85cbdc5cf0_research.md`
+
+## `sources/bpf-next/drivers/net/wireless/mediatek/mt76/mt7996/mcu.c`
+- Purpose: main host<->firmware control plane for MT7996/MT7992/MT7990. It builds MCU request SKBs, parses responses/events, downloads patch/RAM firmware, pushes BSS/STA/beacon/rate/thermal/DFS/RRO/eeprom configuration, and translates mac80211 state into firmware TLVs.
+- Important symbols/configuration: `fw_name()` selects per-chip/per-variant firmware blobs; packed firmware ABI structs (`mt7996_patch_hdr`, `mt7996_fw_trailer`, `mt7996_fw_region`) drive patch/RAM download; module param `sr_scene_detect` gates firmware spatial-reuse scene detection; `mt7996_mcu_send_message()` and `mt7996_mcu_parse_response()` install the transport framing and timeout policy.
+- Key integration points: depends heavily on `mt76`/`mt76_connac*` helpers for MCU allocation/send/download, on mac80211 structures (`ieee80211_vif`, `ieee80211_bss_conf`, `ieee80211_link_sta`, `ieee80211_sta`), and on local helpers from `mac.h`, `eeprom.h`, `mcu.h`, `mt7996.h`. Most externally visible entry points declared in `mt7996.h` are implemented here.
+- BSS/STA path: `mt7996_mcu_add_bss_info()`, `mt7996_mcu_add_sta()`, `mt7996_mcu_add_rate_ctrl()`, BA helpers, beacon/offload helpers, MLD/EMLSR helpers, and key programming functions convert host state into ordered TLV sequences. Several comments note firmware ordering dependencies, especially for `BSS_INFO_UPDATE` and `STA_REC_UPDATE`.
+- Event path: `mt7996_mcu_rx_event()` dispatches unsolicited legacy/UNI events to log, thermal, IE countdown, radar detect, all-station stats, and WED RRO handlers. Recovery is triggered on MCU timeout in `mt7996_mcu_parse_response()` by setting reset state and queueing `reset_work`.
+- Firmware/init path: `mt7996_mcu_init_firmware()` acquires driver ownership, downloads ROM patch plus WM/DSP/WA firmware, enables logging, MWDS, RX airtime accounting, and WA RED parameter. `mt7996_mcu_exit()` powers firmware down and returns ownership.
+- Risks: firmware ABI is rigid and packed; many structs/tags/lengths are hard-coded and chip-specific. There are several device/variant branches (`is_mt7996`, `is_mt7992`, `is_mt7990`, FEM/type checks) and direct WTBL register writes during fixed-rate/GI control, so mismatched firmware or table layout changes are high-risk. Multi-link code mixes RCU dereferences, per-link band mapping, and band-index translation; that is worth studying together with mac80211 MLO call sites.
+- Study notes: read this in slices: transport (`*_send_message`, response parsing), firmware download, BSS TLVs, STA TLVs/rate control/beamforming, beacon offload, DFS/thermal/eeprom. `mcu.h` is the companion ABI reference for many request/event layouts.

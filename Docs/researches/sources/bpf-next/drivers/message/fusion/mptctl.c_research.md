@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/message/fusion/mptctl.c
+
+Source group: `group-002282-702d2dff452a`
+Grouped report: `Docs/researches/groups/group-002282-702d2dff452a_research.md`
+
+## `sources/bpf-next/drivers/message/fusion/mptctl.c`
+- Userspace control plane for Fusion MPT, exposed as misc device `mptctl`. It implements ioctl dispatch for adapter info, target info, event reporting, hard reset, firmware download/replacement, and raw MPI pass-through command execution.
+- Important symbols/configuration: global `mpctl_mutex` serializes ioctl entry; per-adapter `ioc->ioctl_cmds.mutex` serializes interrupt-driven commands; `mptctl_id` and `mptctl_taskmgmt_id` are callback slots registered with the base driver; `MPT_IOCTL_DEFAULT_TIMEOUT`, SGL sizing constants, and `MAX_KMALLOC_SZ` bound DMA buffer staging.
+- Key logic paths: `mptctl_reply()` and `mptctl_taskmgmt_reply()` copy reply/sense data into `MPT_MGMT`; `mptctl_do_taskmgmt()` builds direct task-management requests; `mptctl_timeout_expired()` escalates from timeout to task-management reset and then IOC reset; `mptctl_do_fw_download()` stages user firmware into DMA buffers and sends `MPI_FUNCTION_FW_DOWNLOAD`; `mptctl_do_mpt_command()` validates allowed MPI functions, patches SCSI fields, attaches up to one read and one write SGE, waits for completion, and copies reply/data/sense back to userspace.
+- Dependencies: relies heavily on `mptbase.h` exports and MPI message structs, plus Linux miscdevice/uaccess/compat APIs and the SCSI midlayer for target lookup and queue-tag policy. HP-specific ioctls use config-page reads and toolbox ISTWI access.
+- Integration role: this file is the only visible userspace-facing entry point. It translates the stable ioctl ABI from `mptctl.h` into raw MPI traffic and also subscribes to base-driver reset and event callbacks.
+- Risks: timeout/reset handling is intricate and races with IOC reset state. The command filter is allowlist-based but still exposes raw firmware operations to privileged users. `kbuf_alloc_2_sgl()` allocates coherent DMA buffers and then additionally `dma_map_single()`s them before freeing with the mapped address; from the visible code, that mapping/free pairing is fragile and worth auditing. Event notification uses a single global `async_queue`, so SIGIO delivery is process-global rather than per-adapter. Many ioctl errors collapse to generic `-EFAULT`/`-ENODATA`, which makes behavior harder to diagnose.

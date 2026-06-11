@@ -1,0 +1,16 @@
+## `sources/binutils-gdb/opcodes/aarch64-dis-2.c`
+
+- **Purpose:** This chunk is a large AArch64 decode dispatch tree. It inspects individual bits of a 32-bit `word` and returns an `A64_OPID_*` selector for the matched instruction form. The visible region heavily covers FP/AdvSIMD memory ops, vector permutes/table lookups, crypto instructions, MOPS/RCPC3 memory instructions, scalar/vector FP conversions, and widening/narrowing SIMD arithmetic.
+
+- **Important symbols:** `word` is the sole decoded input here, read through tests like `((word >> n) & 0x1)`. The return values are `A64_OPID_*` constants whose names encode both mnemonic and operand/address form, for example `..._ADDR_SIMPLE`, `..._ADDR_POST`, `..._SIMM9`, `..._UIMM12`, `..._REGOFF`, `..._PCREL19`, plus register classes such as `Ft`, `Fd`, `Vd`, `Rn`, `Vm`.
+
+- **Visible opcode families:**  
+  `st1/st2/st3/st4`, `ld1/ld2/ld3/ld4`, `stp/ldp/ldnp`, `ldr/str/ldur/stur`, `ldapur/stlur`; FP memory atomics like `ldfadd`, `ldfmax`, `ldfmin`, `ldfmaxnm`, `ldfminnm` and `stf*`; MOPS forms such as `cpyp*`, `cpym*`, `setgo*`, `setg*`; vector table/permute ops `tbl`, `tbx`, `luti2/luti4`, `trn1/2`, `uzp1/2`, `zip1/2`, `ext`, `dup`, `ins`, `smov`, `umov`; crypto/security ops `sha1*`, `sha256*`, `sm3*`, `sm4e`, `eor3`, `xar`, `bcax`, `aese/aesd/aesmc/aesimc`; FP/vector math such as `fadd`, `fsub`, `fmax`, `fmin`, `fcmeq`, `fmla/fmls`, `fcmla/fcadd`, `fdot`, `bfdot`, `fmmla`, `bfmmla`; scalar conversion forms `fcvtzs`, `fcvtzu`, `scvtf`, `ucvtf`; many signed/unsigned widening, narrowing, saturating, pairwise, and bitwise SIMD ops.
+
+- **Dependencies:** This code depends on external definitions of all `A64_OPID_*` constants and on downstream tables/routines that turn an op ID into mnemonic, operands, aliases, and feature gating. The chunk itself is pure decode logic: no state mutation, only pattern selection.
+
+- **Integration role:** This is one shard of the AArch64 disassembler’s front-end classifier. Its job is to collapse raw instruction bits into a canonical internal opcode ID before operand extraction/formatting. The comments show the exact bit templates being recognized, so this layer is the structural bridge between ISA encodings and higher-level disassembly output.
+
+- **Risks:** The tree is extremely order-sensitive: overlapping encodings would decode according to first matching branch. Manual edits are high-risk because nearby forms differ by single bits and many families come in scalar/vector, low/high-half, post-index/simple, and signed/unsigned variants. The newer extension-heavy areas here, especially MOPS, RCPC3, BF16/FP matrix ops, and crypto, are likely the hardest to validate by inspection alone.
+
+- **Study notes:** Read the inline bit-pattern comments as the real specification for each branch; the code around them is just the decision path to reach that pattern. The returned names are informative: suffixes like `...2`, `...l`, `...n`, `..._POST`, `..._SIMM9`, `..._UIMM12` usually explain the architectural variant being selected. A good way to study this chunk is by grouping branches into families by top-level bits: memory/FP load-store first, then MOPS/RCPC3, then vector permute/table lookup, then crypto/advanced SIMD arithmetic.

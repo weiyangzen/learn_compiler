@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/fs/xfs/xfs_log_priv.h
+
+Source group: `group-003704-884a511c209b`
+Grouped report: `Docs/researches/groups/group-003704-884a511c209b_research.md`
+
+## `sources/bpf-next/fs/xfs/xfs_log_priv.h`
+- Purpose: private logging internals: core data structures, state flags, inline helpers, reservation math, wait/wrap helpers, and CIL/log private entry points.
+- Important symbols/configuration: `struct xfs_log_iovec` and `struct xfs_log_vec` describe formatted regions and copied buffers; `enum xlog_iclog_state` defines the `iclog` state machine; `XLOG_ICL_NEED_FLUSH`/`XLOG_ICL_NEED_FUA` control cache flush/FUA semantics; `struct xlog_ticket`, `struct xlog_in_core`, `struct xfs_cil_ctx`, `struct xlog_cil_pcp`, `struct xfs_cil`, `struct xlog_grant_head`, and `struct xlog` are the main private objects; cover-state constants `XLOG_STATE_COVER_*` describe idle-log dummy transaction sequencing; CIL throttling is set by `XLOG_CIL_SPACE_LIMIT` and `XLOG_CIL_BLOCKING_SPACE_LIMIT`.
+- Dependencies: requires XFS extent-busy definitions, log-format types/macros (`xlog_rec_header`, `xlog_op_header`, LSN helpers), kernel atomics/percpu/waitqueue/workqueue APIs, and mount/AIL/CIL relationships.
+- Integration role: this header defines the contract that `xfs_log.c` and `xfs_log_cil.c` share: object layout, state bits, inline synchronization helpers (`xlog_wait`, `xlog_crack_atomic_lsn`, `xlog_assign_atomic_lsn`), LSN math (`xlog_lsn_sub`, `xlog_valid_lsn`), buffer allocation strategy (`xlog_kvmalloc`), and item space calculations (`xlog_item_space`).
+- Risks: several helpers encode delicate invariants. `xlog_valid_lsn()` relies on an unlocked sample of `l_curr_cycle` and `l_curr_block` plus a barrier/locked retry. `xlog_kvmalloc()` intentionally bypasses direct reclaim and loops until allocation succeeds, which is deliberate but nontrivial under pressure. The comments on cover-state transitions and CIL limits reflect invariants not enforced by types alone. `xlog_get_client_id()` explicitly documents endian-sensitive packed-header behavior.
+- Study notes: this header is the best map of the subsystem. Start with `struct xlog` and `struct xlog_in_core`, then `struct xfs_cil`/`xfs_cil_ctx`, then read the inline helpers used most often by the `.c` files. The long CIL space-limit comment is especially useful for understanding why reservation stealing and checkpoint throttling exist.

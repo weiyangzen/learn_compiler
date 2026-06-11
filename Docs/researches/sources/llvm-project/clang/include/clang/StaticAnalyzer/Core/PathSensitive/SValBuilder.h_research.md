@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/clang/include/clang/StaticAnalyzer/Core/PathSensitive/SValBuilder.h
+
+Source group: `group-004816-ec8260c3fce2`
+Grouped report: `Docs/researches/groups/group-004816-ec8260c3fce2_research.md`
+
+## `sources/llvm-project/clang/include/clang/StaticAnalyzer/Core/PathSensitive/SValBuilder.h`
+Purpose: defines the abstract constructor/evaluator for analyzer symbolic values (`SVal`). Important symbols/configuration: `SValBuilder` owns `BasicValueFactory`, `SymbolManager`, and `MemRegionManager`; exposes cast/unary/binary evaluation hooks; and provides many constructors for conjured symbols, heap/alloca regions, lazy compound values, member pointers, nulls, array indices, and `this` regions. Dependencies: AST/CFG types, `ProgramState_Fwd`, `SVals`, `SymExpr`, `MemRegion`, `CallEvent`, and analyzer options. Integration role: this is the main bridge from AST semantics to analyzer-domain values and symbols, while delegating backend-specific arithmetic reasoning to subclasses like the “simple” builder. Risks: precision depends on subclass implementations of `evalBinOp*`, `getKnownValue`, and simplification; symbol-conjuring APIs are easy places to lose alias/equivalence information; location-vs-nonlocation conventions are subtle and shape downstream constraint handling. Study notes: understand the ownership graph (`SValBuilder` contains symbol/region managers) and the rule that loc-typed symbols are usually wrapped as `loc::MemRegionVal` via `makeSymbolVal`.

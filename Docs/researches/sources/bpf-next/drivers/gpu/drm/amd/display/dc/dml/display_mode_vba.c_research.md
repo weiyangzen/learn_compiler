@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/gpu/drm/amd/display/dc/dml/display_mode_vba.c
+
+Source group: `group-001411-d8c6990abe42`
+Grouped report: `Docs/researches/groups/group-001411-d8c6990abe42_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/amd/display/dc/dml/display_mode_vba.c`
+- Purpose: main adapter between external pipe/SOC/IP inputs and the DML “VBA” working state. It caches inputs, materializes `mode_lib->vba.*` arrays, triggers `mode_lib->funcs.recalculate()` / `validate()`, and exposes many getter APIs for calculated clocks, watermarks, bandwidth, and per-pipe timing values.
+- Important symbols: `dml_get_voltage_level()` is the main entry that compares cached `soc`, `ip`, and `pipes`, optionally recalculates, validates, and returns `vba.VoltageLevel`. `fetch_socbb_params()`, `fetch_ip_params()`, and `fetch_pipe_params()` copy normalized inputs into the huge `vba` state. The `dml_get_attr_func` / `dml_get_pipe_attr_func` macros generate most public getters. Utility routines include `ModeSupportAndSystemConfiguration()`, `Calculate256BBlockSizes()`, `CalculateMinAndMaxPrefetchMode()`, `PixelClockAdjustmentForProgressiveToInterlaceUnit()`, and `CalculateWriteBackDISPCLK()`.
+- Dependencies: relies heavily on `struct display_mode_lib` layout from `display_mode_lib.h`, especially `soc`, `ip`, `vba`, `funcs`, and cached `display_e2e_pipe_params_st` data. Math helpers come from `dml_inline_defs.h`; logging/assertions come from the DML/logger environment.
+- Integration role: this is the public-facing query layer for higher display code. Other code can ask for “current urgent watermark”, “per-pipe DPPCLK”, “surface size in MALL”, etc. without understanding internal spreadsheet-style state.
+- Risks: cache invalidation uses `memcmp()` on struct payloads, so padding or partially initialized pipe structs can force false recalculations or hide semantic changes. `fetch_pipe_params()` contains many hardcoded policy defaults and `TODO` comments, so callers must understand some fields are approximated. There is also an unusual `for (i = 0; i <= mode_lib->vba.soc.num_states; i++)` population loop that is layout-sensitive and worth checking against array bounds/constants.
+- Study notes: the pipe-to-plane collapsing logic is important. Horizontal split pipes are merged into one plane via `pipe_plane[]`/`DPPPerPlane[]`, overlays are grouped via `BlendingAndTiming[]`, and VM/MALL/immediate-flip flags are derived here before deeper DML math runs.

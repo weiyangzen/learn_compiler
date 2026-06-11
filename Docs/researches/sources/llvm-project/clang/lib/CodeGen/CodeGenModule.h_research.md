@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/clang/lib/CodeGen/CodeGenModule.h
+
+Source group: `group-004889-868484fc6cf3`
+Grouped report: `Docs/researches/groups/group-004889-868484fc6cf3_research.md`
+
+## `sources/llvm-project/clang/lib/CodeGen/CodeGenModule.h`
+- Purpose: central per-translation-unit state holder for Clang IR generation. `CodeGenModule` owns target/runtime adapters, symbol caches, deferred-emission queues, metadata builders, ABI lowering hooks, global ctor/dtor accumulation, sanitizer/coverage/PGO state, and many address/name lookup services.
+- Important symbols/configuration: `CounterPair` models executed/skipped coverage counters; `InstrProfStats` aggregates PGO diagnostics; `BlockByrefHelpers` abstracts `__block` copy/dispose helpers; `CodeGenModule` exposes many policy gates such as `shouldUseLLVMABILowering()`, `isObjCDirectPreconditionThunkEnabled()`, `shouldEmitRTTI()`, `shouldZeroInitPadding()`, `shouldEmitConvergenceTokens()`, and pointer-auth helpers. Experimental ABI lowering is explicitly gated on `-fexperimental-abi-lowering`.
+- Dependencies: pulls in AST decl/type infrastructure, runtime interfaces (`CGObjCRuntime`, `CGOpenMPRuntime`, `CGCUDARuntime`, `CGHLSLRuntime`), TBAA (`CodeGenTBAA`), type lowering (`CodeGenTypes`), coverage/PGO, sanitizer metadata, LLVM IR/module/value APIs, and target/ABI metadata.
+- Integration role: almost every CodeGen subsystem hangs off this object. It is the broker between AST semantics and emitted LLVM entities: mangled names, linkage/visibility, runtime function declarations, vtables, globals, thread-locals, metadata, and final module-level fixups in `Release()`.
+- Risks: this header shows very high responsibility concentration and many mutable caches/queues (`DeferredDecls`, replacement maps, emitted/deferred vtables, thread-local init lists). Ordering bugs are plausible, especially around deferred emission, incremental mode, alias/ifunc emission, and global init/finalizer priority handling. The many feature gates imply target- and language-mode-specific behavior can diverge subtly.
+- Study notes: follow these clusters when reading implementation: symbol creation (`GetAddrOf*`, `GetOrCreateLLVM*`), function/global attributes (`setGVProperties`, `SetLLVMFunctionAttributes*`), deferred work (`EmitDeferred`, `EmitDeferredVTables`, multiversion functions), type metadata/KCFI/CFI APIs, and runtime-specific entrypoints.

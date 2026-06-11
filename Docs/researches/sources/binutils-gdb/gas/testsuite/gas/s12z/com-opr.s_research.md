@@ -1,0 +1,7 @@
+# Research: sources/binutils-gdb/gas/testsuite/gas/s12z/com-opr.s
+
+Source group: `group-000264-572e7110b15a`
+Grouped report: `Docs/researches/groups/group-000264-572e7110b15a_research.md`
+
+## `sources/binutils-gdb/gas/testsuite/gas/s12z/com-opr.s`
+Purpose: positive memory-operand complement coverage. Symbols/config: `com.b/.w/.l` on indirect/indexed forms. Dependencies/integration: width suffix plus addressing parser. Risks/study: straightforward.

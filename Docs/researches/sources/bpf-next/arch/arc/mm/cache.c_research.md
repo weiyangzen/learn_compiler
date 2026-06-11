@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/arch/arc/mm/cache.c
+
+Source group: `group-000683-c8ad286fa701`
+Grouped report: `Docs/researches/groups/group-000683-c8ad286fa701_research.md`
+
+## `sources/bpf-next/arch/arc/mm/cache.c`
+Purpose: central ARC cache-management implementation spanning L1 I/D cache, optional shared L2/SLC, DMA cache ops, icache-dcache synchronization, IOC setup, and boot-time cache geometry validation. Important symbols/configuration include cache descriptors `ic_info/dc_info/slc_info`, function pointers `_cache_line_loop_ic_fn` and `__dma_cache_*`, line-loop helpers `__cache_line_loop_v3/v4`, SLC helpers `slc_op_*`, exported APIs like `flush_icache_range`, `__sync_icache_dcache`, `dma_cache_*`, and init paths `arc_cache_mumbojumbo`, `arc_cache_init_master`, `arc_cache_init`; behavior is heavily gated by `CONFIG_ARC_HAS_{I,D}CACHE`, `CONFIG_ARC_MMU_V3`, `CONFIG_ISA_ARCV2`, `CONFIG_HIGHMEM`, `CONFIG_SMP`, and PAE40 state. Dependencies are low-level AUX register access, MMU/cache register layouts, page/folio helpers, DMA synchronization call chains, and SMP IPIs. Integration role: this file is the architecture cache policy hub that other MM, DMA, module loading, JIT, and page-fault paths rely on. Risks/study notes: many branches encode hardware-specific programming models and errata workarounds, especially aliasing I-cache vs PIPT/VIPT D-cache, PAE40 upper-address register maintenance, IOC/highmem incompatibility, and SLC serialization; follow the init-selected function pointers to understand runtime behavior.

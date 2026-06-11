@@ -1,0 +1,7 @@
+# Research: sources/babeltrace/configure.ac
+
+Source group: `group-000001-6cdc80a75dca`
+Grouped report: `Docs/researches/groups/group-000001-6cdc80a75dca_research.md`
+
+## `sources/babeltrace/configure.ac`
+Purpose: master Autoconf configuration script defining versioning, feature switches, dependency checks, compiler/linker policy, generated files, and final configure-time reporting. Important symbols/configuration: project version macros (`bt_version_*`), libtool ABI version (`bt_lib_version`), many `AE_FEATURE(...)` toggles (`python-bindings`, `python-plugins`, `debug-info`, docs, tests, vendored deps, sanitizers, `Werror`), environment overrides (`BABELTRACE_*`, `PYTHON_*`), global flags (`AM_CFLAGS`, `AM_CXXFLAGS`, `AM_CPPFLAGS`, `AM_LDFLAGS`), and `AC_CONFIG_FILES(...)` targets. Dependencies: Autoconf/Automake/libtool macros, pthreads, GLib ≥ 2.56, optional SWIG/Sphinx/elfutils/{fmt}/Catch2/pytest/Bison/Flex/Asciidoctor/xmlto, plus project-specific `AE_*` and `AX_*` macros from `m4`. Integration role: this is the build contract for every installed header/library/tool in the subset and it encodes platform-specific behavior, optional ABI-affecting feature sets, and test/doc enablement. Risks/study notes: many features are interdependent; shared-library requirements for Python bindings/plugins and fallback linker logic are easy integration failure points; warning/sanitizer flags and `FMT_EXCEPTIONS=0` can materially change build/runtime behavior.

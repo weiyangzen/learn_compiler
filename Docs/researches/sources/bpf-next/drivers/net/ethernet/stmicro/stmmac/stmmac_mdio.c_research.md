@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/net/ethernet/stmicro/stmmac/stmmac_mdio.c
+
+Source group: `group-002656-49324d5d7d9e`
+Grouped report: `Docs/researches/groups/group-002656-49324d5d7d9e_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/stmicro/stmmac/stmmac_mdio.c`
+- **Purpose:** MDIO bus implementation for STMMAC, including Clause 22/45 accesses, XGMAC-vs-GMAC register formatting, MDIO bus registration/unregistration, optional GPIO reset, xPCS discovery, and MDC clock divider selection.
+- **Important symbols/configuration:** low-level wait/helper path `stmmac_mdio_wait()`, generic access core `stmmac_mdio_access()`, XGMAC-specific format/read/write helpers (`stmmac_xgmac2_*`), legacy/GMAC4 helpers (`stmmac_mdio_read/write_c22/c45`), MDIO reset hook `stmmac_mdio_reset()`, PCS setup/cleanup, and CSR-to-MDC tables `stmmac_*_csr_to_mdc`. `stmmac_mdio_bus_config()` computes `priv->gmii_address_bus_config` from platform `clk_csr` or runtime clock rate.
+- **Dependencies:** Linux `mii_bus`, phylib/of_mdio/fwnode/property APIs, runtime PM, optional GPIO reset, and xPCS helpers (`xpcs_create_*`, `xpcs_destroy`). It relies on `priv->hw->mii` register layout/masks supplied by the main driver/hardware interface layer.
+- **Integration role:** called from probe via `stmmac_mdio_register()` before phylink setup. It selects bus ops based on `core_type`, registers the bus, optionally scans for a PHY, sets `priv->plat->phy_addr` when autodetecting, and exposes `priv->mii` for later PHY attach and locking. `stmmac_pcs_setup()` discovers a PCS either from platform callbacks, `pcs-handle`, or a masked MDIO address.
+- **Risks:** bus behavior differs materially by core generation: XGMAC pre-2.20 only supports Clause 22 PHY addresses `0..3`, GMAC4 adds dedicated Clause 45 encoding, and CSR divider selection is truncated against a hardware mask. All accesses bracket runtime PM and poll for busy bits; failures here block PHY communication and link bring-up. Reset behavior is conditional on platform config and OF properties, with a legacy dummy-write workaround for some PHYs.
+- **Study notes:** start with `stmmac_mdio_register()` to see which accessors become active for each MAC type, then read `stmmac_mdio_access()` and `stmmac_xgmac2_mdio_*()` for register protocol differences. The clock-divider tables are hardware-policy data, not generic phylib logic. PCS setup is separate from PHY discovery and can use firmware handles or MDIO-attached devices.

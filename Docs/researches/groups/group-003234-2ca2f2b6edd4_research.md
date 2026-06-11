@@ -1,0 +1,81 @@
+## `sources/bpf-next/drivers/scsi/megaraid/megaraid_sas_fp.c`
+
+- Purpose: fast-path RAID-map logic for MegaRAID logical-drive I/O. It translates logical blocks/stripes into physical disk/span/arm/block coordinates, prepares RAID context metadata, and maintains uneven-span and RAID1 load-balancing state.
+- Important symbols/config:
+  - `lb_pending_cmds` module param controls RAID1 mirror load-balance skew threshold.
+  - `MR_PopulateDrvRaidMap()` copies firmware RAID-map variants (`dynamic`, `EXT`, legacy) into the driver-local `MR_DRV_RAID_MAP_ALL`.
+  - `MR_ValidateMapInfo()` validates map size, converts capability fields to CPU endianness, refreshes `log_to_span` and load-balance tables.
+  - `MR_BuildRaidContext()` is the central I/O path helper: computes rows/strips, region-lock bounds, fast-path eligibility, and optionally physical mapping.
+  - `MR_GetPhyParams()` / `mr_spanset_get_phy_params()` compute PD handle, span/arm, and physical block; uneven-span helpers include `get_row_from_strip()`, `get_strip_from_row()`, `get_arm_from_strip()`.
+  - `mr_update_span_set()` materializes span-set lookup tables from RAID-map quads; `get_updated_dev_handle()` applies RAID1 read load balancing.
+- Dependencies visible here:
+  - Heavy use of structs/constants from `megaraid_sas_fusion.h` and controller state in `struct fusion_context`.
+  - Depends on adapter-family feature branches (`THUNDERBOLT_SERIES`, `INVADER_SERIES`, `VENTURA_SERIES`) and per-instance flags like `UnevenSpanSupport`, `r56_div_offload`.
+  - Uses Linux endian helpers and `do_div` wrappers (`mega_mod64`, `mega_div64_32`).
+- Integration role:
+  - Serves as the mapping engine used by the fusion I/O builder in `megasas_build_ldio_fusion()`.
+  - Produces `RAID_CONTEXT` / `RAID_CONTEXT_G35` fields consumed directly by firmware fast-path requests.
+  - Maintains per-map derived state (`load_balance_info`, `log_to_span`) that other code treats as cached controller topology.
+- Risks:
+  - Division-by-zero checks only log and continue; callers rely on map validity to avoid bad arithmetic.
+  - Sentinel handling uses unsigned return types with `-1U` / `-1ULL`, which is easy to misuse.
+  - Correctness is sensitive to firmware-provided counts, quad ranges, endianness conversion, and adapter-family-specific rules.
+  - Region-lock sizing and uneven-span row/strip transforms are intricate and likely regression-prone.
+- Study notes:
+  - Read in order: `MR_PopulateDrvRaidMap()` -> `MR_ValidateMapInfo()` -> `MR_BuildRaidContext()` -> `MR_GetPhyParams()` / uneven-span variants.
+  - Track the split between even-span and uneven-span paths; the latter uses precomputed `LD_SPAN_INFO` rather than simple `rowDataSize`.
+  - RAID1-specific behavior is spread across mirror selection, alternate device handles, and outstanding-command balancing.
+
+## `sources/bpf-next/drivers/scsi/megaraid/megaraid_sas_fusion.c`
+
+- Purpose: main Fusion-controller implementation. It owns firmware initialization, DMA resource allocation, SCSI/MFI request construction, interrupt/reply processing, task management, crash-dump handling, and adapter reset/OCR.
+- Important symbols/config:
+  - Initialization/allocation: `megasas_fusion_update_can_queue()`, `megasas_configure_queue_sizes()`, `megasas_alloc_cmds_fusion()`, `megasas_alloc_request_fusion()`, `megasas_alloc_reply_fusion()`, `megasas_alloc_rdpq_fusion()`, `megasas_ioc_init_fusion()`, `megasas_init_adapter_fusion()`.
+  - RAID-map sync: `megasas_get_map_info()`, `megasas_sync_map_info()`, `megasas_sync_pd_seq_num()`.
+  - I/O build path: `megasas_make_sgl()`, `megasas_make_prp_nvme()`, `megasas_set_pd_lba()`, `megasas_build_ldio_fusion()`, `megasas_build_syspd_fusion()`, `megasas_build_io_fusion()`, `megasas_build_and_issue_cmd_fusion()`.
+  - Completion/IRQ path: `complete_cmd_fusion()`, `megasas_isr_fusion()`, `megasas_irqpoll()`, `megasas_blk_mq_poll()`.
+  - Recovery path: `megasas_wait_for_outstanding_fusion()`, `megasas_reset_fusion()`, `megasas_refire_mgmt_cmd()`, `megasas_fusion_crash_dump()`.
+  - Task management: `megasas_issue_tm()`, `megasas_task_abort_fusion()`, `megasas_reset_target_fusion()`.
+- Dependencies visible here:
+  - Linux PCI/DMA/scsi/blk-mq/workqueue/irq_poll primitives.
+  - Protocol and memory-layout definitions from `megaraid_sas_fusion.h`.
+  - Cross-file helpers such as `MR_BuildRaidContext()`, `MR_ValidateMapInfo()`, `megasas_complete_cmd()`, `megasas_get_cmd()`, `megasas_get_ctrl_info()`, `megasas_setup_jbod_map()`.
+- Integration role:
+  - This is the concrete backend behind `megasas_instance_template_fusion`; probe/reset/interrupt and I/O submission all route through here.
+  - Bridges kernel SCSI commands to firmware request descriptors and RAID/MPI messages.
+  - Coordinates cached controller topology, per-command DMA buffers, and firmware/driver state machines.
+- Risks:
+  - DMA allocations must satisfy same-4GB constraints for several buffers; fallback alignment logic is subtle and hardware-specific.
+  - Multiple feature forks by adapter generation (`INVADER`, `AERO`, `VENTURA`, SR-IOV) make control flow fragmented.
+  - Reply processing mixes IRQ, irq_poll, polling, and reset-time draining; counter balance (`fw_outstanding`, `ldio_outstanding`, per-device busy counts) must remain exact.
+  - NVMe PRP building is page-boundary-sensitive and easy to break.
+  - Reset/OCR code reuses and refires in-flight management commands; mistakes here can strand commands or double-complete them.
+- Study notes:
+  - Best reading order: adapter init/allocation -> I/O build path -> completion path -> OCR/reset path.
+  - Distinguish command classes clearly: LD fast-path, LD firmware-path, system-PD I/O, and MFI passthrough all share infrastructure but differ in descriptor flags and `Function`.
+  - `complete_cmd_fusion()` is the central completion dispatcher; most runtime behavior converges there.
+
+## `sources/bpf-next/drivers/scsi/megaraid/megaraid_sas_fusion.h`
+
+- Purpose: firmware-facing ABI/layout header for Fusion MegaRAID controllers. It defines request/reply descriptors, RAID context formats, RAID-map layouts, task-management messages, stream/load-balance metadata, and the driver’s `fusion_context`.
+- Important symbols/config:
+  - Controller/queue constants: `MEGA_MPI2_RAID_DEFAULT_IO_FRAME_SIZE`, `MAX_MSIX_QUEUES_FUSION`, `RDPQ_MAX_INDEX_IN_ONE_CHUNK`, descriptor flag values, IOC init constants.
+  - RAID context ABI: legacy `struct RAID_CONTEXT` and Ventura/G35 `struct RAID_CONTEXT_G35`, plus helpers `set_num_sge()`, `get_num_sge()`, `is_stream_detected()`.
+  - Firmware message layouts: `MPI2_RAID_SCSI_IO_REQUEST`, `MPI2_IOC_INIT_REQUEST`, request/reply descriptor unions, task-management request/reply structs.
+  - RAID topology/map types: `MR_LD_RAID`, `MR_LD_SPAN_MAP`, `MR_FW_RAID_MAP`, `MR_FW_RAID_MAP_EXT`, `MR_FW_RAID_MAP_DYNAMIC`, `MR_DRV_RAID_MAP`.
+  - Driver runtime state: `struct megasas_cmd_fusion`, `struct LD_LOAD_BALANCE_INFO`, `LD_SPAN_INFO`, `struct fusion_context`.
+- Dependencies visible here:
+  - Relies on kernel endian types, packing/flexible-array helpers, and bitfield layout conventions.
+  - Shared by both fast-path mapping code and fusion controller runtime code.
+- Integration role:
+  - Defines the binary contract for DMA buffers sent to firmware and parsed from firmware.
+  - Centralizes controller-generation feature flags and data structures needed across the driver.
+  - `fusion_context` is the owning container for command pools, reply queues, RAID maps, and derived per-LD state.
+- Risks:
+  - Many structs are ABI-critical: bitfields, `__packed`, endianness annotations, and overlay unions must match firmware exactly.
+  - Multiple RAID-map formats coexist; callers must choose the correct size/count rules.
+  - Macro-heavy flag packing (`span_arm`, `routing_flags`, `raid_flags`, stream bits) is compact but hard to validate by inspection.
+- Study notes:
+  - Learn the two RAID context formats first; much of the `.c` branching is “legacy vs G35/Ventura”.
+  - Keep the three RAID-map families straight: legacy flexible `MR_FW_RAID_MAP`, fixed-size `EXT`, and descriptor-driven `DYNAMIC`.
+  - `fusion_context` is the quickest way to understand what persistent state the runtime actually owns.

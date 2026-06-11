@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/input/mouse/sentelic.c
+
+Source group: `group-002027-2b4e6041a859`
+Grouped report: `Docs/researches/groups/group-002027-2b4e6041a859_research.md`
+
+## `sources/bpf-next/drivers/input/mouse/sentelic.c`
+Purpose: Sentelic Finger Sensing Pad PS/2 driver implementing low-level register/page access, protocol activation, optional absolute/semi-MT mode for newer hardware, scrolling/on-pad click features for older hardware, sysfs controls, and packet parsing. Important symbols are the register access helpers (`fsp_reg_read/write`, page variants), feature toggles (`fsp_opc_tag_enable`, `fsp_onpad_vscr`, `fsp_onpad_hscr`), sysfs attributes (`setreg`, `getreg`, `page`, `vscroll`, `hscroll`, `flags`, `ver`), packet handler `fsp_process_byte()`, and `fsp_activate_protocol()`. Dependencies are `psmouse`, `libps2`, input MT APIs, sysfs attribute machinery from `psmouse.h`, and constants from `sentelic.h`. Integration role: this is one of the more register-heavy PS/2 extensions; `psmouse-base.c` probes it late because its detection can upset TrackPoint devices, and init customizes the device into either enhanced relative or semi-MT absolute mode depending on hardware version. Risks/study notes: register I/O is intricate and uses value swapping/inversion to avoid protocol collisions, some operations temporarily deactivate/reactivate the device, old/new hardware split is substantial, and sysfs writes expose direct hardware register mutation.

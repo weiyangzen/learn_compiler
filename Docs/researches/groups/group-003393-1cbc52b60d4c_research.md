@@ -1,0 +1,153 @@
+## `sources/bpf-next/drivers/tty/vt/gen_ucs_fallback_table.py`
+- Purpose: generates `ucs_fallback_table.h`, a BMP-only Unicode fallback map for terminal rendering when no glyph exists. Output is a 2-level page/entry table plus a range marker for compact storage.
+- Important symbols/config:
+  - `DEFAULT_OUT_FILE = "ucs_fallback_table.h"`
+  - `RANGE_MARKER = 0x00` marks compressed ranges in page entries.
+  - `generate_fallback_map()` walks `0x0080..0xFFFF`, uses `unidecode()` only when transliteration is exactly one ASCII char, then overlays `get_special_overrides()`.
+  - `get_special_overrides()` is the policy core: manual mappings for ligatures, arrows, math negations, punctuation, symbols, fullwidth ASCII exclusion, and explicit “drop from table” entries via fallback `0`.
+  - `compress_ranges()` compresses only runs of 3+ consecutive offsets with identical fallback.
+- Dependencies: Python stdlib `unicodedata`, `argparse`, `collections`, `pathlib`, plus external `unidecode`; optional `importlib.metadata.version()` for version stamping.
+- Integration role: feeds `ucs.c`’s `ucs_get_fallback()` with `ucs_fallback_pages[]`, `ucs_fallback_entries[]`, and `UCS_PAGE_ENTRY_RANGE_MARKER`. Script intentionally omits fullwidth ASCII because `ucs.c` handles `0xFF01..0xFF5E` programmatically.
+- Risks:
+  - Output depends on installed `unidecode` version; generated header is not reproducible unless that dependency is pinned.
+  - BMP-only coverage means no non-BMP fallback support.
+  - Bare `except:` blocks hide failures and may mask environment issues.
+  - `RANGE_MARKER == 0` makes correctness depend on excluded zero-valued entries being fully filtered before emission.
+- Study notes: the generated lookup format is optimized for binary search by high byte page, then offset-with-optional-range semantics. Manual overrides are as important as transliteration because the terminal needs single-cell semantic approximations, not full transliterations.
+
+## `sources/bpf-next/drivers/tty/vt/gen_ucs_recompose_table.py`
+- Purpose: generates `ucs_recompose_table.h`, mapping `(base, combining mark)` BMP pairs to precomposed BMP code points for terminal-side recomposition.
+- Important symbols/config:
+  - `COMMON_RECOMPOSITION_PAIRS` is the default curated table for common Latin/Greek/Cyrillic cases.
+  - `collect_all_recomposition_pairs()` derives all simple canonical 2-part decompositions from `unicodedata.decomposition()`, excluding compatibility decompositions and non-BMP values.
+  - `validate_common_pairs()` checks that curated common pairs still match current Unicode data.
+  - `generate_recomposition_table(use_full_list=False)` emits sorted `ucs_recomposition_table[]` and boundary macros `UCS_RECOMPOSE_{MIN,MAX}_{BASE,MARK}` for fast rejection in C.
+- Dependencies: Python stdlib `unicodedata`, `argparse`, `textwrap`, `pathlib`.
+- Integration role: `ucs.c` uses the generated sorted table with binary search in `ucs_recompose()`. `vt.c` then uses `ucs_recompose()` during zero-width combining mark handling.
+- Risks:
+  - BMP-only design is deliberate for `u16` storage; non-BMP recomposition is impossible here.
+  - Unicode database changes can break validation of the hand-curated common list.
+  - Default mode favors smaller tables over completeness; behavior differs materially from `--full`.
+- Study notes: this generator enforces a strong contract between Python Unicode data and kernel table contents. The boundary macros are a small but important runtime optimization before binary search.
+
+## `sources/bpf-next/drivers/tty/vt/gen_ucs_width_table.py`
+- Purpose: generates `ucs_width_table.h`, splitting Unicode into zero-width and double-width interval tables for runtime width classification.
+- Important symbols/config:
+  - `KNOWN_ZERO_WIDTH`, `EMOJI_ZERO_WIDTH`, `REGIONAL_INDICATORS`, `EMOJI_RANGES` encode policy overrides beyond raw Unicode East Asian Width.
+  - `create_width_tables()` scans full Unicode `0x0..0x10FFFF`, classifies combining marks and `Cf` as width 0, EAW `F/W` as width 2, most others as width 1, then overlays emoji-specific width policy.
+  - `write_tables()` splits ranges into BMP/non-BMP arrays of `ucs_interval16`/`ucs_interval32`.
+- Dependencies: Python stdlib `unicodedata`, `argparse`, `pathlib`.
+- Integration role: `ucs.c` includes the generated header and answers `ucs_is_zero_width()` / `ucs_is_double_width()` via binary search; `vt.c` relies on those functions when laying out Unicode text.
+- Risks:
+  - Width policy intentionally diverges from pure Unicode properties for emoji; compatibility with other terminals depends on this heuristic staying aligned with real-world expectations.
+  - Treating all `Cf` as zero-width is a simplification tied to lack of bidi/shaping support.
+  - Full-range scan is expensive at generation time but acceptable as an offline step.
+- Study notes: the script distinguishes stored policy from Unicode defaults. Regional indicators are forced single-width so paired flags render as combined width 2 at a higher semantic level.
+
+## `sources/bpf-next/drivers/tty/vt/keyboard.c`
+- Purpose: main VT keyboard/input path. Translates Linux input events into VT actions, escape sequences, UTF-8 text, lock/LED state changes, raw/mediumraw streams, and ioctl-visible keyboard configuration.
+- Important symbols/config:
+  - Handler dispatch tables: `k_handler[16]` for keysym types, `fn_handler[]` for special actions.
+  - Global keyboard state: `kbd_table[]`, `key_down`, `shift_down[]`, `shift_state`, `diacr`, `dead_key_next`, keypad compose state, lock/LED fields.
+  - Input integration: `kbd_handler`, `kbd_connect()/kbd_event()/kbd_disconnect()`, raw scancode helpers, `emulate_raw()`.
+  - Unicode/composition: `to_utf8()`, `put_queue_utf8()`, `handle_diacr()`, braille path `k_brl*()`, modifier-aware CSI output `k_cur()`/`k_csi()`.
+  - LED/tasklet path: `keyboard_tasklet`, `kbd_bh()`, `set_leds()`, optional LED trigger integration under `CONFIG_INPUT_LEDS && CONFIG_LEDS_TRIGGERS`.
+  - Ioctl helpers: diacritic table get/set, keymap entry get/set, function-string tables, keycode remap, LED mode/state, keyboard mode/meta mode.
+  - Tunables: module params `brl_timeout`, `brl_nbchords`.
+- Dependencies:
+  - Input subsystem (`input_handler`, injected events, keymaps, repeat, LEDs, sounds).
+  - VT/core helpers from `vt.c` and console map APIs (`set_console`, `scrollback`, `conv_*`, `accent_table`, `vc_cons`).
+  - TTY flip buffer APIs for emitting bytes.
+- Integration role: sits between hardware/input devices and VT terminal semantics. It updates per-console keyboard mode state consumed by `vt.c`, drives LED state back to devices, and exposes configuration to `vt_ioctl.c`.
+- Risks:
+  - Multiple shared globals plus mixed locking (`kbd_event_lock`, `led_lock`, `func_buf_lock`, tasklet context) make race analysis important.
+  - Some helpers note locking concerns explicitly (`FIXME: review locking for vt.c callers`).
+  - Raw/mediumraw compatibility behavior is architecture-sensitive (`x86_keycodes`, SPARC special cases).
+  - Keymap fallback logic for modifier-aware `KT_CUR`/`KT_CSI` is subtle and easy to regress.
+- Study notes: start from `kbd_event()` -> `kbd_keycode()` -> notifier chain -> keysym dispatch. The main conceptual split is between input-layer keycodes, VT keymaps, and final emitted bytes/Unicode.
+
+## `sources/bpf-next/drivers/tty/vt/selection.c`
+- Purpose: VT text selection/copy/paste implementation, including selection highlighting, word/line expansion, UTF-8 extraction, and bracketed paste emission into the active tty line discipline.
+- Important symbols/config:
+  - Global state `vc_sel`: selected console, byte buffer, selection bounds, mutex.
+  - Rendering helpers: `highlight()`, `highlight_pointer()`, `clear_selection()`.
+  - Character extraction: `sel_pos()` chooses Unicode or legacy glyph translation; `store_utf8()` encodes selected code points.
+  - Word classification: `inwordLut[]`, `inword()`, user-reloadable via `sel_loadlut()`.
+  - Main flows: `set_selection_user()`, `set_selection_kernel()`, `vc_do_selection()`, `paste_selection()`.
+- Dependencies:
+  - VT screen helpers from `vt.c`: `invert_screen`, `complement_pos`, `screen_glyph[_unicode]`, `vt_do_kdgkbmode`, `mouse_report`, `poke_blanked_console`.
+  - TTY line discipline APIs for paste injection.
+- Integration role: user-facing `TIOCLINUX` selection support and kernel-internal selection management for console UIs. It bridges screen memory to pasted byte streams.
+- Risks:
+  - File comments admit incomplete locking; highlight operations can be invoked from scrollback/front paths.
+  - `paste_selection()` deliberately interacts with ldisc without global console locking and may block/retry on throttling.
+  - Selection buffer content differs between Unicode and non-Unicode console mode.
+- Study notes: selection coordinates are screen-memory byte offsets, not cell indices; many helpers step by `2` because glyph/attribute cells are 2 bytes in the legacy buffer.
+
+## `sources/bpf-next/drivers/tty/vt/ucs.c`
+- Purpose: runtime Unicode helper layer for VT code. Supplies width classification, combining-mark recomposition, and glyph fallback lookup from generated tables.
+- Important symbols/config:
+  - Interval structs `ucs_interval16` / `ucs_interval32` and binary-search helpers `cp_in_range16/32()`.
+  - Width API: `ucs_is_zero_width()`, `ucs_is_double_width()`, backed by `ucs_width_table.h`.
+  - Recomposition API: `struct ucs_recomposition`, `ucs_recompose()`, boundary macros from `ucs_recompose_table.h`.
+  - Fallback API: page-descriptor/page-entry 2-level lookup in `ucs_get_fallback()`, backed by `ucs_fallback_table.h`.
+  - `ucs_get_fallback()` special-cases fullwidth ASCII `0xFF01..0xFF5E` instead of storing them in the generated table.
+- Dependencies: generated headers from the three Python scripts, `__inline_bsearch`, console map types.
+- Integration role: called by `vt.c`’s Unicode write path to decide cell width, merge combining marks, and approximate unsupported glyphs.
+- Risks:
+  - `cp_in_range16/32()` assume non-empty tables and sorted ranges.
+  - Recomposition and fallback are BMP-limited by table design.
+  - Fallback lookup’s range encoding depends on adjacent-entry semantics (`RANGE_MARKER` followed by end/fallback tuple), so generator/runtime must stay in lockstep.
+- Study notes: this file is compact but central to modern VT Unicode behavior; understanding it makes `vt.c`’s write path much easier.
+
+## `sources/bpf-next/drivers/tty/vt/vc_screen.c`
+- Purpose: implements `/dev/vcs*` character devices for reading/writing virtual console screen contents, including glyph mode, Unicode mode, and optional attribute-prefixed mode.
+- Important symbols/config:
+  - Minor encoding macros: `console(inode)`, `use_unicode(inode)`, `use_attributes(inode)`.
+  - `struct vcs_poll_data` plus VT notifier integration provide `poll()`/`SIGIO` update and deallocation notifications.
+  - Size/layout logic: `vcs_size()`, `HEADER_SIZE`, `CON_BUF_SIZE`.
+  - Read paths: `vcs_read_buf_uni()`, `vcs_read_buf_noattr()`, `vcs_read_buf()`, `vcs_read()`.
+  - Write paths: `vcs_write_buf_noattr()`, `vcs_write_buf()`, `vcs_write()`.
+  - Sysfs/device registration: `vcs_init()`, `vcs_make_sysfs()`, `vcs_remove_sysfs()`.
+- Dependencies:
+  - VT notifier API from `vt.c`.
+  - Console lock discipline and screen helpers (`screen_pos`, `vcs_scr_readw/writew`, `vc_uniscr_*`, `update_region`, `vcs_scr_updated`).
+  - Character device and sysfs/class infrastructure.
+- Integration role: exposes console memory to userspace tools without going through tty streams; also partly supersedes older screendump/selection use cases.
+- Risks:
+  - Unicode-with-attributes mode is explicitly unsupported.
+  - Read/write loops drop and reacquire `console_lock` around user copies, so they must repeatedly revalidate `vc` and size.
+  - Poll setup has race-aware logic; wrong handling would leak notifiers or miss events.
+- Study notes: distinguish “viewed” vs underlying console origin. `/dev/vcs` can reflect scrollback/visible screen, not just raw backing buffer.
+
+## `sources/bpf-next/drivers/tty/vt/vt.c`
+- Purpose: core Linux VT implementation: terminal emulation, screen buffer management, Unicode-aware rendering, console switching, notifier plumbing, screen blanking, tty binding, font/palette control, and console driver registration/binding.
+- Important symbols/config:
+  - Global VT state: `vc_cons[]`, `fg_console`, `last_console`, `want_console`, `conswitchp`, `con_driver_map[]`, notifier list `vt_notifier_list`.
+  - Unicode screen buffer subsystem: `vc_uniscr_*()` functions maintain optional per-cell Unicode memory alongside the legacy glyph buffer.
+  - Rendering path:
+    - `do_con_write()` is the main tty write entry.
+    - `vc_translate_unicode()` decodes UTF-8 incrementally.
+    - `vc_process_ucs()` uses `ucs_is_{zero,double}_width()` and `ucs_recompose()`.
+    - `vc_get_glyph()` maps Unicode to font glyphs, with `ucs_get_fallback()` on miss.
+    - `vc_con_write_normal()` writes glyphs, handles double-width padding, and updates Unicode shadow state.
+  - Escape/control parsing:
+    - state machine `enum vc_ctl_state`
+    - `do_con_trol()`, `handle_ascii()`, `handle_esc()`, `csi_ECMA()`, `csi_DEC()`, `csi_m()`, `csi_RSB()`
+    - alternate screen support `enter_alt_screen()` / `leave_alt_screen()`
+  - Screen/console management: scrolling, resize (`vc_do_resize()`), redraw, selection-safe cursor handling, blank/unblank, palette/font operations, `/dev/ttyN` tty ops.
+  - Init path: `con_init()` sets up initial consoles; `vty_init()` registers tty0, vcs, tty driver, keyboard, console map.
+  - Tunables: `default_utf8`, `global_cursor_default`, `cur_default`, `consoleblank`, color params, underline/italic colors.
+- Dependencies:
+  - `keyboard.c` for keyboard mode bits, LEDs, sound, and keyboard init.
+  - `selection.c`, `vc_screen.c`, `ucs.c`, console map/font APIs, low-level console driver callbacks via `struct consw`.
+  - TTY, workqueue, timer, notifier, sysfs, palette/font infrastructure.
+- Integration role: central coordinator of the VT stack. It turns tty byte streams into screen state, exports VT devices and sysfs, and arbitrates between generic VT logic and low-level console drivers.
+- Risks:
+  - Very concurrency-sensitive: `console_lock`, workqueue callbacks, timers, tty paths, and notifier callbacks all intersect.
+  - Unicode correctness depends on coordination between UTF-8 decoding, width rules, recomposition, fallback glyph lookup, and optional `vc_uni_lines`.
+  - Alternate screen and resize handling must keep legacy screen buffer and Unicode shadow buffer consistent.
+  - Many legacy interfaces remain for compatibility (`TIOCLINUX`, palette escapes, font ioctls, `/dev/vcs*` semantics), increasing regression surface.
+- Study notes:
+  - Best entry points: `do_con_write()` for data path, `console_callback()` for deferred state changes, `vc_do_resize()` for buffer lifecycle, `csi_*` handlers for terminal semantics.
+  - This file uses the optional Unicode shadow buffer as the source of truth for semantics when the visible glyph buffer is lossy; that design explains many seemingly redundant updates.

@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/md/dm-init.c
+
+Source group: `group-002078-d6086241b91a`
+Grouped report: `Docs/researches/groups/group-002078-d6086241b91a_research.md`
+
+## `sources/bpf-next/drivers/md/dm-init.c`
+Purpose: early-boot parser for `dm-mod.create=` and `dm-mod.waitfor=` kernel parameters, allowing mapped devices to be created before userspace. Important symbols/config: limits `DM_MAX_DEVICES`, `DM_MAX_TARGETS`, `DM_MAX_STR_SIZE`, `DM_MAX_WAITFOR`; `struct dm_device` stores a prebuilt `dm_ioctl`, target specs, and copied arg strings; only a small allowlist of target types is accepted (`crypt`, `delay`, `linear`, `snapshot-origin`, `striped`, `verity`). Dependencies: device-mapper early creation API (`dm_early_create`), kernel initcall/module params, early block-device lookup, simple string parsing helpers. Integration role: `dm_init_init()` duplicates the `create` string, parses semicolon-separated devices and comma-separated tables/fields, waits for requested devices to appear, then calls `dm_early_create()` for each parsed device during `late_initcall`. Risks: parsing is intentionally simple and does not support escaping; bad input can fail the whole setup; the allowlist sharply limits what can be instantiated at boot; synchronous `waitfor` polling with `fsleep(5000)` can delay boot if devices never appear. Study notes: follow the parser bottom-up: `str_field_delimit()` -> `dm_parse_table_entry()` -> `dm_parse_device_entry()` -> `dm_parse_devices()` -> `dm_init_init()`.

@@ -1,0 +1,18 @@
+## `sources/bpf-next/drivers/net/ethernet/qlogic/qed/qed_hsi.h`
+
+**Purpose:** Defines the visible Hardware Software Interface (HSI) ABI for the QLogic/Marvell `qed` NIC driver. This header is mostly protocol and firmware-facing layout: ramrod payloads, event-ring entries, completion/descriptor formats, storm connection/task contexts, queue-manager init parameters, runtime register-array offsets, and hardware helper declarations.
+
+**Important symbols/configuration:**  
+The chunk starts with common/core Light-L2 definitions: `common_event_opcode`, `common_ramrod_cmd_id`, `core_ramrod_cmd_id`, LL2 RX/TX BDs/CQEs, queue stats, error behavior, RX/TX start/stop/update ramrods, and `core_conn_context`. Ethernet support follows with per-storm stats, `event_ring_entry`, PF/VF start/update structures, VF zones, DMAE/IGU/QM/PRS/SDM hardware structures, and many bit-mask/shift macros. Init tooling ABI is represented by `init_*` structs/enums, binary buffer headers, operation unions, mode/phase metadata, `iro`, `RUNTIME_ARRAY_SIZE`, and a long runtime-offset map. Function prototypes expose QM init/control, tunnel enable/config, GFT config, context validation, stringification helpers, RDMA error-level setup, and firmware overlay allocation/init/free. Later visible sections define Ethernet connection contexts, vport/filter/RSS/TPA/queue ramrods, GFT profile/CAM/RAM formats, RDMA task and function/CQ/MR/SRQ ramrods, TOE contexts/ramrods/BDs/CQEs, and RoCE connection/QP/suspend/query/update structures.
+
+**Dependencies:**  
+Includes Linux kernel types and helpers (`linux/types.h`, `io.h`, `bitops.h`, `delay.h`, `kernel.h`, `list.h`, `slab.h`) plus many protocol-specific QED HSI headers: `common_hsi.h`, storage/TCP/FCoE/Ethernet/iSCSI/NVMeTCP/iWARP/RDMA/RoCE common headers, and `qed_fcoe_if.h`. Visible structures depend heavily on imported types and constants such as `struct regpair`, `ETH_*`, `RDMA_*`, `NUM_OF_TCS`, `NUM_OF_GLOBAL_QUEUES`, `timers_context`, `tcp_*`, `tdif_task_context`, and `rdif_task_context`.
+
+**Integration role:**  
+This file is a central ABI contract between the Linux `qed` driver, device firmware, and hardware register/init tooling. Driver code likely fills these ramrod structs and descriptor rings, interprets event/CQE entries using these enums, programs runtime init arrays using the offset macros, and uses the declared helper functions for QM setup, tunnel parser configuration, GFT filtering, DMAE/IGU control, and firmware overlays.
+
+**Risks:**  
+Layout is ABI-sensitive: field order, fixed-width little-endian types, padding arrays, and reserved fields must not change casually. The many `*_MASK`/`*_SHIFT` macros make invalid bit packing easy if callers use wrong widths or forget endianness conversion. Runtime-offset constants are brittle because one incorrect value can program the wrong hardware register slot. Several structures represent DMAed firmware payloads and ring entries, so alignment, size, and zeroing reserved fields matter. This chunk is truncated mid-definition at `E4XSTORMROCECONNAGCTXDQEXTLDPART_RULE17...`, so later RoCE symbols and the include guard close are not visible here.
+
+**Study notes:**  
+Read this as generated or firmware-synchronized HSI, not ordinary hand-maintained driver logic. The highest-value map is by subsystem: common/core LL2, PF/VF/event-ring, init/QM/runtime offsets, Ethernet vport/queue/filter/RSS, TOE, generic RDMA, then RoCE. For implementation work, find the corresponding `.c` users before changing any symbol; the declarations here only show the wire formats and helper API surface, not validation rules or call sequencing.

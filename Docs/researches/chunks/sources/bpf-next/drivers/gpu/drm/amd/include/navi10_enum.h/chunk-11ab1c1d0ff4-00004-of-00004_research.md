@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/navi10_enum.h`
+
+Partial view of a generated/packed AMD Navi10 GPU enum header. This chunk defines hardware-facing numeric constants for graphics formats, tiling, interrupt handling, semaphore performance counters, SMUIO ROM signature, UVD/EFC pixel formats, and UVD firmware commands. The values are ABI/register relevant: callers likely write these exact integers into GPU registers, command packets, descriptors, or firmware-facing structures.
+
+Important symbols include render/depth state enums such as `CompareRef`, `DepthFormat`, `ZFormat`, `StencilFormat`, `CmaskMode`, `QuadExportFormat`, `ColorFormat`, and `SurfaceFormat`. Texture/buffer/image descriptor encodings are covered by `BUF_FMT`, `IMG_FMT`, `BUF_DATA_FORMAT`, `IMG_DATA_FORMAT`, `BUF_NUM_FORMAT`, and `IMG_NUM_FORMAT`. Tiling and memory-layout enums include `TileType`, `MicroTileMode`, `TileSplit`, `SampleSplit`, `PipeConfig`, `NumBanks`, `BankWidth`, `BankHeight`, `MacroTileAspect`, and related `CONFIG_*` enums.
+
+The interrupt-handler section is large and hardware-specific. `IH_PERF_SEL` enumerates performance counter sources for IH rings, overflows, pointer wraps, writebacks, client interrupts, virtual-function-specific events, drain drops, and load-rptr events. Supporting IH configuration enums include `IH_CLIENT_TYPE`, `IH_RING_ID`, `IH_VF_RB_SELECT`, and `IH_INTERFACE_TYPE`.
+
+`SEM_PERF_SEL` defines semaphore/performance mux selections for request, wait, poll-wait, memory-controller, and ATC events. `ROM_SIGNATURE` is a fixed `0x0000aa55` value. `EFC_SURFACE_PIXEL_FORMAT` lists video/display pixel formats, including RGB(A), YCrCb/CbCr planar and packed formats, 10/12/16-bit variants, mono formats, and float/fixed formats. `UVDFirmwareCommand` defines command IDs for UVD firmware communication, such as fence, trap, decoded/display/bitstream addresses, pitch, tiling, and bitstream size. `IP_USB_PD_REVISION_ID` is defined as `0`.
+
+Dependencies are purely C-preprocessor/C enum level in this visible chunk: no includes, functions, structs, or external symbols appear here. Integration is by inclusion into AMD DRM driver code that needs stable symbolic names for Navi10 hardware encodings.
+
+Main risks are value drift and namespace collision. These enum values must not be renumbered, compacted, or “cleaned up”; reserved holes and duplicated-looking format families preserve hardware encodings. The unscoped C enum names are globally visible after inclusion, so adding generic names could collide with other headers. Study this as a register/descriptor dictionary rather than ordinary application logic: the names document bitfield payload values, and the numeric literals are the contract.

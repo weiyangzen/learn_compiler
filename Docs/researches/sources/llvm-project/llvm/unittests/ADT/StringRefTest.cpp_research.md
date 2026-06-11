@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/llvm/unittests/ADT/StringRefTest.cpp
+
+Source group: `group-007225-671dfd36edd9`
+Grouped report: `Docs/researches/groups/group-007225-671dfd36edd9_research.md`
+
+## `sources/llvm-project/llvm/unittests/ADT/StringRefTest.cpp`
+Comprehensively validates `llvm::StringRef` as a non-owning string view, covering construction/conversion, comparison, slicing, splitting, trimming, search, numeric parsing, hashing, copy-to-allocator, predicate helpers, line-ending detection, and gtest printing. Key symbols are the static assignability assertions preventing dangerous assignment from temporary `std::string`, the large table-driven tests for `compare_*`, `split`, `getAsInteger`, `consumeInteger`, `getAsDouble`, and helpers like `join`, `detectEOL`, and `copy(BumpPtrAllocator&)`. Dependencies include `StringRef`, `Hashing`, `SmallVector`, `StringExtras`, `Allocator`, `raw_ostream`, and gtest; integration role is broad because many LLVM parsing and text APIs depend on exact `StringRef` semantics, including constexpr behavior and zero-allocation string handling. Risks targeted are lifetime misuse, empty/null distinctions, incorrect case-insensitive operations, radix auto-detection mistakes, overflow/partial-consumption parsing bugs, embedded-NUL surprises, and allocator behavior for empty strings; study note: this is the best map of which `StringRef` APIs mutate the view versus allocate or convert.

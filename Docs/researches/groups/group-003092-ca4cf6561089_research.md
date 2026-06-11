@@ -1,0 +1,61 @@
+## `sources/bpf-next/drivers/platform/x86/sony-laptop.c`
+- Purpose: combined Sony VAIO platform driver for two ACPI devices, SNC (`SNY5001`) and SPIC (`SNY6001`), exposing hotkeys, backlight, rfkill, thermal/battery/USB controls, touchpad, panel ID, smart-connect, fan, and optional `sonypi` compatibility.
+- Important symbols/configuration: module params `debug`, `no_spic`, `compat`, `mask`, `camera`, `kbd_backlight`, `kbd_backlight_timeout`, and optional `minor`; shared pseudo-platform device via `sony_pf_add()`/`sony_pf_remove()` centralizes sysfs exposure even though SNC/SPIC probe independently.
+- Input/event path: `sony_laptop_setup_input()` creates a key device plus jogdial device; `sony_laptop_report_input_event()` maps SonyPI/SNC events through `sony_laptop_input_index[]` and `sony_laptop_input_keycode_map[]`, queues synthetic key releases through a `kfifo` + timer, and is reused by both SNC ACPI notifications and SPIC IRQ decoding.
+- SNC integration role: ACPI wrappers `__call_snc_method()`, `sony_nc_buffer_call()`, `sony_nc_int_call()` abstract zero/one-arg SNC methods; `sony_nc_handles_setup()` caches `SN00` capability handles, then `sony_nc_function_setup()` dispatches per-handle feature setup for rfkill, keyboard backlight, battery care, thermal, lid resume, gfx switch, USB charge, etc.; notifications arrive in `sony_nc_notify()` and may emit netlink events plus input events.
+- Backlight/rfkill/features: vendor backlight is registered only when ACPI video selects vendor mode; there are legacy `GBRT/SBRT` and “new generation” handle-based brightness paths; rfkill state is represented as up to four devices (`WIFI`, `BLUETOOTH`, `WWAN`, `WIMAX`) derived from `SN06` capability buffers and updated on killswitch notifications.
+- SPIC integration role: parses `_PRS` resources into IO/IRQ lists, requests one viable pair, programs `_SRS`, services hardware interrupts in `sony_pic_irq()`, and decodes them using model-specific tables (`type1_events`, `type2_events`, `type3_events`) chosen by `sony_pic_detect_device_type()` from Intel southbridge PCI IDs.
+- Compatibility/ABI notes: `CONFIG_SONYPI_COMPAT` adds misc device `/dev/sonypi`, custom ioctls, async/event FIFO, and EC-backed battery/fan/temp reads, so this file still preserves legacy user ABI in addition to sysfs/input/rfkill/backlight interfaces.
+- Risks/study notes: heavy reliance on undocumented ACPI handles and magic bitfields; many features are singleton globals (`kbdbl_ctl`, `bcare_ctl`, `gfxs_ctl`, etc.), so multi-device assumptions are weak by design; cleanup paths are complex and partly duplicated; several store paths silently translate values/bitmasks and deserve careful audit before modification.
+
+## `sources/bpf-next/drivers/platform/x86/system76_acpi.c`
+- Purpose: System76 ACPI platform driver exposing airplane LED, keyboard backlight/colour control, hotkey notifications, hwmon fan/temp sensors, and battery charge thresholds on machines with ACPI HID `17761776`.
+- Important symbols/configuration: `struct system76_data` holds ACPI device state, two `led_classdev`s, cached keyboard brightness/color, `input_dev`, open-EC capability flag, and ACPI package objects `NFAN`/`NTMP`; `enum kbled_type` distinguishes no keyboard LED, white-only, and RGB.
+- ACPI access layer: `system76_get()`, `system76_get_index()`, `system76_get_object()`, and `system76_set()` wrap integer/object evaluation against methods like `INIT`, `FINI`, `GAPL/SAPL`, `GKBB/GKBL`, `SKBB/SKBL`, `SKBC`, `GFAN`, and `GTMP`.
+- LED integration: airplane LED mirrors a binary ACPI switch; keyboard LED registration is dynamic based on `GKBK` or legacy method presence, with optional extra sysfs group `color`; hotkey helpers implement hardware sync, toggle, stepped brightness via `kb_levels[]`, and RGB cycling via `kb_colors[]`.
+- Thermal/battery integration: when `NFAN` exists (`has_open_ec`), the driver loads ACPI package labels and registers a hwmon device using `thermal_ops`; it also registers an `acpi_battery_hook` that adds `charge_control_start_threshold`/`charge_control_end_threshold` sysfs files to `BAT0` by calling EC methods `GBCT`/`SBCT`.
+- Event path: `system76_notify()` handles ACPI events `0x80`..`0x85` for keyboard light state changes and emits `KEY_SCREENLOCK` through a dedicated input device for event `0x85`.
+- Dependencies: ACPI core, LED subsystem, input subsystem, hwmon, power_supply battery hooks, and EC handle access through `ec_get_handle()`.
+- Risks/study notes: battery hook is global, not per-device; `system76_name()` uses `index <= obj->package.count` rather than strict `<`, which is worth double-checking; keyboard brightness is mostly cached in RAM and not re-read except on hotkey/hardware notifications.
+
+## `sources/bpf-next/drivers/platform/x86/topstar-laptop.c`
+- Purpose: small ACPI extras driver for Topstar laptops, providing hotkey input handling and an optional WLAN LED software workaround.
+- Important symbols/configuration: `struct topstar_laptop` ties together ACPI device, helper platform device, input device, and LED class device; `led_workaround` is enabled through DMI callback for board `U931`/`RVP7`.
+- Input integration: `topstar_keymap[]` maps ACPI notify codes to brightness, volume, WLAN, media, mail/web, video mode, and touchpad toggle keys using `sparse_keymap`; `topstar_acpi_notify()` suppresses duplicated `0x83/0x84` events before calling `topstar_input_notify()`.
+- LED integration: `topstar_led_set()` queries `GETX(0x83)` and conditionally toggles `FNCX(0x83)` because firmware exposes the WLAN indicator/control as a toggle rather than a set operation; LED is only registered on DMI-matched machines with broken hardware switching.
+- Platform integration: the driver first enables ACPI notifications with `FNCX(0x86)` in `topstar_acpi_init()`, allocates a separate platform device named `topstar`, then registers input and optionally LED state against that device.
+- Dependencies: ACPI notify handling, sparse-keymap input, LED subsystem, DMI matching, and platform-device plumbing.
+- Risks/study notes: LED getter just returns cached `led->brightness`, not firmware state; ACPI `FNCX` semantics are toggle-based and model-specific; duplicate-event suppression uses static booleans shared across devices, which is acceptable only because this driver effectively assumes one laptop instance.
+
+## `sources/bpf-next/drivers/platform/x86/toshiba-wmi.c`
+- Purpose: minimal Toshiba WMI hotkey skeleton for GUID `59142400-C6A3-40FA-BADB-8A2652834100`.
+- Important symbols/configuration: global `toshiba_wmi_input_dev`, empty `toshiba_wmi_keymap[]`, DMI gate for `TOSHIBA` vendor, and WMI alias `MODULE_ALIAS("wmi:...")`.
+- Integration role: module init checks both WMI GUID presence and DMI vendor, allocates an input device, installs a WMI notify handler, and registers sparse-keymap input; module exit removes the notifier and unregisters the device.
+- Event handling: `toshiba_wmi_notify()` currently only logs unknown ACPI object types and does not decode or emit any input events.
+- Dependencies: WMI notifier API, sparse-keymap input layer, DMI matching, and ACPI object transport.
+- Risks/study notes: this is explicitly incomplete; keymap is empty, notify handler has no parsing, and its presence matters mostly because `toshiba_acpi.c` disables its own hotkey path when this WMI GUID exists.
+
+## `sources/bpf-next/drivers/platform/x86/toshiba_acpi.c`
+- Purpose: large Toshiba laptop extras driver implementing HCI/SCI ACPI control, procfs compatibility, sysfs controls, hotkeys, backlight, LEDs, touchpad, WWAN rfkill, accelerometer IIO, hwmon fan RPM, battery thresholds, and multiple power/USB/keyboard features.
+- Important symbols/configuration: `struct toshiba_acpi_dev` is the central state object with many feature flags; module params `turn_on_panel_on_resume`, `hci_hotkey_quickstart`, and `disable_hotkeys`; HCI/SCI opcodes/registers are defined extensively and used through `tci_raw()`, `hci_read/write()`, and `sci_read/write()`.
+- Integration role: probe finds firmware HCI method (`GHCI` or `SPFC`), registers misc device `toshiba_acpi`, detects capabilities by probing HCI/SCI registers, then conditionally registers input, backlight, LEDs, sysfs group, procfs entries under `/proc/acpi/toshiba`, ACPI notify handler, hwmon fan sensor, IIO accelerometer, WWAN rfkill, and battery hook extensions.
+- Hotkeys: `toshiba_acpi_setup_keyboard()` enables firmware events via `ENAB` and `HCI_HOTKEY_EVENT`, chooses between standard and alternate sparse-keymaps based on hotkey event type / special-function-key support, optionally installs an `i8042` filter to trigger EC `NTFY`, and consumes either `INFO` or `HCI_SYSTEM_EVENT` queues in `toshiba_acpi_process_hotkeys()`.
+- Feature areas: backlight can include transflective mode (`HCI_TR_BACKLIGHT`); SCI-backed keyboard backlight exports mode/timeout and has special handling for “type 2” firmware that may miss event `0x92`; sysfs exposes touchpad, USB sleep-charge/rapid-charge/sleep-music, panel power-on, USB3, cooling method, function-key mode, and more; WWAN control uses rfkill callbacks backed by `HCI_WIRELESS`.
+- ABI/configuration dependencies: this file preserves multiple user interfaces at once: procfs, sysfs, misc ioctl bridge (`TOSH_SMM`, `TOSHIBA_ACPI_SCI`), input events, LED class devices, backlight, hwmon, IIO, rfkill, and battery hook sysfs attributes.
+- Risks/study notes: very stateful and feature-probe heavy, with many magic return-code branches and firmware quirks; global singleton `toshiba_acpi` is assumed by workqueues, battery hook, rfkill polling, and IIO paths; several store methods print “reboot required” after writes, implying firmware persistence semantics outside driver control; this file is also the reason `toshiba-wmi.c` coexists, since WMI presence suppresses ACPI hotkey monitoring here.
+
+## `sources/bpf-next/drivers/platform/x86/toshiba_bluetooth.c`
+- Purpose: separate Toshiba ACPI Bluetooth rfkill driver for ACPI HID `TOS6205`, handling Bluetooth attach/detach and power sequencing through ACPI methods.
+- Important symbols/configuration: `struct toshiba_bluetooth_dev` caches ACPI device, rfkill handle, and three status booleans derived from `BTST`; bit definitions are `BT_KILLSWITCH_MASK`, `BT_PLUGGED_MASK`, and `BT_POWER_MASK`.
+- ACPI interface: `_STA` validates that the advertised device is real; `BTST` reads current status; `AUSB` + `BTPO` enable Bluetooth; `BTPF` + `DUSB` disable it.
+- Integration role: probe allocates rfkill device `"Toshiba Bluetooth"`, seeds hw state from killswitch status, registers ACPI notify handler, and updates rfkill state on notifications and resume.
+- Dependencies: ACPI platform driver model and rfkill subsystem only; this is intentionally narrower than `toshiba_acpi.c`.
+- Risks/study notes: rfkill callback refuses to act when killswitch is off (`!bt_dev->killswitch` returns 0), matching firmware semantics but making software state subordinate to hardware; remove path forcibly disables Bluetooth regardless of previous state.
+
+## `sources/bpf-next/drivers/platform/x86/toshiba_haps.c`
+- Purpose: Toshiba HDD Active Protection Sensor driver exposing HDD shock-protection level and reset control for ACPI HID `TOS620A`.
+- Important symbols/configuration: `struct toshiba_haps_dev` contains ACPI device and cached `protection_level`; global singleton `toshiba_haps` prevents multiple instances.
+- ACPI interface: `_STA` determines whether the HAPS-capable HDD device is actually present; `PTLV` sets protection level `0..3`; `RSSS` resets protection state.
+- Integration role: probe sets default protection level `2` (medium), creates sysfs group with `protection_level` and write-only `reset_protection`, installs an ACPI notify handler that forwards events to netlink, and stores device state for suspend/resume.
+- Power management: suspend disables protection via `PTLV(0)`; resume restores cached level then resets protection.
+- Risks/study notes: feature availability conflates missing device and SSD-only systems; resume overwrites `ret` with reset result, so a failure to restore level could be masked by a successful reset; otherwise this is a compact driver with a narrow ACPI ABI surface.

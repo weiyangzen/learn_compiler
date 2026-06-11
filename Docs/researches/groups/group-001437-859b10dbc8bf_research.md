@@ -1,0 +1,153 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/display/dc/mpc/dcn20/dcn20_mpc.h`
+- Purpose: DCN2.0 MPC interface/header. It declares the DCN2 register map, shift/mask metadata, device wrapper struct, and public entry points for blending, denorm, CSC, output gamma, idle checks, and OGAM LUT power.
+- Important symbols/configuration:
+  - `TO_DCN20_MPC` casts base `struct mpc` to the DCN2 wrapper.
+  - `MPC_REG_LIST_DCN2_0`, `MPC_OUT_MUX_REG_LIST_DCN2_0`, `MPC_DBG_REG_LIST_DCN2_0` enumerate hardware registers for MPCC, output CSC/denorm, and debug access.
+  - `MPC_REG_VARIABLE_LIST_DCN2_0` materializes those registers as arrays indexed by `MAX_MPCC` or `MAX_OPP`.
+  - `MPC_COMMON_MASK_SH_LIST_DCN2_0` and `MPC_REG_FIELD_LIST_DCN2_0` define field-level ABI for register helpers.
+  - `MPC_OCSC_TEST_DEBUG_DATA_STATUS_IDX` documents the debug index used to read current OCSC mode.
+  - `struct dcn20_mpc` extends `struct mpc` with `num_mpcc`, in-use mask, and register metadata pointers.
+- Dependencies: builds directly on `dcn10/dcn10_mpc.h` macros and base types; visible APIs depend on `dc_context`, `mpcc_blnd_cfg`, `pwl_params`, color depth/space enums, and `mpc_denorm_clamp`.
+- Integration role: this is the data-definition layer that lets later `.c` code program DCN2 MPC hardware through generic `REG_*` helpers without hardcoding raw addresses in implementation code.
+- Risks:
+  - Register/field lists are macro-heavy and easy to desynchronize from silicon tables.
+  - Many fields are defined only once but implicitly reused per-channel or per-instance by helper code.
+  - Array sizing relies on `MAX_MPCC`/`MAX_OPP`; misuse in callers would be unchecked here.
+- Study notes: treat this header as the baseline schema. DCN3/3.2/4.x headers visibly extend these OGAM, CSC, power, RMU, and shaper definitions rather than replacing the model.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/display/dc/mpc/dcn30/dcn30_mpc.c`
+- Purpose: DCN3.0 MPC implementation. It wires the function table and implements init, DWB muxing, output rate-control disable, OGAM programming, denorm/clamp, RMU shaper/3DLUT programming, gamut remap, output CSC, RMU allocation, register-state reads, and construction.
+- Important symbols/configuration:
+  - `mpc3_mpc_init`/`mpc3_mpc_init_single_inst` build on DCN1 init and forcibly disable MPC out rate/flow control.
+  - OGAM path: `mpc3_get_ogam_current`, `mpc3_power_on_ogam_lut`, `mpc3_configure_ogam_lut`, `mpc3_program_luta/lutb`, `mpc3_set_output_gamma`.
+  - Shaper/3DLUT path uses RMU blocks: `mpc3_program_shaper`, `mpc3_program_3dlut`, `mpc3_power_on_shaper_3dlut`, RAM select/mask helpers, and 10-bit vs 12-bit writers.
+  - Gamut remap: `program_gamut_remap`, `mpc3_set_gamut_remap`, `read_gamut_remap`, `mpc3_get_gamut_remap`.
+  - `dcn30_mpc_funcs` shows inheritance: many plane-management ops remain `mpc1_*`, blending stays `mpc2_update_blending`, while DCN3 overrides color/RMU features.
+- Dependencies:
+  - `reg_helper.h` for `REG_SET/GET/UPDATE/WAIT`.
+  - `dcn30_cm_common.h` and `dcn10_cm_common.h` for LUT/matrix programming helpers.
+  - `basics/conversion.h` for matrix conversion.
+  - `dc.h` for debug flags and core context.
+- Integration role: this is the first visible generation where MPC owns more of the color pipeline: OGAM, shaper, 3DLUT, gamut remap, and RMU muxing around each MPCC/OPP path.
+- Risks:
+  - Many mode values are magic numbers (`0`, `1`, `2`, `0xf`, mask bits `0x1/0x2/0x4/0x8`).
+  - No local bounds checking for `mpcc_id`, `opp_id`, `rmu_idx`, or `dwb_id`.
+  - Power sequencing is debug-flag dependent; some paths always power off, some only if low-power is enabled.
+  - Failure handling is mostly `BREAK_TO_DEBUGGER`, not recovery.
+- Study notes:
+  - The code uses ping-pong RAM switching almost everywhere to update LUTs without tearing.
+  - DCN3 adds per-RMU shaper/3DLUT blocks, while OGAM still hangs off each MPCC.
+  - `mpc3_read_mpcc_state` is a good summary of what hardware state this generation considers important.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/display/dc/mpc/dcn30/dcn30_mpc.h`
+- Purpose: DCN3.0 MPC register-description header. It extends the DCN2 schema with DWB muxes, gamut remap, OGAM control/LUT control, RMU shaper/3DLUT registers, and function declarations.
+- Important symbols/configuration:
+  - `MAX_RMU 3` sets header-side capacity for RMU-backed arrays.
+  - `SRII_MPC_RMU` customizes register-address generation for `3DLUT_*` RMU names.
+  - `MPC_REG_LIST_DCN3_0`, `MPC_OUT_MUX_REG_LIST_DCN3_0`, `MPC_RMU_GLOBAL_REG_LIST_DCN3AG`, `MPC_RMU_REG_LIST_DCN3AG`, `MPC_DWB_MUX_REG_LIST_DCN3_0` define the new hardware blocks.
+  - `MPC_REG_VARIABLE_LIST_DCN3_0` expands the register struct with RMU, gamut remap, OGAM control, and DWB state.
+  - `MPC_REG_VARIABLE_LIST_DCN32` and related field lists are also declared here, preparing the shared register struct for later DCN3.2 code.
+  - Multiple mask/shift list variants (`DCN3_0`, `DCN30`, `DCN303`) reflect silicon/field layout differences across close derivatives.
+  - `struct dcn30_mpc` adds `num_rmu` to the DCN2 shape.
+- Dependencies: extends `dcn20/dcn20_mpc.h`; relies on preexisting macro families like `SRII`, `SF`, `MPC_COMMON_*`, and base types from the display core.
+- Integration role: central hardware schema for both `dcn30_mpc.c` and later headers/c-files. It is effectively the ABI between generation-specific code and generic register helper macros.
+- Risks:
+  - The header mixes DCN3.0 and DCN3.2 definitions in one shared type set, which increases coupling.
+  - Alternate mask lists with commented-out fields suggest known per-ASIC inconsistencies.
+  - `MAX_RMU` is 3, but implementation code often only handles RMU 0/1 explicitly.
+- Study notes:
+  - Read this together with `dcn30_mpc.c`; every `REG(...)` access in the C file resolves into members declared here.
+  - The `DCN32` additions in this file explain why `dcn32_mpc.c` can reuse the `dcn30_mpc_*` struct types.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/display/dc/mpc/dcn32/dcn32_mpc.c`
+- Purpose: DCN3.2 implementation for movable color-management blocks attached per MPCC. It adds post-blend 1D LUT, MPCC-local shaper, MPCC-local 3DLUT, and associated memory-power handling while reusing most DCN3 logic for the rest.
+- Important symbols/configuration:
+  - `mpc32_mpc_init` extends `mpc3_mpc_init` by enabling low-power modes for `MPCC_MCM_*` memories and OGAM.
+  - Post-1D LUT path: `mpc32_power_on_blnd_lut`, `mpc32_get_post1dlut_current`, `mpc32_configure_post1dlut`, `mpc32_program_post1dluta/b_settings`, `mpc32_program_post1dlut_pwl`, `mpc32_program_post1dlut`.
+  - MPCC-local shaper/3DLUT path mirrors DCN3 RMU logic, but targets `MPCC_MCM_*` registers instead of global RMUs.
+  - `mpc32_set_3dlut_mode` explicitly sets movable CM location to pre-blend for now.
+  - `dcn32_mpc_funcs` swaps in the new `program_shaper`, `program_3dlut`, and `program_1dlut`, but still reuses DCN3 denorm/CSC/OGAM and DCN1 plane plumbing.
+- Dependencies: includes `dcn30/dcn30_mpc.h` and reuses its shared struct types, register helpers, LUT/matrix programming helpers, conversion helpers, and debug flags from `dc.h`.
+- Integration role: this is the generation pivot from shared RMU color resources to per-MPCC movable color management resources (`MCM`), while leaving legacy OGAM/output CSC paths intact.
+- Risks:
+  - `mpc32_power_on_shaper_3dlut` checks `enable_mem_low_power.bits.mpc` rather than a CM-specific bit, which may be intentional but is easy to misread.
+  - `mpc32_program_post1dlut` powers on/off based on `bits.cm`, different from shaper/3DLUT gating.
+  - Large repeated region programming blocks are error-prone and hard to diff.
+  - Movable CM is not truly movable yet; `mpc32_set_3dlut_mode` hardcodes location `0`.
+- Study notes:
+  - Compare function bodies to the DCN3 RMU implementations; they are mostly structural copies retargeted to `MPCC_MCM_*`.
+  - The extra “last base value” write in `mpc32_program_post1dlut_pwl` is notable and specific to the post-1D LUT path.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/display/dc/mpc/dcn32/dcn32_mpc.h`
+- Purpose: DCN3.2 header that extends the DCN3 register schema with `MPCC_MCM_*` movable color-management registers and declares the DCN3.2-specific programming entry points.
+- Important symbols/configuration:
+  - `MPC_REG_LIST_DCN3_2` appends movable CM location control, MPCC-local shaper, MPCC-local 3DLUT, MPCC-local 1DLUT, and MCM memory power control registers to the DCN3 list.
+  - `MPC_COMMON_MASK_SH_LIST_DCN32` adds field definitions for MCM location, shaper, 3DLUT, 1DLUT, and MCM memory power states.
+  - `struct dcn32_mpc_registers` is layout-compatible with the DCN3 shared register-variable lists.
+  - Prototypes expose the lower-level helpers, not just top-level programming functions, which is why DCN4.01 can directly reuse them.
+- Dependencies: includes both `dcn20/dcn20_mpc.h` and `dcn30/dcn30_mpc.h`; relies on DCN3 shared types such as `struct dcn30_mpc_registers`, `struct dcn30_mpc_shift`, and `struct dcn30_mpc_mask`.
+- Integration role: this header is the schema contract for the new MPCC-local CM pipeline; later generations import it to reuse both register layout and helper implementations.
+- Risks:
+  - The API surface is broad; many helper functions are externally visible and can be misused out of sequencing.
+  - The register list is very large and repetitive, raising maintenance cost when silicon changes.
+  - `struct dcn32_mpc_registers` duplicates the same component lists rather than defining a distinct wrapper type hierarchy.
+- Study notes:
+  - The visible split is: OGAM/output CSC remain DCN3-style, while shaper/3DLUT/1DLUT move under `MPCC_MCM_*`.
+  - This header explains the reuse pattern in `dcn401_mpc.c`, which calls many `mpc32_*` helpers directly.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/display/dc/mpc/dcn401/dcn401_mpc.c`
+- Purpose: DCN4.01 MPC implementation layer. It keeps DCN3.2’s per-MPCC LUT machinery, adds richer gamut remap placement, movable CM control, 3DLUT fast-load support, and generic LUT population/mode/read-write APIs.
+- Important symbols/configuration:
+  - Fast-load controls: `mpc401_update_3dlut_fast_load_select`, `mpc401_get_3dlut_fast_load_status`.
+  - Movable CM placement: `mpc401_set_movable_cm_location` writes before/after selection.
+  - Generic LUT staging: `mpc401_populate_lut` handles `MCM_LUT_1DLUT`, `MCM_LUT_SHAPER`, and `MCM_LUT_3DLUT` by reusing `mpc32_*` helpers and selecting bank A/B explicitly.
+  - Mode/control split: `mpc401_program_lut_mode` and `mpc401_program_lut_read_write_control` separate content population from activation.
+  - Expanded gamut remap: `mpc_program_gamut_remap`, `mpc401_set_gamut_remap`, `mpc_read_gamut_remap`, `mpc401_get_gamut_remap` support three blocks: OGAM remap plus first/second MCM remap.
+  - `mpc401_get_lut_mode` reports enable state and active bank for shaper/1DLUT/3DLUT.
+- Dependencies: pulls in `dcn401_mpc.h`, `dcn10_cm_common.h`, conversion helpers, `mpc.h`, and reuses `mpc32_*`, `mpc3_*`, and `mpc1_*` functions through the function table.
+- Integration role: this generation turns the LUT/color pipeline into a more generic programmable subsystem, with explicit APIs for staging, enabling, bank selection, and fast loading.
+- Risks:
+  - `mpc401_program_lut_read_write_control` calls `mpc32_configure_post1dlut(mpc, lut_bank_a, mpcc_id)`; based on the visible signature, the second parameter should be `mpcc_id`, so this looks like an argument-order bug.
+  - `mpc401_populate_lut` aliases both `lut1d` and `lut_shaper` to `params->pwl`; callers must know the union contract exactly.
+  - Gamut-remap programming duplicates similar code three times, increasing mismatch risk.
+  - Recovery remains debug-break oriented rather than defensive.
+- Study notes:
+  - The split between “populate” and “program mode” suggests hardware/driver workflows that preload inactive banks, then flip modes later.
+  - This file is the clearest view of the generation’s higher-level MPC API surface.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/display/dc/mpc/dcn401/dcn401_mpc.h`
+- Purpose: DCN4.01 register-description header. It extends the DCN3.2 schema with two extra MCM gamut-remap blocks and 3DLUT fast-load select/status registers, then declares the new control APIs.
+- Important symbols/configuration:
+  - `MPC_REG_VARIABLE_LIST_DCN4_01` layers first/second MCM gamut remap register banks and fast-load registers on top of `MPC_REG_VARIABLE_LIST_DCN3_0` and `MPC_REG_VARIABLE_LIST_DCN32`.
+  - `MPC_COMMON_MASK_SH_LIST_DCN4_01` defines fields for all extra remap coefficients and fast-load status bits.
+  - `MPC_REG_LIST_DCN4_01_RI` adds the concrete register-address list for those blocks.
+  - `MPC_REG_FIELD_LIST_DCN4_01` defines corresponding shift/mask fields.
+  - `struct dcn401_mpc_registers` adds `MPCC_CONTROL2[MAX_MPCC]`, which later DCN4.2 blending code uses.
+- Dependencies: includes `dcn30/dcn30_mpc.h` and `dcn32/dcn32_mpc.h`; depends on all prior MPC field/type machinery.
+- Integration role: supplies the data layout needed by `dcn401_mpc.c` and by later generations that inherit DCN4.x features, especially extended gamut-remap and fast-load support.
+- Risks:
+  - Macro bodies include trailing semicolons in reused list expansions; that pattern works here but is fragile.
+  - The header duplicates one prototype: `mpc401_update_3dlut_fast_load_select` appears twice.
+  - As with prior generations, huge register/field macros are difficult to audit for omissions.
+- Study notes:
+  - The new remap blocks are the main architectural addition here; the rest is largely schema carry-forward from DCN3.2.
+  - `MPCC_CONTROL2` is declared here but consumed later, not in `dcn401_mpc.c` itself.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/display/dc/mpc/dcn42/dcn42_mpc.c`
+- Purpose: DCN4.2 implementation layer. It customizes MPCC blending precision and adds RMCM-specific shaper/3DLUT/fast-load programming while inheriting most DCN4.01/DCN3.2 LUT and gamut-remap behavior.
+- Important symbols/configuration:
+  - `mpc42_init_mpcc` raises default `global_alpha`/`global_gain` from 8-bit-like `0xff` to `0xfff`, matching `MPCC_CONTROL2` use.
+  - `mpc42_update_blending` programs `MPCC_CONTROL` plus `MPCC_CONTROL2` (`MPCC_GLOBAL_ALPHA`, `MPCC_GLOBAL_GAIN`) and updates cached `mpcc->blnd_cfg`.
+  - RMCM power/LUT programming: `mpc42_power_on_rmcm_shaper_3dlut`, `mpc42_configure_rmcm_shaper_lut`, `mpc42_program_rmcm_shaper_luta/b_settings`, `mpc42_program_rmcm_shaper_lut`.
+  - Fast-load and RMCM control: `mpc42_enable_3dlut_fl`, `mpc42_update_3dlut_fast_load_select`, `mpc42_program_rmcm_lut_read_write_control`, `mpc42_program_lut_mode`, `mpc42_program_rmcm_3dlut_size`, `mpc42_program_rmcm_3dlut_fast_load_bias_scale`, `mpc42_program_rmcm_bit_depth`, `mpc42_set_fl_config`.
+  - `dcn42_mpc_funcs` keeps most inherited DCN4.01/DCN3.2 hooks, but adds a populated `.rmcm` subtable.
+- Dependencies: includes `dcn42_mpc.h`, reuses `mpc401_*`, `mpc32_*`, `mpc3_*`, and `mpc1_*` helpers, plus standard register/matrix/conversion infrastructure.
+- Integration role: this is a specialization layer for newer hardware blocks (`RMCM`) rather than a full rewrite of MPC behavior. It exposes a second programmable color path alongside the existing MCM flow.
+- Risks:
+  - Power-disconnect semantics differ from earlier code: some `*_MEM_PWR_DIS` fields use `0` for power-on and `1/3` for off, so sequencing is hardware-specific and easy to misuse.
+  - Several comments imply current limitations or placeholders, such as always routing fast load through MPC 0.
+  - `mpc42_set_fl_config` hardcodes multi-step sequencing with many register writes but no rollback path.
+  - Only `mpcc_inst < 2` gets RMCM state dumped in `mpc42_read_mpcc_state`, so later instances may be intentionally unsupported or omitted.
+- Study notes:
+  - This file is the clearest sign that DCN4.2 adds a distinct RMCM pipeline, not just more fields on existing MCM blocks.
+  - Compare `mpc42_update_blending` with earlier `mpc2_update_blending`: DCN4.2 introduces wider global alpha/gain programming through `MPCC_CONTROL2`.

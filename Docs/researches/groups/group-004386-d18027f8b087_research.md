@@ -1,0 +1,190 @@
+## `sources/bpf-next/sound/soc/soc-generic-dmaengine-pcm.c`
+- Purpose: generic ASoC PCM component wrapper over Linux `dmaengine`, handling channel acquisition, runtime `snd_pcm_hardware` setup, DMA slave config, buffer provisioning, pointer reporting, and register/unregister lifecycle.
+- Important symbols/config:
+  - `prealloc_buffer_size_kbytes` module param defaults preallocated DMA buffer sizing.
+  - Local quirk `SND_DMAENGINE_PCM_FLAG_NO_RESIDUE` marks DMA engines that cannot report transfer residue accurately.
+  - `snd_dmaengine_pcm_prepare_slave_config()` is the exported default helper translating `hw_params` plus `snd_dmaengine_dai_dma_data` into `dma_slave_config`.
+  - `dmaengine_pcm_new()` acquires channels from DT names, compat callbacks, or filter functions and sets managed IRAM buffers via `snd_pcm_set_managed_buffer()`.
+  - Two component driver variants exist: normal and `process`-enabled (`dmaengine_copy()` path).
+- Dependencies:
+  - ALSA SoC runtime/component APIs, `sound/dmaengine_pcm.h`, Linux DMAengine APIs, OF channel lookup, and DAI DMA metadata from `snd_soc_dai_get_dma_data()`.
+  - Several paths hard-stop on `rtd->dai_link->num_cpus > 1`; multicpu links are explicitly unsupported here.
+- Integration role:
+  - Exports `snd_dmaengine_pcm_register()` / `snd_dmaengine_pcm_unregister()` for platform drivers to attach a generic DMA-backed PCM component.
+  - Bridges SoC DAI metadata into DMA constraints and delegates data movement/state transitions to shared `snd_dmaengine_pcm_*` helpers.
+- Risks:
+  - `NO_RESIDUE` is set per-component if any channel lacks residue support, so mixed-capability streams share the degraded pointer mode.
+  - Half-duplex reuses one channel for both directions; driver expectations must match.
+  - Compat and DT channel acquisition are permissive except for `-EPROBE_DEFER`; missing one-direction channels become runtime errors only when a stream exists.
+- Study notes:
+  - Follow `snd_dmaengine_pcm_config` callbacks (`prepare_slave_config`, `compat_request_channel`, `process`) to understand board-specific extension points.
+  - `dmaengine_pcm_set_runtime_hwparams()` is the core place where DMA capabilities become ALSA constraints.
+
+## `sources/bpf-next/sound/soc/soc-jack.c`
+- Purpose: ASoC jack state management, including status reporting, DAPM pin synchronization, notifier dispatch, voltage-zone classification, and optional GPIO-backed detection.
+- Important symbols/config:
+  - `snd_soc_jack_report()` is the central state update path: updates `jack->status`, toggles associated DAPM pins, notifies listeners, syncs DAPM, then reports to core jack code.
+  - `snd_soc_jack_add_zones()` / `snd_soc_jack_get_type()` support headset type detection from mic-bias voltage ranges.
+  - `snd_soc_jack_add_pins()` binds logical jack bits to DAPM pins and creates matching controls.
+  - Under `CONFIG_GPIOLIB`, `snd_soc_jack_add_gpios()` sets up descriptors, IRQs, delayed debounce work, PM notifier, and optional sysfs export.
+- Dependencies:
+  - ALSA jack/core SoC APIs, DAPM, GPIO descriptor consumer APIs, IRQ framework, PM notifier chain, workqueues, and tracepoints in `trace/events/asoc.h`.
+- Integration role:
+  - Lets machine drivers model physical jack insertion/removal and propagate the result into power routing, userspace jack state, and board-specific listeners.
+  - GPIO helper path is a reusable canned implementation for simple mechanical/electrical detect lines.
+- Risks:
+  - `snd_soc_jack_report()` must sleep; callers from atomic/IRQ context need deferred work.
+  - `jack_status_check` overrides GPIO-derived `report`, so board callbacks can silently replace raw GPIO semantics.
+  - PM notifier registration errors are ignored; wake handling and resume rescan behavior may partially degrade.
+  - `snd_soc_jack_free_gpios()` destroys one devres record for the device, which assumes one matching allocation pattern.
+- Study notes:
+  - The ordering in `snd_soc_jack_report()` matters: notifier runs before `snd_soc_dapm_sync()` to allow micbias-dependent logic.
+  - GPIO path uses delayed work after IRQ and after resume/hibernate restore, avoiding racey direct reads.
+
+## `sources/bpf-next/sound/soc/soc-link.c`
+- Purpose: thin wrappers around `snd_soc_dai_link` PCM/compress callbacks, with uniform error reporting and rollback-aware per-substream/compr-stream progress markers.
+- Important symbols/config:
+  - `soc_link_ret()` standardizes error logs with function name and link name.
+  - `soc_link_mark_push/pop/match` macros store the substream/cstream pointer into `rtd->mark_*` fields to record which phases completed.
+  - Exposed wrappers: `snd_soc_link_init/exit`, `snd_soc_link_startup/shutdown`, `snd_soc_link_hw_params/hw_free`, `snd_soc_link_prepare`, `snd_soc_link_trigger`, and compressed-stream equivalents.
+- Dependencies:
+  - ASoC runtime structs, `dai_link->ops`, `dai_link->compr_ops`, PCM trigger enums, and `snd_soc_ret()` logging helper.
+- Integration role:
+  - Sits between generic PCM orchestration (`soc-pcm.c`) and machine-driver link callbacks, ensuring rollback only unwinds operations that actually succeeded.
+  - Also supports compressed-stream startup/shutdown/set_params for links with `compr_ops`.
+- Risks:
+  - `snd_soc_link_trigger()` pops `startup` mark on stop-path commands, not `trigger`; that coupling is visible and worth checking against intended state bookkeeping.
+  - Marking is single-pointer based, so it assumes one active relevant stream object per phase, matching current runtime model.
+- Study notes:
+  - This file is intentionally minimal; most behavior comes from machine driver ops and the caller’s rollback sequencing.
+  - Good entry point for understanding how ASoC separates FE/BE orchestration from machine-specific link hooks.
+
+## `sources/bpf-next/sound/soc/soc-ops-test.c`
+- Purpose: KUnit coverage for generic ASoC mixer control helpers in `soc-ops.c`, especially `info/get/put` behavior for `volsw` and `volsw_sx` across layout, sign, inversion, and platform limit cases.
+- Important symbols/config:
+  - Macro-generated parameter tables `all_info_test_params` and `all_access_test_params` enumerate many boundary/value-mapping combinations.
+  - `soc_ops_test_init()` creates a fake device and cache-only regmap backed by `mock_regmap_bus`; any bus I/O is a test failure.
+  - `soc_ops_test_info()` validates reported control type/count/min/max.
+  - `soc_ops_test_access()` seeds regcache, exercises `put`, inspects cached register values, then round-trips with `get`.
+- Dependencies:
+  - KUnit, fake device registration, regmap cache, `snd_soc_component`, and exported control helpers from `soc-ops.c`.
+- Integration role:
+  - Regression harness for subtle encoding/decoding semantics: stereo packing, separate right register handling, signed ranges, inverted controls, and SX wrap-style behavior.
+- Risks:
+  - Coverage is dense for volume controls but limited to functions explicitly parameterized here; bytes, enums, XR_SX, and strobe helpers are not tested in this file.
+  - Uses heap allocation inside each access test (`kzalloc_obj(*result)`), so early-return on allocation failure silently skips assertions.
+- Study notes:
+  - The test tables effectively document expected register/value transforms better than prose.
+  - `mock_regmap_*` failures confirm tests rely solely on regcache paths, not transport callbacks.
+
+## `sources/bpf-next/sound/soc/soc-ops.c`
+- Purpose: generic ASoC kcontrol implementations for enums, scalar/stereo volume switches, SX/XR_SX signed controls, raw bytes controls, volume limiting, and strobe bits.
+- Important symbols/config:
+  - Enum helpers: `snd_soc_info/get/put_enum_double()`.
+  - Core mixer conversion helpers: `soc_mixer_reg_to_ctl()`, `soc_mixer_ctl_to_reg()`, `soc_mixer_valid_ctl()`, `soc_mixer_mask()`, `soc_mixer_sx_mask()`.
+  - Volume helpers: `snd_soc_info/get/put_volsw()` and `_sx()` variants; `soc_info_volsw()` decides BOOLEAN vs INTEGER by name and effective range.
+  - `snd_soc_limit_volume()` mutates `soc_mixer_control.platform_max` and clips current control values.
+  - Byte controls: `snd_soc_bytes_info/get/put()`, plus TLV callback path for `soc_bytes_ext`.
+  - Multi-register signed controls: `snd_soc_info/get/put_xr_sx()`.
+  - Strobe helpers pulse a single bit via `snd_soc_put_strobe()`.
+- Dependencies:
+  - ALSA control ABI, ASoC component read/update APIs, regmap raw/parsing helpers, endian helpers, and `soc_mixer_control` / `soc_mreg_control` metadata embedded in control definitions.
+- Integration role:
+  - Provides the standard get/put/info functions used directly by drivers and indirectly by topology-loaded controls in `soc-topology.c`.
+  - Encodes many ALSA-facing semantics that higher layers rely on: control type, legal range, register packing, masked byte preservation.
+- Risks:
+  - SX conversion intentionally allows overflow/wrap (`val -= mc->min; val = min_t(..., val & mask, max)`), which is correct for SX semantics but easy to misunderstand.
+  - `snd_soc_bytes_put()` only preserves masked bits in the first register word; multi-register masking semantics are narrow by design here.
+  - Volume-control BOOLEAN/INTEGER typing depends on name suffix `" Volume"`, so naming affects userspace ABI.
+- Study notes:
+  - Pair this file with `soc-ops-test.c`; the tests make edge-case intent explicit.
+  - Topology code binds control op IDs to these exports, so these functions are part of topology ABI behavior too.
+
+## `sources/bpf-next/sound/soc/soc-pcm.c`
+- Purpose: core ASoC PCM orchestration for normal links and Dynamic PCM (DPCM), covering PCM creation, open/close, hw_params/hw_free, prepare, trigger sequencing, DAPM stream events, symmetry/MSB constraints, and FE/BE runtime graph management.
+- Important symbols/config:
+  - `snd_soc_runtime_calc_hw()` intersects CPU/CODEC capabilities into `snd_pcm_hardware`.
+  - Non-DPCM paths center on `__soc_pcm_open()`, `__soc_pcm_hw_params()`, `__soc_pcm_prepare()`, and cleanup helpers.
+  - Trigger ordering is configurable through `trigger[][]`, driven by component/link `trigger_start/stop`.
+  - DPCM state machine uses `enum snd_soc_dpcm_state`, `users`, `be_start`, `be_pause`, `runtime_update`, and pending-trigger handling.
+  - FE/BE graph management includes `dpcm_add_paths()`, `dpcm_prune_paths()`, `dpcm_be_connect/disconnect()`, `snd_soc_dpcm_runtime_update()`.
+  - `soc_new_pcm()` selects normal vs dynamic PCM ops and wires optional component callbacks (`copy`, `mmap`, `sync_stop`, etc.).
+- Dependencies:
+  - ALSA PCM core, ASoC card/runtime/DAI/component APIs, DAPM, DPCM list macros, debugfs, pinctrl PM, delayed work, and per-link callback wrappers in `soc-link.c`.
+- Integration role:
+  - Central control plane for all ASoC PCM execution.
+  - For static links, it validates and applies joint hardware constraints.
+  - For dynamic links, it discovers active FE<->BE routes from DAPM topology and brings BE pipelines up/down incrementally.
+- Risks:
+  - Many paths reject `num_cpus > 1`; multicpu support is incomplete in several critical runtime update/debug paths.
+  - DPCM logic is state-heavy and lock-sensitive; trigger deferral via `trigger_pending` indicates real race handling complexity.
+  - `DPCM_MAX_BE_USERS` is fixed at 8, so unusually fan-in-heavy designs would hard-fail.
+  - Channel/rate/format merging behavior differs when multi-codec links or `dpcm_merged_*` flags are involved, which can change FE-visible constraints significantly.
+- Study notes:
+  - Read in layers: normal PCM lifecycle first, then DPCM open/hw_params/prepare/trigger/close.
+  - The FE/BE update functions (`dpcm_run_update_startup/shutdown`) are the core of dynamic path reconfiguration during DAPM route changes.
+
+## `sources/bpf-next/sound/soc/soc-topology-test.c`
+- Purpose: KUnit tests for topology component loading/removal, with handcrafted firmware blobs exercising happy paths and header validation failures.
+- Important symbols/config:
+  - `kunit_soc_component` packages KUnit state, expected result, fake component/card, and in-memory firmware.
+  - Probe callbacks (`d_probe`, `d_probe_null_comp`, `d_probe_null_fw`) call `snd_soc_tplg_component_load()` under different argument conditions.
+  - `tplg_tmpl_empty` is a minimal manifest-only topology blob.
+  - `tplg_tmpl_with_pcm` adds a PCM section with one playback/capture-capable topology PCM.
+  - Tests cover null component, null ops, null firmware, bad magic, bad ABI, bad header size, bad payload size, and repeated component/card reload cycles.
+- Dependencies:
+  - KUnit, fake device registration, `snd_soc_register_card()`, `snd_soc_component_initialize()`, `snd_soc_add_component()`, and topology UAPI structs.
+- Integration role:
+  - Validates that topology parsing rejects malformed headers and survives repeated load/unload operations without obvious leaks or state corruption.
+  - Uses a dummy dynamic DAI link/platform setup sufficient for topology PCM creation.
+- Risks:
+  - Tests are structural and lifecycle-focused; they do not deeply validate resulting runtime objects beyond load success/failure.
+  - Uses one global `test_dev`; sequencing assumes KUnit suite isolation.
+- Study notes:
+  - The inline topology templates are useful references for binary layout expectations: manifest header, PCM header, little-endian fields, and section sizing.
+  - Reload tests imply removal/unload idempotency is a key concern in topology code.
+
+## `sources/bpf-next/sound/soc/soc-topology.c`
+- Purpose: parser/loader/unloader for ASoC topology firmware blobs, creating dynamic controls, DAPM widgets/routes, topology-defined FE DAIs/links, and configuring existing physical DAIs/backend links.
+- Important symbols/config:
+  - `struct soc_tplg` holds parser state, pass number, firmware cursor, component/card context, and optional vendor ops tables.
+  - Parsing is multi-pass (`SOC_TPLG_PASS_*`) to ensure manifest/vendor/control/widget/PCM/graph/BE-DAI/link ordering.
+  - `io_ops[]` maps topology control op IDs to generic handlers from `soc-ops.c` and DAPM control helpers.
+  - Control builders: `soc_tplg_control_dmixer_create()`, `_denum_create()`, `_dbytes_create()` plus TLV handling.
+  - DAPM builders: `soc_tplg_dapm_widget_create()`, `soc_tplg_dapm_graph_elems_load()`, `soc_tplg_dapm_complete()`.
+  - PCM/DAI/link builders: `soc_tplg_dai_create()`, `soc_tplg_fe_link_create()`, `soc_tplg_dai_config()`, `soc_tplg_link_config()`.
+  - Public entry points: `snd_soc_tplg_component_load()` and `snd_soc_tplg_component_remove()`.
+- Dependencies:
+  - ALSA/ASoC topology UAPI structs, DAPM, kcontrol creation/removal, DAI registration, PCM runtime addition/removal, vendor callback hooks in `snd_soc_tplg_ops`, and component `dobj_list` tracking.
+- Integration role:
+  - Converts binary topology firmware into live ALSA/ASoC objects and lets component drivers extend parsing via vendor-specific handlers.
+  - Also configures already-registered physical DAIs and pre-existing backend links rather than only creating new objects.
+- Risks:
+  - Header validation uses `payload_size == 0` directly, not `le32_to_cpu`, which works only because zero is endian-invariant but is stylistically uneven.
+  - Bounds checks are strict but scattered; parsing depends on many struct `size`/`priv.size` fields being sane.
+  - Topology unload order is pass-reversed and relies on accurate `dobj.type` tagging; mismatches can leak objects or remove in the wrong phase.
+  - `snd_soc_find_dai_link()` matches `name`/`stream_name` with `strstr`, so partial matches are accepted.
+- Study notes:
+  - The multi-pass design is the key architectural choice: vendor metadata can initialize driver state before controls/widgets consume it.
+  - Read alongside `soc-topology-test.c` for concrete examples of accepted and rejected binary layouts.
+
+## `sources/bpf-next/sound/soc/soc-usb.c`
+- Purpose: small SoC USB offload coordination layer linking ASoC backend components with USB-audio device discovery, jack exposure, route queries, and connect/disconnect notifications.
+- Important symbols/config:
+  - Global `usb_ctx_list` guarded by `ctx_mutex` tracks registered `snd_soc_usb` ports.
+  - `snd_soc_find_phandle()` reads optional `usb-soc-be` phandle; fallback matching uses the device’s own OF node.
+  - `snd_soc_usb_setup_offload_jack()` creates a `SND_JACK_USB` jack and binds it to the component.
+  - `snd_soc_usb_update_offload_route()` delegates route selection/status to `ctx->update_offload_route_info`.
+  - `snd_soc_usb_allocate_port()/free_port()/add_port()/remove_port()` manage backend context lifecycle.
+  - `snd_soc_usb_connect()/disconnect()` propagate USB device events through `connection_status_cb`.
+- Dependencies:
+  - Device tree OF APIs, USB core device objects, ASoC component/jack APIs, and USB audio internals via `../usb/card.h` (`snd_usb_find_suppported_substream`, `snd_usb_rediscover_devices`).
+- Integration role:
+  - Provides the bridge between USB audio enumeration and ASoC offload-capable backend logic, including private-data lookup and format support checks for requested PCM params.
+- Risks:
+  - Matching by OF node/phandle assumes stable DT relationships; non-DT or ambiguous nodes fall back to direct-node lookup only.
+  - `snd_soc_usb_remove_port()` is silent if the port is absent; misuse can go unnoticed.
+  - `snd_soc_usb_find_supported_format()` depends on USB-audio internal helper naming/behavior and returns only supported/unsupported, not richer diagnostics.
+- Study notes:
+  - This is coordination code, not streaming code; actual offload policy lives behind callbacks stored in `struct snd_soc_usb`.
+  - `snd_soc_usb_add_port()` forces `snd_usb_rediscover_devices()`, which is the visible hook tying ASoC registration to USB side re-evaluation.

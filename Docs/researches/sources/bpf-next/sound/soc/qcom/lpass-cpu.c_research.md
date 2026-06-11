@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/sound/soc/qcom/lpass-cpu.c
+
+Source group: `group-004376-fcd36f378c40`
+Grouped report: `Docs/researches/groups/group-004376-fcd36f378c40_research.md`
+
+## `sources/bpf-next/sound/soc/qcom/lpass-cpu.c`
+Purpose: Generic LPASS CPU/HDMI/CDC-DMA support layer handling MI2S DAI ops, regmap setup, per-SoC register accessibility, DT parsing of SD-line topology, optional HDMI and codec-DMA resources, and common platform probe/remove. Important symbols: MI2S DAI ops set sysclk, manage OSR/bit clocks, program I2SCTL bitfields based on format/bitwidth/channel topology and DT-selected SD-line mode; `lpass_cpu_regmap_*`, `lpass_hdmi_regmap_*`, `lpass_rxtx_regmap_*`, and `lpass_va_regmap_*` define sparse register accessibility for multiple hardware blocks; `of_lpass_cpu_parse_dai_data()` discovers HDMI and codec-DMA enablement plus per-port playback/capture SD-line masks; `asoc_qcom_lpass_cpu_platform_probe()` wires together regmaps, clocks, bitfield allocations, DAI registration, and platform registration. Dependencies: heavy reliance on `lpass.h` variant metadata, `regmap_field`, platform resources with specific names, and optional HDMI/CDC DMA sub-blocks. Integration role: core reusable LPASS driver that SoC-specific files feed with a `struct lpass_variant`. Risks/study notes: this file is the central abstraction boundary, so variant correctness is critical; SD-line parsing defaults every MI2S DAI to 8-channel mode for compatibility, which can mask DT omissions until runtime.

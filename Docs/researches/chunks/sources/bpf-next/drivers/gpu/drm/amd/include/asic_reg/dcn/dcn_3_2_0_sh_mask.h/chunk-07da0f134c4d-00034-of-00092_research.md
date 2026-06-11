@@ -1,0 +1,15 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dcn/dcn_3_2_0_sh_mask.h`
+
+This chunk is a generated-style AMD DCN 3.2 register bitfield header. It defines `#define` constants for register field shifts and masks, mostly for `C20_PHY_CR0` lane/PHY control blocks. The visible content is declarative only: no functions, structs, includes, or executable logic appear in this chunk.
+
+Important symbol families include `C20_PHY_CR0_RAWLANEAON2_*`, `C20_PHY_CR0_RAWLANEAON3_*`, and `C20_PHY_CR0_LANEX_DIG_ASIC_*`. Each register field generally has paired `__SHIFT` and `_MASK` macros, using 16-bit-style masks such as `0x00FFL`, `0xFFFCL`, or `0xFFFFL`. The fields cover RX/TX calibration, DCC calibration banks, IQ calibration, adaptation state, CDR detector control, signal detect filtering, PHY override inputs/outputs, lane loopback, transmitter EQ controls, and ASIC lane/TX interface overrides.
+
+The chunk shows repeated banked register layouts. RX DCC and IQ calibration fields are repeated for banks 0-3 with `FULL_VAL`, `HALF_VAL`, `CM_VAL`, `DIFF_VAL`, `CAL_FULL_DONE`, and `CAL_HALF_DONE`. Adaptation fields are repeated for banks 0-1, including ATT/VGA/CTLE/DFE tap values, DFE tap offset validity, IQ adaptation validity, reference error, and adaptation done status. TX MPLLA/MPLLB DCC fields are similarly banked across 0-3.
+
+Dependencies are implicit: these macros are intended to be consumed by AMDGPU/DCN register access code that composes bitfield writes and extracts register values. The file likely pairs with address-definition headers or register-list tables elsewhere, but this chunk only provides masks/shifts, not register addresses or access helpers.
+
+Its integration role is ABI/binary-tooling-relevant because the constants encode hardware register layout. Any code using these macros depends on exact bit positions and masks matching the ASIC documentation. The `L` suffix makes masks long integer constants; callers must still apply appropriate casts or register-width handling if helper macros expect fixed-width types.
+
+Risks are mostly data correctness and generated-header drift. A wrong shift/mask silently corrupts hardware programming. Reserved fields are explicitly represented, so write paths must avoid setting reserved bits unless the hardware programming sequence requires whole-register values. The chunk starts mid-definition (`define ...`) and ends mid-symbol (`C20_PHY_CR0_LANEX_DIG_ASIC_TX_ASIC_`), so this is not a complete file view and cannot establish header guards, includes, generation provenance, or complete LANEX definitions.
+
+Study notes: read these macros by register block first, then by bank. Most visible registers are 16-bit fields split into low/high bytes or small single-bit controls. The naming convention is consistent: `REGISTER__FIELD__SHIFT` gives the bit offset, while `REGISTER__FIELD_MASK` gives the already-shifted mask. For code review, compare any consumer writes against both the field width and reserved masks, especially for calibration skip bits, override-enable pairs, and bank-selection fields.

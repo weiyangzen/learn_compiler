@@ -1,0 +1,11 @@
+# Research: sources/bpf-next/drivers/phy/rockchip/phy-rockchip-samsung-dcphy.c
+
+Source group: `group-002987-7338dc48e6ca`
+Grouped report: `Docs/researches/groups/group-002987-7338dc48e6ca_research.md`
+
+## `sources/bpf-next/drivers/phy/rockchip/phy-rockchip-samsung-dcphy.c`
+- **Purpose:** Newer Samsung-origin MIPI D/C-PHY transmitter driver for Rockchip SoCs, currently implementing D-PHY bring-up and rate programming. It computes PLL parameters, picks timing entries from a vendor-derived table, and programs lane analog/timing registers.
+- **Important symbols/configuration:** `samsung_mipi_dcphy` owns MMIO-backed `regmap`, GRF regmap, clocks, four resets, current lane count, selected PHY `type`, and computed PLL state (`prediv`, `fbdiv`, `dsm`, `scaler`, optional SSC fields). `samsung_mipi_dphy_timing_table[]` is the major tuning asset; `samsung_mipi_dphy_get_timing()` selects by lane Mbps. `samsung_mipi_dcphy_pll_round_rate()` searches prediv/fbdiv/dsm/scaler space under hardware constraints. `samsung_mipi_dcphy_configure()` consumes `phy_configure_opts_mipi_dphy`.
+- **Dependencies/integration role:** Uses generic PHY `configure/power_on/power_off/init/exit`, runtime PM for `pclk` and `ref` clocks, syscon phandle `rockchip,grf`, and resets `"m_phy"`, `"s_phy"`, `"apb"`, `"grf"`. Platform data from OF match sets per-SoC drive strength defaults and a max lane rate (`rk3576` 2.5 Gbps, `rk3588` 4.5 Gbps).
+- **Risks:** Large timing table is vendor-kernel sourced and “not documented”; correctness depends on exact lookup semantics and hardware assumptions. Only `PHY_TYPE_DPHY` is implemented; `CPHY` paths return `-EOPNOTSUPP` though the block is named DC-PHY. `s_phy_rst`, `grf_regmap`, and GRF mode bits appear acquired but not actively used in the visible code, suggesting incomplete integration or future expansion. PLL/SSC math is nontrivial and should be regression-tested carefully for corner rates.
+- **Study notes:** Best reading order is: DT/probe/runtime PM -> `configure()` PLL math -> timing table lookup -> `samsung_mipi_dphy_*_timing_init()` -> `power_on()`. The rate-search code is the most reusable/ABI-relevant logic; the rest is mostly register staging around that computed configuration.

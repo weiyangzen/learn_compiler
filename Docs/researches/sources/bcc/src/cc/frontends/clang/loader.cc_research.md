@@ -1,0 +1,7 @@
+# Research: sources/bcc/src/cc/frontends/clang/loader.cc
+
+Source group: `group-000073-8fa11a25c3da`
+Grouped report: `Docs/researches/groups/group-000073-8fa11a25c3da_research.md`
+
+## `sources/bcc/src/cc/frontends/clang/loader.cc`
+Purpose: orchestrates the full BCC compilation pipeline from source text/file to rewritten source and LLVM IR module. Important logic includes `ProgFuncInfo` bookkeeping, remapped virtual header/footer setup from `ExportedFiles`, kernel path detection and fallback to proc kheaders, construction of Clang command-line flags, arch-specific target triple selection via `run_arch_callback`, and the three-stage compilation flow: tracepoint rewrite, BCC rewrite, then final IR emission. Dependencies span Clang driver/frontend/codegen APIs, LLVM modules/buffers, Linux `uname`, `kbuild_helper`, `b_frontend_action`, `tp_frontend_action`, and compile-time CMake macros like `KERNEL_MODULES_DIR` and optional `CUR_CPU_IDENTIFIER`. Integration role: this is the bridge between external BCC callers and the frontend machinery, including optional backup compile mode that retries with system `bpf.h` if the embedded one fails. Key risks are environmental sensitivity and version coupling: kernel headers must be found or extracted, Clang/LLVM APIs are version-gated throughout, and compile retries/reset logic must keep `TableStorage`, fake fds, and function metadata consistent.

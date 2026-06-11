@@ -1,0 +1,15 @@
+## `sources/llvm-project/llvm/test/MC/AMDGPU/gfx9_asm_vopc.s`
+
+This chunk is part of an LLVM MC assembler/disassembler-style test for AMDGPU GFX9 VOPC compare instructions. It verifies textual assembly forms against exact encoded byte sequences using `// CHECK:` expectations, likely under FileCheck from the surrounding LLVM test harness.
+
+The visible cases focus on `v_cmpx_u_f32` / `v_cmpx_u_f32_sdwa` and `v_cmpx_u_f64`. These are unordered floating-point compare-with-exec-mask update forms, with destination condition registers such as `vcc`, scalar register pairs like `s[6:7]`, `s[100:101]`, `flat_scratch`, and `ttmp[14:15]`. The `_e32` suffix appears in expected output for normal 32-bit VOPC encodings, while `_sdwa` cases validate SDWA operand modifiers and selection fields.
+
+Important operand coverage includes inline constants (`-1`, `0`, `0.5`, `-4.0`), literal constants (`0x3f717273`, `0xaf123456`), scalar registers (`s1`, `s101`, scalar pairs), vector registers (`v1`, `v255`, vector pairs), special registers (`exec`, `exec_lo`, `exec_hi`, `vcc`, `vcc_lo`, `vcc_hi`, `m0`, `flat_scratch*`, `src_execz`, `src_scc`, `src_vccz`, `src_lds_direct`, `ttmp15`). The SDWA section also checks source negation and absolute modifiers (`-v1`, `-v2`, `|v1|`, `|v2|`) plus `src0_sel` / `src1_sel` values: `BYTE_0` through `BYTE_3`, `WORD_0`, `WORD_1`, and `DWORD`.
+
+Dependencies are implicit in LLVM’s AMDGPU MC backend: instruction definitions, operand parsing, register name aliases, literal handling, SDWA encoding rules, and FileCheck-style test execution. The test data is ABI/binary-tooling-relevant because every assertion pins emitted instruction bytes, including special operand encodings and literal extension words.
+
+Integration role: this file protects the GFX9 assembler encoding contract for VOPC compare instructions. It is especially useful when modifying AMDGPU TableGen instruction definitions, register encoding tables, operand classes, parser aliases, or SDWA handling, because small backend changes should surface as byte-level CHECK failures.
+
+Risks in this area are mostly silent encoding regressions: incorrect special-register numeric codes, bad literal/immediate classification, wrong vector-pair handling for f64 operands, incorrect destination encoding for non-`vcc` SDWA forms, or failure to preserve default SDWA selectors when only one selector is written. The visible tests also show boundary-style register coverage such as `v255`, `v[254:255]`, `s101`, and high temporary registers, which are good indicators for off-by-one encoding bugs.
+
+Study notes: read each pair as “accepted assembly syntax” followed by “canonical printed syntax plus exact encoding.” Normal `v_cmpx_u_f32` uses compact 4-byte encodings unless a literal constant adds an extra 4-byte literal. SDWA forms use an 8-byte encoding beginning with the same VOPC-like prefix and additional SDWA control bytes. The f64 cases use register pairs and scalar-pair aliases, so they are useful examples for how AMDGPU assembly represents 64-bit operands in VOPC tests.

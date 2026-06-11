@@ -1,0 +1,62 @@
+## `sources/llvm-project/clang/test/OpenMP/nvptx_target_simd_codegen.cpp`
+- Purpose: regression test for Clang NVPTX OpenMP `target simd` device IR generation, covering OpenMP 4.5 and default mode, 32-bit and 64-bit host/target combinations, plus exception-enabled compilation.
+- Important source shape: `ftemplate<int>(int n)` emits four target regions over `a`, `aa`, and `b`, with the last loop using `reduction(+:n)`. `bar` forces template instantiation.
+- Important checked symbols/configuration:
+  - `RUN:` lines build host bitcode first, then device IR with `-fopenmp-is-target-device` and `-fopenmp-host-ir-file-path`.
+  - Check prefixes split by ABI/config: `CHECK45-64`, `CHECK45-32`, `CHECK45-32-EX`, `CHECK-64`, `CHECK-32`, `CHECK-32-EX`.
+  - Offloading kernels are matched by mangled names with line suffixes such as `__Z9ftemplateIiET_i_l29`, `_l34`, `_l39`, `_l44`.
+  - Common runtime entry/exit pattern: `__kmpc_target_init(...)`, branch on `icmp eq ... -1`, then `__kmpc_target_deinit()`.
+  - SIMD lowering is validated through explicit scalarized loop state (`DOTOMP_IV`, `DOTCAPTURE_EXPR_*`) and `!llvm.access.group` / `!llvm.loop` metadata.
+- Dependencies visible here: Clang `-cc1`, NVPTX OpenMP offload flow, FileCheck, and device runtime entrypoints from libomptarget/OpenMP runtime (`__kmpc_target_init`, `__kmpc_target_deinit`).
+- Integration role: this is a codegen contract test for Clang’s OpenMP-to-LLVM IR lowering on GPU targets, especially pointer capture ABI, loop bound materialization, and array element access under different pointer widths.
+- Risks:
+  - Checks are tightly coupled to exact IR structure and source line numbers, so innocuous refactors can break them.
+  - The reduction case mostly validates capture/plumbing (`N1` temp and final add-back) rather than a nontrivial reduction computation.
+  - Repeated 32/64-bit and exception variants increase maintenance burden and risk of partial updates.
+- Study notes:
+  - Compare the 32-bit vs 64-bit signatures to see how host ABI width changes captured `n` and pointer allocas.
+  - The `short aa[N]` region is useful for studying sign-extension/truncation codegen around non-`int` element types.
+  - The comment says execution mode should be NonSPMD; the test expresses that indirectly through the `__kmpc_target_init` control flow rather than by checking a separate mode flag.
+
+## `sources/llvm-project/clang/test/OpenMP/nvptx_target_teams_codegen.cpp`
+- Purpose: verifies NVPTX lowering for `#pragma omp target teams`, including `if` clauses, scalar capture/boxing, and nested `parallel` regions inside a target teams region.
+- Important source shape: `ftemplate<char>(int n)` contains four target teams regions:
+  - `if(0)` on `b[2] += 1`
+  - `if(1)` on `a = '1'`
+  - `if(n>40)` on `aa = 1`
+  - unconditional `target teams` containing two nested `#pragma omp parallel` directives before `aa = 1`
+- Important checked symbols/configuration:
+  - `RUN:` matrix covers `powerpc64le -> nvptx64` and `i386 -> nvptx`, with the 32-bit path also compiled under exceptions.
+  - Device entry always goes through `__kmpc_target_init` / `__kmpc_target_deinit`.
+  - Scalar captures are passed as widened integer values (`i64` on 64-bit, `i32` on 32-bit), then reinterpreted via local `*_CASTED` allocas before outlined calls.
+  - Nested parallel lowering is validated with chained outlined functions and `__kmpc_parallel_60(...)`, plus captured-variable arrays (`CAPTURED_VARS_ADDRS`).
+- Dependencies visible here: Clang OpenMP offload codegen, FileCheck, OpenMP runtime hooks `__kmpc_target_init`, `__kmpc_global_thread_num`, `__kmpc_parallel_60`, `__kmpc_target_deinit`.
+- Integration role: this file checks the ABI and outlining strategy Clang uses when a target region encloses teams-level work and nested parallel regions, especially for small scalar types like `char` and `short`.
+- Risks:
+  - The test does not directly assert host-side `if` fallback behavior; it validates the generated device entrypoints that exist for those regions.
+  - Scalar boxing via integer-width casts is subtle and ABI-sensitive; backend or frontend adjustments can require broad check updates.
+  - The nested `parallel` case is structurally deep, so minor outlining policy changes can cause large diffs.
+- Study notes:
+  - The `a = '1'` case is a clean example of how a `char` capture is widened into the device ABI and written back as `i8 49`.
+  - The `aa` cases show the same pattern for `short`, making this file useful for studying small-integer promotion on device entry.
+  - The repeated outlined suffix chain (`_omp_outlined`, `_omp_outlined_omp_outlined`, etc.) reflects nested OpenMP region expansion order.
+
+## `sources/llvm-project/clang/test/OpenMP/nvptx_target_teams_distribute_codegen.cpp`
+- Purpose: regression test for NVPTX lowering of `#pragma omp target teams distribute` with an inner `parallel` region, focusing on distributed loop setup and shared variable plumbing.
+- Important source shape: `ftemplate<char>(int n)` declares `int i;` and runs a `target teams distribute` loop from `0` to `9`; inside each distributed iteration there is `#pragma omp parallel` followed by `++i`.
+- Important checked symbols/configuration:
+  - `RUN:` matrix again covers 64-bit and 32-bit host/device flows, with exception-enabled duplication on the 32-bit path.
+  - The outer target region uses the standard `__kmpc_target_init` / `deinit` wrapper.
+  - Distributed-loop lowering is checked through `__kmpc_distribute_static_init_4`, explicit LB/UB/stride temporaries, clamp-to-9 logic, and `__kmpc_distribute_static_fini`.
+  - The loop variable is device-shared via `__kmpc_alloc_shared(...)` and later released with `__kmpc_free_shared(...)`.
+  - The inner `parallel` region is launched with `__kmpc_parallel_60`, passing the shared `i` through `CAPTURED_VARS_ADDRS` and a generated wrapper that calls `__kmpc_get_shared_variables`.
+- Dependencies visible here: Clang OpenMP offload codegen, FileCheck, and OpenMP runtime/device support for target entry, distribute scheduling, shared allocations, and nested parallel dispatch.
+- Integration role: this test exercises the boundary between teams-distribute scheduling and nested parallel execution on NVPTX, which is a key lowering path for hierarchical GPU execution.
+- Risks:
+  - Because the source increments `i` both in the distribute loop header and inside a nested parallel region, the semantic pattern is unusual; the test is mainly structural, not behavioral.
+  - Shared-variable wrapper ABI (`__kmpc_get_shared_variables`, captured pointer arrays) is fragile under runtime interface changes.
+  - Separate 32-bit and 64-bit checks duplicate a lot of structure, so drift is easy.
+- Study notes:
+  - This is a good file for tracing how OpenMP distribute loops become runtime-scheduled chunks before nested parallel work is launched.
+  - The wrapper function is the clearest visible example here of how Clang rehydrates captured shared state for device-side nested parallel regions.
+  - Compare `__kmpc_alloc_shared(i64 4)` vs `__kmpc_alloc_shared(i32 4)` to see pointer-width-sensitive runtime ABI differences.

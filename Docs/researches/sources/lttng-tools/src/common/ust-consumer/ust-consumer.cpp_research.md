@@ -1,0 +1,12 @@
+# Research: sources/lttng-tools/src/common/ust-consumer/ust-consumer.cpp
+
+Source group: `group-007338-5d612378cd2a`
+Grouped report: `Docs/researches/groups/group-007338-5d612378cd2a_research.md`
+
+## `sources/lttng-tools/src/common/ust-consumer/ust-consumer.cpp`
+- Purpose: main UST consumer-side implementation for channel/stream lifecycle, sessiond command handling, metadata transport, snapshots, memory-usage reporting, memory reclamation, and stall recovery.
+- Important symbols: `lttng_ustconsumer_recv_cmd()` is the central command dispatcher; `ask_channel()`, `create_ust_channel()`, `create_ust_streams()`, `send_channel_to_sessiond_and_relayd()`, and `send_streams_to_thread()` implement channel setup and publication; `lttng_ustconsumer_recv_metadata()` and `lttng_ustconsumer_request_metadata()` manage metadata cache ingestion; `snapshot_channel()`/`snapshot_metadata()` implement snapshot output; `lttng_ustconsumer_reclaim_stream_memory()` and `lttng_ustconsumer_try_reclaim_current_subbuffer()` implement sub-buffer reclamation; `lttng_ustconsumer_fixup_stalled_channel()` and `lttng_ustconsumer_quiescent_stalled_channel()` handle owner-id-based stall repair.
+- Dependencies: heavily coupled to `lttng-ust-ctl` ABI (`lttng_ust_ctl_*`), consumer core objects (`lttng_consumer_channel`, `lttng_consumer_stream`, timers, relayd, metadata cache), URCU hash/list iteration, POSIX fd/syscall APIs, and sessiond wire structs from `sessiond-comm`.
+- Integration role: this is the UST-specific backend plugged into the generic consumer daemon. It bridges sessiond control messages to tracer control objects, moves streams between local channel lists and worker-thread pipes, and emits protocol replies/payloads expected by sessiond.
+- Risks: correctness depends on strict lock/RCU ordering and ownership transfer rules (`send_node`, `globally_visible`, timer locks); many error paths must coordinate fd cleanup, shm unlink/rmdir, and timer stop logic; memory reclamation and stall-fixup rely on nuanced tracer-side semantics (`timestamp_end`, consumed/produced positions, iterator ownership) and are race-prone by design; protocol handlers mix “status-only” and custom payload replies, so caller expectations must stay aligned with sessiond.
+- Study notes: trace the major flows separately: `ASK_CHANNEL`/`GET_CHANNEL`, metadata push/setup, snapshot, reclaim-memory, and stall watchdog. Pay attention to the monitored vs non-monitored split, metadata vs data stream ops, and Linux-only `mincore()` memory accounting fallback to `fstat()`.

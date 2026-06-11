@@ -1,0 +1,21 @@
+## `sources/bpf-next/drivers/clk/qcom/gcc-msm8960.c`
+**Purpose:** Qualcomm GCC driver for `qcom,gcc-msm8960` and `qcom,gcc-apq8064`. It declares the SoC clock tree, vote gates, branch clocks, HFPLLs, and reset lines, then registers them through `qcom_cc_probe()`.
+
+**Important symbols/configuration:** `pll3`, `pll8`, `pll14` and their `*_vote` wrappers model shared PLL control; `hfpll0/1/2/3/hfpll_l2` model CPU/L2 PLLs with SoC-specific register layouts in `hfpll*_data`. The file is mostly large static clock descriptions: `clk_rcg` sources with `freq_tbl` rate tables, `clk_branch` gates for UART/QUP/SDC/USB/SATA/PCIe/etc, and clock/reset index tables `gcc_msm8960_clks`, `gcc_apq8064_clks`, `gcc_msm8960_resets`, `gcc_apq8064_resets`. `regmap_config` limits differ by SoC (`0x3660` vs `0x3880`), and `of_device_id` selects `qcom_cc_desc`.
+
+**Dependencies/integration role:** Relies on the common Qualcomm clock stack (`common.h`, `clk-regmap.h`, `clk-pll.h`, `clk-rcg.h`, `clk-branch.h`, `clk-hfpll.h`, `reset.h`) plus DT binding enums from `dt-bindings/clock` and `dt-bindings/reset`. Probe registers fixed board clocks (`cxo` 19.2 MHz, `pxo` 27 MHz), exposes clocks/resets to consumers via the Common Clock Framework, and also either populates child DT nodes or creates a fallback `qcom-tsens` platform device.
+
+**Risks:** The APQ8064 HFPLL register override happens after `qcom_cc_probe()`, so `hfpll1`/`hfpll_l2` may be registered with the wrong `hfpll_data` if registration snapshots state during probe. The file is heavily table-driven and repetitive, so index/offset/bit mismatches are easy to introduce and hard to audit. Static global clock objects are mutated at runtime, which is fragile if reused across variants.
+
+**Study notes:** Read this as a hardware register map encoded into C structs. The key pattern is `source rcg -> branch gate -> index table entry`. Variant support is mostly implemented by swapping descriptor tables and, for APQ8064, enabling extra clocks/resets plus different HFPLL layouts.
+
+## `sources/bpf-next/drivers/clk/qcom/gcc-msm8974.c`
+**Purpose:** Qualcomm GCC driver for `qcom,gcc-msm8226`, `qcom,gcc-msm8974`, and MSM8974 Pro variants. It defines PLLs, RCG2 generators, branch clocks, resets, and one power domain (`usb_hs_hsic_gdsc`) for registration with the Qualcomm common clock controller framework.
+
+**Important symbols/configuration:** `gpll0`, `gpll1`, and optional `gpll4` are the primary PLL roots; `config_noc_clk_src`, `periph_noc_clk_src`, and `system_noc_clk_src` feed many downstream buses. Most functional clocks are `clk_rcg2` plus `clk_branch` pairs for BLSP QUP/UART, CE, GP, PDM, SDCC, TSIF, USB, and interconnect-facing clocks. `gcc_msm8226_clocks` and `gcc_msm8974_clocks` are sparse index tables keyed by DT binding IDs; `gcc_msm8226_resets` is minimal, while `gcc_msm8974_resets` is extensive. Variant hooks are `msm8226_clock_override()` and `msm8974_pro_clock_override()`; the latter swaps SDCC1 to GPLL4-capable parents and enables extra entries such as `GCC_SDCC1_CDCCAL_*`.
+
+**Dependencies/integration role:** Uses Qualcomm clock helpers (`common.h`, `clk-*.h`, `reset.h`, `gdsc.h`) and DT binding enums for clock/reset IDs. Probe registers `xo_board` at 19.2 MHz and a sleep clock, then hands the descriptor to `qcom_cc_probe()`. The driver is the clock/reset/power-domain provider for many peripheral drivers on these SoCs.
+
+**Risks:** `gcc_msm8974_probe()` always calls `qcom_cc_probe(pdev, &gcc_msm8974_desc)` even when the matched data is `&gcc_msm8226_desc`; that visible mismatch suggests MSM8226 could be probed with the wrong clock/reset/regmap descriptor. Variant handling mutates global static structures (`freq_tbl`, parent sets, array slots), so probe order or multi-instance reuse would be brittle. Sparse arrays with `NULL` placeholders and many hand-coded register offsets make binding-index drift and copy/paste mistakes a real maintenance risk.
+
+**Study notes:** This file shows the later Qualcomm pattern compared with MSM8960: `clk_rcg2`/`clk_branch2` are more uniform, clock roots are named around GPLLs, and SoC derivatives are handled by targeted runtime overrides instead of duplicating every definition. For analysis, focus on how `freq_tbl`, `parent_map`, and descriptor arrays cooperate to expose a stable ABI to DT consumers.

@@ -1,0 +1,173 @@
+## `sources/bpf-next/kernel/time/timer_migration.c`
+- Purpose: Implements the SMP/nohz timer-migration runtime. It builds and maintains a hierarchical `tmigr_group` tree so idle CPUs can delegate migratable timer expiry to designated active “migrator” CPUs instead of keeping every idle CPU awake.
+- Important symbols:
+  - Global state: `tmigr_root`, `tmigr_level_list`, `tmigr_hierarchy_levels`, `tmigr_crossnode_level`, per-CPU `tmigr_cpu`, `tmigr_available_cpumask`.
+  - Fast checks: `tmigr_is_not_available()`, `tmigr_is_isolated()`, `tmigr_check_migrator()`, `tmigr_check_migrator_and_lonely()`, `tmigr_check_lonely()`.
+  - Hierarchy walking: `struct tmigr_walk`, `__walk_groups_from()`, `__walk_groups()`, `walk_groups()`.
+  - Queue/event maintenance: `tmigr_next_groupevt()`, `tmigr_next_expired_groupevt()`, `tmigr_update_events()`.
+  - CPU lifecycle: `tmigr_cpu_activate()`, `tmigr_cpu_deactivate()`, `tmigr_cpu_new_timer()`, `tmigr_quick_check()`.
+  - Remote expiry: `tmigr_handle_remote()`, `tmigr_handle_remote_cpu()`, `tmigr_requires_handle_remote()`.
+  - Hotplug/setup: `tmigr_cpu_prepare()`, `tmigr_add_cpu()`, `tmigr_setup_groups()`, `tmigr_init()`, isolation helpers and late init.
+- Dependencies/configuration:
+  - Depends on SMP, CPU hotplug, timerqueue, spinlocks/atomics, housekeeping/isolation APIs, and timer internals via `tick-internal.h`.
+  - Runtime isolation exclusion is gated by static key `tmigr_exclude_isolated`, enabled in `late_initcall(tmigr_init_isolation)`.
+  - Registration uses CPU hotplug states `CPUHP_TMIGR_PREPARE` and `CPUHP_AP_TMIGR_ONLINE`.
+- Integration role:
+  - Called by timer-idle and timer-softirq paths to mark CPUs active/inactive, enqueue next global timer, and let the current migrator expire remote idle timers.
+  - Integrates with timekeeping/timer-base locking rules explicitly: timer base locks must precede tmigr locks.
+  - Hooks CPU availability to both hotplug and cpuset/isolation transitions.
+- Risks:
+  - Concurrency is the core hazard: correctness relies on `migr_state.seq`, atomic cmpxchg loops, and specific acquire/release pairings around `parent` publication and state propagation.
+  - `ignore` is intentionally updated locklessly on active path; comments note benign stale observations, but this makes reasoning subtle.
+  - Topology expansion when CPUs first appear can change the root while walkers run; comments document that early wakeups are tolerated, but missed events are not.
+  - Multiple 32-bit special cases (`next_expiry`, `wakeup`) require locking for consistent reads.
+- Study notes:
+  - The large prologue is essential design documentation, not boilerplate; it explains the sequence-counter race, last-CPU-idle race, and post-remote-expiry queue update requirement.
+  - Read this file together with `timer_migration.h`; most field semantics are split between the header comments and these state-transition routines.
+  - A useful mental model is two mostly separate concerns: `migr_state` tracks active/migrator membership, while timerqueues plus `next_expiry` track actual pending work.
+
+## `sources/bpf-next/kernel/time/timer_migration.h`
+- Purpose: Declares the timer-migration data structures and public APIs used by the timer core when `CONFIG_SMP` and `CONFIG_NO_HZ_COMMON` are enabled.
+- Important symbols:
+  - `TMIGR_CHILDREN_PER_GROUP` = 8, and must stay power-of-two.
+  - `struct tmigr_event`: queue node, owning CPU, `ignore` hint.
+  - `struct tmigr_group`: per-level hierarchy node with `lock`, `parent`, `groupevt`, `next_expiry`, `events`, atomic `migr_state`, topology/setup metadata.
+  - `struct tmigr_cpu`: per-CPU state with `available`, `idle`, `remote`, group link, `wakeup`, and `cpuevt`.
+  - `union tmigr_state`: compact atomic state packing `active`, `migrator`, `seq` into `u32`.
+  - Exported APIs: `tmigr_handle_remote()`, `tmigr_requires_handle_remote()`, `tmigr_cpu_activate()`, `tmigr_cpu_deactivate()`, `tmigr_cpu_new_timer()`, `tmigr_quick_check()`.
+- Dependencies/configuration:
+  - Pulls in timerqueue types indirectly through users.
+  - Provides stubbed inline no-op versions when SMP/nohz-common is absent; only a subset is stubbed here.
+- Integration role:
+  - Serves as the ABI between timer core code and the migration implementation in `timer_migration.c`.
+  - Encodes which fields are stable for lockless reads (`groupmask`, sometimes `parent`) and which need spinlock/atomic sequencing.
+- Risks:
+  - The header comments explicitly warn that `parent` can change when a new top level is added; callers must not repeatedly dereference it locklessly within one logical action.
+  - `union tmigr_state` is packed and endian-sensitive; comments instruct callers to update via split members, not by bit twiddling raw `state`.
+  - Header comment for `tmigr_cpu` still mentions `@online`, but the struct field is `available`; that mismatch is documentation drift worth noting when studying.
+- Study notes:
+  - This header carries the invariants needed to understand the `.c` file; the comments around `parent`, `next_expiry`, and `seq` are especially important.
+  - The no-op stub section shows intended call sites: timer code can compile the same calls regardless of config.
+
+## `sources/bpf-next/kernel/time/vsyscall.c`
+- Purpose: Generic kernel-side updater for VDSO/vsyscall time data, including realtime/monotonic/raw/boottime/TAI basetimes and timezone data.
+- Important symbols:
+  - `fill_clock_configuration()`: copies cycle/mask/mult/shift and optionally `max_cycles`.
+  - `update_vdso_time_data()`: populates high-resolution monotonic, boottime, raw, and TAI basetimes from `struct timekeeper`.
+  - `update_vsyscall()`: top-level write-side update of shared `vdso_time_data`, including coarse clocks and `hrtimer_res`.
+  - `update_vsyscall_tz()`: updates timezone fields.
+  - `vdso_time_update_aux()` under `CONFIG_POSIX_AUX_CLOCKS`: updates auxiliary clock slots for additional timekeepers.
+  - `vdso_update_begin()` / `vdso_update_end()`: arch-facing helpers that bracket direct VDSO data edits under timekeeper lock and VDSO seqcount invalidation.
+- Dependencies/configuration:
+  - Depends on `struct timekeeper`, `tk_read_base`, VDSO datapage structures, and arch hooks such as `__arch_update_vdso_clock()` and `__arch_sync_vdso_time_data()`.
+  - `CONFIG_GENERIC_VDSO_OVERFLOW_PROTECT` adds `max_cycles`.
+  - `CONFIG_POSIX_AUX_CLOCKS` enables aux clock publishing.
+- Integration role:
+  - Bridges the timekeeping core to the architecture-neutral VDSO shared page layout consumed by user-space fast time syscalls.
+  - Uses VDSO write-begin/end helpers to keep readers from seeing inconsistent snapshots.
+- Risks:
+  - Time normalization loops are manual; errors here would corrupt user-visible clock readings.
+  - Aux clock update depends on `tk->id - TIMEKEEPER_AUX_FIRST` indexing and `clock_valid`; wrong IDs or validity handling would target the wrong slot or expose unsupported clocks.
+  - `vdso_update_begin/end()` must stay paired with architecture expectations around seqcount invalidation and memory synchronization.
+- Study notes:
+  - `CS_HRES_COARSE` is used as the slot holding both hres and coarse basetimes here; naming is worth tracking when comparing to VDSO readers.
+  - `update_vsyscall()` intentionally skips high-resolution updates when `vdso_clock_mode == VDSO_CLOCKMODE_NONE`, but still refreshes coarse data and resolution.
+
+## `sources/bpf-next/kernel/torture.c`
+- Purpose: Shared support library for in-kernel torture tests, covering randomized sleeps, CPU hotplug churn, task shuffling, timed shutdown, stuttering, lifecycle control, and helper kthread creation.
+- Important symbols:
+  - Module params: `disable_onoff_at_boot`, `ftrace_dump_at_shutdown`, `verbose_sleep_frequency`, `verbose_sleep_duration`, `random_shuffle`.
+  - Stop-state mediation: `fullstop`, `fullstop_mutex`, `torture_must_stop()`, `torture_must_stop_irq()`, `torture_shutdown_absorb()`.
+  - Timing helpers: `torture_hrtimeout_ns/us/ms/jiffies/s()`.
+  - CPU hotplug path under `CONFIG_HOTPLUG_CPU`: `torture_offline()`, `torture_online()`, `torture_onoff()`, stats counters, `torture_num_online_cpus()`.
+  - Randomness: `torture_random()` with LCG state refresh via `local_clock()`.
+  - Task shuffling: `torture_shuffle_task_register()`, `torture_shuffle_tasks()`, `torture_shuffle_init()`.
+  - Auto-shutdown/stutter: `torture_shutdown_init()`, `torture_stutter_init()`, their worker threads and cleanups.
+  - Module lifecycle: `torture_init_begin/end()`, `torture_cleanup_begin/end()`, `_torture_create_kthread()`, `_torture_stop_kthread()`.
+- Dependencies/configuration:
+  - Depends broadly on kthreads, reboot notifier, CPU hotplug APIs, hrtimers, scheduler helpers, RCU internals, and torture-specific headers/macros.
+  - Several features compile away cleanly without `CONFIG_HOTPLUG_CPU`.
+- Integration role:
+  - Provides reusable infrastructure for higher-level torture modules rather than defining a standalone test.
+  - Exports many symbols so individual torture subsystems can share consistent lifecycle, stop semantics, and timing behavior.
+- Risks:
+  - Global singleton state (`torture_type`, `fullstop`, shared kthread pointers) means only one torture workload is expected at a time.
+  - CPU-hotplug stats and `torture_online_cpus` are intentionally approximate/test-facing; consumers must not treat them as authoritative system state.
+  - Shutdown/rmmod race handling is defensive but blunt: concurrent removal and reboot is treated as illegal and may leave threads parked.
+  - `torture_random()` is deliberately crude; sufficient for desynchronization, not for any stronger randomness requirement.
+- Study notes:
+  - The file is mostly orchestration and exported utility, not a test algorithm.
+  - The “stutter” and “shuffle” mechanisms are aimed at provoking scheduler/dyntick/RCU corner cases by varying load placement and pauses.
+
+## `sources/bpf-next/kernel/trace/Kconfig`
+- Purpose: Central Kconfig for tracing/ftrace infrastructure, tracer families, dynamic events, tracing selftests, and related benchmarking/debug options.
+- Important configuration structure:
+  - Capability booleans advertised by architectures: `HAVE_FUNCTION_TRACER`, `HAVE_DYNAMIC_FTRACE_*`, `HAVE_SYSCALL_TRACEPOINTS`, `HAVE_RETHOOK`, etc.
+  - Core enablement chain: `TRACING`, `GENERIC_TRACER`, `TRACING_SUPPORT`, `menuconfig FTRACE`.
+  - Major tracer features: `FUNCTION_TRACER`, `FUNCTION_GRAPH_TRACER`, `IRQSOFF_TRACER`, `PREEMPT_TRACER`, `SCHED_TRACER`, `HWLAT_TRACER`, `OSNOISE_TRACER`, `TIMERLAT_TRACER`, `MMIOTRACE`, `STACK_TRACER`.
+  - Dynamic event stack: `KPROBE_EVENTS`, `UPROBE_EVENTS`, `EPROBE_EVENTS`, `FPROBE_EVENTS`, `SYNTH_EVENTS`, `USER_EVENTS`, `HIST_TRIGGERS`, `BPF_EVENTS`.
+  - Build/tooling knobs: `BUILDTIME_MCOUNT_SORT`, `FTRACE_MCOUNT_USE_*`, selftests, recursion recording, GCOV, benchmark/test modules.
+- Dependencies/configuration:
+  - Many options are thin dependency routers selecting lower-level facilities like `RING_BUFFER`, `TRACEPOINTS`, `TASKS_RUDE_RCU`, `OBJTOOL`, `DEBUG_FS`, `PERF_EVENTS`, `BPF_SYSCALL`.
+  - Choice blocks and defaults encode important policy, e.g. branch profiling defaulting to none, `DYNAMIC_FTRACE` defaulting `y` when supported.
+- Integration role:
+  - This file determines which tracing subsystems exist in the build and therefore which objects from `kernel/trace/Makefile` get linked.
+  - Also encodes ABI-affecting or tooling-relevant choices, e.g. syscall buffer size, synthetic events, and remote tracing test support.
+- Risks:
+  - Dependency chains are dense; changing one symbol can silently enable substantial subsystems through `select`.
+  - Several options explicitly add heavy runtime or boot-time overhead (`PROFILE_ALL_BRANCHES`, startup tests, ring buffer validation, hwlat/osnoise).
+  - Some options are intentionally dangerous/debug-only (`KPROBE_EVENTS_ON_NOTRACE`, `MMIOTRACE_TEST`).
+- Study notes:
+  - Read `TRACING` vs `GENERIC_TRACER` carefully; the split is used to avoid circular dependencies and hide automatically selected internals.
+  - The ftrace instrumentation pipeline is visible here: architecture capability -> `FUNCTION_TRACER` -> `DYNAMIC_FTRACE` -> recordmcount/objtool/patchable-entry selection.
+
+## `sources/bpf-next/kernel/trace/Makefile`
+- Purpose: Build rules for the tracing subsystem, including anti-recursion instrumentation policy, per-object flag overrides, object selection by Kconfig, and a symbol-allowlist check for `simple_ring_buffer`.
+- Important symbols/configuration:
+  - `ccflags-remove-$(CONFIG_FUNCTION_TRACER) += $(CC_FLAGS_FTRACE)`: prevents tracing the tracer by default.
+  - `KCSAN_SANITIZE := n` under `CONFIG_FUNCTION_TRACER`: avoids instrumentation-induced recursion.
+  - Per-object opt-ins for self-tracing via `CFLAGS_*.o = $(CC_FLAGS_FTRACE)`.
+  - `KBUILD_CFLAGS += -DDISABLE_BRANCH_PROFILING` when `CONFIG_TRACING_BRANCHES`.
+  - Object lists keyed by config, e.g. `obj-$(CONFIG_TRACING) += trace.o`, `obj-$(CONFIG_BPF_EVENTS) += bpf_trace.o`, `obj-$(CONFIG_RETHOOK) += rethook.o`.
+  - `UNDEFINED_ALLOWLIST` and `%.o.checked` rule: post-link `nm -u` guard for `simple_ring_buffer`.
+- Dependencies/configuration:
+  - Mirrors `Kconfig` closely; object inclusion is entirely config-driven.
+  - Uses kernel build machinery features like `always-*`, per-file sanitizer toggles, and `if_changed`.
+- Integration role:
+  - This is the concrete mapping from tracing Kconfig selections to compiled objects and special compiler behavior.
+  - The undefined-symbol check is ABI/tooling relevant for `simple_ring_buffer`, especially because it is shared with pKVM-like restricted environments.
+- Risks:
+  - Tracing/sanitizer/profiling interactions are delicate; incorrect flag changes can introduce recursion or noisy coverage data in hot paths.
+  - The allowlist shell pipeline is brittle by nature; symbol naming changes in toolchains/sanitizers may require updates here.
+  - `trace_selftest_dynamic.o` is explicitly re-instrumented, which is unusual and easy to miss during debugging.
+- Study notes:
+  - This file is useful when a runtime feature seems “missing”: it shows whether the code is actually built under the current config.
+  - The `simple_ring_buffer` checked-target logic is one of the few nontrivial build-time enforcement mechanisms here.
+
+## `sources/bpf-next/kernel/trace/blktrace.c`
+- Purpose: Implements block-layer tracing in two modes: classic relay/debugfs blktrace output and integration with the ftrace/event tracing framework, plus sysfs/ioctl control paths.
+- Important symbols:
+  - Global tracer state: `blk_tr`, `blk_tracer_enabled`, `running_trace_list`, `blk_probes_ref`, `blk_tracer_flags`.
+  - Record writers: `record_blktrace_event()`, `record_blktrace_event2()`, `relay_blktrace_event*()`, `__blk_add_trace()`, `trace_note()`.
+  - Lifecycle/control: `blk_trace_setup_prepare()`, `blk_trace_setup_finalize()`, `blk_trace_start()`, `blk_trace_stop()`, `blk_trace_remove()`, `blk_trace_ioctl()`, sysfs attribute handlers.
+  - Tracepoint callbacks: `blk_add_trace_rq_*`, `blk_add_trace_bio_*`, remap/split/plug/unplug/zone handlers, `blk_register_tracepoints()`.
+  - Formatting side: `fill_rwbs()`, `print_one_line()`, `blk_trace_event_print[_binary]()`, `blk_tracer` registration.
+  - Configured interfaces: classic debugfs/relay channel, sysfs `trace/` attributes, ioctl `BLKTRACESETUP*` family, and ftrace event `TRACE_BLK`.
+- Dependencies/configuration:
+  - `CONFIG_BLK_DEV_IO_TRACE` gates most of the classic blktrace/tracer code.
+  - `CONFIG_EVENT_TRACING` additionally exports `blk_fill_rwbs()`.
+  - Optional cgroup support under `CONFIG_BLK_CGROUP` appends cgroup IDs/names to payloads and formatting.
+  - Depends on block tracepoints from `<trace/events/block.h>`, relayfs/debugfs, ftrace ring buffer APIs, and block debugfs locking.
+- Integration role:
+  - Connects block-layer tracepoints to either relay channels for userspace blktrace or ring-buffer events for the in-kernel `blk` tracer.
+  - Provides both per-queue tracing state (`q->blk_trace`) and a global tracer mode via `blk_tracer_enabled`.
+  - Registers a custom `TRACE_BLK` event printer and `blk` tracer at init.
+- Risks:
+  - Versioned payload handling is subtle. The code explicitly normalizes ftrace output to v2 and contains comments about a previous `version==0` sysfs-path bug that could have caused buffer corruption; this is a high-signal area.
+  - Locking spans RCU, debugfs queue mutexes, local IRQ disable, relay buffer reservations, and global tracepoint registration refcounting.
+  - Binary payload layout depends on optional cgroup ID prefixing; any reader/writer mismatch will corrupt decoding.
+  - Formatting and compatibility code preserve old userspace expectations (e.g. synthetic v1 binary output, cgroup ID split), which constrains future changes.
+- Study notes:
+  - There are effectively three surfaces here: data capture, control plane, and presentation/compatibility.
+  - The code distinguishes classic relay blktrace from ftrace-backed block tracing carefully; many branches pivot on `blk_tracer_enabled`.
+  - The init path may defer registration via `trace_init_wq`, so startup ordering matters when tracing comes up early.

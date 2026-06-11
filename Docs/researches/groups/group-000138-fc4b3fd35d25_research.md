@@ -1,0 +1,225 @@
+## `sources/binutils-gdb/bfd/elfxx-x86.c`
+- Purpose: the main x86 ELF backend implementation for BFD/linker work. It sizes and finalizes PLT/GOT/relocation sections, handles TLS/IFUNC/copy reloc corner cases, builds DT_RELR, emits linker-created unwind/SFrame data, and manages x86 GNU properties.
+- Important symbols/config:
+  - Object/hash setup: `_bfd_x86_elf_mkobject`, `_bfd_x86_elf_link_hash_table_create`, `_bfd_x86_elf_link_hash_newfunc`, `elf_x86_link_hash_table_free`.
+  - Dynamic relocation sizing: `elf_x86_allocate_dynrelocs`, `elf_x86_allocate_local_dynreloc`.
+  - Relocation scanning/packing: `_bfd_x86_elf_check_relocs`, `_bfd_x86_elf_link_check_relocs`, `_bfd_x86_elf_link_relax_section`.
+  - Relative relocation pipeline: `elf_x86_relative_reloc_record_add`, `elf_x86_size_or_finish_relative_reloc`, `elf_x86_compute_dl_relr_bitmap`, `elf_x86_write_dl_relr_bitmap`, `_bfd_elf_x86_size_relative_relocs`, `_bfd_elf_x86_finish_relative_relocs`.
+  - Dynamic section lifecycle: `_bfd_x86_elf_early_size_sections`, `_bfd_x86_elf_late_size_sections`, `_bfd_x86_elf_finish_dynamic_sections`.
+  - Symbol policy: `_bfd_x86_elf_adjust_dynamic_symbol`, `_bfd_x86_elf_hide_symbol`, `_bfd_x86_elf_fixup_symbol`, `_bfd_x86_elf_copy_indirect_symbol`, `_bfd_x86_elf_link_fixup_ifunc_symbol`.
+  - GNU properties: `_bfd_x86_elf_parse_gnu_properties`, `_bfd_x86_elf_merge_gnu_properties`, `_bfd_x86_elf_link_setup_gnu_properties`, `_bfd_x86_elf_link_fixup_gnu_properties`.
+  - PLT unwind metadata: `_bfd_x86_elf_create_sframe_plt`, `_bfd_x86_elf_write_sframe_plt`.
+- Dependencies:
+  - Internal policy/types from `elfxx-x86.h`.
+  - Generic ELF/BFD services such as `_bfd_elf_*`, `bfd_link_*`, section/symbol hash APIs.
+  - VxWorks-specific hooks from `elf-vxworks.h`.
+  - Objalloc for local symbol hash storage.
+  - SFrame encoder APIs for linker-created `.sframe`.
+- Integration role:
+  - This is the backend implementation behind many `elf_backend_*` hooks declared/mapped in `elfxx-x86.h`.
+  - It bridges frontend linker options (`elf_linker_x86_params`) to concrete ELF layout decisions for i386, x86-64, and x32.
+  - It also manufactures linker-defined symbols like `_TLS_MODULE_BASE_` and may add dynamic tags like `DT_X86_64_PLT*`.
+- Risks:
+  - Highly stateful, phase-sensitive code; many decisions depend on exact link mode (`PIC`, `PIE`, executable, shared, VxWorks, Solaris, IBT, CET, SFrame).
+  - Many `abort()`/`BFD_ASSERT()` paths assume internal invariants rather than recoverable errors.
+  - DT_RELR sizing is multi-pass and intentionally avoids shrinking to prevent section-layout oscillation.
+  - SFrame handling contains explicit “Dirty Hack” placeholder sizing, so that path deserves extra scrutiny.
+  - Weak symbol, copy reloc, IFUNC, TLSDESC, and protected symbol handling are subtle and easy to regress.
+- Study notes:
+  - Read in lifecycle order: early sizing -> reloc scan -> late sizing -> finish dynamic sections.
+  - Track `struct elf_x86_link_hash_table` fields while reading; most functions mutate shared section sizes/offsets there.
+  - The file splits policy between macros in the header and imperative code here; both are needed to understand relocation decisions.
+
+## `sources/binutils-gdb/bfd/elfxx-x86.h`
+- Purpose: shared x86 ELF backend definitions. It centralizes relocation-classification macros, decision-policy macros, backend-private structs, backend hook declarations, and hook alias macros.
+- Important symbols/config:
+  - Relocation classifiers: `X86_*_PCREL_TYPE_P`, `X86_*_SIZE_TYPE_P`, `X86_*_GOT_TYPE_P`, `X86_*_RELATIVE_RELOC_TYPE_P`, `X86_*_NEED_DYNAMIC_RELOC_TYPE_P`.
+  - Policy macros: `NEED_DYNAMIC_RELOCATION_P`, `GENERATE_DYNAMIC_RELOCATION_P`, `COPY_INPUT_RELOC_P`, `GENERATE_RELATIVE_RELOC_P`, `UNDEFINED_WEAK_RESOLVED_TO_ZERO`, `SYMBOL_NO_COPYRELOC`, `RESOLVED_LOCALLY_P`.
+  - Backend-private types: `elf_x86_link_hash_entry`, `elf_x86_link_hash_table`, PLT layout structs, SFrame layout structs, relative-reloc and DT_RELR structs, `elf_x86_obj_tdata`.
+  - TLS/GOT enums and predicates: `GOT_TLS_GD_P`, `GOT_TLS_GDESC_P`, `GOT_TLS_GD_ANY_P`, etc.
+  - Backend hook remapping: many `#define elf_backend_* ...` aliases bind generic ELF backend hooks to x86 implementations.
+  - Local GOT allocation helper: `elf_x86_allocate_local_got_info`.
+- Dependencies:
+  - Core BFD/ELF/linker headers plus x86 relocation headers `elf/i386.h` and `elf/x86-64.h`.
+  - `elf-linker-x86.h` for linker options.
+  - `sframe-api.h` for SFrame types.
+- Integration role:
+  - Defines the ABI between generic ELF linker code and the x86 backend.
+  - Encodes most “should I emit/copy/pack this relocation?” policy in macros used from `elfxx-x86.c`.
+  - Maps the backend into the generic ELF backend framework via macro overrides.
+- Risks:
+  - Many key decisions are macro-expanded boolean formulae; debugging behavior requires careful expansion context.
+  - `struct elf_x86_link_hash_entry` overlays backend-only state onto generic linker symbols; incorrect initialization or copy logic can corrupt decisions later.
+  - `elf_x86_allocate_local_got_info` packs several arrays into one allocation; pointer arithmetic must stay in sync with element counts and types.
+- Study notes:
+  - Treat this file as the policy layer and `elfxx-x86.c` as the execution layer.
+  - The relocation-decision macros are the most important part to decode first.
+  - The hook alias block near the end shows which generic ELF extension points the backend implements.
+
+## `sources/binutils-gdb/bfd/format.c`
+- Purpose: generic BFD file-format probing and selection. It implements `bfd_check_format`, `bfd_check_format_matches`, `bfd_set_format`, and `bfd_format_string`.
+- Important symbols/config:
+  - State preservation helpers: `bfd_preserve_save`, `bfd_preserve_restore`, `bfd_preserve_finish`, `bfd_reinit`, `io_reinit`.
+  - Warning/message aggregation: `print_warnmsg`, `clear_warnmsg`, `print_and_clear_messages`, `clear_messages`.
+  - LTO detection: `struct lto_section`, `bfd_set_lto_type`.
+  - Main algorithm: `bfd_check_format_matches`.
+- Dependencies:
+  - Generic BFD interfaces plus plugin support (`plugin.h`) and ELF helpers (`elf-bfd.h`).
+  - Global target vectors such as `bfd_target_vector`, `bfd_default_vector`, `bfd_associated_vector`, and the binary/plugin targets.
+  - BFD cache and locking APIs to avoid races during probing.
+- Integration role:
+  - Central dispatcher that asks each backend whether a file matches a requested format.
+  - Preserves enough mutable `bfd` state to survive failed probes across multiple targets.
+  - Handles plugin-first probing, ambiguous matches, archive partial matches, and final LTO classification.
+- Risks:
+  - The preservation/restore logic is explicitly partial; comments note that fully undoing backend side effects is impractical.
+  - It mutates the live `bfd` repeatedly while iterating targets, so subtle backend side effects can leak between probes if preservation is incomplete.
+  - Concurrency concerns are real here; the code explicitly protects against `bfd_cache_close_all`.
+  - Ambiguity resolution uses target priorities and associated vectors; behavior is policy-heavy and not purely deterministic by file content alone.
+- Study notes:
+  - The critical path is `bfd_check_format_matches`.
+  - Follow the three major cases: current target match, scan-all-targets match, ambiguity/no-match fallback.
+  - The LTO detection logic is independent of backend matching and runs only after a successful object-format recognition.
+
+## `sources/binutils-gdb/bfd/gen-aout.c`
+- Purpose: small build-time generator that inspects the host’s `struct exec` layout and emits C preprocessor definitions plus a backend skeleton for an a.out target.
+- Important symbols/config:
+  - Reads `/usr/include/a.out.h` definitions and a local file named `gen-aout`.
+  - Emits macros such as `N_HEADER_IN_TEXT`, `BYTES_IN_WORD`, `ENTRY_CAN_BE_ZERO`, `TEXT_START_ADDR`, `TARGET_PAGE_SIZE`, `SEGMENT_SIZE`, `DEFAULT_ARCH`, `MY(OP)`, and `TARGETNAME`.
+- Dependencies:
+  - Host libc/stdio and the system `a.out.h`.
+  - The generated output assumes downstream includes of `sysdep.h`, `bfd.h`, `libbfd.h`, `libaout.h`, and `aout-target.h`.
+- Integration role:
+  - This is not runtime library code; it is a helper used to generate target-specific source/config fragments for legacy a.out support.
+- Risks:
+  - It depends on host headers and on reading a file named `gen-aout`, so reproducibility is host/environment-sensitive.
+  - Architecture detection is minimal here; only `vax` is explicitly recognized in the visible code.
+  - It assumes `argv[1]` exists before validating the target string.
+- Study notes:
+  - The tool is a code generator, not an object-format parser.
+  - Most output is textual boilerplate for older a.out backend templates.
+
+## `sources/binutils-gdb/bfd/genlink.h`
+- Purpose: internal header for BFD’s generic linker layer. It exposes the generic-linker hash entry/table types and thin helper macros.
+- Important symbols/config:
+  - `struct generic_link_hash_entry`: wraps `bfd_link_hash_entry` and adds `written` plus original `asymbol *sym`.
+  - `struct generic_link_hash_table`: thin wrapper around `bfd_link_hash_table`.
+  - Helper macros: `_bfd_generic_link_hash_lookup`, `_bfd_generic_link_hash_traverse`, `_bfd_generic_hash_table`, `_bfd_generic_link_get_symbols`, `_bfd_generic_link_get_symcount`.
+- Dependencies:
+  - Relies on types from generic BFD linker headers.
+- Integration role:
+  - Gives a few internal consumers access to the generic linker’s derived hash-table type without exposing more of linker internals than necessary.
+- Risks:
+  - The header itself says it is incomplete; callers should not assume it is the full generic-linker API surface.
+  - Several helpers are macros with type casts, so misuse can hide signature mismatches.
+- Study notes:
+  - This is a structural interface header, not an implementation file.
+  - Useful mainly when tracing how generic linker state is stored on top of `bfd_link_hash_table`.
+
+## `sources/binutils-gdb/bfd/go32stub.h`
+- Purpose: embedded binary blob, almost certainly intended to be included as raw bytes for a DOS/GO32 stub.
+- Important symbols/config:
+  - The content begins with `0x4d,0x5a` (`MZ` DOS executable signature).
+  - Embedded ASCII strings show provenance like “stub.h generated from stub.asm by djasm” and user-facing error text such as loader/DPMI failures.
+  - The blob includes the string `go32stub, v 2.02`.
+- Dependencies:
+  - No C declarations are visible here; consumers must include/use this data from elsewhere.
+- Integration role:
+  - Acts as binary tooling data rather than normal source logic. It likely becomes part of an emitted executable/stub image.
+- Risks:
+  - Manual edits are effectively impossible to review safely at source level.
+  - ABI/loader behavior depends on exact byte layout.
+  - There is no type wrapper or length declaration in the visible excerpt, so its use site matters a lot.
+- Study notes:
+  - Treat this as generated binary payload, not handwritten logic.
+  - The embedded strings are the only easy landmarks for understanding what the stub does.
+
+## `sources/binutils-gdb/bfd/hash.c`
+- Purpose: core BFD hash-table implementation plus shared string-table support used by multiple object formats.
+- Important symbols/config:
+  - Hash table core: `bfd_hash_table_init_n`, `bfd_hash_table_init`, `bfd_hash_table_free`, `bfd_hash_lookup`, `bfd_hash_insert`, `bfd_hash_rename`, `bfd_hash_replace`, `bfd_hash_allocate`, `bfd_hash_newfunc`, `bfd_hash_traverse`, `bfd_hash_set_default_size`.
+  - Sizing helper: `higher_prime_number`.
+  - String-table support: `_bfd_stringtab_init`, `_bfd_xcoff_stringtab_init`, `_bfd_stringtab_free`, `_bfd_stringtab_add`, `_bfd_stringtab_size`, `_bfd_stringtab_emit`.
+  - Private string-table types: `strtab_hash_entry`, `bfd_strtab_hash`.
+- Dependencies:
+  - Uses `objalloc` for fast arena allocation and `libiberty` support.
+  - Emits string-table bytes via BFD I/O helpers like `bfd_put_16/32` and `bfd_write`.
+- Integration role:
+  - This is foundational utility code reused by linker backends and format writers.
+  - The hash-table design is intentionally subclassable via `newfunc`, which is how linker/backend-specific hash entries are built.
+  - The string-table helpers support formats like a.out/COFF/ELF/XCOFF.
+- Risks:
+  - No deletion support; tables are monotonic until freed.
+  - Resizing freezes permanently on allocation failure, changing later performance characteristics rather than hard-failing.
+  - Traversal temporarily sets `frozen`, so mutation assumptions during callbacks matter.
+  - `_bfd_stringtab_add` can skip deduplication when `hash == false`, which changes memory/offset behavior.
+- Study notes:
+  - `bfd_hash_insert` is the key function for understanding allocation, chaining, and growth.
+  - The class-like `newfunc` pattern is important because many backend hash tables build on it.
+  - String-table emission writes length-prefixed entries only for the XCOFF debug-style variant.
+
+## `sources/binutils-gdb/bfd/hidden.h`
+- Purpose: tiny portability wrapper around ELF hidden-visibility attributes for internal BFD use.
+- Important symbols/config:
+  - Defines `ATTRIBUTE_HIDDEN` as `__attribute__ ((__visibility__ ("hidden")))` when `HAVE_HIDDEN` is true, otherwise empty.
+  - Guarded so an existing `ATTRIBUTE_HIDDEN` definition is preserved.
+- Dependencies:
+  - Compile-time `HAVE_HIDDEN`.
+- Integration role:
+  - Standardizes hidden-symbol annotations across the codebase without forcing each file to spell out compiler-specific syntax.
+- Risks:
+  - Purely compile-time; behavior depends entirely on toolchain configuration.
+- Study notes:
+  - This is an abstraction header only; no runtime behavior.
+
+## `sources/binutils-gdb/bfd/host-aout.c`
+- Purpose: host-local a.out backend template that maps host configuration macros into the generic a.out backend machinery.
+- Important symbols/config:
+  - Sets `ARCH_SIZE 32`.
+  - Pulls in host overrides from `TRAD_HEADER` if defined.
+  - Maps host macros to backend expectations: `TARGET_PAGE_SIZE`, `SEGMENT_SIZE`, `TEXT_START_ADDR`, `STACK_END_ADDR`, `TARGET_IS_BIG_ENDIAN_P`.
+  - Optional architecture hookup via `SET_ARCH_MACH`.
+  - Backend naming glue: `MY(OP)` and `TARGETNAME "a.out"`.
+- Dependencies:
+  - Generic BFD headers plus `libaout.h`, `aout/aout64.h`, and the template include `aout-target.h`.
+  - Host configuration macros from a `hosts/...` header selected through `TRAD_HEADER`.
+- Integration role:
+  - Serves as a configured instantiation of the generic a.out backend for the build host.
+  - Most actual behavior is delegated into included template code.
+- Risks:
+  - Heavily CPP-driven; small host macro changes alter backend behavior.
+  - The traditional C token-concatenation comment indicates preprocessor portability constraints.
+- Study notes:
+  - This file is mostly configuration glue; the real mechanics live in the included a.out support headers/templates.
+
+## `sources/binutils-gdb/bfd/hosts/alphalinux.h`
+- Purpose: Alpha/Linux host-specific settings for traditional core-file handling.
+- Important symbols/config:
+  - `TRAD_CORE_EXTRA_SIZE_ALLOWED 4096`: allows extra trailing bytes in core files.
+  - `TRAD_UNIX_CORE_FILE_FAILING_SIGNAL(abfd)`: extracts the failing signal from `trad_core_data`.
+- Dependencies:
+  - Assumes `abfd->tdata.trad_core_data` layout from the trad-core implementation.
+- Integration role:
+  - Supplies per-host policy knobs consumed by generic traditional core-file code.
+- Risks:
+  - Hard-codes a size-growth allowance based on a comment about Linux dumping `struct task_struct`.
+- Study notes:
+  - Very small but ABI-sensitive host override.
+
+## `sources/binutils-gdb/bfd/hosts/alphavms.h`
+- Purpose: OpenVMS host support header providing system includes, portability fixes, and no-op internationalization macros.
+- Important symbols/config:
+  - Enforces include discipline with `#ifdef PACKAGE` / `#error`.
+  - Includes `config.h`, `ansidecl.h`, VMS-specific headers, and helpers like `fopen-vms.h`.
+  - Defines `NO_FCNTL 1` and a fallback `O_ACCMODE`.
+  - Declares `getpagesize` and `stpcpy`.
+  - Replaces gettext-family APIs with identity macros and defines `_` / `N_`.
+- Dependencies:
+  - Host OpenVMS C library/environment.
+- Integration role:
+  - Acts as a host-compatibility shim so the rest of BFD can compile in a VMS environment without normal GNU i18n/runtime assumptions.
+- Risks:
+  - This file deliberately short-circuits internationalization.
+  - Host declarations and macro substitutions can mask missing libc features or behavior differences.
+- Study notes:
+  - Treat it as platform plumbing, not object-format logic.

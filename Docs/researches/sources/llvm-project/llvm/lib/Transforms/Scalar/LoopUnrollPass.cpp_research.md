@@ -1,0 +1,13 @@
+# Research: sources/llvm-project/llvm/lib/Transforms/Scalar/LoopUnrollPass.cpp
+
+Source group: `group-006679-68dccccb0c11`
+Grouped report: `Docs/researches/groups/group-006679-68dccccb0c11_research.md`
+
+## `sources/llvm-project/llvm/lib/Transforms/Scalar/LoopUnrollPass.cpp`
+- Purpose: main LLVM loop unrolling policy and pass implementation, covering full unroll, upper-bound unroll, partial unroll, runtime unroll, and peeling. It is both a decision engine and the PM integration layer around `UnrollLoop()`.
+- Important symbols/config: many hidden CLI options shape thresholds and behavior, including `unroll-threshold`, `unroll-partial-threshold`, `unroll-count`, `unroll-runtime`, `unroll-max-upperbound`, `pragma-unroll-threshold`, `unroll-remainder`, and `forget-scev-loop-unroll`. `gatherUnrollingPreferences()` merges defaults, target overrides, size-mode policy, command-line overrides, and explicit API-provided overrides.
+- Core logic: `UnrollCostEstimator` summarizes loop duplicability, convergence, inline candidates, and size. `analyzeLoopUnrollCost()` simulates innermost loops across concrete iterations to estimate `UnrolledCost` versus `RolledDynamicCost` and drive aggressive full-unroll decisions. `computeUnrollCount()` orders strategies: pragma/user directives, exact full unroll, upper-bound full unroll, peeling, partial unroll, then runtime unroll.
+- Key dependencies: `ScalarEvolution` trip counts and upper bounds; `TargetTransformInfo` for preferences and per-instruction cost; `CodeMetrics`, `AssumptionCache`, `ProfileSummaryInfo`/`BlockFrequencyInfo` for size/profile policy; optional `UniformityInfo` to relax runtime-unroll restrictions for convergent loops; `LoopPeel`, `UnrollLoop`, `LoopSimplify`, and `formLCSSARecursively`.
+- Integration role: implemented as legacy `LoopPass`, new PM `LoopFullUnrollPass`, and function-level `LoopUnrollPass`. The function pass first simplifies all loops and forms LCSSA, then processes a priority worklist. It also manages loop deletion/sibling insertion for PM bookkeeping after full unrolling.
+- Risks: this file mixes policy, profitability analysis, metadata interpretation, and PM glue, so it is dense and easy to misread. The simulated cost model only handles innermost loops and bails on calls lowered to calls. Convergence and remainder-loop legality are subtle. Many hidden flags can materially alter behavior in testing.
+- Study notes: this is the central file to understand LLVM unroll policy; `computeUnrollCount()` is the best entry point for “why this loop got this count,” while `tryToUnrollLoop()` shows end-to-end gating and metadata updates.

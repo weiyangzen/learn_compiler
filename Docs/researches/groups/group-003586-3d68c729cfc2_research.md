@@ -1,0 +1,130 @@
+## `sources/bpf-next/fs/fuse/dir.c`
+- Purpose: directory/dentry/inode-attribute side of FUSE VFS integration. It handles lookup/revalidation, create/unlink/rename/link/symlink/mkdir/tmpfile flows, permission/getattr/setattr, dentry timeout management, and symlink readlink behavior.
+- Important symbols/config:
+  - `allow_sys_admin_access` module param lets init-userns `CAP_SYS_ADMIN` bypass the usual `allow_other` gate in `fuse_allow_current_process()`.
+  - `inval_wq` module param enables periodic stale-dentry invalidation; dentries are indexed in `dentry_hash[]` RB trees via `struct fuse_dentry`.
+  - `fuse_dentry_operations` wires `.d_revalidate`, `.d_delete`, `.d_init`, `.d_release`, `.d_automount`.
+  - `fuse_dir_inode_operations`, `fuse_common_inode_operations`, `fuse_symlink_inode_operations`, `fuse_dir_operations`, and `fuse_symlink_aops` install the VFS entry points.
+- Dependencies:
+  - Core request path uses helpers from `fuse_i.h`: `fuse_simple_request()`, `fuse_simple_idmap_request()`, `fuse_iget()`, `fuse_change_attributes()`, `fuse_update_attributes()`, `fuse_queue_forget()`, `fuse_flush_times()`, DAX helpers, ACL/xattr/fileattr hooks.
+  - Depends heavily on Linux VFS helpers such as `d_splice_alias()`, `d_invalidate()`, `generic_permission()`, `generic_fillattr()`, `finish_open()`, `truncate_pagecache()`, and idmapped mount conversions.
+- Integration role:
+  - Lookup path is `fuse_lookup_name()` -> `fuse_lookup()` -> dentry timeout/epoch management; revalidation uses `FUSE_LOOKUP` again when entry timeout or special lookup flags demand it.
+  - Create path can be atomic (`fuse_create_open()`) or split fallback (`fuse_mknod()`/`fuse_create()`), and augments create requests with security context / supplementary groups through `get_create_ext()`.
+  - Attribute freshness is split between dentry timeout (`d_fsdata->time`) and inode timeout (`fi->i_time`), with server-driven invalidation support through `fuse_reverse_inval_entry()`.
+  - Submount support is exposed via `fuse_dentry_automount()` and `S_AUTOMOUNT`-aware lookup checks.
+- Risks:
+  - Correctness is highly timeout/epoch sensitive: stale dentries, interrupted rename/unlink, and races around `DCACHE_OP_DELETE` are tolerated as cache inconsistencies, not strict serialization.
+  - `fuse_do_setattr()` mixes truncation, writeback-cache trust, DAX fault blocking, and `FUSE_I_SIZE_UNSTABLE`; this is a major state machine and easy place for regressions.
+  - Security behavior depends on negotiated flags (`default_permissions`, `handle_killpriv_v2`, `init_security`, `create_supp_group`) and mount policy; wrong combinations change whether checks happen in-kernel or in userspace.
+- Study notes:
+  - Track three freshness mechanisms separately: `fc->epoch` for global invalidation, `dentry->d_time` for lookup validity, `fi->i_time`/`fi->inval_mask` for inode attrs.
+  - Creation and setattr paths are the main idmapped-mount touchpoints.
+  - Readdir-plus hints are carried in inode state bits `FUSE_I_INIT_RDPLUS` and `FUSE_I_ADVISE_RDPLUS`.
+
+## `sources/bpf-next/fs/fuse/file.c`
+- Purpose: regular-file open/read/write/mmap/fsync/flush/locking/poll/fallocate/copy_file_range/writeback implementation for FUSE, including page-cache IO, direct IO, passthrough arbitration, and async request completion.
+- Important symbols/config:
+  - `fuse_file_alloc()`, `fuse_file_open()`, `fuse_do_open()`, `fuse_finish_open()`, `fuse_file_release()` manage `struct fuse_file` lifetime and server `OPEN`/`RELEASE`.
+  - `fuse_file_operations` and `fuse_file_aops` are the main integration tables for VFS and address-space ops.
+  - `struct fuse_io_priv` + `fuse_aio_complete()` aggregate split async DIO/read/write request completion.
+  - `fuse_writepage_args`, `fuse_flush_writepages()`, `fuse_writepages()` implement buffered writeback queuing and sync-bucket coordination.
+- Dependencies:
+  - Uses shared types/utilities from `fuse_i.h`: `struct fuse_args`, `struct fuse_io_args`, `fuse_direct_io()`, `fuse_set_nowrite()`, `fuse_release_nowrite()`, `fuse_flush_times()`, `fuse_write_update_attr()`, passthrough/DAX/iomode helpers.
+  - Relies on iomap for folio-granular reads/writes/writeback, and on VFS page cache helpers for splice, mmap, buffered IO, readahead, and direct-write fallback.
+- Integration role:
+  - Open path negotiates server file handles and mode flags like `FOPEN_DIRECT_IO`, `FOPEN_KEEP_CACHE`, `FOPEN_STREAM`, then selects cached/direct/passthrough/DAX behavior in `fuse_file_read_iter()` and `fuse_file_write_iter()`.
+  - Buffered reads use iomap-driven folio fills and readahead batching; short reads can shrink perceived EOF via `fuse_short_read()`.
+  - Buffered writes either go through iomap buffered write (`writeback_cache`) or explicit page gathering and `FUSE_WRITE`; writeback then drains via queued background writepage requests.
+  - Direct IO supports async submission if negotiated (`fc->async_dio`) but falls back to blocking for extending writes; it also coordinates with cached IO via `fuse_dio_lock()` and `FUSE_I_CACHE_IO_MODE`.
+  - Misc server offloads include `FUSE_FALLOCATE`, `FUSE_COPY_FILE_RANGE{,_64}`, `FUSE_LSEEK`, `FUSE_POLL`, `FUSE_{GET,SET}LK`.
+- Risks:
+  - There are many cache-coherency modes: write-through, writeback cache, direct IO, passthrough, DAX. The invalidation/locking rules differ, and bugs here tend to be silent stale-data or size/mtime drift.
+  - `fuse_direct_IO()` and async completion split a single VFS IO into multiple FUSE requests; partial completions use the “minimal non-negative pos” rule, which is subtle.
+  - Writeback paths depend on `fi->writectr`, `FUSE_NOWRITE`, and background request limits; deadlock avoidance comments are important, especially around reclaim and mmap dirtying.
+- Study notes:
+  - Read the file in layers: open/release first, then cached read/write, then direct IO, then writeback, then misc ops.
+  - `fuse_write_update_attr()` is the central post-write attr/version hook used by several paths.
+  - `FOPEN_DIRECT_IO` explicitly overrides passthrough in multiple dispatch points.
+
+## `sources/bpf-next/fs/fuse/fuse_dev_i.h`
+- Purpose: internal header for `/dev/fuse` device-side request transport and data-copying helpers.
+- Important symbols/config:
+  - Request ID layout: ordinary requests are even, interrupts are odd via `FUSE_INT_REQ_BIT` and `FUSE_REQ_ID_STEP`.
+  - `struct fuse_copy_state` tracks userspace/kernel/pipe/io_uring copy progress for request args.
+  - `FUSE_DEV_FC_DISCONNECTED` is a sentinel stored in `fud->fc` after device close.
+  - `fuse_dev_fc_get()` uses `smp_load_acquire()` to read the connection pointer safely.
+- Dependencies:
+  - Forward-declares `fuse_req`, `fuse_args`, `fuse_pqueue`, `fuse_iqueue`, `fuse_forget_link`; concrete layouts live in `fuse_i.h`.
+  - Public to other FUSE implementation files such as `inode.c`, which includes it for device/connection integration.
+- Integration role:
+  - Exposes helpers for request lookup (`fuse_req_hash()`, `fuse_request_find()`), request teardown (`fuse_dev_end_requests()`), data marshaling (`fuse_copy_*()`), and queueing forget/interrupt messages onto the input queue.
+  - `__fuse_get_dev()` is the low-level guard used before dereferencing a device’s connection.
+- Risks:
+  - The `fud->fc` lifetime rules are delicate: comments explicitly call out exceptions where the returned pointer is not safe to dereference.
+  - Copy state spans pipes, folios/pages, iterators, and io_uring-specific bookkeeping; transport bugs here would corrupt protocol framing or userspace-visible data.
+- Study notes:
+  - This file is mostly contract and concurrency documentation; the memory-ordering comment around `fuse_dev_fc_get()` matters more than the amount of code.
+
+## `sources/bpf-next/fs/fuse/fuse_i.h`
+- Purpose: main internal FUSE header. It defines the core in-memory model for connections, mounts, inodes, open files, requests, request args/pages, sync buckets, fs context, and most cross-file APIs.
+- Important symbols/config:
+  - Core state carriers: `struct fuse_conn`, `struct fuse_mount`, `struct fuse_inode`, `struct fuse_file`, `struct fuse_req`, `struct fuse_args`, `struct fuse_args_pages`, `struct fuse_io_priv`.
+  - Key state bits: `FUSE_I_*` inode flags, request `enum fuse_req_flag`, `FUSE_NOWRITE`, `FUSE_DEFAULT_MAX_PAGES_PER_REQ`, `FUSE_TIMEOUT_TIMER_FREQ`.
+  - Numerous negotiated/optimization flags live in `struct fuse_conn` as bitfields: `writeback_cache`, `parallel_dirops`, `async_dio`, `passthrough`, `init_security`, `allow_other`, `no_*` feature probes, etc.
+- Dependencies:
+  - Pulls in `linux/fuse.h` ABI definitions and Linux VFS/MM headers.
+  - Declares cross-file entry points consumed by `dir.c`, `file.c`, and `inode.c`, plus other not-shown modules (`dax.c`, `ioctl.c`, `iomode.c`, xattr/acl code, passthrough code).
+- Integration role:
+  - Establishes the shared protocol-building format: `struct fuse_args` with up to 4 input args and 2 output args, page-backed transfers, async end callback, and flags like `in_pages`, `out_pages`, `out_argvar`, `abort_on_kill`.
+  - Encodes inode/file lifetime and cache coordination state used across directory and regular-file paths.
+  - Provides small but critical inline helpers: nodeid access, bad/stale checks, request wrappers, folio array allocation, bucket decrement, and mount/conn lookup.
+- Risks:
+  - `struct fuse_conn` is large and multi-owner; many fields are only conditionally meaningful based on negotiated protocol flags or Kconfig.
+  - API misuse is easy because correctness often depends on comments rather than types: e.g. holding `fc->killsb`, `fi->lock`, or obeying background request semantics.
+  - `struct fuse_args` size limits and `is_ext/ext_idx` usage matter for protocol marshaling; overfilling input slots would be a latent ABI bug.
+- Study notes:
+  - Treat this file as the map for the subsystem: understand `fuse_conn`, `fuse_inode`, `fuse_file`, and `fuse_req` first.
+  - Many “simple” helpers are semantic boundaries, especially `fuse_simple_request()`, `fuse_change_attributes()`, `fuse_set_nowrite()`, and `fuse_allow_current_process()`.
+
+## `sources/bpf-next/fs/fuse/fuse_trace.h`
+- Purpose: tracepoint definitions for observing FUSE request send/completion activity.
+- Important symbols/config:
+  - `OPCODES` macro table maps FUSE/CFUSE opcodes to printable names and drives both `TRACE_DEFINE_ENUM()` and `__print_symbolic()`.
+  - `TRACE_EVENT(fuse_request_send)` records connection dev, request unique ID, opcode, and input length.
+  - `TRACE_EVENT(fuse_request_end)` records connection dev, unique ID, output length, and server error code.
+- Dependencies:
+  - Assumes `struct fuse_req` layout from `fuse_i.h`.
+  - Uses Linux tracepoint infrastructure via `<linux/tracepoint.h>` and `trace/define_trace.h`.
+- Integration role:
+  - Provides stable instrumentation hooks around the FUSE request lifecycle, useful for debugging transport stalls, unexpected opcodes, and server-side errors.
+- Risks:
+  - Coverage is intentionally narrow: only send/end are traced here, so higher-level cache-state or VFS decisions are not visible from these events alone.
+  - Trace fields depend on request headers being already populated correctly.
+- Study notes:
+  - The opcode table is also a compact summary of protocol surface area negotiated/used elsewhere in these files.
+
+## `sources/bpf-next/fs/fuse/inode.c`
+- Purpose: connection, mount, superblock, inode allocation/eviction, FUSE_INIT negotiation, exportfs support, mount option parsing, syncfs/statfs, submount creation, and module init/teardown.
+- Important symbols/config:
+  - Global/module state: `fuse_conn_list`, `fuse_mutex`, `fuse_dev_waitq`, `fuse_max_pages_limit`, `fuse_default_req_timeout`, `fuse_max_req_timeout`, `max_user_bgreq`, `max_user_congthresh`.
+  - Mount/config objects: `struct fuse_fs_context`, `fuse_fs_parameters[]`, `fuse_context_ops`, `fuse_fs_type`/`fuseblk_fs_type`.
+  - Lifecycle hooks: `fuse_conn_init()`, `fuse_conn_put()`, `fuse_fill_super_common()`, `fuse_send_init()`, `fuse_conn_destroy()`, `fuse_mount_destroy()`.
+  - Attr/inode core: `fuse_change_attributes_common()`, `fuse_change_attributes()`, `fuse_iget()`, `fuse_ilookup()`.
+- Dependencies:
+  - Includes `fuse_i.h`, `fuse_dev_i.h`, and `dev_uring_i.h`; ties together VFS, device transport, control fs, DAX, passthrough, timeout worker, and directory/file code.
+  - Uses exportfs callbacks, fs_context parsing, BDI setup, and module/sysfs registration APIs from the kernel core.
+- Integration role:
+  - `process_init_reply()` is the main feature-negotiation point: it translates FUSE protocol flags into `fuse_conn` behavior bits used throughout `dir.c` and `file.c`.
+  - `fuse_fill_super_common()` builds the superblock and root inode, installs dentry ops, BDI, namespace/mount policy, and registers the connection globally/control-fs-wise.
+  - `fuse_iget()` handles inode lookup/creation, including special-case submount roots and stale-nodeid reuse handling.
+  - `fuse_change_attributes_common()` is the shared attr-cache update engine, including writeback-cache masking and birthtime cache handling.
+  - `fuse_sync_fs_writes()` and `fuse_sync_fs()` coordinate syncfs with outstanding writeback using `fuse_sync_bucket`.
+- Risks:
+  - `FUSE_INIT` negotiation is dense and highly version/flag dependent; a bad assumption here changes semantics across the whole subsystem.
+  - Inode reuse/staleness handling is subtle: `evict_ctr`, `attr_version`, bad-inode marking, and submount lookup refs all exist to avoid stale identity/caching bugs.
+  - Mount security and namespace restrictions are enforced here (`fd` must be a fuse device, same userns, idmapping preconditions), so regressions are high impact.
+- Study notes:
+  - Start with `fuse_conn_init()` -> `fuse_fill_super_common()` -> `fuse_send_init()` -> `process_init_reply()` to understand system bring-up.
+  - Then read `fuse_iget()` and `fuse_change_attributes_common()`; those two explain most cache and identity behavior observed elsewhere.
+  - The file also defines the module’s global initialization path (`fuse_init()`/`fuse_exit()`), so it is the best place to anchor subsystem-level understanding.

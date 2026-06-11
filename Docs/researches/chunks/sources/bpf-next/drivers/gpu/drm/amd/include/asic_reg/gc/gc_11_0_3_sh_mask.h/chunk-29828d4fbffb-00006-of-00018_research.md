@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/gc/gc_11_0_3_sh_mask.h`
+
+**Purpose:** Partial generated-style AMD GPU register bitfield header for GC 11.0.3. This chunk defines `#define` constants for register field shifts and masks, mostly for graphics memory interface, VM/TLB, ATC, cache, invalidate, fault, clock/power, and virtualization-related control/status registers.
+
+**Important symbols/configuration:** The file uses a consistent naming scheme: `<REGISTER>__<FIELD>__SHIFT` and `<REGISTER>__<FIELD>_MASK`. Visible address blocks include `gc_pmmdec`, `gc_utcl1dec`, `gc_gcvmsharedpfdec`, `gc_gcvml2pfdec`, `gc_gcatcl2dec`, `gc_gcl2tlbpfdec`, `gc_gcvmsharedvcdec`, and `gc_gcvml2vcdec`. Major groups include `RMI_SCOREBOARD_*`, `RMI_XBAR_ARBITER_CONFIG*`, `UTCL1_*`, `GCMC_VM_*`, `GCVM_L2_*`, `GC_ATC_L2_*`, `GCL2TLB_TLB0_STATUS`, `GCUTC_GPUVA_VMID_TRANSLATION_ASSIST_*`, `GCVM_CONTEXT0_CNTL` through `GCVM_CONTEXT15_CNTL`, and many `GCVM_INVALIDATE_ENG*_REQ/ACK/SEM` registers.
+
+**Dependencies:** This chunk has no includes, functions, types, or executable logic. It depends on consumers knowing the corresponding register addresses from companion ASIC register headers and using these masks with MMIO register read/write helpers elsewhere.
+
+**Integration role:** These macros are ABI/binary-tooling-relevant hardware definitions: driver code can compose register values, extract status fields, configure VM contexts, issue TLB/cache invalidations, manage protection fault behavior, and inspect GPU VM/cache state without hard-coding bit positions. Repeated invalidate-engine and context macros indicate hardware supports multiple VM contexts and invalidation engines with identical field layouts.
+
+**Risks:** Since this is low-level hardware metadata, any incorrect mask or shift can silently program the wrong bit and cause hangs, bad VM invalidation, missed protection faults, or broken virtualization behavior. Many fields are one-bit control/status flags, but others are packed multi-bit fields; callers must shift values before masking and avoid writing reserved bits. The chunk begins and ends mid-file, so nearby guard macros, companion addresses, and complete final definitions are not visible.
+
+**Study notes:** Treat this as a generated register schema, not hand-authored logic. Focus on recurring patterns: `*_CNTL` registers configure behavior, `*_STATUS` report state/errors, `*_REQ` submits invalidation requests, `*_ACK` reports completion, and `*_ADDR_*` split 64-bit-ish page/frame addresses into low/high registers. The GCVM protection fault and context registers are especially important for GPU virtual memory fault handling and page table setup.

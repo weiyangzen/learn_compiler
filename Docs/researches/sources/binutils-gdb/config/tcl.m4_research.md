@@ -1,0 +1,7 @@
+# Research: sources/binutils-gdb/config/tcl.m4
+
+Source group: `group-000167-d49da3a65c18`
+Grouped report: `Docs/researches/groups/group-000167-d49da3a65c18_research.md`
+
+## `sources/binutils-gdb/config/tcl.m4`
+This is a large Tcl/Tk portability macro bundle covering config-file discovery (`SC_PATH_TCLCONFIG`, `SC_PATH_TKCONFIG`), loading of `tclConfig.sh`/`tkConfig.sh`, build-mode toggles (`SC_ENABLE_SHARED`, `SC_ENABLE_FRAMEWORK`, `SC_ENABLE_THREADS`, `SC_ENABLE_SYMBOLS`, `SC_ENABLE_LANGINFO`), manpage packaging, system identification, compiler/linker/platform setup (`SC_CONFIG_CFLAGS`), header and API probes, thread-safe libc variant detection, and pre-output command accumulation. Important exported variables include `TCL_BIN_DIR`, `TK_BIN_DIR`, `TCL_LIB_SPEC`, `TK_LIB_SPEC`, `SHLIB_*`, `DL_*`, `MAKE_LIB`, `THREADS_LIBS`, `MAN_FLAGS`, and many `AC_DEFINE` feature macros like `TCL_THREADS`, `HAVE_LANGINFO`, `USE_TERMIOS`, and `HAVE_GETHOSTBYNAME_R_*`. Integration role is substantial: it encodes the build/link ABI strategy for Tcl-using parts of the tree, including platform-specific loader objects such as `tclLoadDl.o`, `tclLoadDyld.o`, `tclLoadAout.o`, and compatibility replacements like `fixstrtod.o`. Risks are high because the file is legacy, shell-heavy, cross-platform by heuristic, and full of compile/run tests whose outcomes affect binary layout, threading, shared library naming, runtime search paths, and feature defines.

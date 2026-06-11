@@ -1,0 +1,16 @@
+# Research: sources/bpf-next/mm/ksm.c
+
+Source group: `group-004004-6f1d19efd38f`
+Grouped report: `Docs/researches/groups/group-004004-6f1d19efd38f_research.md`
+
+## `sources/bpf-next/mm/ksm.c`
+
+- Purpose: Implements KSM (Kernel Samepage Merging): scans `VM_MERGEABLE` anonymous memory, finds identical pages, write-protects them, and replaces duplicates with a shared KSM page or zero page. It also supports undo/unmerge, NUMA-aware policies, migration/hot-remove handling, and sysfs control.
+- Core data structures: `struct ksm_mm_slot` tracks each participating `mm`; `struct ksm_scan` is the global scan cursor; `struct ksm_rmap_item` tracks one virtual address candidate and lives in unstable/stable structures; `struct ksm_stable_node` represents either a stable-tree node, a chain head, or a duplicate entry for identical contents across different KSM pages.
+- Key algorithms: stable tree stores write-protected merged pages and is content-sorted; unstable tree stores recently stable-but-not-yet-merged candidates and is rebuilt every full scan. `cmp_and_merge_page()` drives checksum comparison, zero-page merge, stable-tree lookup, unstable-tree insertion, and promotion into the stable tree. `stable_tree_search()`, `stable_tree_insert()`, and `unstable_tree_search_insert()` are the central search/placement paths.
+- Important configuration/state: tunables include `ksm_thread_pages_to_scan`, `ksm_thread_sleep_millisecs`, `ksm_use_zero_pages`, `ksm_smart_scan`, `ksm_max_page_sharing`, NUMA `ksm_merge_across_nodes`, and advisor settings (`ksm_advisor_*`, `KSM_ADVISOR_SCAN_TIME`). Runtime mode is in `ksm_run` with `KSM_RUN_STOP/MERGE/UNMERGE/OFFLINE`.
+- Thread/integration role: `ksm_scan_thread()` runs background scanning via `ksm_do_scan()`. Public entry points include `ksm_madvise()`, `ksm_enable_merge_any()`, `ksm_disable_merge_any()`, `__ksm_enter()`, `__ksm_exit()`, `ksm_might_need_to_copy()`, `rmap_walk_ksm()`, migration callback `folio_migrate_ksm()`, and sysfs handlers under `/sys/kernel/mm/ksm/`.
+- Dependencies: deep coupling with MM internals: page table walking (`walk_page_range_vma`), rmap/anon-vma, folios, migration, swap, mmu notifiers, THP splitting, memcg accounting, hot-remove notifiers, tracepoints (`trace/events/ksm.h`), and `mm_slot` helpers from local headers.
+- Concurrency/locking: mixes `mmap_lock`, per-page-table locks, folio locks, `ksm_mmlist_lock`, `ksm_thread_mutex`, RCU-like lifetime assumptions, and mmu notifier invalidations. Many helpers defend against races with exit, migration, truncation, swap, fork, and vma changes.
+- Risks: logic is stateful and fragile around stale `stable_node` cleanup, mapcount/refcount checks in `write_protect_page()`, NUMA tree migration, and unmerge paths that intentionally defer cleanup. Negative sentinel use (`STABLE_NODE_CHAIN`) and union overlays make structure misuse easy. Full correctness depends on subtle ordering barriers like `smp_rmb()/smp_wmb()` in migration/stale-node paths.
+- Study notes: start with `cmp_and_merge_page()`, then read `try_to_merge_*`, `stable_tree_search()/insert()`, `scan_get_next_rmap_item()`, and finally sysfs/runtime control. The large doc comment at the top is essential for understanding stable vs unstable tree invariants.

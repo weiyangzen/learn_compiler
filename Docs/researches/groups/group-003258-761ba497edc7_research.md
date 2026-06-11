@@ -1,0 +1,93 @@
+## `sources/bpf-next/drivers/scsi/qla2xxx/qla_dbg.c`
+- Purpose: implements two major concerns for `qla2xxx`: firmware dump capture across multiple ASIC generations (`2100/2300/24xx/25xx/81xx/83xx`) and the driver’s debug/log emission helpers.
+- Important symbols:
+  - Dump primitives: `qla2xxx_prep_dump`, `qla2xxx_copy_queues`, `qla24xx_read_window`, `qla24xx_pause_risc`, `qla24xx_soft_reset`, `qla24xx_dump_memory`, `qla2xxx_dump_ram`, `qla24xx_dump_ram`, `qla27xx_dump_mpi_ram`.
+  - Per-family dump entrypoints: `qla2100_fw_dump`, `qla2300_fw_dump`, `qla24xx_fw_dump`, `qla25xx_fw_dump`, `qla81xx_fw_dump`, `qla83xx_fw_dump`, dispatched through `ha->isp_ops->fw_dump` by `qla2xxx_dump_fw`.
+  - Chain/aux copy helpers: `qla24xx_copy_eft`, `qla25xx_copy_fce`, `qla25xx_copy_mq`, `qla25xx_copy_mqueues`, `qla2xxx_copy_atioqueues`, `qla25xx_copy_exlogin`, `qla81xx_copy_exchoffld`.
+  - Logging path: `ql_dbg`, `ql_dbg_pci`, `ql_dbg_qp`, `ql_log`, `ql_log_pci`, `ql_dump_regs`, `ql_dump_buffer`, with prefixing via `ql_dbg_prefix`; `ql_dbg_offset` adds `0x800` to debug-only IDs in some paths.
+- Dependencies/configuration:
+  - Deeply coupled to register and layout definitions from `qla_def.h`: mailbox opcodes, register structs, queue types, capability macros like `IS_QLA27XX`, dump status bits, and `struct qla_hw_data`.
+  - Uses kernel tracing by defining `CREATE_TRACE_POINTS` before `<trace/events/qla.h>`; runtime tracing is mediated by `ql_ktrace` from the header macro.
+  - Relies on host DMA scratch buffer `ha->gid_list` / `ha->gid_list_dma` as the transfer staging area for RAM dumps.
+- Integration role:
+  - Produces the serialized firmware-dump blob stored in `ha->fw_dump`, including fixed register regions plus optional chained sections for FCE/EFT/multi-queue/ATIO/exlogin/exchange-offload data.
+  - Sets completion/status flags in `ha->fw_dump_cap_flags`, marks `ha->fw_dumped`, and triggers `qla2x00_post_uevent_work(..., QLA_UEVENT_CODE_FW_DUMP)` on success.
+  - Centralizes all user-visible log formatting, while also mirroring selected messages into the tracepoint stream.
+- Risks:
+  - Heavy polling loops (`timer = 6000000`, `udelay(5)`) can stall CPU for long periods during fault handling.
+  - Correctness depends on exact endianness conversions; code mixes `htonl/htons`, `cpu_to_be*`, `swab32`, and raw copies depending on chip family.
+  - Dump layout validity depends on caller-provisioned buffer sizing and `ha->chain_offset`; helpers write sequentially without local bounds checking.
+  - Concurrency is controlled by `hardware_lock` and mailbox interrupt bits; misuse outside the locked dispatch path would be hazardous.
+  - `qla83xx_fw_dump` explicitly continues after failed soft reset using a “bigger hammer” reset sequence, so dumps may be partial even when processing continues.
+- Study notes:
+  - The file is easiest to read as two subsystems: dump acquisition first, logging second.
+  - Cross-check every register window address against the matching dump struct in `qla_dbg.h`; the code is effectively serializing hardware register maps into those layouts.
+  - The top comment’s message-ID allocation table matters for maintaining non-colliding log/debug IDs.
+
+## `sources/bpf-next/drivers/scsi/qla2xxx/qla_dbg.h`
+- Purpose: defines the firmware-dump wire/layout structures, dump-chain record formats, debug/log level constants, mask helpers, and tracing/logging interfaces used by `qla_dbg.c` and the rest of the driver.
+- Important symbols:
+  - Dump payload layouts: `struct qla2100_fw_dump`, `qla2300_fw_dump`, `qla24xx_fw_dump`, `qla25xx_fw_dump`, `qla81xx_fw_dump`, `qla83xx_fw_dump`.
+  - Top-level container: `struct qla2xxx_fw_dump`, which prepends firmware/device metadata and holds a union of family-specific fixed regions.
+  - Chain records: `qla2xxx_fce_chain`, `qla2xxx_offld_chain`, `qla2xxx_mq_chain`, `qla2xxx_mqueue_chain`, `qla2xxx_mqueue_header`.
+  - Chain constants: `DUMP_CHAIN_VARIANT`, `DUMP_CHAIN_FCE`, `DUMP_CHAIN_MQ`, `DUMP_CHAIN_QUEUE`, `DUMP_CHAIN_EXLOGIN`, `DUMP_CHAIN_EXCHG`, `DUMP_CHAIN_LAST`.
+  - Logging interfaces and masks: `ql_dbg`, `ql_dbg_pci`, `ql_dbg_qp`, `ql_log`, `ql_log_pci`, `ql_mask_match`, `ql_mask_match_ext`, debug-bit definitions such as `ql_dbg_mbx`, `ql_dbg_io`, `ql_dbg_buffer`.
+  - Trace bridge macro: `ql_ktrace(...)`.
+- Dependencies/configuration:
+  - Includes `qla_def.h` and assumes types/macros from it, including `QLA_MQ_SIZE`, `scsi_qla_host_t`, `struct qla_qpair`, and the tracepoint declarations reachable through the final include chain.
+  - Dump structures are explicitly big-endian (`__be16`, `__be32`, `__be64`), matching the conversion behavior in `qla_dbg.c`.
+  - `QLA_ENABLE_KERNEL_TRACING` controls whether `QLA_TRACE_ENABLE` expands to `trace_array_set_clr_event(...)`.
+- Integration role:
+  - Serves as the ABI contract for temporary firmware-dump buffers: `qla_dbg.c` writes exactly these layouts, and consumers must parse the fixed-size header plus optional chained variable sections.
+  - Defines the driver’s logging/filtering policy surface: classic printk logging is gated by `ql_errlev`, while debug messages are masked by `ql2xextended_error_logging`.
+  - `ql_ktrace` duplicates selected logs into the `qla` tracepoint stream and applies a separate tunable `ql2xextended_error_logging_ktrace`.
+- Risks:
+  - These structs are layout-sensitive; field reordering or type-width changes would silently break dump consumers.
+  - Many dump structs end with sentinel flexible tails (`data_ram[1]`, `ext_mem[1]`), so correct allocation depends on external size calculations.
+  - `qla2x00_model_name`-style mutability is avoided here, but several arrays/constants are not `const`-qualified despite effectively being format metadata.
+  - `ql_mask_match()` mutates the global tunable when it equals `1`, so merely checking a mask can rewrite configuration state.
+- Study notes:
+  - Read this header together with the per-family dump functions; the repetitive register reads in `qla_dbg.c` map directly onto these array fields.
+  - The chain types explain why later-generation dumps append optional records after the fixed union payload.
+
+## `sources/bpf-next/drivers/scsi/qla2xxx/qla_def.h`
+- Purpose: master internal definition header for the driver. In the visible subset it provides the hardware register model, mailbox protocol constants, queue entry formats, core host/queue/state structures, capability macros, and the dump/logging dependencies consumed by `qla_dbg.*`.
+- Important symbols/configuration most relevant to this work item:
+  - Register access helpers: `rd_reg_*`, `wrt_reg_*`.
+  - Register block layouts: `struct device_reg_2xxx`, `device_reg_24xx` (via union member reference), `device_reg_25xxmq`, `device_reg_fx00`, and `device_reg_t`.
+  - Mailbox/register macros used by dump code: `MAILBOX_REG`, `RD_MAILBOX_REG`, `WRT_MAILBOX_REG`, `ISP_QUE_REG`, `MBC_*`, `MBS_*`, `MBS_MASK`, `QLA_SUCCESS`, `QLA_FUNCTION_*`.
+  - Queue and IOCB types dumped by `qla_dbg.c`: `request_t`, `response_t`, `struct req_que`, `struct rsp_que`, `struct qla_qpair`.
+  - Core runtime state: `struct qla_hw_data`, `scsi_qla_host_t`, `struct isp_operations`, especially `isp_ops->fw_dump`, firmware metadata fields, dump buffers (`fw_dump`, `fce`, `eft`, `exlogin_buf`, `exchoffld_buf`), queue maps, and `fw_dump_cap_flags`.
+  - Capability macros that steer dump behavior: `IS_QLA24XX`, `IS_QLA25XX`, `IS_QLA81XX`, `IS_QLA83XX`, `IS_QLA27XX`, `IS_QLA28XX`, `IS_P3P_TYPE`, `IS_FWI2_CAPABLE`, `IS_MQUE_CAPABLE`, `IS_TGT_MODE_CAPABLE`, `IS_EXLOGIN_OFFLD_CAPABLE`, `IS_EXCHG_OFFLD_CAPABLE`.
+  - Dump lifecycle helpers: `QLA_FW_STARTED`, `QLA_FW_STOPPED`.
+- Dependencies/integration:
+  - This file is the shared substrate for virtually every source file in the driver; `qla_dbg.c` depends on it for structure layouts, endian/address macros, mailbox opcodes, and chip-family branching.
+  - It includes `qla_dbg.h` near the end, so there is a circular dependency pattern managed by include ordering rather than header-local forward declarations alone.
+  - The debug file’s trace/logging behavior also depends on global tunables declared elsewhere but referenced through definitions here (`ql2xextended_error_logging`, ktrace tunables via macros).
+- Risks:
+  - Extremely high coupling: many subsystems share `struct qla_hw_data`, so small field or macro changes have wide blast radius.
+  - Layout correctness is critical for MMIO register structs and IOCB queue entries; any packing/type mismatch is effectively hardware ABI breakage.
+  - Feature selection is heavily macro-driven; incorrect capability bits can route code down the wrong dump/reset path.
+  - The header combines protocol constants, runtime state, and helper logic, which raises maintenance complexity and makes isolated reasoning difficult.
+- Study notes:
+  - For firmware dump analysis, prioritize these areas: register structs, mailbox constants, queue structs, `qla_hw_data`, and chip-detection macros.
+  - `qla_dbg.c` mostly serializes fields defined here; tracing execution becomes much easier after identifying which `ha` fields back each dump helper.
+
+## `sources/bpf-next/drivers/scsi/qla2xxx/qla_devtbl.h`
+- Purpose: static adapter model-name/description lookup table for QLogic device variants.
+- Important symbols:
+  - `QLA_MODEL_NAMES` is `0x5C`.
+  - `qla2x00_model_name` is a flat `char *` array sized to `QLA_MODEL_NAMES * 2`, storing alternating model name and description strings.
+- Dependencies/configuration:
+  - No includes in the visible file; it is pure table data expected to be consumed by other driver code by index.
+  - The comments show encoded table positions (`/* 0x100 */`, etc.), implying the consumer maps some device/subsystem-derived value into this linear pair table.
+- Integration role:
+  - Provides human-readable identification strings for logs, sysfs/debug output, or model reporting paths elsewhere in the driver.
+  - Encodes OEM rebadges alongside base QLogic cards (`EMC`, `HP`, `IBM`, `Dell`, `Sun` variants).
+- Risks:
+  - Sparse entries are represented as `" "` placeholders rather than `NULL`, so consumers must not treat non-NULL as semantically valid.
+  - The table is writable (`char *` array, not `const char * const`), even though it is static metadata.
+  - Correct use depends on external index discipline; the visible file does not enforce bounds or document the exact mapping function.
+- Study notes:
+  - Treat this as data, not logic. The interesting question is where the index comes from in the wider driver.
+  - The pairwise layout means any consumer bug in stepping by two would desynchronize names from descriptions.

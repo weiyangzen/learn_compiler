@@ -1,0 +1,67 @@
+## `sources/llvm-project/clang/lib/Headers/smmintrin.h`
+Wraps SSE4.1 and SSE4.2 x86 intrinsics behind Clang macros/inlines, gated to `__i386__`/`__x86_64__` and layered on `<tmmintrin.h>`, then `<popcntintrin.h>`/`<crc32intrin.h>`. Important configuration is `__DEFAULT_FN_ATTRS` switching target features from `sse4.1` to `sse4.2`, plus rounding-control and string-compare flag macros (`_MM_FROUND_*`, `_SIDD_*`); integration is via Clang builtins like `__builtin_ia32_roundps`, `__builtin_ia32_pcmpistri128`, vector operators, and elementwise builtins. Main risks/study points: many APIs require immediate operands or specific ISA enablement, some are macros not functions, several semantics depend on MXCSR/EFLAGS, and the header mixes convenience wrappers with ABI-relevant low-level string-comparison/test instructions.
+
+## `sources/llvm-project/clang/lib/Headers/spirvintrin.h`
+Defines SPIR-V GPU runtime helper intrinsics for device code only, rejected unless `__SPIRV__` and included through `<gpuintrin.h>`. Key symbols are SPIR-V address-space aliases (`__gpu_private`, `__gpu_global`, etc.), OpenMP declare-target/variant pragmas, and wrappers around SPIR-V builtins for grid/workgroup/subgroup queries, ballot/shuffle/barrier, and termination; integration role is to present a uniform GPU intrinsic surface for SPIR-V offload backends. Risks/study notes: several helpers explicitly document incorrectness beyond 64 lanes (`__gpu_lane_mask`, `__gpu_ballot`), some operations are stubbed/no-op (`__gpu_sync_lane`, pointer locality tests, suspend), and `_DEFAULT_FN_ATTRS` is assumed to come from the including GPU header.
+
+## `sources/llvm-project/clang/lib/Headers/stdalign.h`
+Minimal C/C++ compatibility shim for alignment keywords. It conditionally defines `alignas`/`alignof` as `_Alignas`/`_Alignof` for non-C++ or pre-C23 C, and exports `__alignas_is_defined`/`__alignof_is_defined`; integration role is to normalize standard spellings without introducing types or functions. Risk/study note: behavior intentionally changes at C23 (`__STDC_VERSION__ >= 202311L`), where C gains language keywords and the macro aliases are not emitted.
+
+## `sources/llvm-project/clang/lib/Headers/stdarg.h`
+Implements a re-entrant, subset-selectable `<stdarg.h>` using `__need_*` feature macros and helper headers such as `__stdarg_va_list.h` and `__stdarg_va_arg.h`. It has an MVS special path using `include_next`, otherwise defaults to exposing `__gnuc_va_list`, `va_list`, `va_arg`, `__va_copy`, and `va_copy` when no subset was requested; integration role is textual-header support for libc/POSIX headers and Clang modules. Risks/study notes: include order and `__need_*` state matter, `va_copy` availability tracks language mode/ANSI strictness, and actual ABI details live in the subheaders, not here.
+
+## `sources/llvm-project/clang/lib/Headers/stdatomic.h`
+Provides Clang’s fallback implementation of C11/C23 atomics when the hosted system header is unsuitable, otherwise defers with `include_next` except for older MSVC C mode. Important pieces are lock-free macros mapped to `__CLANG_ATOMIC_*`, `memory_order`, `_Atomic` typedef families, and macro frontends to `__c11_atomic_*`; integration role is exposing a standard surface over compiler builtins while keeping libc fence/flag declarations visible. Risks/study notes: many operations are macros with seq-cst defaults, `ATOMIC_VAR_INIT` is version-gated/deprecated, system-header fallback behavior differs by language mode, and correctness depends on compiler builtin semantics and target lock-free guarantees.
+
+## `sources/llvm-project/clang/lib/Headers/stdbool.h`
+Small compatibility header establishing boolean macros/types across C, GNU C++, and MVS. It always defines `__bool_true_false_are_defined`, maps `bool/true/false` to `_Bool/1/0` for pre-C23 C, and exposes GNU-extension `_Bool` aliases in some non-strict C++ modes; integration role is standard boolean vocabulary normalization. Risk/study note: semantics intentionally diverge between C23, standard C++, and GNU-extension modes, so downstream code may see different macro availability.
+
+## `sources/llvm-project/clang/lib/Headers/stdckdint.h`
+C23 checked-integer arithmetic shim, with hosted fallback to the system header if available. It publishes `__STDC_VERSION_STDCKDINT_H__` and defines `ckd_add`, `ckd_sub`, and `ckd_mul` directly on `__builtin_*_overflow`; integration role is a thin standard wrapper around compiler overflow checking. Risks/study notes: the comments describe strict operand/result type constraints and diagnostics, but enforcement is delegated to builtin typing, and `short`, plain `char`, `bool`, enums, and bit-precise integers are explicitly problematic.
+
+## `sources/llvm-project/clang/lib/Headers/stdcountof.h`
+Very small header that exposes `countof` as `_Countof`. Its role is purely spelling/standardization, with no fallback logic, declarations, or type machinery. Risk/study note: usefulness depends entirely on compiler support for `_Countof`.
+
+## `sources/llvm-project/clang/lib/Headers/stddef.h`
+Like `stdarg.h`, this is a multi-include textual header driven by `__need_*` macros to selectively expose pieces of `<stddef.h>`. Important configuration includes first-include/module-sensitive `NULL` handling, C23/C++ gates for `nullptr_t` and `unreachable`, optional `rsize_t`, and helper subheaders such as `__stddef_size_t.h`, `__stddef_null.h`, and `__stddef_offsetof.h`; integration role is compatibility glue for libc headers and Clang modules. Risks/study notes: module leakage and first-include behavior are explicitly managed, `wint_t` is intentionally opt-in, and consumers must not assume a monolithic one-shot header.
+
+## `sources/llvm-project/clang/lib/Headers/stddefer.h`
+Feature-test wrapper for the proposed `defer` facility. If `__STDC_DEFER_TS25755__` is present it defines `__STDC_VERSION_STDDEFER_H__` and aliases `defer` to `_Defer`; otherwise it is inert. Integration role is strictly conditional exposure of experimental language support, so portability risk is high.
+
+## `sources/llvm-project/clang/lib/Headers/stdint.h`
+Large fallback implementation of `<stdint.h>` with hosted/system-header delegation, C++ macro compatibility hacks, and extensive target-driven type synthesis from compiler predefined macros (`__INT64_TYPE__`, `__UINT24_TYPE__`, etc.). Important symbols include exact/minimum/fast integer typedefs, pointer-width and max-width types, constant macros (`INT32_C`, `UINTMAX_C`), limit macros, and C23 width macros; integration role is standard integer ABI description for targets even with unusual widths like 24/40/48/56 bits. Risks/study notes: behavior is highly target-macro dependent, order of cascading `__int_leastN_t` redefinitions is critical, hosted vs freestanding paths differ, and unusual-width support makes this header especially ABI-sensitive.
+
+## `sources/llvm-project/clang/lib/Headers/stdnoreturn.h`
+Compatibility header for the legacy `noreturn` macro. It defers to MVS when needed, otherwise defines `noreturn` as `_Noreturn` plus `__noreturn_is_defined`, and carries comments about C23 deprecation without emitting diagnostics. Integration role is source-compatibility only; study note is that inclusion itself is deprecated in modern C even though the macro remains available here.
+
+## `sources/llvm-project/clang/lib/Headers/tbmintrin.h`
+Defines AMD TBM x86 bit-manipulation intrinsics, only usable through `<x86intrin.h>`, with per-function `__target__("tbm")`. Important symbols are `__bextri_u32/u64` mapping to builtins and a set of inline bit-twiddling helpers (`__blcfill_*`, `__tzmsk_*`, etc.) implemented directly with arithmetic/bitwise expressions; integration role is exposing TBM semantics without requiring manual instruction selection. Risks/study notes: 64-bit APIs are gated on `__x86_64__`, many helpers are pure algebraic identities rather than direct builtins, and using the header on unsupported CPUs would rely on target-feature handling by the compiler.
+
+## `sources/llvm-project/clang/lib/Headers/tgmath.h`
+Implements C99 type-generic math by overloading static inline wrappers and macro redirection, after including `<math.h>` and, for C, `<complex.h>`. Key machinery is `__tg_promote` plus `__tg_promote1/2/3`, `_TG_ATTRS` overloadable wrappers, and a long sequence of `#undef`/`#define` remappings for real/complex math APIs; integration role is emulating `_Generic`-like dispatch using Clang overloading in C mode. Risks/study notes: this header intentionally rewrites many standard names as macros, depends on Clang `__overloadable__`, leaves C++ to `<math.h>`, and subtle promotion/complex-selection behavior is the main area to study.
+
+## `sources/llvm-project/clang/lib/Headers/tmmintrin.h`
+Provides SSSE3 intrinsics for x86/x64, layered on `<pmmintrin.h>` with `__target__("ssse3")` and `__min_vector_width__(128)`. Important symbols include vector helper macros `__trunc64`/`__zext128`, absolute-value/horizontal-add-sub/shuffle/sign/maddubs/mulhrs intrinsics, and a mix of direct builtins and vector builtins; integration role is bridging both MMX-sized (`__m64`) and XMM-sized (`__m128i`) SSSE3 operations into C APIs. Risks/study notes: the header mixes 64-bit MMX compatibility forms with 128-bit forms, many operations are saturation-sensitive, and immediate-control macros like `_mm_alignr_epi8` must match instruction constraints.
+
+## `sources/llvm-project/clang/lib/Headers/tsxldtrkintrin.h`
+Very small header for TSX load-address-tracking intrinsics, only via `<immintrin.h>`, with target feature `tsxldtrk`. It exposes `_xsusldtrk` and `_xresldtrk` as void wrappers over `__builtin_ia32_xsusldtrk`/`xresldtrk`; integration role is direct access to RTM suspend/resume load tracking instructions. Risk/study note: semantics are transactional-state dependent and can abort transactions if misused, as documented in comments.
+
+## `sources/llvm-project/clang/lib/Headers/uintrintrin.h`
+Exposes x86-64 user-interrupt intrinsics behind `<x86gprintrin.h>` and `__target__("uintr")`. Important symbols are the `__uintr_frame` layout plus `_clui`, `_stui`, `_testui`, and `_senduipi`, all mapped to dedicated builtins and documented with architectural pseudocode; integration role is a compiler-side ABI surface for user interrupt control and sending. Risks/study notes: everything is `__x86_64__`-only, heavily privilege/mode dependent according to comments, and `_senduipi` has complex architectural validity conditions that are not enforced by the C type system.
+
+## `sources/llvm-project/clang/lib/Headers/unwind.h`
+Declares the libgcc/libunwind ABI for stack unwinding, with Darwin special handling for visibility and `_GNU_SOURCE`, and a full fallback declaration set elsewhere. Important symbols are `_Unwind_*` scalar types, `_Unwind_Exception` / ARM `_Unwind_Control_Block`, reason/action enums, personality/stop/trace function types, core unwinder entry points, SjLj APIs, and Darwin-specific frame-registration functions; integration role is runtime ABI boundary between generated exception/unwind code and the unwinder library. Risks/study notes: this is highly ABI-sensitive, architecture-conditional (especially ARM EHABI vs Itanium/SjLj/SEH), visibility changes can affect linkage, and structure layout/alignment must match external runtime implementations exactly.
+
+## `sources/llvm-project/clang/lib/Headers/usermsrintrin.h`
+Defines x86-64 USERMSR intrinsics through `<x86gprintrin.h>`. It provides `_urdmsr` and `_uwrmsr` as always-inline wrappers using `__target__("usermsr")` and corresponding builtins; integration role is direct privileged-instruction exposure for user-mode MSR access when the architecture feature is enabled. Risks/study notes: only present on `__x86_64__`, semantics depend on hardware/OS enablement not represented in the API, and misuse would surface at runtime, not compile time.
+
+## `sources/llvm-project/clang/lib/Headers/vadefs.h`
+MSVC-compatibility shim that only activates under `_MSC_VER`; otherwise it defers to the next system `vadefs.h`. It includes the system header first, then overrides `_crt_va_*` and `__crt_va_*` macros to Clang builtins for `va_start`, `va_end`, and `va_arg`; integration role is making MSVC CRT varargs headers work correctly under Clang. Risk/study note: macro interception is version-sensitive and intentionally piggybacks on system-header naming conventions.
+
+## `sources/llvm-project/clang/lib/Headers/vaesintrin.h`
+Defines vector AES intrinsics for AVX/VAES, only through `<immintrin.h>`. Important configuration is separate attribute sets for YMM (`vaes`, 256-bit min width) and ZMM (`avx512f,vaes`, 512-bit min width), with wrappers for `aesenc/aesdec/aesenclast/aesdeclast` on `__m256i` and conditionally `__m512i`; integration role is exposing lane-parallel AES round instructions via Clang builtins. Risks/study notes: 512-bit forms exist only if `__AVX512FINTRIN_H` is already in play, and these APIs are pure round transforms, not full cipher modes or key schedule helpers.
+
+## `sources/llvm-project/clang/lib/Headers/varargs.h`
+Legacy compatibility header that intentionally errors out in normal use. Outside an MVS `include_next` escape hatch, it emits `#error "Please use <stdarg.h> instead of <varargs.h>"`; integration role is effectively deprecation enforcement. Study note: this file is meant to stop non-MVS codepaths, not provide functionality.
+
+

@@ -1,0 +1,61 @@
+## `sources/bpf-next/drivers/net/dsa/mv88e6xxx/chip.c`
+
+- Purpose: main control plane for Marvell `mv88e6xxx` DSA switches. It owns probe/remove, switch detection, reset/setup/teardown, IRQ and polling fallback, MDIO bus registration, phylink MAC hooks, VLAN/FDB/MDB/LAG/bridge offload logic, ethtool stats/regs/eeprom access, mirroring, TCAM/PTP/devlink integration, and the per-family capability dispatch tables.
+- Important symbols:
+  - Low-level access and locking: `mv88e6xxx_read`, `mv88e6xxx_write`, `mv88e6xxx_wait_mask`, `assert_reg_lock`.
+  - IRQ path: `mv88e6xxx_g1_irq_*`, `mv88e6xxx_irq_poll_*`; G1 sub-IRQs are mapped via an `irq_domain` and can fall back to kthread polling when no parent IRQ exists.
+  - Port/phylink path: `mv88e6xxx_get_caps`, `mv88e6xxx_mac_*`, `mv88e6xxx_port_setup_mac`, and many family-specific `*_phylink_get_caps` helpers. Interface capability exposure is derived from cached `cmode`, runtime serdes inspection, and internal-PHY knowledge.
+  - Switch tables/state machines: VTU/STU/ATU helpers such as `mv88e6xxx_vtu_walk`, `mv88e6xxx_port_vlan_join/leave`, `mv88e6xxx_port_db_load_purge`, `mv88e6xxx_mst_get/put`.
+  - Setup pipeline: `mv88e6xxx_setup`, `mv88e6xxx_setup_port`, `mv88e6xxx_switch_reset`, `mv88e6xxx_register_switch`.
+  - Family abstraction: many `static const struct mv88e6xxx_ops ...` tables plus `mv88e6xxx_table[]` of per-model descriptors; these are the core dispatch/config mechanism for silicon differences.
+- Configuration/modeling:
+  - `mv88e6xxx_table[]` encodes chip identity and limits: port count, internal PHY range, valid VID/SID/FID ranges, GPIO/TCAM/PTP support, addressing mode, IRQ counts, stats bank layout, and ops table.
+  - Default tag mode is selected at probe from `edsa_support`; runtime changes go through `mv88e6xxx_change_tag_protocol`.
+  - Hardware behavior is heavily feature-gated by `chip->info->ops` presence, not by `if (family == ...)` except where absolutely needed.
+- Dependencies visible here:
+  - Linux DSA/phylink/ethtool/netdevice/bridge/switchdev APIs provide the upper integration contract.
+  - Internal submodules used through included headers and ops hooks: `global1`, `global2`, `port`, `phy`, `serdes`, `ptp`, `hwtstamp`, `tcam`, `tcflower`, `devlink`, `smi`.
+  - MDIO/OF/GPIO infrastructure is used for bus creation, DT matching, reset GPIO handling, and IRQ wiring.
+- Integration role:
+  - This file is the hub that turns family-specific register helpers into one `dsa_switch_ops` implementation (`mv88e6xxx_switch_ops`) and one `phylink_mac_ops` implementation.
+  - Family-specific source files are expected to implement the register operations named in the ops tables; `chip.c` orchestrates them into consistent lifecycle and policy behavior.
+  - Probe flow is: compatibility hint -> allocate chip -> detect addressing mode/model -> reset -> init IRQ controllers -> register DSA switch. Setup flow then builds MDIO, VTU/STU, per-port state, PHY/PTP/stats/TCAM/devlink.
+- Risks and subtle points:
+  - Locking is critical: most register access requires `reg_lock`; IRQ setup/free carefully drops the lock around `request_threaded_irq`/`free_irq` to avoid recursion.
+  - Concurrency around VLAN/FDB deletion is explicitly handled by `dsa_flush_workqueue()` before VTU removal; missing that elsewhere would risk ATU/FID races.
+  - Feature matrix complexity is high: silent `-EOPNOTSUPP` fallbacks are common and behavior varies materially by family and by port.
+  - Some behavior relies on undocumented or permissive assumptions, e.g. undocumented EDSA support warning, permissive automedia capability exposure on `6390X`, magic errata writes for `6320/6390`.
+  - Broadcast flooding, PVT mapping, bridge offload, and LAG trunk masks interact across local and cross-chip paths; these are easy regression areas.
+- Study notes:
+  - Read this file in layers: `mv88e6xxx_info`/`mv88e6xxx_ops` tables first, then `mv88e6xxx_setup`, then one subsystem at a time: phylink, VTU/ATU/STU, stats, IRQs.
+  - The most important architectural pattern is “generic policy in `chip.c`, silicon-specific mechanics in ops callbacks”.
+  - For behavior questions, trace from DSA callback in `mv88e6xxx_switch_ops` to generic helper to the final `chip->info->ops->...` implementation.
+
+## `sources/bpf-next/drivers/net/dsa/mv88e6xxx/chip.h`
+
+- Purpose: internal contract and state definition for the `mv88e6xxx` driver family. It declares chip/model metadata, runtime state, hardware table entry formats, subsystem ops vtables, capability helpers, and small locking/access helpers used by `chip.c` and family-specific implementation files.
+- Important symbols/configuration:
+  - Global limits/constants: `EDSA_HLEN`, `MV88E6XXX_N_FID`, `MV88E6XXX_N_SID`, PVT/GPIO limits, default FIDs `MV88E6XXX_FID_STANDALONE` and `MV88E6XXX_FID_BRIDGED`.
+  - Identification enums: `mv88e6xxx_model`, `mv88e6xxx_family`, `mv88e6xxx_edsa_support`.
+  - Core descriptors:
+    - `struct mv88e6xxx_info`: per-model static capabilities and register layout.
+    - `struct mv88e6xxx_ops`: very large vtable covering reset, PHY/MDIO, port config, stats, VTU/STU/ATU, GPIO, AVB/PTP, phylink, TCAM, etc.
+    - `struct mv88e6xxx_chip`: all runtime state, including locks, IRQ state, buses, devlink/PTP/timestamp resources, per-port state, policy/MST/TCAM/FID bookkeeping.
+  - Table entry/state structs: `mv88e6xxx_atu_entry`, `mv88e6xxx_vtu_entry`, `mv88e6xxx_stu_entry`, `mv88e6xxx_hw_stat`, `mv88e6xxx_tcam_entry`.
+  - Per-port/runtime helpers: `struct mv88e6xxx_port`, `struct mv88e6xxx_port_hwtstamp`, `struct mv88e6xxx_mst`, `struct mv88e6xxx_policy`.
+- Dependencies visible here:
+  - Pulls in kernel IDR, VLAN, IRQ, GPIO, kthread, LED, PHY, PTP/timecounter, and DSA types; that makes this header the shared glue between networking, timing, GPIO, and switchdev subsystems.
+  - Forward declarations isolate family-specific implementations behind ops interfaces rather than cross-including implementation headers.
+- Integration role:
+  - `chip.c` uses this header as the canonical driver object model.
+  - Family-specific source files plug implementations into `struct mv88e6xxx_ops`, while generic code queries `mv88e6xxx_info` and `mv88e6xxx_chip` to decide what paths are legal.
+  - The inline helpers (`mv88e6xxx_has_stu`, `mv88e6xxx_has_pvt`, `mv88e6xxx_num_ports`, `mv88e6xxx_reg_lock`, etc.) encode common capability and locking conventions.
+- Risks and design constraints:
+  - The ops surface is wide; adding a feature usually requires both a capability signal in `mv88e6xxx_info` and correct NULL-safe dispatch in generic code.
+  - Locking rules are only partly documented here; `reg_lock` is central, but `stats_mutex`, PPU state, and async work items add more concurrency surfaces.
+  - `struct mv88e6xxx_chip` is dense and long-lived; incorrect initialization/teardown ordering can leak resources or leave stale IRQ/PTP/MDIO state.
+  - Several semantics are encoded implicitly by zero/non-zero fields, e.g. `global2_addr` implies LAG/PVT-related capability in some helpers, `max_sid` implies STU presence.
+- Study notes:
+  - Treat `struct mv88e6xxx_info` plus `struct mv88e6xxx_ops` as the family ABI inside the driver.
+  - When reading generic code, map every `chip->info->...` and `chip->info->ops->...` access back to this header first; it clarifies whether logic is capability-based, model-based, or port-state-based.
+  - `struct mv88e6xxx_chip` is the quickest way to understand which subsystems the driver owns: MDIO, IRQ, PHY polling, stats, PTP, mirroring, devlink regions, MST/FID/TCAM, and per-port LED/timestamp/policy state.

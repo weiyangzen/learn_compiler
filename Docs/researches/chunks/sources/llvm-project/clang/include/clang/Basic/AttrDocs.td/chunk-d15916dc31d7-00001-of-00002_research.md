@@ -1,0 +1,17 @@
+## `sources/llvm-project/clang/include/clang/Basic/AttrDocs.td`
+
+This chunk is a TableGen documentation source for Clang attributes. It defines `Documentation` and `DocumentationCategory` records consumed by `clang-tblgen -gen-attr-docs` to generate `clang/docs/AttributeReference.rst`, which is then built by Sphinx. `GlobalDocumentation.Intro` embeds the generated-file warning and top-level RST structure.
+
+Important symbols are the many `def *Docs : Documentation` records. Each typically sets `Category`, optional `Heading`/`Label`, and `Content` containing reStructuredText. Categories include built-ins such as `DocCatFunction`, `DocCatVariable`, `DocCatType`, `DocCatStmt`, `DocCatDecl`, plus local categories like `DocCatAMDGPUAttributes`, `DocCatCallingConvs`, `DocCatConsumed`, `DocCatTypeSafety`, `DocOpenCLAddressSpaces`, `NullabilityDocs`, and `SwiftDocs`.
+
+The file documents a broad compiler surface: code placement and retention (`section`, `model`, `used`, `retain`), initialization and TLS (`init_priority`, `init_seg`, `tls_model`), target/offload attributes for SYCL/OpenCL/AMDGPU/BPF/RISC-V/ARM/MIPS/AVR/x86, optimizer controls (`noinline`, `optnone`, `flatten`, loop pragmas), diagnostics (`enable_if`, `diagnose_if`, `format`, `format_matches`), sanitizer/CFI controls, nullability, Swift import/ABI attributes, Objective-C metadata attributes, and ABI-affecting C++ layout/calling features.
+
+Dependencies are mostly declarative: names like `Documentation`, `DocumentationCategory`, and `DocCatFunction` must be defined elsewhere in the Clang TableGen attribute infrastructure. The visible build instructions depend on `clang-tblgen`, `Attr.td`, the Clang include path, and Sphinx. The content also includes many external documentation links, but they are emitted as docs, not used as build-time code dependencies.
+
+Its integration role is documentation generation, not semantic implementation. Attribute behavior is implemented elsewhere, but this file is the user-facing reference tied to Clang’s attribute definitions. The `Heading` values control generated section names, while `Label` creates cross-reference anchors used by other Clang docs.
+
+ABI and binary-tooling relevance is high in the documented content. Examples include `dllexport`/`dllimport`, calling conventions, `asm` labels, target multiversioning and IFUNC aliases, `trivial_abi`, `no_unique_address`, pointer authentication, Swift calling conventions, interrupt handlers, BTF/BPF debug metadata, CFI salt/jump-table behavior, and attributes that affect emitted sections, linkage, unwind tables, stack protectors, or sanitizer instrumentation.
+
+Risks are mostly documentation-source risks: malformed RST, broken code-block indentation, bad anchors, or inconsistent headings can break generated docs. Several docs explicitly warn about unstable ABI or implementation details, including `enable_if` mangling, `pass_object_size` mangling, `target_clones` `.ifunc` aliases, `objc_class_stub`, `trivial_abi`, and Swift ABI treatment attributes. The visible chunk ends mid-`SuppressDocs`, so this is only a partial view of the file.
+
+Study notes: read this as the generated Attribute Reference source map. For any attribute, track its `def` name, category, spelling in `Heading`, and any stated diagnostics, target restrictions, ABI effects, and query macros such as `__has_attribute`. When changing it, validate with `clang-tblgen -gen-attr-docs` and Sphinx as described in the file header.

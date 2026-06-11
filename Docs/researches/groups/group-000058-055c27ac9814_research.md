@@ -1,0 +1,232 @@
+## `sources/babeltrace/tests/utils/python/vendor/pytest-7.4.3/_pytest/doctest.py`
+- Purpose: pytest doctest plugin that collects doctests from `.py` modules and text files, injects fixtures into doctest globals, runs examples through custom runner/checker logic, and formats failures for pytest’s terminal/reporting pipeline.
+- Important symbols/config:
+  - `pytest_addoption()` registers `doctest_*` ini/options such as `doctest_optionflags`, `doctest_encoding`, `--doctest-modules`, `--doctest-report`, `--doctest-glob`, `--doctest-ignore-import-errors`, and `--doctest-continue-on-failure`.
+  - `DoctestModule` and `DoctestTextfile` are collectors; `DoctestItem` is the executable item.
+  - Lazy globals `RUNNER_CLASS` and `CHECKER_CLASS` defer `doctest` import cost.
+  - `_get_flag_lookup()` adds custom flags `ALLOW_UNICODE`, `ALLOW_BYTES`, and `NUMBER`.
+- Dependencies/integration:
+  - Hooks into file collection with `pytest_collect_file()`.
+  - Uses `_pytest.fixtures.FixtureRequest` plus the `doctest_namespace` session fixture to expose fixtures/globals inside doctests.
+  - Imports modules with `_pytest.pathlib.import_path`; imports `conftest.py` via plugin manager special path.
+  - Uses `approx` from `_pytest.python_api` for tolerant numeric comparison in doctest output.
+- Notable implementation details:
+  - `_init_runner_class()` builds `PytestDoctestRunner`, a `doctest.DebugRunner` variant that accumulates failures instead of immediately printing/terminating.
+  - `MockAwareDocTestFinder` patches stdlib doctest internals to avoid recursion into mocks, recover property/cached_property line numbers, and work around CPython bugs.
+  - `LiteralsOutputChecker` rewrites unicode/bytes literal prefixes and normalizes numeric precision before fallback string comparison.
+  - Darwin-specific `_disable_output_capturing_for_darwin()` suspends capture to avoid stdout loss.
+- Risks:
+  - Heavy dependence on doctest private/stdlib internals (`_find_lineno`, `_find`, `_from_module`) is version-sensitive.
+  - `get_optionflags()` assumes every configured flag exists in `_get_flag_lookup`; bad ini values likely raise `KeyError`.
+  - Several type ignores document Liskov/signature mismatches and `None` line-number handling.
+- Study notes: follow control flow `pytest_collect_file -> DoctestModule/DoctestTextfile.collect -> DoctestItem.setup/runtest/repr_failure`; custom comparison behavior lives entirely in `_init_checker_class()`.
+
+## `sources/babeltrace/tests/utils/python/vendor/pytest-7.4.3/_pytest/faulthandler.py`
+- Purpose: always-on faulthandler integration for pytest, plus optional per-test timeout-triggered thread traceback dumps.
+- Important symbols/config:
+  - `fault_handler_stderr_fd_key` and `fault_handler_originally_enabled_key` store state in `Config.stash`.
+  - `pytest_addoption()` adds `faulthandler_timeout` ini.
+  - `get_stderr_fileno()` handles normal stderr, invalid fd `-1`, and monkeypatched stderr fallbacks.
+- Dependencies/integration:
+  - Enables Python stdlib `faulthandler` during `pytest_configure()` and restores prior state in `pytest_unconfigure()`.
+  - `pytest_runtest_protocol()` wraps each item with `dump_traceback_later()` / `cancel_dump_traceback_later()`.
+  - `pytest_enter_pdb()` and `pytest_exception_interact()` cancel pending dumps before interactive debugging.
+- Notable implementation details:
+  - Duplicates stderr fd with `os.dup()` so faulthandler writes to a stable descriptor even if stderr objects change.
+  - Re-enables faulthandler only if it was already enabled before pytest configured itself.
+- Risks:
+  - File descriptor lifecycle matters; leaks are prevented only if `pytest_unconfigure()` runs.
+  - Fallback to `sys.__stderr__` is explicitly “potentially dangerous” but necessary for xdist/non-file stderr objects.
+- Study notes: this file is small but important operational glue; the main behavior is entirely hook-driven and stash-backed.
+
+## `sources/babeltrace/tests/utils/python/vendor/pytest-7.4.3/_pytest/fixtures.py`
+- Purpose: core fixture system implementation: fixture discovery, visibility, dependency closure, parametrization, request/subrequest objects, setup, caching, teardown, and fixture-related error reporting.
+- Important symbols/config:
+  - `FixtureDef` stores fixture metadata, params/ids, scope, cache, and finalizers.
+  - `FixtureRequest` / `SubRequest` provide runtime access to fixture values, node context, scope checking, and finalizer scheduling.
+  - `FixtureManager` owns discovery maps (`_arg2fixturedefs`, `_nodeid_autousenames`) and collection-time closure computation.
+  - `fixture()` and `FixtureFunctionMarker` implement the public decorator API; `yield_fixture()` is deprecated wrapper.
+  - `pytest_addoption()` registers `usefixtures` ini.
+- Dependencies/integration:
+  - `pytest_sessionstart()` installs `FixtureManager` onto the session.
+  - Collection uses `FixtureManager.getfixtureinfo()` and `getfixtureclosure()` to compute per-item fixture requirements.
+  - Runtime setup delegates through hook `pytest_fixture_setup`; default implementation is in this file.
+  - Parametrization integrates with `Metafunc` through `pytest_generate_tests()`.
+- Notable implementation details:
+  - Direct parametrization is normalized into synthetic `FixtureDef`s by `add_funcarg_pseudo_fixture_def()`.
+  - `reorder_items()` groups parametrized tests by high-scope fixture keys to reduce expensive setup/teardown churn.
+  - `FixtureDef.execute()` caches by `cache_key()` and tears down prior parametrized instances before recreating them.
+  - Generator fixtures are supported by `call_fixture_func()` + `_teardown_yield_fixture()`; extra yields are hard errors.
+  - `parsefactories()` discovers decorated fixtures on modules/plugins/classes, preserving precedence based on location and node visibility.
+- Risks:
+  - Many behaviors rely on private attributes attached to items (`_fixtureinfo`, `funcargs`, `callspec`, `nofuncargs`), so internal invariants are tight.
+  - `FixtureDef.cache_key()` uses object identity/equality semantics indirectly; unusual parameter objects can affect reuse behavior.
+  - Scope mismatch checking is strict and can fail late when dynamic `getfixturevalue()` is used.
+  - Finalizer exception handling only surfaces the first teardown failure.
+- Study notes:
+  - Good reading path: decorator API (`fixture`) -> discovery (`parsefactories`) -> request resolution (`_getnextfixturedef`, `_compute_fixture_value`) -> execution (`pytest_fixture_setup`, `call_fixture_func`) -> teardown (`finish`).
+  - `FixtureLookupError.formatrepr()` is the main user-facing diagnostic path for missing/recursive fixtures.
+
+## `sources/babeltrace/tests/utils/python/vendor/pytest-7.4.3/_pytest/freeze_support.py`
+- Purpose: enumerate `_pytest` submodules for freezing tools such as `cx_freeze`.
+- Important symbols/config:
+  - `freeze_includes()` returns module names.
+  - `_iter_all_modules()` recursively walks packages/modules using `pkgutil.iter_modules`.
+- Dependencies/integration:
+  - Imports `_pytest` and traverses its package path or filesystem path.
+  - No pytest hooks here; this is utility/API support for external packaging workflows.
+- Notable implementation details:
+  - Accepts either a module object or a string path.
+  - Recursion constructs dotted module names manually via `prefix`.
+- Risks:
+  - Only walks importable modules visible on disk under the package path; nonstandard loaders/zipped packages are not handled here.
+- Study notes: very self-contained; useful only for binary/freezing contexts.
+
+## `sources/babeltrace/tests/utils/python/vendor/pytest-7.4.3/_pytest/helpconfig.py`
+- Purpose: implements `--help`, `--version`, tracing/debug config output, ini help rendering, and plugin version/header reporting.
+- Important symbols/config:
+  - `HelpAction` is a custom argparse action that raises `PrintHelp` only after preparse.
+  - `pytest_addoption()` registers `--version`, `--help`, `-p`, `--traceconfig`, `--debug`, and `-o/--override-ini`.
+  - `showhelp()` renders parser help, ini options, environment variables, and accumulated warnings.
+- Dependencies/integration:
+  - Uses `TerminalReporter` for help display and `config.trace` / pluginmanager tracing for debug logs.
+  - `pytest_cmdline_parse()` hookwrapper enables tracing and registers cleanup for debug logging.
+  - `pytest_cmdline_main()` short-circuits normal execution for help/version modes.
+- Notable implementation details:
+  - `--debug` opens a file immediately, installs trace writer, and arranges cleanup via `config.add_cleanup`.
+  - `showversion()` prints more plugin detail on repeated `-V`.
+  - `pytest_report_header()` exposes active plugins and version details when debug/traceconfig is enabled.
+- Risks:
+  - Debug file is opened with `"w"` and truncated unconditionally.
+  - `showhelp()` depends on `terminalreporter` being present and asserts it.
+- Study notes: this file is command-line UX plumbing; follow `pytest_addoption` and `pytest_cmdline_main` first.
+
+## `sources/babeltrace/tests/utils/python/vendor/pytest-7.4.3/_pytest/hookspec.py`
+- Purpose: authoritative hook specification module for pytest’s pluggy-based plugin API.
+- Important symbols/config:
+  - `hookspec = HookspecMarker("pytest")`.
+  - Decorators mark hook semantics: `historic=True`, `firstresult=True`, `warn_on_impl=...`.
+  - Defines lifecycle hooks across initialization, collection, test execution, fixture setup, reporting, warnings, skipping, and debugging.
+- Dependencies/integration:
+  - Consumed by pytest’s plugin manager and every builtin/third-party plugin.
+  - Type hints reference many internal objects under `TYPE_CHECKING`, but runtime behavior is just function signatures + docstrings.
+- Notable implementation details:
+  - Includes dual-path API transitions, e.g. modern `pathlib.Path` plus deprecated legacy path args in many hooks.
+  - Docstrings are effectively part of the ABI: they define stop conditions, ordering expectations, and parameter semantics.
+- Risks:
+  - Signature drift here is ecosystem-breaking because plugins implement against these exact names/parameters.
+  - Deprecated hooks/parameters (`pytest_cmdline_preparse`, legacy path params) indicate compatibility burden.
+- Study notes: treat this file as contract surface rather than implementation; cross-reference consumers like `main.py`, `fixtures.py`, `logging.py`, `junitxml.py`, and `doctest.py`.
+
+## `sources/babeltrace/tests/utils/python/vendor/pytest-7.4.3/_pytest/junitxml.py`
+- Purpose: builtin JUnit XML reporting plugin that turns pytest reports into Jenkins/xUnit-compatible XML output and exposes fixtures for adding report metadata.
+- Important symbols/config:
+  - `xml_key` stores active `LogXML` instance in `Config.stash`.
+  - `pytest_addoption()` registers `--junitxml`, `--junitprefix` and ini settings `junit_suite_name`, `junit_logging`, `junit_log_passing_tests`, `junit_duration_report`, `junit_family`.
+  - `LogXML` is the plugin/controller; `_NodeReporter` aggregates per-test XML fragments.
+  - Fixtures: `record_property`, `record_xml_attribute`, `record_testsuite_property`.
+- Dependencies/integration:
+  - Registered in `pytest_configure()` only on controller process (`not hasattr(config, "workerinput")`).
+  - Consumes `TestReport`/collection reports, terminal summary, and session hooks.
+  - Uses `FixtureRequest` to surface metadata-recording helpers into tests.
+- Notable implementation details:
+  - `bin_xml_escape()` visually replaces invalid XML chars instead of emitting numeric XML entities.
+  - `families` controls which testcase attributes survive for `xunit1` vs `xunit2`.
+  - `pytest_runtest_logreport()` handles xdist-interlaced ordering and special “double fail” cases where call fails and teardown errors later.
+  - Report duration is accumulated across phases depending on `junit_duration_report`.
+- Risks:
+  - `merge_family()` assumes list-valued family entries and performs cross-product-style nested iteration; safe for current small maps but brittle/generalization-unfriendly.
+  - `record_xml_attribute` is marked experimental and incompatible with stricter xunit families.
+  - `record_testsuite_property` explicitly does not work with xdist.
+- Study notes:
+  - Main flow: `pytest_configure` -> `LogXML.pytest_runtest_logreport/pytest_collectreport` -> `pytest_sessionfinish` emits XML.
+  - Per-test XML shape is easiest to understand through `_NodeReporter.record_testreport()` and `append_*()` methods.
+
+## `sources/babeltrace/tests/utils/python/vendor/pytest-7.4.3/_pytest/legacypath.py`
+- Purpose: backward-compatibility layer reintroducing legacy `py.path.local`-style APIs on top of newer `pathlib`-based pytest internals.
+- Important symbols/config:
+  - `Testdir` wraps `Pytester` and converts path-returning methods to `LEGACY_PATH`.
+  - `TempdirFactory` wraps `TempPathFactory`; `LegacyTmpdirPlugin` exposes `tmpdir_factory` and `tmpdir` fixtures.
+  - Monkeypatched compatibility properties/functions include `FixtureRequest.fspath`, `Node.fspath`, `TerminalReporter.startdir`, `Config.rootdir`, `Config.inifile`, and others.
+- Dependencies/integration:
+  - `pytest_load_initial_conftests()` monkeypatches core classes very early using `MonkeyPatch`.
+  - `pytest_configure()` conditionally registers legacy tmpdir compatibility if the `tmpdir` plugin is active.
+  - `pytest_plugin_registered()` ensures `LegacyTestdirPlugin` is added when `pytester` appears.
+- Notable implementation details:
+  - `Config__getini_unknown_type()` revives legacy `pathlist` ini parsing semantics.
+  - `Node_fspath_set()` keeps old setter behavior by writing back to `Node.path`.
+  - Wrapper fixtures and classes are deliberately thin, forwarding to modern implementations.
+- Risks:
+  - Extensive monkeypatching of core classes means compatibility behavior depends on patch order and plugin loading order.
+  - Legacy path conversions may hide differences in stricter `pathlib` semantics.
+- Study notes: this file is compatibility scaffolding, not core behavior; inspect hook timing (`pytest_load_initial_conftests`) first.
+
+## `sources/babeltrace/tests/utils/python/vendor/pytest-7.4.3/_pytest/logging.py`
+- Purpose: pytest logging capture/live logging plugin, including `caplog` fixture, per-phase log capture, file logging, CLI logging, formatting, and logger disabling.
+- Important symbols/config:
+  - `pytest_addoption()` defines full logging config surface: `--log-level`, `--log-format`, `--log-date-format`, `log_cli`, file logging variants, `--log-auto-indent`, `--log-disable`.
+  - `LogCaptureHandler` stores both `LogRecord`s and rendered text.
+  - `LogCaptureFixture` backs the `caplog` fixture API.
+  - `LoggingPlugin` registers handlers and wraps session/collection/runtest hooks.
+  - Formatter stack: `DatetimeFormatter`, `ColoredLevelFormatter`, `PercentStyleMultiline`.
+- Dependencies/integration:
+  - Registered at `pytest_configure()` as `"logging-plugin"`.
+  - Uses `CaptureManager` and `TerminalReporter` for live logging behavior.
+  - Stores phase-separated records in `item.stash` via `caplog_handler_key` and `caplog_records_key`.
+- Notable implementation details:
+  - `PercentStyleMultiline` can auto-indent multiline log messages based on formatted prefix width or a fixed integer.
+  - `catching_logs` temporarily attaches handlers and can lower root logger threshold.
+  - Live logging handler disables stdout/stderr capture while emitting terminal output.
+  - `LogCaptureFixture.set_level()` and `at_level()` also undo global `logging.disable()` suppression when needed.
+- Risks:
+  - Logger disabling via `logger.disabled = True` is global and persistent for the session unless another component changes it back.
+  - `LogCaptureHandler.handleError()` deliberately re-raises formatting/emit failures when `logging.raiseExceptions` is on, turning bad logging into test failures.
+  - Live logging mutates `config.option.verbose` to keep output readable.
+- Study notes:
+  - Core runtime path is `LoggingPlugin._runtest_for()` for per-phase capture and `_LiveLoggingStreamHandler.emit()` for terminal behavior.
+  - `caplog` reads directly from `item.stash`, so teardown cleanup ordering matters.
+
+## `sources/babeltrace/tests/utils/python/vendor/pytest-7.4.3/_pytest/main.py`
+- Purpose: core test session orchestration: CLI options for collection/execution, session lifecycle, collection traversal, duplicate handling, ignore logic, and main runtest loop.
+- Important symbols/config:
+  - `pytest_addoption()` defines many central options/ini entries: `norecursedirs`, `testpaths`, `-x/--exitfirst`, `--maxfail`, `--strict-*`, `--continue-on-collection-errors`, `--rootdir`, collection filters, `--import-mode`, `--basetemp`, etc.
+  - `wrap_session()` is the top-level error-handling shell around configure/sessionstart/main/sessionfinish/unconfigure.
+  - `Session` is the root `FSCollector`.
+  - `resolve_collection_argument()` parses `path::node::selection` CLI syntax.
+- Dependencies/integration:
+  - Uses hooks heavily: `pytest_collection`, `pytest_runtestloop`, `pytest_collectreport`, `pytest_collection_modifyitems`, `pytest_runtest_protocol`.
+  - Session owns `_fixturemanager` and `_setupstate`, installed by other plugins during session start.
+  - Collection uses `visit()`, hook proxies, and `collect_one_node()`.
+- Notable implementation details:
+  - `validate_basetemp()` blocks empty/current/ancestor paths, including resolved symlink ancestors.
+  - `pytest_ignore_collect()` combines conftest path lists, CLI ignore settings, virtualenv detection, and `norecursedirs`.
+  - `Session.collect()` maintains caches for file collectors, package roots, and matched nodes to avoid duplicate collection and duplicate fixture parsing.
+  - `Session.gethookproxy()` restricts active conftests per filesystem path through a subset hook caller.
+- Risks:
+  - Collection behavior is sensitive to hook ordering and conftest visibility.
+  - Duplicate path suppression depends on shared pluginmanager state `_duplicatepaths`.
+  - `wrap_session()` catches broad `BaseException`; internal error handling path is critical for not losing diagnostics.
+- Study notes:
+  - Read in order: `wrap_session` -> `_main` -> `Session.perform_collect` -> `Session.collect/genitems`.
+  - This file is the execution spine; many other plugins attach through the hooks it invokes.
+
+## `sources/babeltrace/tests/utils/python/vendor/pytest-7.4.3/_pytest/mark/__init__.py`
+- Purpose: marker/selection frontend for `-k`, `-m`, `--markers`, parametrized `pytest.param`, and runtime global mark configuration.
+- Important symbols/config:
+  - Re-exports `Mark`, `MarkDecorator`, `MarkGenerator`, `ParameterSet`, `MARK_GEN`.
+  - `param()` is the convenience wrapper for `ParameterSet.param`.
+  - `pytest_addoption()` registers `-k`, `-m`, `--markers`, `markers` ini, and empty-parameterset policy ini.
+  - `KeywordMatcher` and `MarkMatcher` implement expression evaluation targets.
+- Dependencies/integration:
+  - Uses `.expression.Expression` parser/compiler for `-k` and `-m`.
+  - `pytest_collection_modifyitems()` deselects collected items by keyword then by mark expression.
+  - `pytest_configure()` installs `config` into global `MARK_GEN` and validates empty-parameterset policy.
+- Notable implementation details:
+  - `KeywordMatcher.from_item()` matches item names, parent names, extra keywords, function `__dict__` keys, and marker names, all case-insensitively for substring matching.
+  - `deselect_by_mark()` uses exact marker-name presence via `MarkMatcher`.
+  - `pytest_cmdline_main()` short-circuits normal execution for `--markers` and prints configured marker help.
+- Risks:
+  - `-k` matching is broader than just test names because it includes markers and extra keywords; selection can surprise users.
+  - Global mutation of `MARK_GEN._config` means configuration must be restored correctly in `pytest_unconfigure()`.
+  - Invalid marker expressions/keyword expressions become `UsageError` via `_parse_expression()`.
+- Study notes: selection logic is intentionally split between substring keyword matching and exact mark-name boolean expressions; read `KeywordMatcher.from_item()` to understand real `-k` semantics.

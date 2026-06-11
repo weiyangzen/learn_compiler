@@ -1,0 +1,13 @@
+## `sources/llvm-project/clang/test/OpenMP/atomic_compare_codegen.cpp`
+
+This chunk is a partial view of a Clang OpenMP codegen test containing `FileCheck` expectations for generated LLVM IR under the `SIMD-ONLY0` check prefix. It verifies lowered compare/update patterns for OpenMP atomic compare-like forms across scalar types.
+
+Important visible symbols are generated IR functions such as `@ixevd`, `@uixevd`, `@lxevd`, `@ulxevd`, `@llxevd`, `@ullxevd`, and the start of `@fxevd`; the chunk also begins with the tail of an unsigned-short case using `USX`, `USV`, `USE`, and `USD`. Each function allocates local slots for `x`, `v`, `e`, and `d` variants, then repeatedly performs compare-select-store sequences. Signed integer cases use `icmp sgt` / `icmp slt` / `icmp eq`; unsigned integer cases use `icmp ugt` / `icmp ult` / `icmp eq`; the float case uses ordered floating predicates `fcmp ogt` / `fcmp olt` / `fcmp oeq`.
+
+The repeated IR pattern models min/max and conditional replacement behavior: load `x` and expected value `e`, branch on comparison, use a `phi` to choose either `e`, `d`, or the old `x`, store back into `x`, and often copy `x` into `v`. For narrow unsigned short values, visible code zero-extends `i16` to `i32`, compares, truncates the selected value back to `i16`, and stores with alignment 2. Wider integer types use `i32` or `i64` with alignments 4 or 8. Floating-point checks stay in `float` and alignment 4.
+
+The dependencies visible here are LLVM IR syntax and LLVM’s `FileCheck` test format, especially named regex captures like `[[TMP0:%.*]]`, label captures like `[[COND_TRUE:%.*]]`, and strict `-NEXT` sequencing. The test integrates into Clang’s OpenMP regression suite by pinning the exact IR shape emitted for atomic compare codegen in this SIMD-only configuration.
+
+Main risks are brittleness and duplication. The checks assert exact block order, temporary numbering shape, branch structure, and alignment, so unrelated codegen cleanup can require large updates. The chunk is highly repetitive, making accidental signed/unsigned predicate mixups easy to miss during review; the unsigned cases should consistently use `ugt`/`ult`, while signed cases should use `sgt`/`slt`, and floating cases should preserve ordered comparisons. Because this is a partial chunk, surrounding run lines, source pragmas, and earlier/later type cases are not visible and should not be assumed from this excerpt alone.
+
+Study notes: read each function as one type-specialized expansion of the same compare-update template. The useful signal is not the individual temporary names but the predicate family, selected value in each `phi`, store target, and final return through the captured `v` variable.

@@ -1,0 +1,11 @@
+# Research: sources/bpf-next/tools/perf/pmu-events/arch/x86/alderlake/adl-metrics.json
+
+Source group: `group-004457-187a52d440f4`
+Grouped report: `Docs/researches/groups/group-004457-187a52d440f4_research.md`
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/alderlake/adl-metrics.json`
+This file is a declarative metric catalog for `perf` on Alder Lake x86, defining derived PMU metrics rather than executable code. It covers package/core power residency, SMI/TSX counters, and a very large Topdown Microarchitecture Analysis tree for Alder Lake’s hybrid PMUs, split across `cpu_atom` and `cpu_core` units.
+
+Important schema fields are `MetricName`, `MetricExpr`, `MetricGroup`, `MetricThreshold`, `ScaleUnit`, `Unit`, plus optional `BriefDescription`, `PublicDescription`, `DefaultMetricgroupName`, `MetricgroupNoGroup`, and `MetricConstraint`. The core content is the expression language in `MetricExpr`: raw events like `cpu_core@INST_RETIRED.ANY@`, MSR/cstate/power sources like `msr@tsc@`, `power@energy-pkg@`, synthetic variables like `duration_time`, `#SMT_on`, `#num_cpus_online`, and references to other derived metrics such as `tma_backend_bound`, `tma_memory_bound`, or `tma_info_thread_clks`. The file is strongly hierarchical: L1/L2/L3/L4/L5/L6 topdown nodes are built from each other, with many thresholds encoding when a metric should be highlighted.
+
+Dependencies are entirely external to this JSON: perf’s metric-expression evaluator, the Alder Lake PMU event namespace, hybrid PMU support (`cpu_atom` vs `cpu_core`), and uncore/energy/MSR event availability. Integration-wise, this is effectively ABI/config data for `tools/perf/pmu-events`; if an event name, PMU alias, or expression semantic changes upstream, these metrics can silently degrade or fail. A notable risk is that many formulas divide by counters without local guards, so correctness depends on perf’s runtime handling of zero or missing events; some entries protect themselves with `if`, `has_event(...)`, `min/max`, or `NO_GROUP_EVENTS`, but many do not. Another study note is name reuse across units: metrics like `tma_backend_bound`, `tma_frontend_bound`, and `tma_retiring` exist separately for `cpu_atom` and `cpu_core`, so readers need to track `Unit` carefully rather than assuming global uniqueness.

@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/fs/buffer.c
+
+Source group: `group-003551-b237bf66ab3b`
+Grouped report: `Docs/researches/groups/group-003551-b237bf66ab3b_research.md`
+
+## `sources/bpf-next/fs/buffer.c`
+- **Purpose:** Core Linux buffer-head implementation for block-backed folios and block devices. It handles buffer locking, async/sync I/O completion, dirty/writeback state propagation, metadata-buffer fsync support, block cache lookup/LRU, buffer allocation/freeing, block read/write helpers, truncate/invalidate paths, and submission of `bio`s from `buffer_head`s.
+- **Important symbols:** `touch_buffer()`, `__lock_buffer()`, `unlock_buffer()`, `buffer_check_dirty_writeback()`, `end_buffer_*()`, `mark_buffer_async_{read,write}()`, metadata-list API `mmb_*()`, `block_dirty_folio()`, `folio_alloc_buffers()`, `grow_buffers()`, `bdev_getblk()`, `__bread_gfp()`, `block_invalidate_folio()`, `create_empty_buffers()`, `__block_write_full_folio()`, `__block_write_begin_int()`, `block_read_full_folio()`, `block_page_mkwrite()`, `submit_bh_wbc()`, `try_to_free_buffers()`, `alloc_buffer_head()/free_buffer_head()`, `buffer_init()`.
+- **Dependencies/config:** Heavy dependence on folio/pagecache, block layer (`bio`, `blk_opf_t`, writeback), fscrypt/fsverity post-read processing, per-CPU LRUs, memcg accounting, and filesystem-provided `get_block_t`/`iomap`. Exported symbols indicate this file is a shared kernel substrate for many filesystems.
+- **Integration role:** Bridges filesystem block mapping to low-level block I/O and keeps folio state coherent with per-buffer state. Also provides generic implementations used by buffer-head filesystems for `read_folio`, `write_begin/end`, `writeback`, `truncate`, `fsync`, and block device buffer caching.
+- **Risks:** Dense lock/refcount state machine with races around folio lock vs `i_private_lock`, async end-io completion, migration (`BH_Migrate`), dirty folio vs dirty buffers coherence, and error recovery in partial allocation/writeback paths. A lot of correctness relies on bit flags and memory barriers (`smp_mb`, atomic bit ops).
+- **Study notes:** Read in clusters: (1) locking/end-io helpers, (2) `mmb_*` metadata list, (3) buffer cache/LRU lookup, (4) folio/buffer creation and invalidation, (5) write path `__block_write_begin_int()` + `__block_write_full_folio()`, (6) read path `block_read_full_folio()`, (7) bio submission and lifetime rules.

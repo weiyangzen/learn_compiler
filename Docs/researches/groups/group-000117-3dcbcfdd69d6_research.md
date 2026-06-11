@@ -1,0 +1,50 @@
+## `sources/binutils-gdb/bfd/elf32-sh.c`
+- Purpose: full 32-bit SuperH ELF backend for BFD. This file owns SH relocation semantics, linker relaxation, GOT/PLT/function-descriptor layout, TLS lowering, dynamic section sizing/finalization, core target registration, and SH-specific `e_flags`/architecture merging.
+- Important symbols/config:
+  - Reloc plumbing: `sh_elf_reloc`, `sh_elf_info_to_howto`, `sh_reloc_map`, `get_howto_table`, `sh_elf_relocate_section`.
+  - Relaxation pipeline: `sh_elf_relax_section`, `sh_elf_relax_delete_bytes`, `sh_elf_align_loads`, `sh_elf_swap_insns`, `sh_elf_reloc_loop`.
+  - PLT/GOT models: `elf_sh_plt_info`, `elf_sh_plts`, `vxworks_sh_plts`, `fdpic_sh_plts`, `fdpic_sh2a_plts`, plus `get_plt_info`, `get_plt_index`, `get_plt_offset`.
+  - SH-specific linker state: `elf_sh_link_hash_entry`, `sh_elf_obj_tdata`, `elf_sh_link_hash_table`.
+  - Dynamic/TLS helpers: `create_got_section`, `sh_elf_create_dynamic_sections`, `allocate_dynrelocs`, `sh_elf_finish_dynamic_symbol`, `sh_elf_finish_dynamic_sections`, `dtpoff_base`, `tpoff`, `sh_elf_optimized_tls_reloc`.
+  - Backend registration is macro-driven at the end via `elf32-target.h`, with Linux/NetBSD/FDPIC/VxWorks variants selected by repeated macro redefinition.
+- Dependencies/integration:
+  - Heavy reliance on generic BFD/ELF internals: `_bfd_elf_link_read_relocs`, `_bfd_final_link_relocate`, `_bfd_elf_make_dynamic_reloc_section`, symbol/hash-table helpers, section/dynamic tags, VxWorks helpers, DWARF EH helpers.
+  - Depends on SH ABI/reloc constants from `elf/sh.h` and instruction knowledge from `../opcodes/sh-opc.h`.
+  - Integrates by overriding nearly every relevant ELF backend hook: object recognition, private-data merge, relocation, relaxation, GC marking, dynamic section lifecycle, EH encoding, and target descriptors.
+- Notable behavior:
+  - Supports multiple ABI/runtime modes in one backend: normal ELF, VxWorks ELF, FDPIC, and SH2A-specific short FDPIC PLTs.
+  - FDPIC handling is pervasive: function descriptors, `.got.funcdesc`, `.rela.got.funcdesc`, `.rofixup`, segment-aware reloc checks, and EH encoding differences.
+  - TLS relocations are aggressively optimized (`GD->IE`, `GD->LE`, `IE->LE`, `LD->LE`) by pattern-matching instruction sequences and rewriting code bytes in place.
+  - Relaxation rewrites code/data/relocs/symbol values directly and may iterate until no more shortening is possible.
+- Risks:
+  - Very stateful and mutation-heavy; many paths edit section contents, reloc arrays, and symbol tables in place, so subtle ordering/caching bugs are possible.
+  - Several routines assume exact relocation ordering or exact machine instruction templates; malformed or unexpected input often hits warnings, hard failures, or `abort()`.
+  - `sh_elf_reloc_loop` uses static function-local state to pair loop relocations, making correctness dependent on consecutive processing.
+  - Cross-segment FDPIC reloc rules are easy to violate; some cases downgrade to warnings for non-PIC output but still mark `EF_SH_PIC`.
+- Study notes:
+  - Best reading order: target-selection macros at end -> hash/object data structs -> `check_relocs`/section sizing -> `finish_dynamic_symbol`/`finish_dynamic_sections` -> `relocate_section` -> relaxation/TLS transforms.
+  - The code uses low-bit tagging in offsets/refcounts (`got.offset`, local GOT entries, funcdesc offsets) to mark “already initialized”; track that carefully when tracing GOT/funcdesc paths.
+
+## `sources/binutils-gdb/bfd/elf32-sparc.c`
+- Purpose: thin 32-bit SPARC ELF backend wrapper around shared SPARC logic in `elfxx-sparc.h`. It mainly handles 32-bit-specific core-note parsing, machine/endianness validation, final `e_machine`/`e_flags` emission, reloc classification, and target-variant registration.
+- Important symbols/config:
+  - Core dump support: `elf32_sparc_grok_psinfo`.
+  - Link-time compatibility: `elf32_sparc_merge_private_bfd_data`.
+  - Final ELF header fixups: `sparc_final_write_processing`, `elf32_sparc_final_write_processing`.
+  - Dynamic reloc sorting/classification: `elf32_sparc_reloc_type_class`.
+  - Backend is mostly wired by macros to shared helpers such as `_bfd_sparc_elf_check_relocs`, `_bfd_sparc_elf_relocate_section`, `_bfd_sparc_elf_finish_dynamic_symbol`, etc.
+- Dependencies/integration:
+  - Uses generic BFD/ELF headers plus SPARC-specific shared backend code from `elfxx-sparc.h`, opcode definitions from `opcode/sparc.h`, Solaris hooks from `elf-solaris2.h`, and optional VxWorks hooks from `elf-vxworks.h`.
+  - Most real linker behavior is delegated to `_bfd_sparc_*` helpers; this file is the 32-bit policy/config layer.
+- Notable behavior:
+  - Enforces 32-bit-only inputs and rejects 64-bit SPARC objects during merge.
+  - Tracks `EF_SPARC_LEDATA` consistency across inputs; mixing little- and big-endian objects is diagnosed.
+  - `sparc_final_write_processing` maps BFD machine variants to `e_machine`/`e_flags`, especially `EM_SPARC32PLUS` and Sun UltraSPARC extension flags.
+  - Reloc classification recognizes IFUNC both by explicit reloc type (`R_SPARC_IRELATIVE`) and by looking up dynamic symbol type `STT_GNU_IFUNC`, which influences dynamic reloc ordering.
+- Risks:
+  - `previous_ibfd_e_flags` is a function-static merge-time latch; it is simple but non-reentrant and assumes one logical link flow.
+  - `elf32_sparc_copy_solaris_special_section_fields` is a stub returning `false`, with an in-code FIXME about Solaris-specific `sh_info`/`sh_link`; Solaris special sections may need careful audit.
+  - Machine handling is table-like but manual; unknown `bfd_get_mach` values only warn during final write processing.
+- Study notes:
+  - Treat this file as dispatcher/config, not the main SPARC implementation. For behavior questions, the real logic lives behind the `_bfd_sparc_elf_*` hooks named in the macro block.
+  - Read in this order: merge/final-write helpers first, then macro wiring for GNU/Solaris/VxWorks variants, then follow referenced shared SPARC helpers in `elfxx-sparc.h` and related implementation files.

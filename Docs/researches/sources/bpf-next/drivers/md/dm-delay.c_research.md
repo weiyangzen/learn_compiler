@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/md/dm-delay.c
+
+Source group: `group-002078-d6086241b91a`
+Grouped report: `Docs/researches/groups/group-002078-d6086241b91a_research.md`
+
+## `sources/bpf-next/drivers/md/dm-delay.c`
+Purpose: the `delay` DM target, used to delay reads, writes, and optionally flushes, potentially routing each class to different underlying devices/offsets. Important symbols/config: `struct delay_class` captures per-op device/start/delay/op count; `struct delay_c` owns the delayed-bio list, timer/workqueue or fast worker thread, and `may_delay` gate; constructor accepts 3/6/9 args for read/write/flush classes. Dependencies: block layer bios, timers, workqueues, kthread sleep loops, DM remap helpers, zoned reporting. Integration role: `delay_map()` selects a class by bio type, remaps the bio, and either submits immediately or enqueues it via `delay_bio()`; `flush_delayed_bios()` is the core draining routine used by both timer/workqueue and kthread modes; `delay_presuspend()` disables further delay and flushes all pending bios. Risks: locking is split between `process_bios_lock` and `delayed_bios_lock`, so list handling order matters; `ops` counters are updated under lock but only exported as status snapshots; timer mode and fast-worker mode have different latency/CPU tradeoffs. Study notes: the main design choice is “small delays use a polling kthread, larger delays use timer+workqueue”, keyed off `max_delay < 50`.

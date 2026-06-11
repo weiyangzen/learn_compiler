@@ -1,0 +1,169 @@
+# Research: sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/mmhub/mmhub_3_0_1_sh_mask.h
+
+This per-file research document was synthesized from completed oversized-file chunk reports.
+Source path: `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/mmhub/mmhub_3_0_1_sh_mask.h`
+Chunk count: 4
+
+## Chunk Map
+
+| Order | Bytes | Chunk report |
+| --- | --- | --- |
+| 1 | 0-262144 | `Docs/researches/chunks/sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/mmhub/mmhub_3_0_1_sh_mask.h/chunk-4983554a586f-00001-of-00004_research.md` |
+| 2 | 262144-524288 | `Docs/researches/chunks/sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/mmhub/mmhub_3_0_1_sh_mask.h/chunk-4983554a586f-00002-of-00004_research.md` |
+| 3 | 524288-786432 | `Docs/researches/chunks/sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/mmhub/mmhub_3_0_1_sh_mask.h/chunk-4983554a586f-00003-of-00004_research.md` |
+| 4 | 786432-804384 | `Docs/researches/chunks/sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/mmhub/mmhub_3_0_1_sh_mask.h/chunk-4983554a586f-00004-of-00004_research.md` |
+
+## Merged Chunk Research
+
+### Chunk 1: `chunk-4983554a586f-00001-of-00004`
+
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/mmhub/mmhub_3_0_1_sh_mask.h`
+
+This chunk is a generated-style AMDGPU ASIC register bitfield header for MMHUB 3.0.1, specifically the `mmhub_dagbdec` address block. It defines C preprocessor constants for register field shifts and masks, with no functions, types, or runtime logic. The visible region is entirely register metadata used by driver code to compose, extract, or test 32-bit MMIO register values.
+
+Important symbols are consistently named as:
+
+- `<REGISTER>__<FIELD>__SHIFT`
+- `<REGISTER>__<FIELD>_MASK`
+
+The visible registers cover `DAGB0` read and write client arbitration/control paths:
+
+- `DAGB0_RDCLI0` through `DAGB0_RDCLI29` and `DAGB0_WRCLI0` through `DAGB0_WRCLI29`: per-client controls for virtual channel, TLB credit checking, urgency thresholds, max/min bandwidth enable/value, OSD limiter, and max outstanding depth.
+- `DAGB0_RD_CNTL` / `DAGB0_WR_CNTL`: global read/write bandwidth window and virtual-channel scheduling controls.
+- `DAGB0_RD_IO_CNTL`, `DAGB0_RD_GMI_CNTL`, `DAGB0_WR_IO_CNTL`, `DAGB0_WR_GMI_CNTL`: priority override fields keyed by client IDs.
+- `DAGB0_*_ADDR_DAGB*` and `DAGB0_WR_DATA_DAGB*`: DAGB enable/jump/self-init identity controls plus per-client max burst and lazy timer tables for clients 0-31.
+- `DAGB0_*_VC*_CNTL`: virtual-channel storage credit and bandwidth/OSD limiter configuration.
+- Credit/status registers such as `DAGB0_RD_TLB_CREDIT`, `DAGB0_WR_TLB_CREDIT`, `DAGB0_WR_DATA_CREDIT`, `DAGB0_WR_MISC_CREDIT`, FIFO credit controls, pending masks, FIFO empty/full masks, and credit full masks.
+- Performance counter fields: `DAGB0_PERFCOUNTER_LO`, `HI`, `PERFCOUNTER0_CFG` through `2_CFG`, and `PERFCOUNTER_RSLT_CNTL`.
+- Clock/power related controls: `*_CGTT_CLK_CTRL`, `DAGB0_CNTL_MISC2` busy overrides, parity checks, swap control, and fine-grain clock-gating disable fields.
+- The chunk ends mid-definition at `DAGB0_SDP_PRIORITY_OVERRIDE__OVERRIDE0_ENABLE_DRAM_RD__SHIFT`, so the file is incomplete in this view.
+
+Dependencies are implicit: this header depends only on the C preprocessor and is intended to be included by AMDGPU register programming code alongside companion headers that define register addresses. The include guard `_mmhub_3_0_1_SH_MASK_HEADER` prevents duplicate macro definition.
+
+Integration role: this file provides the ABI-level bit layout contract between kernel driver code and AMD MMHUB hardware registers. Driver code can use these masks and shifts with read-modify-write helpers to program arbitration, bandwidth limiting, TLB credit behavior, clock gating, pending/status polling, and performance counters without hardcoding raw bit positions inline.
+
+Risks and cautions:
+
+- These constants must exactly match the hardware specification; a single wrong mask or shift can silently program the wrong field.
+- Many register families are highly repetitive, so copy-generation errors are plausible and hard to catch by inspection.
+- Masks use `L` suffix constants and assume 32-bit register semantics; callers should avoid signed/width surprises when combining values.
+- Some fields are full-width masks such as `0xFFFFFFFFL`, meaning callers must not shift unbounded values into them without validation.
+- This is a partial chunk; no conclusion should be drawn about later registers, closing include guard, or additional address blocks.
+
+Study notes: treat this header as hardware schema, not algorithmic code. The useful reading pattern is to group by register prefix: `RDCLI/WRCLI` for client arbitration, `VC` for virtual channels, `CREDIT/PENDING/FIFO` for flow-control state, `CGTT` for clock gating, and `PERFCOUNTER` for instrumentation.
+
+### Chunk 2: `chunk-4983554a586f-00002-of-00004`
+
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/mmhub/mmhub_3_0_1_sh_mask.h`
+
+Partial autogenerated-style register field header for AMD MMHUB 3.0.1. This chunk defines C preprocessor constants for bit shifts and masks used to read, compose, or update MMHUB register fields. It contains no functions or data objects, only `#define` symbols grouped by hardware register comments and `addressBlock` comments.
+
+Important symbol groups visible here:
+
+- `DAGB0_SDP_*`: SDP priority override, read/write VC priorities, client-to-SDP VC maps, enable/credits/tag reserve/VC credit reserve, error status, request control, clock-gating, arbitration, latency sampling, and miscellaneous datapath controls.
+- `PCTL_*`: MMHUB power/control block fields for power gating, deep sleep, slice busy/deepsleep allow state, RENG execution/RAM access, state-controller register save ranges/exclusions, status, performance counters, and reserved test/debug words.
+- `MMMC_VM_MX_L1_TLB*_STATUS`: repeated L1 TLB status fields for busy, parity errors, and aperture faults across TLB instances 0-7.
+- `MMMC_VM_MX_L1_PERFCOUNTER*`: L1 performance counter configuration and result control fields.
+- `MMMC_VM_MX_L1_TLS0_*`: TLS stream prefetch/control fields, stream start/end address low/high register masks for entries 0-37, invalidate stream/request-pending registers, protection fault status/address, and IOMMU fault status/address fields.
+- `MMVM_L2_SAW_*`: SAW L2 cache/control/context fields, including cache enable, invalidate, bank selection, context0 page-table control/address fields, context disable bitmap, and busy pipe masks.
+- `MM_ATC_L2_*`: ATC L2 translation/cache controls, cache data register decoding, status/parity info, clock/memory power controls, and SDP port clock-enable handshakes.
+- `MMVM_L2_*`: MM VM L2 cache, invalidate, dummy-page fault, and protection-fault controls. The chunk ends mid-symbol at `MMVM_L2_PROTECTION_FAULT_CNTL2__ACT...`, so that register definition is incomplete in this view.
+
+Dependencies are implicit: these macros are meant to be consumed by AMDGPU/MMHUB driver code alongside matching register-address headers. The naming convention pairs `REGISTER__FIELD__SHIFT` with `REGISTER__FIELD_MASK`; users are expected to shift field values by the shift amount and mask with the corresponding mask. There are no includes, guards, or helper macros visible in this chunk.
+
+Integration role: this file is ABI/binary-tooling relevant because the constants encode hardware register layouts. Driver initialization, power management, VM setup, TLB/cache invalidation, fault handling, and performance-counter code can use these values to program MMIO registers without hard-coded bit numbers.
+
+Risks and pitfalls:
+
+- The chunk begins and ends in the middle of the file; surrounding include guards, address definitions, and incomplete trailing macros are not visible.
+- Many repeated register families differ only by slice, counter, stream index, or context; copy/paste errors would be hard to detect manually.
+- Some masks span high bits such as `0x80000000L`; code using signed `long` assumptions or narrow integer types could mishandle them on unusual build contexts.
+- Reserved and debug fields exist; writing them without matching hardware guidance can destabilize hardware behavior.
+- Fields controlling invalidation, fault handling, power gating, and clock gating are sequencing-sensitive; these macros do not encode ordering, polling, or side-effect semantics.
+
+Study notes: read this as a hardware register schema, not algorithmic code. The useful pattern is `NAME__FIELD__SHIFT` plus `NAME__FIELD_MASK`, grouped under `//REGISTER` and `// addressBlock` comments. Cross-reference with the companion register address header and the MMHUB driver implementation to see which fields are actively programmed.
+
+### Chunk 3: `chunk-4983554a586f-00003-of-00004`
+
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/mmhub/mmhub_3_0_1_sh_mask.h`
+
+Partial view of a generated AMDGPU MMHUB 3.0.1 register field mask/shift header. It contains only C preprocessor constants, mapping hardware register bitfields to `__SHIFT` and `_MASK` macros for MMVM/MMUTCL2/MMMC/ATC blocks. This is hardware ABI surface: driver code depends on these exact bit positions when composing or decoding MMIO register values.
+
+Important symbol groups visible:
+- Protection fault handling: `MMVM_L2_PROTECTION_FAULT_STATUS`, fault address/default address registers, retry/interrupt controls. Fields expose `CID`, `RW`, `ATOMIC`, `VMID`, `VF`, `VFID`, `PRT`, walker and permission/mapping errors.
+- L2 control/cache configuration: `MMVM_L2_CNTL4/5`, parity control, clock-gating controls, cache dump controls, bank-select masks, credit-safety registers.
+- VM contexts: repeated `MMVM_CONTEXT0_CNTL` through `MMVM_CONTEXT15_CNTL`, all with identical enable, page-table depth/block size, retry, and fault interrupt/default behavior fields.
+- Context disable and invalidate machinery: `MMVM_CONTEXTS_DISABLE`; invalidate engine `0..17` semaphore, request, ack, and address range macros. Requests include per-VMID invalidation, flush type, L2 PTE/PDE/L1 invalidation, fault status clearing, logging, and 4K-only invalidation.
+- Per-context page table registers: base, start, and end address low/high macros for contexts `0..15`, mostly full 32-bit low halves and 4-bit high logical page fields.
+- PF/VF fragment-size configuration: global and per-context `MMVM_L2_CONTEXTn_PER_PFVF_PTE_CACHE_FRAGMENT_SIZES`.
+- Performance counters: config/result control for `MMMC_VM_L2`, `MMUTCL2`, and `MM_ATC_L2`, plus counter low/high result registers with compare-value fields.
+- Shared VM/NB/aperture controls: PCI/MMIO base/limit, TOM/TOM2 DRAM bounds, framebuffer offset/location, system aperture defaults, local/cacheable DRAM ranges, APT controls, ATS control, active VF/PF function ID, L1 TLB control.
+
+Dependencies are implicit: this header is meant to be included by AMDGPU MMHUB/MMVM code alongside companion register offset headers and register access helpers. The macros themselves have no functions, types, includes, or runtime dependencies in the visible chunk.
+
+Integration role: driver code can use `REG__FIELD_MASK` and `REG__FIELD__SHIFT` constants to set fields with helper macros, decode fault registers in interrupt paths, program page-table contexts, invalidate TLB/cache state, configure SR-IOV PF/VF behavior, and collect hardware perf counters.
+
+Risks:
+- The chunk starts and ends mid-file, so surrounding include guards, generated-file metadata, and final macro completion are not visible.
+- This file is highly repetitive and likely generated; manual edits would be risky because one wrong mask or shift silently corrupts hardware programming.
+- Several repeated register families differ only by index; copy/paste or generator bugs could affect one context/engine while the pattern looks correct.
+- Address fields are split across low/high registers and often represent page numbers, not byte addresses; callers must apply the same unit assumptions as hardware.
+- Masks with high bits set use `L` suffixes, so consumers should avoid signedness surprises when combining values in wider expressions.
+
+Study notes: read these macros by register family, not linearly. The naming convention is `REGISTER__FIELD__SHIFT` and `REGISTER__FIELD_MASK`. For most fields, value insertion is conceptually `(value << SHIFT) & MASK`; for decoding, use `(reg & MASK) >> SHIFT`. Context control registers `0..15` and invalidate engines `0..17` are the main repeated patterns in this chunk.
+
+### Chunk 4: `chunk-4983554a586f-00004-of-00004`
+
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/mmhub/mmhub_3_0_1_sh_mask.h`
+
+Partial generated-style AMDGPU register field header for MMHUB 3.0.1. This chunk defines bit shifts and masks for MMHUB/MMUTCL2/MMVM/MMUTC/MML2TLB registers, ending the header with `#endif`.
+
+Purpose:
+- Provides C preprocessor constants for programming or decoding MMHUB hardware registers.
+- Each register field has a `__SHIFT` and `MASK` macro, enabling callers to pack/unpack bitfields consistently.
+
+Important symbols/configuration:
+- Translation bypass and IOMMU:
+  - `MMUTCL2_TRANSLATION_BYPASS_BY_VMID__TRANS_BYPASS_VMIDS`
+  - `MMUTCL2_TRANSLATION_BYPASS_BY_VMID__GPA_MODE_VMIDS`
+  - `MMVM_IOMMU_CONTROL_REGISTER__IOMMUEN`
+  - `MMVM_IOMMU_PERFORMANCE_OPTIMIZATION_CONTROL_REGISTER__PERFOPTEN`
+- Fault/default page behavior:
+  - `MMUTC_TRANSLATION_FAULT_CNTL0__DEFAULT_PHYSICAL_PAGE_ADDRESS_LSB`
+  - `MMUTC_TRANSLATION_FAULT_CNTL1__DEFAULT_PHYSICAL_PAGE_ADDRESS_MSB`
+  - `DEFAULT_IO`, `DEFAULT_SPA`, `DEFAULT_SNOOP`
+- GPUVA/VMID translation assist:
+  - Enable: `MMUTC_GPUVA_VMID_TRANSLATION_ASSIST_CNTL__ENABLE`
+  - Request fields: address, `VMID`, `VFID`, `VF`, `GPA`, permissions, `CLIENT_ID`, `REQ`
+  - Response fields: address, permissions, fragment size, snoop/SPA/IO flags, `PTE_TMZ`, `NO_PTE`, memory type/logging, `NACK`, `LLC_NOALLOC`, `ACK`
+- TLB status/control:
+  - `MML2TLB_TLB0_STATUS__BUSY`
+  - `FOUND_PARITY_ERRORS`
+  - `FOUND_APERTURE_FAULTS`
+  - `MML2TLB_TMZ_CNTL__TMZ_MODULATION`
+- Performance counters:
+  - Repeated config blocks for `MML2TLB_PERFCOUNTER0_CFG` through `MML2TLB_PERFCOUNTER3_CFG`
+  - Result control via `MML2TLB_PERFCOUNTER_RSLT_CNTL`
+  - Counter value split across `MML2TLB_PERFCOUNTER_LO` and `MML2TLB_PERFCOUNTER_HI`
+
+Dependencies:
+- No includes or external symbols are visible in this chunk.
+- Consumers are expected to use these macros with register access code elsewhere.
+- Macro names encode register and field identity; correctness depends on matching companion register address definitions not shown here.
+
+Integration role:
+- Acts as a low-level ABI boundary between AMDGPU driver code and MMHUB hardware register layout.
+- Likely consumed by code that writes MMHUB, VM/IOMMU, TLB, translation fault, and performance counter registers.
+- The split `LO`/`HI` address and counter fields indicate 64-bit values represented through 32-bit register accesses.
+
+Risks:
+- Bitfield mistakes are high impact: wrong masks/shifts can misprogram IOMMU, TLB, translation assist, or fault handling.
+- Several fields share packed upper bits, e.g. request/response high registers; callers must clear masks before setting shifted values.
+- `L`-suffixed constants should be handled carefully in expressions where signedness or width matters.
+- This is a partial view; companion address macros, access helpers, and call sites are not visible.
+
+Study notes:
+- Pattern is uniform: `REGISTER__FIELD__SHIFT` gives bit offset, `REGISTER__FIELD_MASK` gives positioned mask.
+- For register writes, typical use is `(value << FIELD__SHIFT) & FIELD_MASK`.
+- Translation assist request/response registers are the densest structures in this chunk and are worth studying first when tracing GPU virtual address translation behavior.
+- Performance counter config blocks are mechanically repeated across counters 0-3, suggesting shared programming logic can select counter index elsewhere.

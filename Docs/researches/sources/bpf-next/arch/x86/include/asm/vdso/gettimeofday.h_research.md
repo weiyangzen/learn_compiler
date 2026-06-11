@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/arch/x86/include/asm/vdso/gettimeofday.h
+
+Source group: `group-000919-b1028af220c3`
+Grouped report: `Docs/researches/groups/group-000919-b1028af220c3_research.md`
+
+## `sources/bpf-next/arch/x86/include/asm/vdso/gettimeofday.h`
+Purpose: x86 vDSO timekeeping backend for fast user-space `clock_gettime`, `clock_getres`, `gettimeofday`, and related fallback/syscall paths. Important symbols: fallback helpers built on `VDSO_SYSCALL*`, paravirt page declarations (`pvclock_page`, `hvclock_page`), clock readers `vread_pvclock()` and `vread_hvclock()`, hardware-counter selector `__arch_get_hw_counter()`, validation hooks `arch_vdso_clocksource_ok()` and `arch_vdso_cycles_ok()`, and x86-specific `vdso_calc_ns()`. Dependencies: time UAPI, `asm/vgtod.h`, `asm/msr.h`, `asm/pvclock.h`, Hyper-V timer headers, and `asm/vdso/sys_call.h`; behavior is gated by `CONFIG_PARAVIRT_CLOCK`, `CONFIG_HYPERV_TIMER`, and `CONFIG_X86_64`. Integration role: this is the architecture-specific logic used by generic vDSO datapage code to read TSC or hypervisor-provided clocks safely from user mode. Risks: correctness depends on subtle ordering and invalidation rules; the barriers before memory-mapped clock loads prevent speculative/hoisted accesses that could fault, and the nanosecond calculation explicitly handles negative TSC motion and overflow. Study note: the core x86 nuance is that `U64_MAX`/sign-bit encodes invalid cycle reads, so all math effectively works under an `S64_MAX` mask.

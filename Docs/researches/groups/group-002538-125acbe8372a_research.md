@@ -1,0 +1,51 @@
+## `sources/bpf-next/drivers/net/ethernet/marvell/octeontx2/af/rvu_nix.c`
+
+- Purpose: AF-side control plane for NIX blocks in Marvell OcteonTX2/CN10K-class hardware. It owns NIX LF lifecycle, AQ transactions, scheduler queues, multicast replication, VLAN tag defs, RSS flowkey algorithms, backpressure IDs, link/FRS config, LSO formats, inline IPsec hooks, and ingress policer/bandwidth-profile management.
+- Important symbols/configuration:
+  - Block/LF helpers: `rvu_get_next_nix_blkaddr`, `nix_get_nixlf`, `nix_get_struct_ptrs`, `get_nix_hw`.
+  - AQ path: `nix_aq_enqueue_wait`, `rvu_nix_blk_aq_enq_inst`, `rvu_nix_aq_enq_inst`, `rvu_nix_verify_aq_ctx`; CQ writes have retry logic for a documented erratum.
+  - LF lifecycle: `rvu_mbox_handler_nix_lf_alloc`, `rvu_mbox_handler_nix_lf_free`, `rvu_nix_lf_teardown`, `nix_ctx_free`, `nixlf_rss_ctx_init`.
+  - Interface setup: `nix_interface_init/deinit` handles `NIX_INTF_TYPE_CGX`, `LBK`, `SDP`; installs unicast/broadcast/promisc/allmulti NPC entries and multicast replication state.
+  - TX scheduling: `nix_setup_txschq`, `rvu_mbox_handler_nix_txsch_alloc/free/cfg`, `nix_reset_tx_*`, `nix_smq_flush`; ownership tracked in `txsch->pfvf_map`.
+  - Multicast/MCE: `nix_setup_mcast`, `nix_setup_mce_tables`, `nix_update_mce_rule`, group APIs `rvu_mbox_handler_nix_mcast_grp_*`; ingress uses AQ MCE contexts, egress writes `NIX_AF_TX_MCASTX`.
+  - RSS/flow hashing: `set_flowkey_fields`, `reserve_flowkey_alg_idx`, `rvu_mbox_handler_nix_rss_flowkey_cfg`; algorithm storage is limited by `NIX_FLOW_KEY_ALG_MAX`.
+  - Traffic control/policers: `nix_setup_ipolicers`, `rvu_mbox_handler_nix_bandprof_*`, `rvu_nix_setup_ratelimit_aggr`; layer encoded in profile `qidx`.
+  - Hardware feature gating is pervasive through `rvu->hw->cap` and silicon checks like `is_rvu_otx2`, `is_cn20k`.
+- Dependencies/integration:
+  - Heavy use of RVU core helpers and register I/O: `rvu_read64/write64`, `rvu_poll_reg`, `rvu_lf_reset`, resource bitmaps, `qmem_alloc/free`, mailbox request/response structs.
+  - NPC/CGX/CPT/MCS integration is central: MAC/pkind setup, MCAM flow install/enable/disable, PTP setup, inline IPsec CPT queue/credit programming, multicast replay pkind allocation.
+  - This file is the AF endpoint for many mailbox handlers exposed to PF/VF drivers.
+- Risks / sharp edges:
+  - Large amount of silicon-variant branching; behavior differs across OTX2/CN10K/CN20K and capability bits.
+  - Resource ownership is encoded in software maps (`pfvf_map`, `entry2pfvf_map`, `fn_map`, `match_id`) plus locks; teardown bugs can leak schedulers/BPIDs/profiles.
+  - Several errata workarounds exist (`SW_SYNC` twice, CQ AQ retry, shaper toggle sequencing, NDC cacheline unlock), implying fragile hardware interactions.
+  - Multicast group update paths reallocate contiguous MCE spans; failure handling is nontrivial and easy to regress.
+  - AQ code manipulates raw context blobs and masks, so struct-layout/ABI changes are high risk.
+- Study notes:
+  - Read in layers: LF allocation/AQ first, then TX scheduler ownership/flush, then multicast/MCE, then policers/IPsec.
+  - The file’s main design pattern is “software ownership map + mailbox handler + hardware register/context programming”.
+  - Pay attention to comments: many encode hardware semantics not obvious from register names.
+
+## `sources/bpf-next/drivers/net/ethernet/marvell/octeontx2/af/rvu_npa.c`
+
+- Purpose: AF-side management for NPA block admin queue and NPALF contexts. It allocates/frees aura/pool/QINT context memory, services AQ mailbox requests, disables contexts during teardown, and includes an NDC cacheline-unlock workaround.
+- Important symbols/configuration:
+  - AQ execution: `npa_aq_enqueue_wait`, `rvu_npa_aq_enq_inst`; mirrors NIX AQ design with result/context/mask staging in AQ result memory.
+  - Context tracking: `pfvf->aura_ctx`, `pool_ctx`, `npa_qints_ctx`, plus `aura_bmap`/`pool_bmap` to remember enabled objects.
+  - LF lifecycle: `rvu_mbox_handler_npa_lf_alloc`, `rvu_mbox_handler_npa_lf_free`, `rvu_npa_lf_teardown`, `npa_ctx_free`.
+  - AQ lockdown under `CONFIG_NDC_DIS_DYNAMIC_CACHING`: `npa_lf_hwctx_lockdown` issues `LOCK` after `INIT`.
+  - Init path: `npa_aq_init`, `npa_aq_ndc_config`, `rvu_npa_init`; configures endianness, NDC behavior, CN10K batch DMA cache lines, and AQ backing memory.
+  - Errata recovery: `rvu_ndc_fix_locked_cacheline` scans NDC banks/lines and clears illegal locked-invalid metadata states.
+- Dependencies/integration:
+  - Depends on the RVU framework for LF lookup/reset, AQ allocation, register access, and PF/VF state storage.
+  - NPA AQ writes aura `pool_addr` as a translated IOVA into the pool context array; NPA and NIX are therefore coupled through shared qmem/resource conventions, but this file does not reach into NIX policy.
+  - Mailbox handlers here are the AF interface used by PF/VF drivers to manage aura/pool hardware contexts.
+- Risks / sharp edges:
+  - `rvu_npa_aq_enq_inst` assumes `pfvf->aura_ctx` exists even for some pool operations; that coupling is intentional in this code path but worth verifying when changing allocation rules.
+  - Bitmaps are the only software record of enable state; AQ failures after partial programming can desynchronize software/hardware.
+  - The NDC workaround is hardware-specific and writes metadata directly across all banks/lines; mistakes here would be severe.
+  - Context sizes/counts are derived from hardware constants, so ABI/register changes would ripple immediately into memory layout assumptions.
+- Study notes:
+  - This file is much narrower than `rvu_nix.c`: focus on AQ mechanics, LF memory layout, and teardown.
+  - Compare AQ handling with NIX’s implementation; the control flow is intentionally parallel and likely maintained together.
+  - The most important non-obvious behavior is aura `INIT` rewriting `pool_addr` from an index to a pool-context IOVA.

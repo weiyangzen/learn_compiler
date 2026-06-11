@@ -1,0 +1,81 @@
+## `sources/bpf-next/drivers/video/fbdev/sis/sis_main.c`
+- Main `sisfb` fbdev driver implementation for SiS/XGI chips. It owns boot/module parameter parsing, PCI probe/remove, VRAM/MMIO mapping, mode selection, register programming, CRT/LCD/TV detection, fbdev callbacks, legacy ioctl ABI, offscreen heap management, and limited card POST for uninitialized boards.
+- Core entry points are `sisfb_probe()`, `sisfb_remove()`, `sisfb_init()` / `sisfb_init_module()`, and the `fb_ops` table `sisfb_ops`. Runtime display control flows through `sisfb_check_var()`, `sisfb_set_par()`, `sisfb_do_set_var()`, `sisfb_set_mode()`, `sisfb_pre_setmode()`, and `sisfb_post_setmode()`.
+- Important configuration/state plumbing:
+  - Global boot/module params are copied into per-device `struct sis_video_info` in `sisfb_probe()`.
+  - Device selection and defaults depend on `sisbios_mode[]`, `sisfb_vrate[]`, LCD tables, and CRT2/TV tables from `sis_main.h`.
+  - Output selection is represented by `vbflags`/`vbflags2` and `currentvbflags`; refresh tracking uses `rate_idx`, `refresh_rate`, and `sisfb_lastrates[]`.
+- Dependencies are heavy and hardware-facing: Linux fbdev/PCI/memory APIs plus many helper routines and register macros from `sis.h`, `init301.h`, and the mode-setting library behind calls like `SiSSetMode()`, `SiS_HandleDDC()`, `SiS_GetModeID_*()`, `sisfb_mode_rate_to_dclock()`, and register accessors such as `SiS_SetReg*`.
+- Integration role:
+  - Bridges firmware/ROM data, PCI resources, and raw register programming into the generic fbdev interface.
+  - Exposes a userspace control surface via `FBIO_ALLOC`, `FBIO_FREE`, `FBIOGET_VBLANK`, and several `SISFB_*` ioctls used by older X/DRI stacks.
+  - Maintains a global-compatible heap (`sisfb_heap`) for legacy consumers while storing per-card heap state in `struct sis_video_info`.
+- High-risk areas:
+  - Large amounts of chip/revision-specific “magic register” sequencing with little abstraction; regressions can be hardware-specific and silent.
+  - ROM parsing and POST code use hard-coded offsets and model heuristics; failure paths can leave partially initialized hardware.
+  - EDID parsing is minimal and trusts fixed offsets; malformed data only partly defended against.
+  - Heap allocator is simple linked-list management with global first-card fallback; correctness depends on legacy callers using offsets exactly.
+  - Many mode/output decisions rely on mutable global defaults plus per-device overrides, making init order and parameter interactions easy to misread.
+- Study notes:
+  - Read the file in phases: parameter parsing and mode lookup, display detection/DDC, fbdev callbacks, heap allocator, then POST/probe.
+  - `sisfb_validate_mode()` and `sisfb_search_refresh_rate()` are the key gates from requested mode to hardware-legal mode.
+  - `sisfb_pre_setmode()` and `sisfb_post_setmode()` are the most important register programming wrappers around `SiSSetMode()`.
+
+## `sources/bpf-next/drivers/video/fbdev/sis/sis_main.h`
+- Header is effectively a data/configuration hub for `sis_main.c`: default fb var template, boot-parameter globals, supported PCI IDs/chip metadata, mode tables, refresh tables, LCD panel maps, CRT2/TV option maps, EDID timing helpers, and special-case machine timing tables.
+- Important symbols:
+  - `my_default_var` seeds `fb_info->var`.
+  - `sisfb_chip_info[]` maps PCI driver data to chip family, VGA engine, cursor size, and bridge write-enable behavior.
+  - `sisfb_pci_table[]` is the probe match table exported via `MODULE_DEVICE_TABLE`.
+  - `sisbios_mode[]` is the canonical mode catalogue; its numeric indices are semantically important (`DEFAULT_MODE`, `MODE_FSTN_*`, `DEFAULT_MODE_848`, etc.).
+  - `sis_lcd_data[]`, `sis300paneltype[]`, `sis310paneltype[]`, and `sis661paneltype[]` translate CR36 panel IDs into logical LCD types and default mode indices.
+  - `sis_crt2type[]`, `sis_tvtype[]`, `sisfb_vrate[]`, `sisfb_ddcsmodes[]`, `sisfb_ddcfmodes[]`, and `mycustomttable[]` drive option parsing, refresh selection, EDID interpretation, and machine-specific timing quirks.
+- Dependencies: includes `vstruct.h` and `sis.h`, so its constants are tightly coupled to lower-level chip flags/macros such as `LCD_*`, `CRT2_*`, `TV_*`, `VB2_*`, and cursor/queue sizing constants.
+- Integration role:
+  - Acts as the driver’s quasi-database. `sis_main.c` does most decision-making by indexing these arrays rather than computing capabilities dynamically.
+  - Encodes ABI-relevant behavior indirectly because ioctl results, mode validation, and defaults all depend on these tables and index constants.
+- Risks:
+  - Many definitions are `static` in a header, which is safe only if inclusion is tightly controlled; otherwise it duplicates storage per translation unit.
+  - Mode and panel logic depend on stable index values; inserting/reordering entries can break default-mode macros and special-case paths.
+  - Hardware support is table-driven but sparse on comments, so mismatched flags or copied entries can create subtle invalid combinations.
+- Study notes:
+  - Treat `sisbios_mode[]` as the driver’s canonical mode namespace.
+  - The custom timing table (`mycustomttable[]`) is the clearest map of platform-specific quirks the main driver expects to detect.
+
+## `sources/bpf-next/drivers/video/fbdev/sis/vgatypes.h`
+- Small foundational type header for the universal mode-switching code. It defines the chip-family enum and the `SISIOADDRESS` / `SISIOMEMTYPE` typing used by register and MMIO structures elsewhere.
+- Important symbols:
+  - `typedef enum _SIS_CHIP_TYPE` enumerates supported SiS/XGI generations, including aliased numeric placements such as `SIS_660 = 35`, `SIS_340 = 55`, `XGI_20 = 75`.
+  - `SISIOMEMTYPE` is temporarily blank, then redefined to `__iomem` after including `<linux/types.h>`, letting shared headers annotate pointers portably.
+  - `SISIOADDRESS` is `unsigned long`, used for IO port base/register address fields in `SiS_Private`.
+- Dependencies: only `<linux/types.h>` from the kernel plus downstream consumers like `vstruct.h`.
+- Integration role:
+  - Provides the chip identity vocabulary used throughout the driver and mode-setting library.
+  - Its enum values are effectively part of internal ABI between `sis_main.c`, `sis.h`, and the universal SiS mode code.
+- Risks:
+  - Sparse typing: `unsigned long` for IO addresses is architecture-sensitive and assumes consumer code handles width safely.
+  - Explicit enum value jumps imply compatibility constraints; changing them would break table lookups and chip comparisons.
+- Study notes:
+  - This file is small, but the enum ordering matters because many comparisons in `sis_main.c` use numeric ranges like `chip >= SIS_661` or `chip >= XGI_20`.
+
+## `sources/bpf-next/drivers/video/fbdev/sis/vstruct.h`
+- Structural backbone for the SiS/XGI mode-setting subsystem. It defines timing table record layouts plus the large `struct SiS_Private` state container shared between the framebuffer driver and the lower-level mode code.
+- Important symbols/configuration:
+  - Timing/data record types such as `SiS_LCDData`, `SiS_TVData`, `SiS_LVDSData`, `SiS_St`, `SiS_Ext`, `SiS_Ext2`, `SiS_MCLKData`, and `SiS_VCLKData` describe ROM-/table-driven register programming inputs.
+  - `CUT_*` constants define “special timing” IDs; `sis_main.c` persists and exposes these values, so their numeric stability matters.
+  - `struct SiS_Private` contains:
+    - Hardware identity, IO/MMIO addresses, ROM pointers, and framebuffer base/size.
+    - Policy flags for ROM use, OEM paths, panel scaler, LCDA, EMI, Chrontel handling, custom panel data, and DDC quirks.
+    - Cached mode/timing state used across set-mode flows.
+    - Large numbers of pointers to timing tables, panel tables, TV tables, and custom panel data.
+- Dependencies: relies on `bool`, Linux `__iomem`, and `SISIOADDRESS`/chip enums from `vgatypes.h`; consumers must populate table pointers from other source tables not shown here.
+- Integration role:
+  - This is the shared contract between the Linux driver shell and the chipset-specific mode engine. `sis_main.c` fills identity/policy fields, then lower-level routines read/write the rest during detection and mode set.
+  - The struct also carries compatibility-sensitive state surfaced through ioctls, such as EMI/PDC-related fields and custom timing IDs.
+- Risks:
+  - Very large mutable struct with mixed ownership; many fields are conditionally meaningful depending on chip family, bridge type, or ROM layout.
+  - Weak encapsulation: direct field mutation across layers makes invariants hard to track.
+  - Numerous raw table pointers mean bad initialization can fail much later in unrelated mode-setting paths.
+- Study notes:
+  - For understanding the driver, split `SiS_Private` into roles: transport/addressing, policy flags, live mode state, and table-pointer registry.
+  - The `CUT_*` block is worth memorizing because `sis_main.c` uses it repeatedly for panel/timing exceptions.

@@ -1,0 +1,131 @@
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/AMDGPURegisterBankInfo.cpp`
+- Purpose: target-specific `RegisterBankInfo` implementation for AMDGPU GlobalISel. It decides legal/preferred bank mappings across `SGPR`, `VGPR`, `AGPR`, and pseudo-bank `VCC`, and rewrites generic MIR when simple bank assignment is insufficient.
+- Important symbols:
+  - `ApplyRegBankMapping`: `GISelChangeObserver` that tags newly created legalization registers with banks and rewrites problematic boolean extensions from `VCC` into `select` form.
+  - `copyCost`, `getBreakDownCost`, `getRegBankFromRegClass`: core cost/legality helpers. They encode “VGPR/AGPR/VCC -> SGPR is generally illegal”, boolean special cases, and AGPR copy quirks.
+  - `getInstrAlternativeMappings*`: provides scored alternative bank layouts for loads, boolean ops, `select`, carry ops, and selected intrinsics like `readlane`, `writelane`, `s_buffer_load`, `sendmsg`, DS ordered ops.
+  - `executeInWaterfallLoop`, `collectWaterfallOperands`, `buildReadFirstLane`, `constrainOpWithReadfirstlane`: the key machinery for legalizing operands that architecturally must be scalar but may be divergent. This builds CFG-level “waterfall loops” and uses `V_READFIRSTLANE_B32`.
+  - `applyMappingLoad`, `applyMappingSBufferLoad`, `applyMappingImage`, `applyMappingBFE`, `applyMappingMAD_64_32`, `applyMappingSMULU64`, `applyMappingDynStackAlloc`: targeted post-mapping repairs/lowerings.
+  - `applyMappingImpl`: the main rewrite dispatcher after a bank mapping is chosen.
+  - `getInstrMapping`: the main “fast mode must be legal” mapping function; it contains a very large opcode/intrinsic switch and often deliberately “lies” that SGPR-only operands are legal so `applyMappingImpl` can repair them later.
+- Dependencies/configuration:
+  - Strongly tied to `GCNSubtarget`, `SIRegisterInfo`, `SIInstrInfo`, `SIMachineFunctionInfo`, `LegalizerHelper`, `MachineIRBuilder`, `AMDGPUGlobalISelUtils`, `AMDGPULaneMaskUtils`, and generated bank defs from `AMDGPUGenRegisterBank.inc/.def`.
+  - Many decisions are subtarget-gated: scalar subword loads, wave32/64 behavior, scalar float support, SMRD/MUBUF availability, AGPR/MFMA support, `gfx12`/`gfx1250` cases.
+- Integration role:
+  - Sits in the GlobalISel pipeline between generic MIR and instruction selection.
+  - Encodes AMDGPU’s non-orthogonal bank rules: scalar vs vector execution, boolean/VCC representation, constant-bus simplifications, scalar-load eligibility, and divergent resource/index handling for buffers/images/intrinsics.
+  - It is not just a selector; it actively restructures MIR, widens/narrows types, inserts copies/selects, and may split blocks to build loop-based legalization.
+- Risks:
+  - Very high complexity and switch-heavy maintenance burden; behavior is distributed across `getInstrMapping`, alternative mappings, and `applyMappingImpl`.
+  - Boolean handling is fragile: `s1` means different things depending on context, and multiple comments note artifact exceptions and `FIXME`s.
+  - Several paths intentionally accept illegal-looking mappings and rely on later repair; bugs here can surface only in GlobalISel fast mode or obscure intrinsic lowering.
+  - Waterfall-loop generation mutates CFG and operand users in place; off-by-one/insertion-point mistakes here would be hard to diagnose.
+  - Numerous `TODO`/`FIXME`/`HACK` markers indicate unfinished TableGen coverage, imperfect cost modeling, and special cases around 96/128-bit loads, scalar booleans, and intrinsic operand modeling.
+- Study notes:
+  - Read in this order: top-of-file comments, `copyCost`/`getInstrAlternativeMappings`, `executeInWaterfallLoop`, `applyMappingImpl`, then `getInstrMapping`.
+  - The central mental model is: prefer trivially legal VGPR mappings, preserve SGPR when truly uniform, represent vector booleans in `VCC`, and repair SGPR-only operands with `readfirstlane` or waterfall loops.
+
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/AMDGPURegisterBankInfo.h`
+- Purpose: declaration surface for the AMDGPU register-bank selector/repair logic used by GlobalISel.
+- Important symbols:
+  - `AMDGPURegisterBankInfo final : AMDGPUGenRegisterBankInfo`: concrete target implementation.
+  - Public state `Subtarget`, `TRI`, `TII`: the class is tightly parameterized by subtarget and instruction/register info.
+  - Key APIs mirror the `.cpp`: `applyMappingImpl`, `getInstrMapping`, `getInstrAlternativeMappings`, `isScalarLoadLegal`, waterfall helpers, readfirstlane helpers, and specialized mapping helpers for loads/images/BFE/MAD/SMULU64.
+  - `OpRegBankEntry` and `addMappingFromTable`: template support for compact alternative-mapping tables.
+- Dependencies/configuration:
+  - Pulls in LLVM codegen IR types (`RegisterBankInfo`, `MachineBasicBlock`, `Register`) plus generated declarations from `AMDGPUGenRegisterBank.inc`.
+- Integration role:
+  - Acts as the contract between generic GlobalISel infrastructure and AMDGPU-specific legality/repair code.
+  - Exposes both selection-time queries and mutation-time helpers, showing this component is expected to both classify and transform MIR.
+- Risks:
+  - The interface is large and mostly specialized; changing signatures or semantics will ripple through many opcode-specific paths.
+  - Several helpers expose implementation strategy directly, which makes refactoring harder.
+- Study notes:
+  - Use this header as a map of responsibilities before reading the `.cpp`; the method groups roughly separate mapping selection, legalization helpers, and special-case lowerings.
+
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/AMDGPURegisterBanks.td`
+- Purpose: TableGen source defining the AMDGPU register banks consumed by generated register-bank metadata.
+- Important symbols/configuration:
+  - `SGPRRegBank`: scalar registers across sizes from 16-bit through 1024-bit.
+  - `VGPRRegBank`: vector registers across analogous sizes.
+  - `VCCRegBank`: pseudo-bank for condition masks, using `SReg_32`/`SReg_64`.
+  - `AGPRRegBank`: accumulator register bank for MFMA/MAI-style instructions.
+- Dependencies:
+  - Depends on named AMDGPU register classes like `SReg_32`, `VGPR_32`, `AReg_64`, etc., defined elsewhere in target descriptions.
+- Integration role:
+  - Feeds `AMDGPUGenRegisterBank.inc`, which the C++ implementation includes for bank IDs and generated declarations.
+  - The explicit `VCCRegBank` definition is foundational for the boolean-policy described in `AMDGPURegisterBankInfo.cpp`.
+- Risks:
+  - Manual class lists must stay aligned with register-class evolution; missing a class here would silently skew GlobalISel bank reasoning.
+  - `VCC` is a semantic pseudo-bank, not a normal physical bank, so downstream code must preserve its special interpretation.
+- Study notes:
+  - This file is short but conceptually important: the entire C++ layer assumes exactly these four bank categories and their size coverage.
+
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/AMDGPURemoveIncompatibleFunctions.cpp`
+- Purpose: module pass that deletes functions whose requested AMDGPU features are incompatible with the current concrete GPU target.
+- Important symbols:
+  - `AMDGPURemoveIncompatibleFunctions::run` and `checkFunction`: main implementation. It gathers bad functions, replaces all uses with null function pointers, then erases them.
+  - `FeaturesToCheck`: curated list of feature bits considered “suspicious” enough to validate explicitly.
+  - `expandImpliedFeatures`: recursively expands transitive feature implications from `AMDGPUFeatureKV`.
+  - `getFeatureName`, `getGPUInfo`, `reportFunctionRemoved`: feature/GPU lookup and user diagnostics via `OptimizationRemarkEmitter`.
+  - New PM wrapper `AMDGPURemoveIncompatibleFunctionsPass` and legacy `ModulePass` wrapper.
+- Dependencies/configuration:
+  - Depends on `TargetMachine`, `GCNSubtarget`, global `AMDGPUFeatureKV`, processor descriptions from `GCNSubtarget`, and LLVM IR/pass infrastructure.
+  - Explicitly requires an AMDGCN triple and skips `generic*` CPUs to avoid interfering with tests.
+- Integration role:
+  - A target-sanitization pass: it strips code paths compiled with feature attributes that the actual selected GPU cannot support.
+  - The wavefront-size checks are handled partly outside the implied-feature bitset logic because some generations support both modes without encoding both as regular features.
+- Risks:
+  - Replacing uses with null is safe only if later consumers tolerate removed callees; indirect-call-heavy IR could become semantically odd if not expected.
+  - Feature validation is intentionally partial: only `FeaturesToCheck` plus wavefront-size cases are examined.
+  - Unknown processors quietly skip removal, favoring permissiveness over strict enforcement.
+- Study notes:
+  - The core logic is “subtarget says function has feature X” vs “processor’s implied feature closure contains X”.
+  - The pass is conservative about generic/unknown GPUs and aggressive once incompatibility is detected.
+
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/AMDGPURemoveIncompatibleFunctions.h`
+- Purpose: declaration for the new-pass-manager wrapper around incompatible-function removal.
+- Important symbols:
+  - `AMDGPURemoveIncompatibleFunctionsPass : OptionalPassInfoMixin<...>`.
+  - Constructor stores a `TargetMachine` pointer; `run(Module &, ModuleAnalysisManager &)`.
+- Dependencies:
+  - Only needs `PassManager.h` and `TargetMachine.h`.
+- Integration role:
+  - Thin public entry point for pipeline construction; implementation details stay in the `.cpp`.
+- Risks:
+  - Minimal, but correctness depends on always supplying a live `TargetMachine`.
+- Study notes:
+  - This header is intentionally small; the real behavior is entirely in the `.cpp` helper class.
+
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/AMDGPUReserveWWMRegs.cpp`
+- Purpose: machine-function pass that marks WWM-allocated physical VGPRs as reserved before the later per-thread VGPR allocation pipeline.
+- Important symbols:
+  - `AMDGPUReserveWWMRegs::run`: scans for `SI_SPILL_S32_TO_VGPR` and `SI_RESTORE_S32_FROM_VGPR`, extracts the physical WWM register operand, and calls `SIMachineFunctionInfo::reserveWWMRegister`.
+  - After reservation, it clears `isRenamable` on all machine operands touching those registers and calls `clearNonWWMRegAllocMask()`.
+  - Both legacy and new PM pass wrappers are provided.
+- Dependencies/configuration:
+  - Uses `SIMachineFunctionInfo`, `MachineFunctionPass`, `VirtRegMap`, and AMDGPU opcode definitions.
+  - Assumes this runs after WWM regalloc, when affected regs are already physical.
+- Integration role:
+  - Bridges two register-allocation phases: it preserves WWM-specific allocations so the subsequent VGPR allocator does not reuse them.
+  - The renamable-bit cleanup is important because reserved physical registers cannot remain renamable.
+- Risks:
+  - Pass correctness depends on pipeline ordering; if run too early, the `assert(Reg.isPhysical())` would fail.
+  - It keys off only two opcodes, so any future WWM spill/restore opcode variants must be added here.
+  - `PreservedAnalyses::all()` in the new PM wrapper hides the fact that some downstream cached register-allocation-style state may conceptually need invalidation; the file even notes `RegisterClassInfo` as a TODO.
+- Study notes:
+  - This is a small but pipeline-critical pass. The interesting state lives in `SIMachineFunctionInfo`, not here.
+
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/AMDGPUReserveWWMRegs.h`
+- Purpose: declaration for the new-pass-manager WWM-register reservation pass.
+- Important symbols:
+  - `AMDGPUReserveWWMRegsPass : RequiredPassInfoMixin<...>`.
+  - `run(MachineFunction &, MachineFunctionAnalysisManager &)`.
+- Dependencies:
+  - Only `MachinePassManager.h`.
+- Integration role:
+  - Public hook for inserting the pass in the machine pipeline.
+- Risks:
+  - Minimal by itself; semantics depend entirely on the `.cpp` implementation and pass ordering.
+- Study notes:
+  - Header is intentionally thin; treat it as pipeline plumbing rather than behavior-bearing code.

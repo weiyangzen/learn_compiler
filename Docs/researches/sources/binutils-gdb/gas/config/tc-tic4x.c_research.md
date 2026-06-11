@@ -1,0 +1,12 @@
+# Research: sources/binutils-gdb/gas/config/tc-tic4x.c
+
+Source group: `group-000201-f2768fed6b28`
+Grouped report: `Docs/researches/groups/group-000201-f2768fed6b28_research.md`
+
+## `sources/binutils-gdb/gas/config/tc-tic4x.c`
+- Purpose: GAS backend for TI TMS320C3x/C4x. It supports CPU/revision feature gating, TI-style pseudo-ops, alternate syntax for registers/immediates, dynamic instruction-template expansion, operand parsing, relocation creation, and delayed emission of parallel instructions.
+- Important symbols/configuration: global CPU feature flags (`tic4x_cpu`, `tic4x_revision`, `tic4x_idle2`, `tic4x_lowpower`, `tic4x_enhanced`, memory/arg model flags) feed `tic4x_oplevel`; `tic4x_insn_t` and `tic4x_operand_t` hold parsed instruction state; `md_pseudo_table` adds TI-specific directives like `.asg`, `.bss`, `.sect`, `.usect`, `.eval`, `.version`; `tic4x_gen_to_words` and `tic4x_atof` implement TMS320 float formats, including 16/32/extended forms.
+- Dependencies: uses opcode/register/condition/indirect templates from `opcode/tic4x.h`, GAS symbol/section/frag APIs, and BFD relocation types such as `BFD_RELOC_HI16`, `BFD_RELOC_LO16`, `BFD_RELOC_24_PCREL`, `BFD_RELOC_16_PCREL`.
+- Integration role: `md_begin` computes enabled opcode levels, builds opcode/asg hashes, inserts register aliases and predefined symbols; `md_assemble` supports deferred two-part parallel assembly using persistent global state and `tic4x_start_line`; `tic4x_operands_match` is the central template matcher/encoder; pseudo-op handlers manage TI sectioning and symbol semantics; `tc_gen_reloc`, `md_apply_fix`, `md_pcrel_from`, and `tic4x_do_align` adapt relocation, PC-relative, and alignment behavior to the architecture.
+- Risks: stateful parallel-instruction handling (`insn->in_use`, `insn->parallel`, `tic4x_cleanup`) is easy to break and spans line boundaries. Dynamic instruction creation for conditional mnemonics complicates lookup/debugging. Operand matching multiplexes validation, encoding, and relocation selection in one large switch, making subtle mode interactions hard to audit. Floating-point conversion logic is bespoke and numerically delicate.
+- Study notes: the main control flow is `md_begin -> tic4x_inst_add` for setup, then `md_assemble -> tic4x_operands_parse -> tic4x_operands_match -> tic4x_insn_output`. For syntax behavior, pay attention to `TIC4X_ALT_SYNTAX`: `%reg`, `#imm`, and bare symbols/directs alter how operands get classified. For TI compatibility, the pseudo-op handlers are as important as the instruction encoder.

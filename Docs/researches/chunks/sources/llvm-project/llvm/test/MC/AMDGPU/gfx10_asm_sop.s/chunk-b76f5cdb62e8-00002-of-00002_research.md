@@ -1,0 +1,13 @@
+## `sources/llvm-project/llvm/test/MC/AMDGPU/gfx10_asm_sop.s`
+
+This chunk is an AMDGPU GFX10 MC assembly encoding test for SOP scalar instructions. It consists of assembly statements followed by `// GFX10:` check lines that assert the normalized printed instruction and exact emitted byte encoding.
+
+Important covered instruction families include scalar boolean ops (`s_nand`, `s_nor`, `s_or`, `s_orn2`, `s_xnor`, `s_xor`), save/modify `exec` variants (`*_saveexec_b32/b64`), unary mask/control ops (`s_not`, `s_wqm`, `s_quadmask`, `s_sext_i32_i8/i16`), scalar arithmetic subtraction (`s_sub_i32`, `s_sub_u32`, `s_subb_u32`), packing ops (`s_pack_*_b32_b16`), control-flow/state ops (`s_setpc_b64`, `s_swappc_b64`, `s_rfe_b64`, `s_trap`, `s_sleep`, `s_wakeup`), wait/count ops (`s_waitcnt`, `s_waitcnt_depctr`, `s_waitcnt_*cnt`), and hardware-register/message instructions (`s_setreg_b32`, `s_setreg_imm32_b32`, `s_sendmsg`, `s_sendmsghalt`).
+
+The test matrix stresses operand encoding rather than program behavior. It repeatedly exercises low and high SGPRs (`s0`, `s1`, `s2`, `s103`, `s104`, `s105`), paired SGPR operands (`s[0:1]`, `s[2:3]`, `s[100:101]`, `s[102:103]`, `s[104:105]`), special scalar registers (`vcc`, `vcc_lo`, `vcc_hi`, `exec`, `exec_lo`, `exec_hi`, `m0`), inline constants (`-1`, `0`, `0.5`, `-4.0`), and literal constants (`0x3f717273`, `0xaf123456`). Literal operands are checked as an inline literal selector byte followed by a 32-bit little-endian payload.
+
+Integration role: this is a regression test for LLVM’s AMDGPU assembler/disassembler encoding tables for GFX10 SOP instructions. The visible `GFX10` check prefix ties each source line to the expected textual decode and machine-code bytes, so changes in instruction definitions, operand classes, register numbering, literal handling, or pretty-printer aliases should surface as test diffs.
+
+Risks and maintenance notes: the file is highly repetitive and likely generated, so hand edits are error-prone. A single operand-class or register-numbering change can affect many lines. Some operands normalize in the expected output, for example `s_sendmsg 0x0` prints as `sendmsg(0, 0, 0)`, `s_waitcnt` immediates decode into named counter fields, and `s_setreg_b32 0x1234` prints as `hwreg(52, 8, 3)`. These normalized forms are intentional test surface, not comments to casually update.
+
+Study notes: read the bytes as little-endian instruction encodings. The repeated patterns make it easy to compare opcode identity: many instruction families share operand layouts while differing only in opcode bytes. The chunk is a partial view of the file and begins mid-test, so run lines, target attributes, and earlier mnemonic coverage are not visible here.

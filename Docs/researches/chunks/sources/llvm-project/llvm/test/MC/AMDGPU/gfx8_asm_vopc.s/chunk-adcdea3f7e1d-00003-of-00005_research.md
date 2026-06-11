@@ -1,0 +1,15 @@
+## `sources/llvm-project/llvm/test/MC/AMDGPU/gfx8_asm_vopc.s`
+
+This chunk is part of a large LLVM MC AMDGPU assembly test for `gfx8` VOPC compare instruction encodings. It consists of assembly inputs followed by `// CHECK:` expectations that verify the printed instruction form and exact emitted byte encoding. The visible chunk starts mid-test and ends mid-instruction, so the file-level `RUN:` lines, target feature flags, and surrounding setup are not visible here.
+
+Important covered instruction families include `v_cmp_u_f16/f32/f64`, many `v_cmpx_*` variants, and comparison predicates such as `class`, `eq`, `f`, `ge`, `gt`, and `le` across float, signed integer, and unsigned integer widths. The tests cover `_e32` encodings and `_sdwa` encodings, always using `vcc` as the compare result destination in the visible cases.
+
+The main configuration surface is operand encoding. The chunk exercises scalar registers (`s1`, `s101`, `s[100:101]`), vector registers (`v1`, `v2`, `v255`, register pairs like `v[1:2]`/`v[2:3]`/`v[254:255]`), special registers (`exec`, `exec_lo`, `exec_hi`, `vcc`, `vcc_lo`, `vcc_hi`, `m0`, `flat_scratch*`, `tba*`, `tma*`, `ttmp*`), inline constants (`-1`, `-4.0`, `0`, `0.5`), and literal immediates (`0x3456`, `0xfe0b`, `0x3f717273`, `0xaf123456`). For SDWA forms it repeatedly validates `src0_sel`/`src1_sel` values (`BYTE_0` through `BYTE_3`, `WORD_0`, `WORD_1`, `DWORD`) plus source modifiers such as negation, absolute value, `sext(...)`, and `clamp`.
+
+Dependencies are implicit in the test format: this is intended for LLVM’s MC assembler/disassembler test flow and FileCheck-style matching. The visible source depends on AMDGPU syntax recognition, operand parsing, alias normalization from `_sdwa` mnemonics to checked printed forms, and exact byte emission for gfx8 VOPC/SDWA encodings.
+
+Its integration role is regression coverage for AMDGPU machine-code encoding. It verifies that operand classes, special-register numbers, literal extension words, high VGPR values, 64-bit register-pair operands, and SDWA selector/modifier bits all produce stable encodings. The repeated patterns also make this file useful as a reference map for how VOPC operand fields are packed.
+
+Main risks are brittleness and maintenance cost: the test is highly repetitive, byte-exact, and likely generated or mechanically expanded. A legitimate printer or alias-format change can cause widespread check churn even if encodings remain valid. Conversely, because each line checks exact bytes, small encoding-table regressions should be caught quickly. Since this chunk is partial, do not infer unsupported predicates, target features, or full file coverage from the visible subset alone.
+
+Study notes: ordinary E32 forms are usually 4 bytes, while literal immediates add an extra 32-bit word. SDWA forms in this chunk are 8 bytes and commonly begin with an SDWA selector encoding pattern such as `0xf9` in the first byte. The visible encodings show useful families: float VOPC opcodes use `0x7c` in the high byte region, integer/unsigned compare families use `0x7d`, and predicate/width changes are reflected by the third byte.

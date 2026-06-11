@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/clk/qcom/nsscc-ipq9574.c
+
+Source group: `group-001160-b26fc0b2eef5`
+Grouped report: `Docs/researches/groups/group-001160-b26fc0b2eef5_research.md`
+
+## `sources/bpf-next/drivers/clk/qcom/nsscc-ipq9574.c`
+- Purpose: larger NSS clock controller for IPQ9574, adding alpha PLL programming (`ubi32_pll_main`), more NSS/UBI32 core clocks, six MAC/port pipelines, crypto/HAQ/IMEM/CLC blocks, resets, and ICC path clocks.
+- Important symbols/configuration: `ubi32_pll_config`, `ubi32_pll_main`, and postdiv `ubi32_pll` generate the UBI32 core clock source and are explicitly configured in probe. Parent maps `nss_cc_parent_map_[0-7]` cover XO, bias PLLs, GPLL0 AUX, UBI PLL, and UNIPHY lane clocks. `freq_multi_tbl` definitions for ports 1/5/6 model Ethernet lane-rate selection from external UNIPHY clocks; `ftbl_nss_cc_ubi0_clk_src` exposes several UBI32 operating points up to 1.6896 GHz.
+- Integration role: `nss_cc_ipq9574_clocks[]` is a very broad export table spanning CE, CLC, crypto, PPE, HAQ, IMEM, UBI32 cores/buses, six port MAC/RX/TX clocks, UNIPHY outputs, and XGMAC PTP refs. `nss_cc_ipq9574_resets[]` is also broad, including simple BCRs, individual ARES bits, and grouped `bitmask` resets such as `PPE_FULL_RESET`, `UNIPHY*_SOFT_RESET`, and `NSSPORT*_RESET`. `icc_ipq9574_nss_hws[]` links key NSS clocks into interconnect nodes.
+- Dependencies: uses Qualcomm alpha PLL helpers in addition to the common clock pieces used by IPQ5424. Probe mirrors the runtime-PM setup from IPQ5424 but uses `qcom_cc_map()` plus `clk_alpha_pll_configure()` before `qcom_cc_really_probe()`, so register mapping and PLL programming are explicit steps.
+- Risks: this file is especially sensitive to reset semantics because some entries are single bits while others are grouped bitmasks; consumers must know which reset IDs are logical aggregates. Several port5 frequency tables mix `UNIPHY1_*` and `UNIPHY0_*` parents in the same `freq_conf` arrays, which is easy to overlook during review. High-rate UBI32 clocks and shared parentage make unintended rate propagation a realistic hazard.
+- Study notes: compared with IPQ5424, this file shows a more advanced NSSCC pattern: local PLL ownership, multiple UBI32 cores with separate dividers, richer reset topology, and broader ICC coverage. The structure remains consistent: source RCG or PLL -> optional divider -> branch clock -> descriptor array -> probe-time registration.

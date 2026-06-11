@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/mm/mm_init.c
+
+Source group: `group-004010-00b5d8cef276`
+Grouped report: `Docs/researches/groups/group-004010-00b5d8cef276_research.md`
+
+## `sources/bpf-next/mm/mm_init.c`
+- **Purpose:** Central memory-management initialization code for early boot and hotplug: zone/node sizing, memmap setup, deferred `struct page` initialization, `ZONE_MOVABLE` layout, sysfs/debug setup, zero page/high memory setup, allocator/hash-table initialization, and memory hardening toggles.
+- **Important symbols/configuration:** `free_area_init()`, `find_zone_movable_pfns_for_nodes()`, `memmap_init_range()`, `free_area_init_node()`, `page_alloc_init_late()`, `alloc_large_system_hash()`, `mm_core_init_early()`, `mm_core_init()`. Major config paths include `CONFIG_NUMA`, `CONFIG_DEFERRED_STRUCT_PAGE_INIT`, `CONFIG_ZONE_DEVICE`, `CONFIG_CMA`, `CONFIG_SPARSEMEM`, `CONFIG_FLATMEM`, `CONFIG_DEBUG_MEMORY_INIT`, `CONFIG_HIGHMEM`.
+- **Dependencies:** Tied into memblock, sparsemem/vmemmap, page allocator internals, zone/pageblock metadata, NUMA node maps, memory hotplug notifiers, page_ext/kfence/kmemleak/kmsan, hugetlb/CMA, vmalloc, percpu stats, and early boot command-line parsing.
+- **Integration role:** This file is the bootstrap path that turns memblock-described physical memory into initialized `pgdat`, `zone`, and `struct page` state, then hands off to the buddy allocator and later MM subsystems. It also owns several boot parameters that materially affect zone layout and initialization strategy (`kernelcore=`, `movablecore=`, `hashdist=`, `init_on_alloc=`, `init_on_free=`, `check_pages=`).
+- **Notable behavior:** `find_zone_movable_pfns_for_nodes()` computes per-node `ZONE_MOVABLE` boundaries, including mirrored-memory handling. `memmap_init_range()` initializes actual `struct page` objects, including device memory peculiarities. Deferred init uses per-node background threads and optional on-demand zone growth. `mem_debugging_and_hardening_init()` resolves precedence among page poisoning, init-on-alloc/free, and debug-pagealloc static keys.
+- **Risks:** This is highly config- and architecture-dependent code with many boot-only branches; small changes can alter zone boundaries, reserved-page semantics, or deferred-init safety. `ZONE_DEVICE` setup is special-cased and depends on altmap/vmemmap geometry. The mirrored-kernelcore and movablecore math is nontrivial and can silently shift large memory ranges between zones.
+- **Study notes:** A useful reading order is: boot params and global state -> zone boundary calculation -> `free_area_init()`/`free_area_init_node()` -> `memmap_init*()` -> deferred-init path -> `mm_core_init*()`. Keep early-boot context in mind: many helpers assume single-threaded or pre-SMP execution.

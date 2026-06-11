@@ -1,0 +1,13 @@
+# Research: sources/llvm-project/clang/lib/CIR/CodeGen/CIRGenBuiltin.cpp
+
+Source group: `group-004856-9a84c6ddec95`
+Grouped report: `Docs/researches/groups/group-004856-9a84c6ddec95_research.md`
+
+## `sources/llvm-project/clang/lib/CIR/CodeGen/CIRGenBuiltin.cpp`
+
+- **Purpose:** Emits CIR for builtin calls when possible, otherwise routes to normal library-call or intrinsic-call machinery. It covers generic builtins, math builtins, varargs, atomics/fences, overflow builtins, object-size/assume family, memory helpers, and target-specific builtin dispatch.
+- **Important symbols/configuration:** Central entry point is `CIRGenFunction::emitBuiltinExpr`. Supporting helpers include `shouldEmitBuiltinAsIR`, `emitLibraryCall`, bit-op helpers (`emitBuiltinBitOp*`), atomic helpers (`checkAtomicAlignment`, `makeBinaryAtomicValue`, `emitAtomicFenceOp`), FP intrinsic selection (`shouldCIREmitFPMathIntrinsic`, `tryEmitFPMathIntrinsic`), intrinsic signature decoding (`decodeFixedType`, `getIntrinsicType`, `correctIntegerSignedness`, `getCorrectedPtr`), and utility paths like `emitBuiltinAlloca`, `emitBuiltinObjectSize`, `emitVAStart/End/Arg`.
+- **Dependencies:** Heavy interaction with Clang AST (`CallExpr`, `FunctionDecl`, `Builtin::Context`, `LangOptions`, `ASTContext`), `CIRGenFunction`/`CIRGenModule`, LLVM intrinsic descriptors, CIR ops for math/bit/assume/atomic/memory/coroutine/frame/varargs/object-size, and target-specific emitter methods like `emitAArch64BuiltinExpr`, `emitX86BuiltinExpr`, `emitAMDGPUBuiltinExpr`, `emitNVPTXBuiltinExpr`, `emitRISCVBuiltinExpr`.
+- **Integration role:** This file is the builtin dispatch hub between semantic builtin IDs and concrete CIR lowering. It decides among constant-folding, dedicated CIR ops, CIR intrinsic wrappers, normal function calls to libc, or target-specific emission. It also bridges frontend builtin signatures to LLVM intrinsic-style CIR calls, including signedness/address-space correction.
+- **Risks / incompleteness:** Coverage is broad but uneven. Many builtins still fall into `errorNYI`, especially target-specific, coroutine, sanitizer-sensitive, some elementwise/vector, scoped atomic, OpenCL/HIP, and Windows/MSVC families. Intrinsic decoding supports only a limited descriptor subset. Several branches assume constants are evaluable and assert rather than diagnose gracefully.
+- **Study notes:** The file is easier to study in layers: first `emitBuiltinExpr`’s decision tree, then FP intrinsic handling, then the generic atomic/memory/overflow helpers, and finally target intrinsic/builtin dispatch near the bottom. The frequent `MissingFeatures` checks show where CIR backend/frontend capability is still incomplete.

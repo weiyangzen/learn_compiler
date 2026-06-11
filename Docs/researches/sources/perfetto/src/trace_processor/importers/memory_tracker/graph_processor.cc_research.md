@@ -1,0 +1,7 @@
+# Research: sources/perfetto/src/trace_processor/importers/memory_tracker/graph_processor.cc
+
+Source group: `group-007511-1b2be5381232`
+Grouped report: `Docs/researches/groups/group-007511-1b2be5381232_research.md`
+
+## `sources/perfetto/src/trace_processor/importers/memory_tracker/graph_processor.cc`
+Purpose: implements the full memory-graph normalization pipeline from `RawProcessMemoryNode` input to `GlobalNodeGraph` output, including node collection, ownership edges, weak-node pruning, size/effective-size computation, and shared-footprint attribution. Important symbols: `CreateMemoryGraph`, `RemoveWeakNodesFromGraph`, `AddOverheadsAndPropagateEntries`, `CalculateSizesForGraph`, `ComputeSharedFootprintFromGraph`, plus helpers like `EntryUnitsFromString`, `GetSizeEntryOfNode`, and the ownership/size recursive passes. Dependencies/integration: tightly coupled to `GlobalNodeGraph`, `RawMemoryGraphNode`, `RawProcessMemoryNode`, and traversal order from graph iterators; it also depends on naming conventions such as `"global/"`, `"shared_memory"`, `"size"`, and `"effective_size"`. Risks/study notes: size consistency `DCHECK`s are disabled in two places, shared-footprint division truncates on integer division, effective sizes for leaves are truncated from floating-point products, propagation uses `insert`/`emplace` semantics so existing entries are preserved rather than overwritten, and correctness depends on the post-order/pre-order passes happening in the stated sequence.

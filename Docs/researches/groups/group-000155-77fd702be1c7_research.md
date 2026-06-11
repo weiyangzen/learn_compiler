@@ -1,0 +1,141 @@
+## `sources/binutils-gdb/binutils/bucomm.c`
+- Purpose: shared binutils utility implementation for error reporting, BFD target introspection, archive member display, temp-file/temp-dir creation, numeric parsing, file-size checks, and archive-path validation.
+- Important symbols:
+  - `program_name`: global prefix for diagnostics.
+  - Error helpers: `bfd_nonfatal`, `bfd_nonfatal_message`, `bfd_fatal`, `fatal`, `non_fatal`, `report`.
+  - BFD helpers: `bfd_xalloc`, `set_default_bfd_target`, `list_matching_formats`, `list_supported_targets`, `list_supported_architectures`, `display_info`.
+  - Archive/file helpers: `print_arelt_descr`, `make_tempname`, `make_tempdir`, `parse_vma`, `get_file_size`, `bfd_get_archive_filename`, `is_valid_archive_path`.
+  - Internal target-display pipeline: `display_target` state struct plus `do_display_target`, `display_target_list`, `display_target_tables`.
+- Dependencies:
+  - Heavy BFD integration: error state, target iteration, section naming, object allocation, archive metadata, architecture lists.
+  - `libiberty` for `xmalloc`/`xrealloc`/`xexit`; `filenames.h` for path macros; libc for `stat`, temp creation, `ctime`, `getenv`, `atoi`.
+  - Build-time `TARGET` macro from Makefile affects `set_default_bfd_target`.
+- Integration role:
+  - Central support layer reused by binutils frontends for consistent diagnostics and common file/BFD operations.
+  - `display_info` is effectively a runtime probe of BFD-supported targets/architectures, using temporary output files to test `bfd_set_format`/`bfd_set_arch_mach`.
+- Risks:
+  - `bfd_get_archive_filename` uses a static reusable buffer; not thread-safe and later calls overwrite earlier results.
+  - `template_in_dir`/temp creation have portability branches; non-`mkstemp`/`mkdtemp` fallbacks rely on weaker `mktemp` patterns.
+  - `display_info` depends on writable temp-file creation and `COLUMNS`; malformed env values fall back only via `atoi`.
+  - `is_valid_archive_path` blocks absolute and `..` traversal segments, but study platform-specific path handling carefully if reused for extraction security.
+- Study notes:
+  - This file shows the expected binutils style: flush `stdout` before diagnostics, preserve BFD error context, prefer non-fatal reporting for corrupt inputs, and wrap host differences with configure macros.
+  - The archive-offset printing logic distinguishes thin vs normal archives via `proxy_handle.file_offset` and `origin`.
+
+## `sources/binutils-gdb/binutils/bucomm.h`
+- Purpose: public declarations for the `bucomm.c` shared utility layer and related cross-file helpers used across binutils programs.
+- Important symbols/configuration:
+  - Declares all common diagnostics, temp-file helpers, BFD helpers, archive helpers, and `program_name`.
+  - Cross-module contracts: `mode_string` from `filemode.c`, `print_version` from `version.c`, `set_times`/`smart_rename` from `rename.c`.
+  - `_mul_overflow(a, b, res)`: compatibility macro using `__builtin_mul_overflow` on GCC 7+, fallback manual unsigned multiply-overflow check otherwise.
+- Dependencies:
+  - Assumes BFD types (`bfd`, `asection`, `bfd_vma`), `FILE`, `off_t`, `bool`, `struct stat`, `va_list`, and GCC-style attribute macros are available from prior includes.
+- Integration role:
+  - Shared interface that keeps many binutils tools aligned on common behavior without duplicating utility code.
+  - The overflow macro is ABI-relevant for consumers doing size computations in a compiler-version-portable way.
+- Risks:
+  - Header is not self-sufficient; consumers must include prerequisite system/BFD headers first.
+  - Fallback `_mul_overflow` evaluates arguments multiple times and assumes unsigned arithmetic, so call sites must avoid side effects and signed values.
+- Study notes:
+  - Useful map of what binutils treats as “common” infrastructure: diagnostics, temp resources, archive naming, versioning, safe renames, and basic overflow handling.
+
+## `sources/binutils-gdb/binutils/budbg.h`
+- Purpose: interface header for generic debugging-info readers/printers and stabs/COFF debug translation helpers.
+- Important symbols:
+  - Generic debug API: `read_debugging_info`, `print_debugging_info`.
+  - Stabs pipeline: `start_stab`, `finish_stab`, `parse_stab`, `write_stabs_in_sections_debugging_info`.
+  - COFF hook: `parse_coff`.
+- Dependencies:
+  - Depends on BFD (`bfd`, `bfd_vma`, `bfd_byte`, `bfd_size_type`), symbol tables (`asymbol **`), and `FILE`.
+  - `print_debugging_info` accepts a filename-remapping callback `char *(*)(struct bfd *, const char *, int)`.
+- Integration role:
+  - Pure contract layer between binutils tools and debugging-format backends; this header ties generic consumers to pluggable debug-format parsers/emitters.
+- Risks:
+  - Opaque `void *` handles make ownership/lifetime rules non-obvious from this file alone.
+  - The callback-heavy interface suggests caller/backend coordination is critical; misuse would surface as runtime corruption rather than compile-time type errors.
+- Study notes:
+  - This header is small but important architecturally: binutils abstracts debug info as a generic intermediate representation, then formats like stabs/COFF plug into that pipeline.
+
+## `sources/binutils-gdb/binutils/coffdump.c`
+- Purpose: CLI test/debug utility that opens a COFF object, runs `coff_grok`, and prints the resulting in-memory type/scope/symbol tree in a readable parenthesized form.
+- Important symbols:
+  - Formatting helpers: `tab`, `nl`; output walkers `dump_coff_lines`, `dump_coff_type`, `dump_coff_where`, `dump_coff_visible`, `dump_coff_symbol`, `dump_coff_scope`, `dump_coff_sfile`, `dump_coff_section`, `coff_dump`.
+  - CLI entry points: `show_usage`, `main`.
+  - `atnl` and internal indentation state in `tab` control the unusual Lisp-like printer format.
+- Dependencies:
+  - Uses `bucomm` for diagnostics/version reporting and `coffgrok.h` data structures.
+  - Uses BFD open/format-match APIs and GNU getopt long-option parsing.
+  - Internationalization hooks: `setlocale`, `bindtextdomain`, `textdomain`, `_()`.
+- Integration role:
+  - Consumer/test harness for `coff_grok`; validates how COFF metadata is interpreted by dumping the parsed structure rather than raw binary contents.
+  - Useful for regression investigation of COFF parser behavior on malformed inputs.
+- Risks:
+  - Multiple switch statements `abort()` on unexpected enum values, so parser/printer enum drift would hard-crash.
+  - It trusts many `coffgrok` pointers and names to be printable; corrupt-but-accepted trees may still produce unstable output.
+  - On ambiguous file formats, behavior depends on BFD matching output from `list_matching_formats`.
+- Study notes:
+  - The printer reveals the intended semantic model from `coffgrok`: nested scopes, typed symbols, location categories, source-file partitioning, relocations, and per-function line tables.
+
+## `sources/binutils-gdb/binutils/coffgrok.c`
+- Purpose: parses a COFF BFD object into a simplified semantic tree (`coff_ofile`) containing sections, source files, scopes, symbols, types, locations, visibility, relocations, and line mappings.
+- Important symbols:
+  - Global parse state: `top_scope`, `file_scope`, `ofile`, `last_function_symbol`, `last_function_type`, `last_struct`, `last_enum`, `cur_sfile`, `tindex`, `syms`, `rawsyms`, `rawcount`, `abfd`.
+  - Constructors/state transitions: `empty_scope`, `empty_symbol`, `push_scope`, `pop_scope`.
+  - Section passes: `do_sections_p1` allocates/populates section shells; `do_sections_p2` fills relocations and resolves relocation symbols through `tindex`.
+  - Symbol interpretation: `do_where`, `do_lines`, `do_type`, `do_visible`, `do_define`.
+  - Main parser: `doit`; public entry: `coff_grok`.
+- Dependencies:
+  - Strong dependence on COFF internals: `coff/internal.h`, `libcoff.h`, `obj_raw_syments`, `obj_raw_syment_count`, `combined_entry_type`, storage-class constants (`C_FILE`, `C_FCN`, etc.), type encodings (`DT_ARY`, `DT_PTR`, `DT_FCN`).
+  - Uses BFD for symtab canonicalization, relocation extraction, section traversal, and COFF-family checks.
+  - Uses `bucomm` diagnostics heavily to handle corrupt binaries.
+- Integration role:
+  - Core translation layer from low-level COFF symbol/aux-entry representation into a tool-friendly IR consumed by `coffdump` and potentially format converters.
+  - Maintains cross-references through `tindex`, enabling struct/enum refs and relocation-to-symbol resolution.
+- Risks:
+  - Parser is stateful and global, not reentrant/thread-safe.
+  - Correctness relies on ordering assumptions in COFF symbol streams: `last_function_type`, `last_struct`, `last_enum`, and scope stack must be updated in the right sequence.
+  - Many corruption guards were added for PR 17512-class cases, but pointer arithmetic and raw-index use remain sensitive areas.
+  - Integer-width issues are partly mitigated with manual checks, yet many stored fields are `int` despite addresses/sizes coming from wider BFD types.
+- Study notes:
+  - The two-pass relocation handling is important: first allocate per-section relocation arrays, then fill them after symbol definitions exist.
+  - `do_type` is the key decoder: base COFF type plus derived-type layers are folded into nested `coff_type` nodes.
+  - File/function/block scopes are driven by COFF storage classes and special symbol names (`.bf`/`.ef`, `.bb`/`.eb` style semantics via `name[1]` checks).
+
+## `sources/binutils-gdb/binutils/coffgrok.h`
+- Purpose: defines the intermediate representation produced by `coff_grok` and consumed by `coffdump` or other COFF-processing tools.
+- Important symbols/configuration:
+  - COFF base type constants `T_NULL` through `T_LNGDBL`.
+  - Structural IR types: `coff_ofile`, `coff_sfile`, `coff_section`, `coff_isection`, `coff_scope`, `coff_symbol`, `coff_type`, `coff_line`, `coff_reloc`, `coff_where`, `coff_visible`.
+  - `coff_type` encodes pointers/functions/arrays/aggregate defs/refs/basic/secdef in one tagged union.
+  - `coff_grok(bfd *)` public API.
+- Dependencies:
+  - References BFD’s `struct bfd_section` and `bfd *`; otherwise mostly self-contained data definitions.
+- Integration role:
+  - Serves as the semantic ABI between the low-level parser and higher-level dump/conversion logic.
+  - The structure layout reveals intended downstream traversal patterns: linked lists for scopes/symbols/source files and arrays for sections/line tables/relocs.
+- Risks:
+  - Many address/size/offset fields are `int`, which can truncate large-file or 64-bit address-space inputs.
+  - Raw pointers connect nearly every node; ownership/freeing strategy is not documented here.
+  - The enum/tag space is internal and unchecked at compile time across modules, so producer/consumer drift would be dangerous.
+- Study notes:
+  - Good file for understanding the parser’s target abstraction before reading `coffgrok.c`; especially note the distinction between symbol visibility (`coff_visible`) and storage/location (`coff_where`).
+
+## `sources/binutils-gdb/binutils/config.in`
+- Purpose: `autoheader`-generated template for binutils `config.h`, capturing platform feature tests, optional subsystem toggles, target defaults, and portability macros.
+- Important symbols/configuration:
+  - Feature toggles: `ENABLE_CHECKING`, `ENABLE_LIBCTF`, `ENABLE_NLS`, `HAVE_LIBDEBUGINFOD`, `HAVE_ZSTD`, `HAVE_MSGPACK`.
+  - Tool-behavior defaults: `DEFAULT_AR_DETERMINISTIC`, `DEFAULT_FOR_COLORED_DISASSEMBLY`, `DEFAULT_FOR_FOLLOW_LINKS`, `DEFAULT_F_FOR_IFUNC_SYMBOLS`, `DEFAULT_STRINGS_ALL`.
+  - Build/target identity: `TARGET`, `TARGET_PREPENDS_UNDERSCORE`, `PACKAGE*`, `VERSION`, `EXECUTABLE_SUFFIX`.
+  - Portability probes: temp APIs (`HAVE_MKSTEMP`, `HAVE_MKDTEMP`), file APIs, headers, `LC_MESSAGES`, `WORDS_BIGENDIAN`, large-file macros.
+  - Early include-order guard for glibc requires `config.h` before system headers.
+- Dependencies:
+  - Produced from `configure.ac`; consumed by generated `config.h` across the binutils build.
+  - Many source-level `#ifdef`s in this subset clearly depend on these defines, especially temp-file creation and platform path/stat behavior.
+- Integration role:
+  - Central build-time contract that determines which code paths in utilities like `bucomm.c` are compiled for a given host/target.
+  - ABI/tooling relevant because it changes available features, default behavior, and platform assumptions without modifying source logic.
+- Risks:
+  - Template only; values are unresolved until configure time, so static source reading must distinguish potential from actual enabled behavior.
+  - Misconfigured feature macros can silently select weaker fallbacks (`mktemp`, alternate stat/time handling, missing localization/debug features).
+- Study notes:
+  - For this subset, pay attention to `TARGET`, `HAVE_MKSTEMP`, `HAVE_MKDTEMP`, `HAVE_LC_MESSAGES`, DOS/Windows-related probes, and endianness/large-file macros, since they directly shape runtime behavior in the visible code.

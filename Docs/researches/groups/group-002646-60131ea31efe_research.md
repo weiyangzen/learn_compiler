@@ -1,0 +1,85 @@
+## `sources/bpf-next/drivers/net/ethernet/sfc/siena/mcdi.c`
+
+- Purpose: core Siena MCDI transport and command layer. It owns driver<->management-controller RPC setup, synchronous and asynchronous request execution, event/poll completion paths, reboot/BIST/error recovery, and a set of concrete firmware commands (board config, NVRAM, WoL, LED, reset, firmware version, RX queue flush, optional MTD-backed NVRAM access).
+- Important symbols/configuration:
+  - Timeouts and reboot handling: `MCDI_RPC_TIMEOUT`, `MCDI_STATUS_DELAY_*`, `SEQ_MASK`.
+  - Async request envelope: `struct efx_mcdi_async_param`.
+  - Lifecycle: `efx_siena_mcdi_init()`, `efx_siena_mcdi_detach()`, `efx_siena_mcdi_fini()`.
+  - Core RPC flow: `efx_mcdi_send_request()`, `efx_mcdi_poll()`, `efx_mcdi_await_completion()`, `_efx_mcdi_rpc()`, `_efx_mcdi_rpc_finish()`, async variants.
+  - State/mode transitions: `efx_mcdi_acquire_*()`, `efx_mcdi_release()`, `efx_siena_mcdi_mode_poll()`, `efx_siena_mcdi_mode_event()`, `efx_mcdi_abandon()`.
+  - Event handlers: `efx_mcdi_ev_cpl()`, `efx_mcdi_ev_death()`, `efx_mcdi_ev_bist()`, `efx_mcdi_ev_proxy_response()`, `efx_siena_mcdi_process_event()`.
+  - Optional logging under `CONFIG_SFC_SIENA_MCDI_LOGGING`; optional MTD/NVRAM update helpers under `CONFIG_SFC_SIENA_MTD`.
+- Dependencies:
+  - Uses NIC-type callbacks heavily via `efx->type`: request submission, response reads, reboot polling, optional reboot-detected callback, FLR handling, PTP/time sync hooks, extra firmware-version formatting.
+  - Relies on protocol/layout definitions from `mcdi_pcol.h` and field helpers from the surrounding SFC driver headers.
+  - Integrates with kernel wait queues, timers, spinlocks, atomic counters, MTD, PCI reset, and netdev logging.
+- Integration role:
+  - This is the central MCDI control plane for the Siena driver family.
+  - Other driver code can issue blocking RPCs, split start/finish pairs, or queue atomic-context async commands.
+  - Event processing funnels MC notifications through `efx_siena_mcdi_process_event()`, which couples transport completion with higher-level link, sensor, PTP, FLR, DMA-error, and reset flows.
+  - `efx_mcdi_drv_attach()` establishes driver presence/firmware affinity early in probe and determines function flags such as primary/trusted/link-control.
+  - The MTD helpers expose firmware NVRAM regions through chunked MCDI read/write/erase/update-finish transactions.
+- Risks:
+  - Concurrency is subtle: `state`, `mode`, `seqno`, `credits`, `iface_lock`, `async_lock`, wait queues, and timer cancellation all interact; incorrect changes can introduce double-completion or lost wakeups.
+  - Recovery paths deliberately advance `seqno`/`credits` to invalidate late completions; that behavior is easy to break if refactoring.
+  - Response handling depends on MCDI v1/v2 framing and exact buffer sizing/alignment assumptions.
+  - Proxy-auth retry leaves the interface in `MCDI_STATE_PROXY_WAIT`; abort/release ordering matters during reboot/reset.
+  - Some helpers log and schedule resets on transport errors (`-EIO`, `-EINTR`, timeout), so callers must treat many firmware faults as fatal control-plane failures rather than ordinary command errors.
+- Study notes:
+  - Read the RPC path in order: `efx_siena_mcdi_rpc_start()` -> `efx_mcdi_send_request()` -> completion via poll or event -> `_efx_mcdi_rpc_finish()`.
+  - Track how event mode can fall back to polling on timeout and how `efx_siena_mcdi_mode_poll()`/`mode_event()` synchronize with in-flight requests.
+  - The concrete command wrappers are thin and mostly encode/decode `mcdi_pcol.h` layouts; the transport logic is the harder part.
+
+## `sources/bpf-next/drivers/net/ethernet/sfc/siena/mcdi.h`
+
+- Purpose: public Siena MCDI interface definition. It declares protocol state/mode/data structures, exported RPC and helper APIs, conditional hwmon/MTD hooks, and the macro layer used to pack/unpack MCDI request/response buffers safely.
+- Important symbols/configuration:
+  - State machine: `enum efx_mcdi_state` with `QUIESCENT`, `RUNNING_SYNC`, `RUNNING_ASYNC`, `PROXY_WAIT`, `COMPLETED`.
+  - Completion strategy: `enum efx_mcdi_mode` with `POLL`, `EVENTS`, `FAIL`.
+  - Protocol context: `struct efx_mcdi_iface`; driver-owned aggregate: `struct efx_mcdi_data`.
+  - Optional feature structs: `struct efx_mcdi_mon`, `struct efx_mcdi_mtd_partition`.
+  - Inline accessors: `efx_mcdi()`, `efx_mcdi_mon()`.
+  - Buffer helpers/macros: `MCDI_DECLARE_BUF`, `MCDI_PTR`, `MCDI_{BYTE,WORD,DWORD,QWORD}`, array accessors, field extractors, capability helpers.
+  - Exported entry points for init/fini, sync/async RPC, mode switching, event processing, board/NVRAM/WoL/reset helpers, and conditional monitor/MTD operations.
+- Dependencies:
+  - Depends on many `MC_CMD_*` constants/offsets/bitfields from `mcdi_pcol.h`.
+  - Depends on driver-local types such as `efx_nic`, `efx_buffer`, `efx_mtd_partition`, `efx_dword_t`, `efx_qword_t`, and reset enums.
+  - Optional declarations are gated by `CONFIG_SFC_SIENA_MCDI_MON` and `CONFIG_SFC_SIENA_MTD`.
+- Integration role:
+  - This header is the ABI-like contract between MCDI transport/users and the rest of the Siena driver.
+  - The macros abstract the shared-memory wire format, including the “32-bit at a time” Siena requirement and compile-time alignment checking.
+  - The `efx_mcdi_iface` layout explains what `mcdi.c` mutates and what other modules may inspect indirectly.
+- Risks:
+  - The macro layer is powerful but fragile: wrong field names or length assumptions become hard-to-debug compile-time or wire-format failures.
+  - `MCDI_FIELD`/array helpers assume specific alignment and packing from protocol definitions; changes in generated protocol constants would propagate widely.
+  - `struct efx_mcdi_iface` is concurrency-sensitive shared state, so field semantics must stay aligned with the implementation in `mcdi.c`.
+- Study notes:
+  - Treat this file as the map for reading `mcdi.c`: state/mode enums and `efx_mcdi_iface` fields explain almost every synchronization decision there.
+  - The buffer macros are central to all command wrappers; understanding them makes the many `MCDI_SET_*` / `MCDI_DWORD` sites straightforward.
+
+## `sources/bpf-next/drivers/net/ethernet/sfc/siena/mcdi_mon.c`
+
+- Purpose: Siena MCDI-backed hardware monitoring support. It translates firmware sensor inventory/readings into hwmon sysfs attributes and logs asynchronous sensor fault events.
+- Important symbols/configuration:
+  - Sensor taxonomy: `enum efx_hwmon_type`, `efx_hwmon_unit[]`, and `efx_mcdi_sensor_type[]` map MC sensor IDs to labels, units, hwmon class, and optional port affinity.
+  - Event-side reporting: `sensor_status_names[]`, `efx_siena_mcdi_sensor_event()`.
+  - Optional hwmon implementation under `CONFIG_SFC_SIENA_MCDI_MON`.
+  - Runtime state: `struct efx_mcdi_mon_attribute`; cached DMA-backed snapshot in `struct efx_mcdi_mon`.
+  - Core functions: `efx_mcdi_mon_update()`, `efx_mcdi_mon_get_entry()`, sysfs readers (`show_value`, `show_limit`, `show_alarm`, `show_label`), `efx_mcdi_mon_add_attr()`, `efx_siena_mcdi_mon_probe()`, `efx_siena_mcdi_mon_remove()`.
+- Dependencies:
+  - Uses the MCDI RPC layer from `mcdi.h`/`mcdi.c` and sensor protocol definitions from `mcdi_pcol.h`.
+  - Integrates with kernel hwmon/sysfs APIs, DMA buffer allocation helpers (`efx_siena_alloc_buffer` / `free_buffer`), mutexes, and jiffies-based cache timing.
+  - Port filtering depends on `efx_port_num(efx)`.
+- Integration role:
+  - Probe queries paged `MC_CMD_SENSOR_INFO`, counts present sensors, allocates a DMA buffer sized for `READ_SENSORS`, and synthesizes a dynamic sysfs attribute set per detected sensor.
+  - Reads are cached for one second to reduce MCDI traffic; values come from the DMA snapshot filled by firmware.
+  - The naming logic converts firmware sensor types into standard-ish hwmon files like `temp1_input`, `fan1_alarm`, `in0_max`, `power1_input`, plus labels where available.
+- Risks:
+  - Sensor enumeration is page/mask-driven and easy to misread: `i` indexes the DMA value array, while `type` tracks the firmware sensor ID across pages.
+  - Unknown sensor types are tolerated, but only with generic naming and no semantic conversion.
+  - Unit conversion is selective: temperature becomes millidegrees C, power becomes microwatts, others are passed through as firmware units.
+  - Cached DMA contents are reused if updated within one second; stale values are possible if a caller expects immediate freshness.
+  - Attribute count is pessimistically preallocated (`6 * n_sensors`); logic assumes this upper bound remains valid for all emitted attributes.
+- Study notes:
+  - Read `efx_siena_mcdi_mon_probe()` carefully; it contains the discovery algorithm, port filtering, threshold extraction, and sysfs schema generation.
+  - `efx_siena_mcdi_sensor_event()` is independent of hwmon registration and provides the fast path for firmware-originated warning/fatal logging.

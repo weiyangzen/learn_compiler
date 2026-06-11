@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/crypto/chelsio/chcr_algo.c
+
+Source group: `group-001233-702daade05e1`
+Grouped report: `Docs/researches/groups/group-001233-702daade05e1_research.md`
+
+## `sources/bpf-next/drivers/crypto/chelsio/chcr_algo.c`
+Main implementation of the Chelsio T6 crypto offload path: it builds firmware work requests (`create_wreq`, `create_cipher_wr`, `create_hash_wr`, `create_authenc_wr`, `create_aead_ccm_wr`, `create_gcm_wr`), manages DMA/scatterlists, and exposes skcipher/ahash/aead operations plus algorithm registration tables in `driver_algs`. Key symbols are the request/context helpers (`AEAD_CTX`, `ABLK_CTX`, `HMAC_CTX`, `GCM_CTX`, `AUTHENC_CTX`), per-op state machines (`process_cipher`, `chcr_handle_*_resp`, `chcr_ahash_continue`, `chcr_aead_op`), key setup (`get_aes_decrypt_key`, `chcr_prepare_hmac_key`, `*_setkey`), and SG walkers (`ulptx_walk_*`, `dsgl_walk_*`). It depends heavily on Linux Crypto API internals, DMA/SG APIs, Chelsio CPL/ULP/T4 message formats from the local headers, and software fallbacks for unsupported/request-fragment edge cases; integration-wise this is the protocol glue between kernel crypto requests and Chelsio firmware. Risk surface is high because correctness depends on exact hardware field packing, per-mode IV/tag handling, partial-request continuation, and balanced DMA/inflight cleanup; study this file together with `chcr_crypto.h`/`chcr_algo.h` to understand request layout, subtype dispatch, and fallback boundaries.

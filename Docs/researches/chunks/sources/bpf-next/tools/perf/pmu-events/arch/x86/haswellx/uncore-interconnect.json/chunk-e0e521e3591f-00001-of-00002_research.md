@@ -1,0 +1,11 @@
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/haswellx/uncore-interconnect.json`
+
+**Purpose:** Data-only PMU event table for Haswell X uncore interconnect monitoring. The visible chunk is a JSON array of event objects describing perf-visible uncore events for IRP, QPI, R3QPI, and SBOX units.
+
+**Important configuration/symbols:** Each event is keyed mainly by `EventName`, with hardware selector fields such as `EventCode`, `UMask`, `Counter`, `Unit`, and `PerPkg`. Common units include `IRP`, `QPI`, `R3QPI`, and `SBOX`. Event families cover cache/transaction occupancy, coherent ops, ingress/egress queues, QPI flits, power-state cycles, link credits, ring usage, credit starvation, bypass, and backpressure.
+
+**Dependencies/integration role:** This file is declarative input for the perf PMU events database under `tools/perf/pmu-events`. It provides architecture-specific event metadata that tooling can transform into perf event aliases and descriptions. It depends on the expected PMU-events JSON field schema, not on executable code in this chunk.
+
+**Risks/quality notes:** The chunk is not a complete JSON file view and ends mid-object, so it is not independently parseable. Some visible descriptions appear inconsistent with names, e.g. several `UNC_Q_RxL_STALLS_*` entries have BGF suffixes that do not match their brief/public message class labels, and `UNC_R3_TxR_NACK.*` labels/descriptions look swapped in places. There are typos or incomplete vendor text such as `PCIDCAHin5t`, `bypasssed`, `waitng`, `Event` where `Even` appears intended, and `NCS is commonly used for ?`. Some events omit `EventCode` in the visible portion, notably several QPI Tx flit group entries and clocktick-style entries; consumers must tolerate that if valid for the schema.
+
+**Study notes:** Treat `EventName` as the stable public alias and `EventCode`/`UMask` as the hardware programming tuple. Many families intentionally reuse one `EventCode` with different `UMask` filters. Occupancy events are commonly paired with “cycles not empty” or “inserts/allocations” events to derive average occupancy or queue lifetime. QPI flit descriptions distinguish protocol bandwidth from data bandwidth and note L0 versus L0p interpretation.

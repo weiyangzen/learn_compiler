@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/tools/perf/pmu-events/arch/powerpc/power10/datasource.json
+
+Source group: `group-004451-e858edde4d52`
+Grouped report: `Docs/researches/groups/group-004451-e858edde4d52_research.md`
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/powerpc/power10/datasource.json`
+Defines an extremely large POWER10 data-source attribution matrix for instruction/data reload provenance, including local L1/L2/L3, other cores’ caches by regent/non-regent, local/remote/distant memory, OpenCAPI cache/memory, and `_ALL` or `PM_MRK_*` marked-instruction variants. Important configuration patterns are the naming families (`PM_DATA_FROM_*`, `PM_INST_FROM_*`, `_ALL`, `_DSRC`, `_NO_CONFLICT`, `_MEPF`, `_CONFLICT`, `PM_MRK_*`) and several descriptions that say counts should be multiplied by 2 because of a 2:1 clock domain/time-slicing. Dependencies include POWER10 MMCR3 source-select machinery, marked-event support, and perf’s ability to surface many raw encodings without collapsing them. Integration role is very fine-grained latency/source analysis for cache-miss attribution and marked-instruction sampling. Risks are high: combinatorial event explosion, easy misselection of demand-only vs demand+prefetch variants, and architecture-specific topological terms like regent that must be understood before interpretation. Study note: this file is best navigated by prefix family, not linearly.

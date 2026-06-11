@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/gpu/drm/drm_gpuvm.c
+
+Source group: `group-001633-68509cc446c3`
+Grouped report: `Docs/researches/groups/group-001633-68509cc446c3_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/drm_gpuvm.c`
+- **Purpose:** Core DRM GPU virtual memory manager. It tracks GPU VA mappings (`struct drm_gpuva`) inside a VM (`struct drm_gpuvm`), associates them with backing GEM objects via `struct drm_gpuvm_bo`, and provides split/merge/remap operation generation for VM bind style APIs.
+- **Important symbols:** `drm_gpuvm_init()/put()`, `drm_gpuva_insert()/remove()/find*()`, `drm_gpuva_link()/unlink()`, `drm_gpuvm_bo_create()/find()/obtain_*()/put*()`, `drm_gpuvm_prepare_*()`, `drm_gpuvm_exec_lock*()`, `drm_gpuvm_validate()`, `drm_gpuvm_sm_map()/sm_unmap()`, `drm_gpuvm_*_ops_create()`, `drm_gpuva_ops_free()`. The file builds an interval tree over VA ranges and also maintains ordered list traversal state.
+- **Dependencies/configuration:** Uses `drm/drm_gpuvm.h`, GEM object lifetime/locking, `drm_exec`, `dma_resv`, interval tree helpers, rbtrees, spinlocks, mutexes, krefs, and llist deferred cleanup. Behavior changes materially with `DRM_GPUVM_RESV_PROTECTED` and “immediate mode” assumptions.
+- **Integration role:** Drivers embed `drm_gpuvm`/`drm_gpuva`, call split/merge helpers to derive page-table updates, and use the extobj/evict lists plus `drm_exec` helpers to lock relevant BOs and validate evicted objects. The reserved `kernel_alloc_node` is inserted into the VA tree to block kernel-owned address space.
+- **Risks:** Correctness depends heavily on caller locking discipline; the file explicitly does not serialize VA-tree or GEM gpuva-list operations for drivers. Deferred `vm_bo` cleanup creates “zombie” entries that must be skipped and later drained by `drm_gpuvm_bo_deferred_cleanup()`. Generated op lists are only valid until the caller updates the VM state; reusing them after intervening mutations would stale. Address/range overflow and reserved-range overlap are guarded, but many helpers assume callers pass already-validated ranges.
+- **Study notes:** `madvise` mode is a distinct traversal path layered onto the same map engine: it suppresses unmaps and only emits remap/map operations around boundaries. `drm_gpuva_remap()` removes the old VA first, then inserts `prev`/`next` fragments. The lockless extobj/evict iteration macros temporarily move items to a caller-local list and require `restore_vm_bo_list()` afterward.

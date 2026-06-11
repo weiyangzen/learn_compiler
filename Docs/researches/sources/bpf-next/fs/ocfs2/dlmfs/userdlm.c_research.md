@@ -1,0 +1,14 @@
+# Research: sources/bpf-next/fs/ocfs2/dlmfs/userdlm.c
+
+Source group: `group-003642-44d72cbff43a`
+Grouped report: `Docs/researches/groups/group-003642-44d72cbff43a_research.md`
+
+## `sources/bpf-next/fs/ocfs2/dlmfs/userdlm.c`
+- Purpose: userspace-facing lock manager shim for `dlmfs`. It adapts VFS open/close/read/write/poll operations onto OCFS2 DLM cluster locks, tracks local holders, handles AST/BAST/unlock AST callbacks, and runs asynchronous downconverts when blocked by other nodes.
+- Important symbols: `struct user_lock_res` state is manipulated through `l_flags`, `l_level`, `l_requested`, `l_blocking`, and holder counts. `user_ast()` completes grants/converts and clears `USER_LOCK_BUSY`. `user_bast()` marks `USER_LOCK_BLOCKED` and queues work. `user_unlock_ast()` handles teardown and cancel completion. `user_dlm_unblock_lock()` is the workqueue handler that either sends `DLM_LKF_CANCEL` for an outstanding convert or performs a downconvert with `DLM_LKF_CONVERT|DLM_LKF_VALBLK`.
+- Lock acquisition logic: `user_dlm_cluster_lock()` loops until the requested EX/PR level is compatible with current state. It waits on `USER_LOCK_BUSY` and incompatible `USER_LOCK_BLOCKED`, upgrades via `ocfs2_dlm_lock()` when needed, and only increments holder counts once the lock is locally usable.
+- Unlock/teardown logic: `user_dlm_cluster_unlock()` only decrements local holder counters and conditionally queues an unblock worker; it does not directly call the cluster DLM. Actual full unlock happens in `user_dlm_destroy_lock()`, which enters teardown, waits for no busy operation and no holders, then calls `ocfs2_dlm_unlock(..., DLM_LKF_VALBLK)` to release the clustered lock while preserving the LVB.
+- Dependencies/integration: depends on OCFS2 stack-glue APIs (`ocfs2_dlm_lock`, `ocfs2_dlm_unlock`, `ocfs2_cluster_connect_agnostic`, `ocfs2_cluster_disconnect`, `ocfs2_dlm_lvb*` helpers). It uses the global `user_dlm_worker` created in `dlmfs.c` and derives back-pointers to inodes and cluster connections through `dlmfs_inode_private`.
+- Protocol declaration: `user_dlm_lproto` exposes max protocol version from `ocfs2_lockingver.h` and registers `user_ast`, `user_bast`, and `user_unlock_ast`. `user_dlm_set_locking_protocol()` publishes that max version globally before filesystem registration.
+- Risks: holder counts and cluster lock state intentionally diverge; a file may have multiple local holders but only one clustered lock. The unblock worker relies on queued inode refs to keep objects alive across async work. State transitions around `USER_LOCK_BUSY`, `USER_LOCK_BLOCKED`, `USER_LOCK_IN_CANCEL`, and `USER_LOCK_IN_TEARDOWN` are subtle and race-sensitive.
+- Study notes: this layer only models EX/PR/IV semantics. It deliberately ignores recovery callbacks (`user_dlm_recovery_handler_noop`) and instead relies on the lower DLM to reestablish correctness underneath.

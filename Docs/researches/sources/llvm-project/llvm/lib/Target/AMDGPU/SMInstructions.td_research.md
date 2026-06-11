@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/llvm/lib/Target/AMDGPU/SMInstructions.td
+
+Source group: `group-006463-b486672b0cf2`
+Grouped report: `Docs/researches/groups/group-006463-b486672b0cf2_research.md`
+
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/SMInstructions.td`
+- Purpose: Large TableGen source defining AMDGPU scalar-memory instructions: pseudo forms, real encodings, selection patterns, cache-policy operands, scalar atomics, probes, discards, and prefetches across GFX6 through GFX13.
+- Important symbols/configuration: Core abstractions are `SM_Pseudo`, `SM_Real`, `OffsetMode` (`IMM_Offset`, `SGPR_Offset`, `SGPR_IMM_Offset`, `SGPR_IMM_OptOffset`), load/store/atomic/probe/prefetch pseudo classes, and generation-specific real encoders like `SMRD_Real_si`, `SMEM_Real_vi`, `SMEM_Real_gfx10`, `SMEM_Real_gfx11`, `SMEM_Real_gfx12`, `SMEM_Real_gfx13`. Selection support comes from `SMRDLoadPat`, `SMRDImm`/`SMRDSgpr*` complex patterns, `SMRD_Pattern`, `SMLoad_Pattern`, `ScalarLoadWithExtensionPat`, `ScalarBufferLoadIntrinsicPat`, and `SMPrefetchPat`. `SMInfoTable` builds opcode metadata.
+- Dependencies: Built on AMDGPU TableGen infrastructure (`InstSI`, `SIMCInstr`, encoding families, register classes, subtarget predicates, cache-policy operands, pattern fragments, complex selectors). Scheduling is tied to `SchedRW = [WriteSMEM]`, which links back to the scheduling definitions in `SISchedule.td`.
+- Integration role: This file is both ISA description and instruction-selection glue. It controls assembler/disassembler encodings, pseudo-to-real expansion, legal operand forms, mnemonic aliases (`S_LOAD_B32` etc. on newer generations), and the preference for SMRD/SMEM scalar loads over other memory paths via pattern complexity.
+- Risks: There are many generation-specific encoding differences and explicit caveats: GFX8 vs GFX9 offset semantics, alternate non-parsable GFX9 SGPR encodings, M0 hazards avoided via `SReg_32_XM0*`, and differing cache-policy bit layouts on GFX10+ and GFX12+. Because pseudo flags are copied into real instructions, mismatches can silently affect side effects, atomic flags, or named operands.
+- Study notes: The pseudo layer is the semantic center; real classes mostly copy flags and map bitfields. The file also shows the ISA evolution clearly: SI/CI use SMRD-style encodings, VI/GFX9 unify on SMEM, GFX10+ reshuffles cache bits, and GFX12/GFX13 add narrower op fields plus scalar prefetch/load-extension forms.

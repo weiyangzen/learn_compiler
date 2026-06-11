@@ -1,0 +1,118 @@
+## `sources/bpf-next/drivers/net/wireless/ath/ath10k/core.c`
+- Purpose: main ath10k core bring-up/orchestration file. It selects hardware parameters, loads board/firmware/calibration artifacts, boots firmware through BMI/HTC/WMI/HTT/HIF, manages stop/restart/recovery, and wires optional facilities like coredump, debug, LEDs, and BT coexistence.
+- Important symbols/config:
+  - Module params: `ath10k_debug_mask`, `ath10k_cryptmode_param`, `uart_print`, `skip_otp`, `fw_diag_log`, `ath10k_frame_mode`, `ath10k_coredump_mask`.
+  - `ath10k_hw_params_list[]`: per-chip/per-bus capability table; this is the central hardware compatibility matrix and includes firmware directories, board sizes, clocks, credit quirks, diagnostic download support, peer counts, SAR/coex/restart behavior.
+  - Firmware feature string table `ath10k_core_fw_feature_str[]` and helpers expose feature bitmaps from firmware metadata.
+- Dependencies/integration:
+  - Heavy dependency on BMI (`ath10k_bmi_*`) for pre-boot memory/register programming and OTP execution.
+  - Uses HIF/HTC/WMI/HTT layers in strict boot order via `ath10k_core_start()`.
+  - Board/firmware selection depends on DMI, DT, NVMEM, calibration files, and device IDs; `ath10k_core_probe_fw()` is the probe-time capability discovery path before mac80211 registration.
+  - Recovery path integrates with coredump (`ath10k_coredump_submit()`), mac80211 restart, and driver workqueues.
+- Key flows:
+  - Firmware/board parsing: `ath10k_core_fetch_firmware_api_n()` parses IE-based `firmware-*.bin`; board fetch supports API 2 IE search with multiple fallback board names, then API 1 flat files.
+  - Calibration precedence: pre-cal NVMEM/file/DT, then normal cal NVMEM/file/DT/EEPROM, then OTP fallback.
+  - Boot path: configure target -> calibration/OTP -> firmware download -> UART/SDIO init -> HTC/WMI/HTT/HIF connect -> service ready/unified ready -> resource config -> rx filter workaround -> debug/LED start.
+- Risks:
+  - Many fallback chains and hardware-specific branches; regressions can be device- or bus-specific and hard to test broadly.
+  - Lifetime coupling is subtle: firmware/board pointers often alias into `struct firmware` blobs and must remain valid until explicit release.
+  - Recovery logic mixes atomics, completions, and workqueues; duplicate recovery avoidance is present but race-prone by nature.
+  - Several paths tolerate partial failure and continue, so behavior can degrade silently depending on platform data presence.
+- Study notes:
+  - Read `ath10k_init_hw_params()`, `ath10k_core_probe_fw()`, and `ath10k_core_start()` together; they define the driver’s real initialization contract.
+  - Board-name construction (`variant`, BMI/QMI IDs, PCI IDs) is critical for firmware packaging compatibility.
+  - `ATH10K_FW_FEATURE_NON_BMI` is a major split point: many pre-boot/OTP/calibration paths are bypassed for externally loaded firmware.
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath10k/core.h`
+- Purpose: primary internal header for ath10k core state, enums, firmware metadata, per-peer/vif/station/debug structures, and exported core APIs.
+- Important symbols/config:
+  - Utility macros: `MS`, `SM`, `WO`, `host_interest_item_address()`.
+  - User/firmware-facing enums: `ath10k_fw_features`, `ath10k_state`, `ath10k_firmware_mode`, `ath10k_cal_mode`, `ath10k_dev_flags`, `ath10k_mem`-adjacent stats/container enums.
+  - `struct ath10k_fw_file` and `struct ath10k_fw_components` define the in-memory representation of parsed firmware/board artifacts.
+  - `struct ath10k` is the main driver object; it aggregates HIF/HTC/WMI/HTT state, firmware assets, workqueues, locks, peer/vdev maps, scan state, debug/coredump/testmode/thermal/WoW state, and bus parameters.
+- Dependencies/integration:
+  - Includes ath10k submodules (`htt.h`, `htc.h`, `wmi.h`, `swap.h`, `thermal.h`, `wow.h`, etc.) and mac80211/kernel primitives.
+  - Exposes the data model consumed across the whole driver stack; most `.c` files will share `struct ath10k` fields and completion/workqueue conventions defined here.
+- Risks:
+  - `struct ath10k` is large and highly shared; field ownership is documented inconsistently, so lock discipline (`conf_mutex`, `data_lock`, per-AC locks) matters.
+  - Several enums and structs are ABI-like toward firmware or userspace tooling (`ath10k_fw_features`, crash data contents), so changes have compatibility impact.
+  - Compile-time feature flags (`CONFIG_ATH10K_DEBUGFS`, `CONFIG_DEV_COREDUMP`, `CONFIG_MAC80211_DEBUGFS`) radically alter available fields/APIs via stubs.
+- Study notes:
+  - Use comments marking lock protection and state semantics; they are the main guide for safe access patterns.
+  - `ath10k_peer_stats_enabled()` is a small but important gate combining driver policy and firmware service advertisement.
+  - The header is the best map of which subsystems are first-class in ath10k: scan, recovery, debugfs, spectral, coredump, thermal, WoW, testmode.
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath10k/coredump.c`
+- Purpose: defines firmware crash dump memory layouts per hardware/bus and builds/submits devcoredump payloads.
+- Important symbols/config:
+  - Large static register section tables and `ath10k_mem_region` arrays encode safe dumpable memory/register windows for each chip variant.
+  - `hw_mem_layouts[]` maps `(target_version, hw_rev, bus)` to the correct memory layout.
+  - `ath10k_coredump_build()` emits the binary dump file with TLVs for registers, Copy Engine state, and RAM data.
+- Dependencies/integration:
+  - Consumes `struct ath10k_fw_crash_data` from `struct ath10k`.
+  - Called from recovery/error handling in `core.c`; publishes dump through Linux `dev_coredumpv()`.
+  - Honors global `ath10k_coredump_mask` to include/exclude dump classes.
+- ABI/binary relevance:
+  - Output format is explicit: header `struct ath10k_dump_file_data` plus `struct ath10k_tlv_dump_data` records.
+  - Memory layout tables are effectively hardware ABI knowledge; offsets/ranges must match target silicon behavior.
+- Risks:
+  - Incorrect register section tables can hang buses or read invalid windows; comments already note deliberately skipped regions for this reason.
+  - `ath10k_coredump_destroy()` assumes `fw_crash_data` exists; callers must match create/destroy lifecycle carefully.
+  - RAM dump size is derived from region lengths plus headers, so layout changes directly affect memory pressure.
+- Study notes:
+  - `_ath10k_coredump_get_mem_layout()` is the raw selector; `ath10k_coredump_get_mem_layout()` additionally gates on `ATH10K_FW_CRASH_DUMP_RAM_DATA`.
+  - `ath10k_core_copy_target_iram()` in `core.c` relies on these layouts for IRAM recovery support.
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath10k/coredump.h`
+- Purpose: coredump public interface and on-disk dump format definitions.
+- Important symbols/config:
+  - `enum ath10k_fw_crash_dump_type` defines TLV payload classes.
+  - `struct ath10k_dump_file_data`, `struct ath10k_tlv_dump_data`, and `struct ath10k_dump_ram_data_hdr` define the dump file binary layout.
+  - `enum ath10k_mem_region_type`, `struct ath10k_mem_section`, `struct ath10k_mem_region`, and `struct ath10k_hw_mem_layout` model hardware dumpable memory.
+- Dependencies/integration:
+  - Includes `core.h` and exposes create/register/submit/destroy APIs, with `CONFIG_DEV_COREDUMP` stubs when disabled.
+  - Shares global `ath10k_coredump_mask` with `core.c`.
+- ABI/binary relevance:
+  - The comment explicitly marks `enum ath10k_mem_region_type` as part of userspace ABI.
+  - Packed structs mean field order/size are significant; endian annotations show serialization contract.
+- Risks:
+  - Any format drift in packed structs or enum values breaks dump consumers.
+  - Stubbed-out inline implementations hide feature absence cleanly, so callers may not notice dump support is disabled.
+- Study notes:
+  - This header is the stable reference for parsing ath10k crash dumps; pair it with `coredump.c` for actual population rules.
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath10k/debug.c`
+- Purpose: runtime diagnostics layer. It provides logging helpers, probe/boot info reporting, debugfs controls, firmware/HTT/TPC stats collection, register/memory peek/poke, crash simulation, packet logging, DFS stats, and misc tuning knobs.
+- Important symbols/config:
+  - Logging entry points: `ath10k_info`, `ath10k_err`, `ath10k_warn`, plus debug-only `__ath10k_dbg`/`ath10k_dbg_dump`.
+  - Boot/reporting helpers: `ath10k_debug_print_hwfw_info()`, `ath10k_debug_print_board_info()`, `ath10k_debug_print_boot_info()`.
+  - Debugfs files are created in `ath10k_debug_register()`; availability depends on firmware services and config options.
+  - Periodic HTT stats polling is driven by `debug.htt_stats_dwork` and `ath10k_debug_htt_stats_req()`.
+- Dependencies/integration:
+  - Relies on WMI/HTT/HIF for active device interrogation and control.
+  - Stats/event processing integrates with firmware event handlers elsewhere via `ath10k_debug_fw_stats_process()` and TPC processing callbacks.
+  - Uses `core.c` recovery entry point for `simulate_fw_crash`, `btcoex`, and `peer_stats` restart-triggering changes.
+- Risks:
+  - Many debugfs write handlers can directly crash firmware, write registers/memory, or trigger restart; this is intentional but dangerous.
+  - Access is state-sensitive; most handlers guard on `ATH10K_STATE_ON`/`UTF`, but behavior still depends on live firmware responsiveness.
+  - Large temporary buffers (`vmalloc` up to 1 MiB) and list accumulation for stats can be stress points.
+- Study notes:
+  - `ath10k_debug_fw_stats_process()` shows how multi-part firmware stats streams are reassembled using implicit start/end heuristics.
+  - `ath10k_debug_start()`/`ath10k_debug_stop()` are the runtime hooks tied into normal firmware lifecycle from `core.c`.
+  - The file contains both always-built logging and `CONFIG_ATH10K_DEBUGFS`-gated operational tooling; separate those mentally when tracing code paths.
+
+## `sources/bpf-next/drivers/net/wireless/ath/ath10k/debug.h`
+- Purpose: declarations, feature flags, debug masks, packet-log metadata, and compile-time stubs for the diagnostics layer.
+- Important symbols/config:
+  - `enum ath10k_debug_mask` defines module debug categories used by `ath10k_dbg`.
+  - `enum ath10k_pktlog_filter`, `struct ath10k_pktlog_hdr`, and `ATH10K_FW_STATS_BUF_SIZE` support packet logging and stats tooling.
+  - Exposes debug APIs conditionally; when debugfs/debug support is off, inline stubs preserve call sites without feature code.
+- Dependencies/integration:
+  - Includes `trace.h`; `ath10k_dbg` macro short-circuits unless either debug mask or tracing is enabled.
+  - Bridges `debug.c` into the rest of the driver and into mac80211 ethtool/debugfs hooks.
+- Risks:
+  - Conditional stubs change semantics subtly: some functions become no-ops, some free passed allocations, and some macro pointers become `NULL`.
+  - `ath10k_dbg` behavior depends on both runtime mask and tracepoint enablement, which can confuse expectations when debug output appears absent/present.
+- Study notes:
+  - This header is the contract for what debug features other ath10k files may assume.
+  - Pay attention to the non-debug stub implementations; they document ownership expectations for objects like TPC stats buffers.

@@ -1,0 +1,15 @@
+## `sources/llvm-project/clang/test/OpenMP/teams_distribute_parallel_for_simd_dist_schedule_codegen.cpp`
+
+This chunk is a `FileCheck`-heavy Clang OpenMP codegen test fragment. It validates LLVM IR emitted for `teams distribute parallel for simd` constructs, especially `dist_schedule` behavior across offloaded target regions, VLA-backed arrays, fixed-size arrays, template instantiation, and different ABI/pointer-size check prefixes.
+
+Important checked symbols include `main`, `_Z5tmainIiLi10EEiT_`, and generated OpenMP offload entry functions for source-line regions such as `main_l108`, `main_l113`, `main_l118`, and template regions `l86`, `l91`, `l96`. The checks assert host-side `__tgt_target_kernel` setup, fallback calls on `omp_offload.failed`, and device/outlined-region lowering through `__kmpc_fork_teams`, nested `__kmpc_fork_call`, `__kmpc_for_static_init_4`, and `__kmpc_for_static_fini`.
+
+The test is tightly coupled to OpenMP runtime ABI details. It checks construction of `__tgt_kernel_arguments`, including argument counts, base pointer arrays, pointer arrays, size arrays, mapper arrays, maptypes globals, tripcount fields, and zeroed launch configuration fields. It also checks VLA size calculations, fixed array `dereferenceable(40)` metadata, null dynamic pointers, and mapping metadata names like `.offload_sizes.*` and `.offload_maptypes.*`.
+
+The scheduling behavior is encoded through expected calls to `__kmpc_for_static_init_4` with specific schedule constants and chunk arguments. Visible constants include `92`, `91`, and `34`; the variable chunk-size cases pass captured `M` into the outer distribute schedule, while inner parallel-for/simd work often uses chunk `1`. The generated loop bodies write `0` into `A[i]` or VLA elements and preserve SIMD-related metadata via `!llvm.access.group` and `!llvm.loop`.
+
+`CHECK11` covers offload-oriented lowering with target-kernel packaging and outlined teams/parallel functions. `CHECK13` and `CHECK15` cover direct lowered loops with ABI differences visible in pointer alignment, `signext`, VLA index width, and `getelementptr` index types. This makes the file sensitive to target triples, pointer width, and Clang IR formatting.
+
+Main risks are brittleness and maintenance cost. Small OpenMP codegen refactors, runtime ABI struct layout changes, metadata numbering changes, schedule enum changes, or pointer-index normalization can invalidate large regions of checks. The test intentionally uses regex captures for generated offload names and metadata IDs, but still hard-codes many instruction sequences and runtime argument values.
+
+Study notes: read this as an ABI/codegen contract rather than executable application code. Focus on the nesting pattern: host target launch setup, teams outlined function, distribute static init, nested parallel outlined function, inner loop body, final iteration bookkeeping, and fallback host call. The repeated `l86/l91/l96` and `l108/l113/l118` groups show how the same construct is checked for fixed arrays, VLAs, and variable `dist_schedule` chunk sizes.

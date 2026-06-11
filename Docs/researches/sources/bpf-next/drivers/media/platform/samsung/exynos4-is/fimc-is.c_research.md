@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/media/platform/samsung/exynos4-is/fimc-is.c
+
+Source group: `group-002210-34cd4b755750`
+Grouped report: `Docs/researches/groups/group-002210-34cd4b755750_research.md`
+
+## `sources/bpf-next/drivers/media/platform/samsung/exynos4-is/fimc-is.c`
+Purpose: top-level Exynos4x12 FIMC-IS platform driver, covering clocks, PMU/MCUCTL access, firmware loading, coherent memory allocation, sensor discovery, mailbox IRQ handling, debugfs, runtime PM, and module registration. Important symbols: clock management (`fimc_is_get_clocks()`, `fimc_is_setup_clocks()`), sensor parsing (`fimc_is_parse_sensor_config()`), firmware paths (`fimc_is_request_firmware()`, `fimc_is_load_firmware()`, `fimc_is_start_firmware()`), event waiting (`fimc_is_wait_event()`), firmware init sequence (`fimc_is_hw_initialize()`), and `fimc_is_general_irq_handler()` which interprets mailbox replies and flips driver state bits. Dependencies include OF graph/device population, DMA-coherent memory, runtime PM, debugfs, firmware loading, the dummy ISP I2C driver, ISP subdev code, and all FIMC-IS protocol headers. Integration role: owns the firmware CPU, memory map, and subdevice registration for the ISP pipeline. Risks/study notes: firmware lifecycle is complex and state-bit driven; `release_firmware(is->fw.f_w)` inside the async load callback followed by `is->fw.f_w = fw` is unusual and worth rechecking in a deeper audit; suspend/resume paths are marked TODO for system sleep; coherent memory layout and magic-number validation are ABI-critical.

@@ -1,0 +1,13 @@
+## `sources/libabigail/tests/data/test-diff-suppr/test45-abi.xml`
+
+**Purpose:** Partial ABIXML ABI corpus used as test data. This chunk records a large exported ELF symbol table plus ABI type/declaration metadata for a 64-bit C89 Linux kernel build, with source paths such as `init/main.c`, `init/version.c`, `include/linux/...`, `include/uapi/...`, and `arch/arm64/...`.
+
+**Important symbols/configuration:** The visible ELF function symbols are all `global-binding`, `default-visibility`, and `is-defined='yes'`. They cover broad kernel subsystems: USB gadget/HCD/usbnet, V4L2/video, VFS, virtio/virtqueue/vring/vsock, vmalloc/vmap, wait/wake/workqueue, wireless/wiphy, XArray, XDP, XFRM/IPsec, netfilter `xt_*`, xxhash, xz, zlib, and zsmalloc. Variable symbols include CPU masks, tracepoints, cgroup globals, crypto tables, bus types, network protocol globals, sysctls, workqueues, kernel namespace/task globals, and module/driver state, usually with explicit byte `size`.
+
+**ABI declarations:** The `abi-instr` for `init/main.c` defines primitive types, `system_states`, and exported variables `loops_per_jiffy`, `system_state`, `static_key_initialized`, and `reset_devices` with `elf-symbol-id` links. The `init/version.c` instruction opens a much richer type graph: arrays, forward declarations, `uts_namespace`, `kref`, `refcount_t`, `atomic_t`, `new_utsname`, `ns_common`, `proc_ns_operations`, and a large partial `task_struct` layout with offsets, member types, and source line references. The chunk also captures arm64-specific `thread_info` and early `sched_entity` layout.
+
+**Dependencies/integration role:** The data depends on libabigail’s ABIXML vocabulary: `elf-symbol`, `abi-instr`, `type-decl`, `typedef-decl`, `class-decl`, `array-type-def`, `enum-decl`, and `var-decl`. It integrates ELF symbol information with DWARF-derived type/layout information by shared symbol names and internal `type-id` references.
+
+**Risks:** This chunk is not standalone XML; it starts mid-attribute and ends mid-declaration. Manual edits are risky because `type-id` references, bit offsets, sizes, and `elf-symbol-id` links must remain consistent. The ABI is architecture/configuration sensitive: address size, arm64 headers, kernel config, and compiler debug output affect layouts and symbol presence.
+
+**Study notes:** Treat this as generated ABI evidence, not hand-authored source. For diff/suppression behavior, the useful anchors are symbol binding/visibility/definedness, variable sizes, declaration source locations, struct member offsets, anonymous type naming, and whether declarations are complete or `is-declaration-only`.

@@ -1,0 +1,53 @@
+## `sources/bpf-next/drivers/scsi/bfa/bfa_svc.c`
+- Purpose: monolithic service-layer implementation for the BFA HAL. This file owns protocol/logging helpers (`bfa_plog_*`), FC exchange resources (`FCXP`), lport login service (`LPS`), physical port state/control (`fcport`), remote port lifecycle (`rport`), scatter-gather page pools (`SGPG`), unsolicited frame receive (`UF`), and diagnostic paths (`fcdiag`/`dport`).
+- Important symbols/configuration:
+  - `hal_port_sm_table[]` maps fcport state-machine functions to public `enum bfa_port_states`.
+  - `bfa_plog_*` implements a ring log with typed entries (`INT` vs `STRING`) and FC header capture.
+  - `bfa_fcxp_*` manages request/response exchange objects, DMA payload layout, queue-full waits, send completion dispatch, and firmware ISR handling.
+  - `bfa_lps_sm_*` is the login/logout FSM for FLOGI/FDISC/N2N PID handling, with firmware-response and CVL event processing.
+  - `bfa_fcport_sm_*` plus `bfa_fcport_ln_sm_*` split physical port control from upper-layer link-notification coalescing.
+  - `bfa_rport_sm_*` manages firmware create/delete, offline/delete races, QoS SCNs, and IOC failure recovery for remote ports.
+  - `bfa_sgpg_*`, `bfa_uf_*`, `bfa_fcdiag_*`, and `bfa_dport_*` are resource/diagnostic subsystems layered on the same request-queue and callback infrastructure.
+- Dependencies: heavily tied to `bfad_drv.h`, `bfad_im.h`, `bfa_plog.h`, `bfa_cs.h`, `bfa_modules.h`, Linux list/timer/DMA helpers, and the firmware-interface message types/macros (`bfi_*`, `bfa_reqq_*`, `bfi_h2i_set`, `bfa_mem_*`, `bfa_cb_queue`).
+- Integration role: this is the core “glue” between upper driver/FCS objects and firmware queues. Most public APIs in `bfa_svc.h` land here, and most interrupt completions from firmware are decoded here before being turned into driver callbacks or state-machine events.
+- Risks visible in code:
+  - Several endian conversions look reversed for firmware-to-host paths, e.g. `bfa_fcport_isr()` uses `cpu_to_be16()` on response config fields and `bfa_dport_req_comp()` / `bfa_dport_scn()` use `cpu_to_be32()` where reads from firmware appear intended.
+  - `bfa_fcxp_walloc_cancel()` warns unless a waiter is on both request and response wait queues simultaneously; the `||` condition looks logically wrong for a mutually exclusive queue membership check.
+  - `bfa_lps_logout_comp()` directly calls `bfa_cb_lps_fdisclogo_comp()` for `fdisc`, but the `fcs` path has no visible `else` call to `bfa_cb_lps_flogo_comp()`, unlike the queued callback path.
+  - Resource/state logic is callback-heavy and queue-based; mistakes around `list_del`, `bfa_reqq_wcancel`, and deferred completion paths can easily create lifetime bugs.
+  - `bfa_rport_online()` warns on `max_frmsz == 0` and then immediately handles that case by defaulting to `FC_MIN_PDUSZ`; that suggests inconsistent expectations at the API boundary.
+- Study notes: read this by subsystem, not top-to-bottom. Good anchor points are `bfa_fcxp_send()`, `bfa_lps_flogi()`, `bfa_fcport_enable()/disable()`, `bfa_rport_create()/online()`, `bfa_uf_start()`, and `bfa_dport_enable()/start()/show()`, then trace each into its FSM and ISR counterpart.
+
+## `sources/bpf-next/drivers/scsi/bfa/bfa_svc.h`
+- Purpose: shared service-layer interface and data-model header for the BFA HAL. It defines module state, queue elements, public APIs, and the state-machine event enums used by `bfa_svc.c`.
+- Important symbols/configuration:
+  - Resource sizing macros: `BFA_SGPG_MIN/MAX`, `BFA_FCXP_MIN/MAX`, `BFA_UF_MIN/MAX`, `BFA_RPORT_MIN`, buffer sizes, DMA segment-count macros, and payload-address helpers like `BFA_FCXP_REQ_PLD_PA`.
+  - Core module structs: `bfa_sgpg_mod_s`, `bfa_fcxp_mod_s`, `bfa_rport_mod_s`, `bfa_uf_mod_s`, `bfa_lps_mod_s`, `bfa_fcport_s`, `bfa_fcdiag_s`, `bfa_dport_s`.
+  - State-machine contracts: `enum bfa_lps_event`, `enum bfa_fcport_sm_event`, `enum bfa_fcport_ln_sm_event`, `enum bfa_rport_event`, `enum bfa_dport_sm_event`, plus function-pointer typedefs for each FSM.
+  - Callback/API surface: FCXP alloc/send/free, rport create/online/speed, unsolicited frame receive registration, LPS login/logout, fcport config/stat APIs, and diag/dport operations.
+- Dependencies: pulls in `bfa_cs.h` and `bfi_ms.h`, so this header sits directly on top of common BFA types and firmware message layout definitions. Many fields embed firmware-facing structs or DMA addresses, so layout matters.
+- Integration role: this is the central contract between the BFA core, the Linux driver glue, and the firmware transport layer. `struct bfa_s` exposes these modules through `bfa->modules.*`, and callers use the macros here to traverse module-owned arrays and queues.
+- Risks visible in the interface:
+  - The header is very broad; unrelated services share one namespace and one include surface, increasing coupling.
+  - Several structs contain queue nodes, wait objects, and callback fields together, so callers must obey strict ownership/lifetime rules.
+  - `struct bfa_rport_info_s` uses bitfields for PID/tag packing; that is compact but easy to misuse if assumptions about width or layout leak across boundaries.
+  - FCXP/UF/SGPG helper macros encode DMA layout arithmetic inline; any mismatch with allocator sizing in the `.c` file would be subtle and hardware-visible.
+- Study notes: start with the `*_MOD()` / `*_FROM_TAG()` macros to understand object ownership, then use the event enums as a map for the FSMs implemented in `bfa_svc.c`.
+
+## `sources/bpf-next/drivers/scsi/bfa/bfad.c`
+- Purpose: Linux PCI driver entrypoint and lifecycle manager for the BR-series adapter. It handles module parameters, firmware loading, PCI/MSI-X setup, HAL memory allocation, BFA/FCS attach/start/stop, and PCI error recovery.
+- Important symbols/configuration:
+  - Global module params expose queue/resource sizing and behavior knobs: `num_rports`, `num_ios`, `num_fcxps`, `num_ufbufs`, `num_sgpgs`, `reqq_size`, `rspq_size`, `rport_del_timeout`, `bfa_linkup_delay`, `fdmi_enable`, `pcie_max_read_reqsz`, `max_rport_logins`, etc.
+  - Firmware filenames are fixed by ASIC family: `BFAD_FW_FILE_CB`, `BFAD_FW_FILE_CT`, `BFAD_FW_FILE_CT2`.
+  - `bfad_sm_*` is the driver-instance FSM spanning probe/init/operational/stop/failure.
+  - `bfad_hal_mem_alloc()` and `bfad_hal_mem_release()` materialize the memory plan produced by `bfa_cfg_get_meminfo()`.
+  - Interrupt flow is split between line-based `bfad_intx()` and MSI-X `bfad_msix()`, with `bfad_setup_intr()` deciding the path.
+  - PCI error recovery is explicitly wired through `bfad_pci_error_detected`, `bfad_pci_slot_reset`, `bfad_pci_mmio_enabled`, and `bfad_pci_resume`.
+- Dependencies: standard Linux PCI, firmware, timer, IRQ, workqueue, completion, and kthread APIs; BFA core (`bfa_attach`, `bfa_iocfc_*`), FCS (`bfa_fcs_*`), and IM/SCSI glue (`bfad_im_*`).
+- Integration role: this file is the kernel-facing shell around the service/HAL code. It converts Linux probe/remove/error-recovery events into BFA attach/init/start/stop flows and provides the policy/config layer above the generic BFA services.
+- Risks visible in code:
+  - `bfad_read_firmware()` calls `release_firmware(fw)` even when `request_firmware()` failed, leaving `fw` potentially uninitialized.
+  - The init path is subtle: a dormant kthread created in `bfad_sm_uninit()` is later used as a delayed “HAL init success” notifier after `bfa_cb_init()`. That coupling is easy to break when changing startup sequencing.
+  - Firmware images are cached in global module-scope pointers/sizes, so lifetime is module-wide rather than device-wide.
+  - Interrupt setup/fallback has multiple branches (full MSI-X, 1-vector retry on CT, INTx fallback), which complicates cleanup symmetry.
+- Study notes: best entry sequence is `bfad_pci_probe()` -> `bfad_drv_init()` -> `bfa_sm_send_event(...BFAD_E_CREATE)` -> `bfad_sm_created()`/`bfad_sm_initializing()` -> `bfad_start_ops()`. For teardown, follow `bfad_pci_remove()` and the PCI error handlers in parallel.

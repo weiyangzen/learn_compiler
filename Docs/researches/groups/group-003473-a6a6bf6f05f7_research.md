@@ -1,0 +1,112 @@
+## `sources/bpf-next/drivers/vhost/net.c`
+- Purpose: host-kernel virtio-net backend for `/dev/vhost-net`, implementing TX/RX datapaths on top of generic `vhost_dev`/`vhost_virtqueue` plus socket, tap, tun, and XDP integration.
+- Important symbols/config:
+  - `experimental_zcopytx` module param gates TX zerocopy; `vhost_net_zcopy_mask` enables per-VQ zerocopy support.
+  - `VHOST_NET_WEIGHT`, `VHOST_NET_PKT_WEIGHT`, `VHOST_MAX_PEND`, `VHOST_GOODCOPY_LEN`, `VHOST_NET_BATCH` tune fairness, batching, and zerocopy thresholds.
+  - `struct vhost_net`, `struct vhost_net_virtqueue`, and `struct vhost_net_ubuf_ref` hold per-device state, per-VQ batching/zerocopy state, and outstanding ubuf lifetime tracking.
+  - `vhost_net_bits[]` and `VHOST_NET_BACKEND_FEATURES` define guest/backend ABI surface.
+- Dependencies/integration:
+  - Built on generic helpers from local `vhost.h`/`vhost.c`: `vhost_dev_init`, `vhost_get_vq_desc_n`, `vhost_add_used_and_signal_n`, `vhost_vring_ioctl`, `vhost_chr_*`.
+  - Talks to AF_PACKET raw sockets, tun/tap backends, ptr rings, `sendmsg`/`recvmsg`, and XDP frame batching.
+  - Device lifecycle is via miscdevice `vhost-net`, `open`/`release`, `VHOST_SET_OWNER`, `VHOST_NET_SET_BACKEND`, feature ioctls, and backend feature ioctls.
+- Integration role:
+  - TX path chooses between `handle_tx_copy()` and `handle_tx_zerocopy()`, supports XDP batch send for unlimited sndbuf sockets, and uses `vhost_discard_vq_desc()` rollback on retryable send failures.
+  - RX path fetches socket/tap payloads, allocates guest buffers via `get_rx_bufs()`, optionally synthesizes or patches virtio headers, and writes used entries in batches.
+  - Busy-poll support (`vhost_net_busy_poll*`) couples RX/TX VQs to reduce wakeups/latency.
+- Risks/study notes:
+  - Locking is layered across `dev.mutex`, `vq->mutex`, poll/workqueue context, and RCU-based zerocopy callbacks; follow `vhost_net_set_backend()`, `vhost_net_flush()`, and `vhost_zerocopy_complete()` carefully.
+  - Zerocopy completion overloads `vq->heads[i].len` with internal DMA state; this is subtle and TX-only.
+  - RX supports both socket queue and tap ptr-ring/XDP sources; study `peek_head_len()`, `vhost_net_buf_*()`, and `sock_hlen`/`vhost_hlen` handling together.
+  - Error paths rely on descriptor discard/re-enable semantics; malformed descriptor formats or partial socket sends can otherwise desynchronize the ring.
+
+## `sources/bpf-next/drivers/vhost/scsi.c`
+- Purpose: vhost kernel TCM fabric driver for virtio-scsi initiators, exposing `/dev/vhost-scsi` and binding guest virtqueues to LIO/target-core sessions and configfs-managed target portal groups.
+- Important symbols/config:
+  - Queue layout enums: control/event/IO VQs; `vhost_scsi_bits[]` exposes `VIRTIO_SCSI_F_HOTPLUG` and `VIRTIO_SCSI_F_T10_PI`.
+  - Module params `inline_sg_cnt` and `max_io_vqs` size preallocated scatterlists and number of IO VQs.
+  - Core state lives in `struct vhost_scsi`, `struct vhost_scsi_virtqueue`, `struct vhost_scsi_cmd`, `struct vhost_scsi_tmf`, `struct vhost_scsi_tpg`, and `struct vhost_scsi_nexus`.
+  - Double inflight slots per VQ (`inflights[2]`, `inflight_idx`) implement flush-safe command tracking.
+- Dependencies/integration:
+  - Heavy dependency on generic vhost core (`vhost_dev_*`, `vhost_vring_ioctl`, work/poll helpers) plus target core fabric APIs (`target_submit`, `target_submit_tmr`, sessions, TPG/WWN configfs hooks).
+  - Uses scatterlist/sg_table mapping, page pinning, and optional copy fallback for misaligned I/O.
+  - Exposes both miscdevice ioctls (`VHOST_SCSI_SET_ENDPOINT`, feature/event ioctls, worker ioctls) and configfs fabric operations (`vhost_scsi_ops`).
+- Integration role:
+  - `vhost_scsi_handle_vq()` parses virtio-scsi command requests, determines direction/protection payload, maps guest iovecs into data/protection SGLs, and submits to target core.
+  - Completion is deferred back into vhost worker context via `completion_list` and `vhost_scsi_complete_cmd_work()`, which writes `virtio_scsi_cmd_resp` and signals used buffers.
+  - Control queue handles TMF and async-notification commands; event queue injects hotplug/reset events and tracks missed events.
+  - Endpoint setup/clear binds a vhost instance to configfs-created TPGs and preallocates per-VQ command resources only after rings are valid.
+- Risks/study notes:
+  - Lock ordering is explicitly documented: `dev.mutex -> vhost_scsi_mutex -> tpg mutex -> vq mutex`; violations would be easy to introduce.
+  - Misaligned data path is performance-sensitive: `vhost_scsi_map_to_sgl()` may reject mappings and fall back to page-copy via `vhost_scsi_copy_iov_to_sgl()`.
+  - Resource teardown is intricate: inflight refs, copied pages vs pinned pages, response iovec allocation, TMF delayed response flushing.
+  - Backend exposure depends on active nexus/session existence; many `-EIO` cases intentionally translate to guest-visible BAD_TARGET rather than local hard failure.
+
+## `sources/bpf-next/drivers/vhost/test.c`
+- Purpose: minimal “null”/simulator backend for `/dev/vhost-test`, mainly exercising generic vhost vring, polling, ownership, and feature plumbing without real device I/O.
+- Important symbols/config:
+  - Single queue device (`VHOST_TEST_VQ_MAX = 1`), only generic `VHOST_FEATURES`.
+  - `VHOST_TEST_WEIGHT` and `VHOST_TEST_PKT_WEIGHT` reuse generic fairness logic.
+  - `struct vhost_test` is just `vhost_dev` plus one `vhost_virtqueue`.
+- Dependencies/integration:
+  - Uses the generic core almost exclusively: `vhost_dev_init`, `vhost_get_vq_desc`, `vhost_add_used_and_signal`, `vhost_vring_ioctl`, `vhost_dev_ioctl`, `vhost_dev_flush`.
+  - IOCTLs add test-specific controls from `test.h`: `VHOST_TEST_RUN` and `VHOST_TEST_SET_BACKEND`.
+- Integration role:
+  - `handle_vq()` drains available descriptors, validates simple TX-style layout (out-only), and immediately completes them with zero length.
+  - `vhost_test_run()` toggles per-VQ backend state between active (`priv = n`) and inactive, after verifying owner and vring access.
+  - `vhost_test_set_backend()` simulates backend bind/unbind and starts/stops kick polling.
+- Risks/study notes:
+  - `static void *backend;` in `vhost_test_set_backend()` is global across devices, so behavior is intentionally simplistic and not instance-isolated.
+  - No payload handling, logging, or data copy means it is best read as a reference for generic control flow, not backend semantics.
+  - Error handling mirrors other drivers: ownership checks, access checks, `VHOST_RESET_OWNER`, and flush on ioctl default path.
+
+## `sources/bpf-next/drivers/vhost/test.h`
+- Purpose: tiny UAPI-style header defining test-driver-specific ioctls.
+- Important symbols/config:
+  - `VHOST_TEST_RUN`: start/stop the virtio null-device test (`0` disables).
+  - `VHOST_TEST_SET_BACKEND`: bind/unbind the synthetic backend.
+- Dependencies/integration:
+  - Uses `VHOST_VIRTIO` ioctl type space from the wider vhost ABI.
+  - Consumed directly by `test.c`’s ioctl switch.
+- Risks/study notes:
+  - ABI surface is intentionally small; semantics are defined entirely by `test.c`.
+  - Since only numeric ioctl definitions are present, compatibility expectations depend on the generic vhost ioctl conventions already in the kernel ABI.
+
+## `sources/bpf-next/drivers/vhost/vdpa.c`
+- Purpose: bridge between userspace vhost control plane and a kernel `vdpa_device`, exposing a per-device char node (`vhost-vdpa-N`) that programs virtqueues, features, config space, and DMA/IOTLB mappings for hardware or software vDPA backends.
+- Important symbols/config:
+  - Backend feature mask includes IOTLB v2, batching, and ASID support; additional backend capabilities are conditionally surfaced at runtime.
+  - `struct vhost_vdpa` holds `vhost_dev`, `vdpa_device`, per-ASID IOTLB tables, config eventfd, IRQ state, suspend state, and char-device identity.
+  - `struct vhost_vdpa_as` wraps a per-ASID `vhost_iotlb`; `VHOST_VDPA_IOTLB_BUCKETS` is a small hash table for ASIDs.
+- Dependencies/integration:
+  - Depends on generic vhost core for owner/vring/ioctl/message handling, on `vdpa_config_ops` for device-specific operations, and optionally on IOMMU APIs when the backend does not implement its own `set_map`/`dma_map`.
+  - Supports both GPA-to-PA pinning (`pin_user_pages`) and VA/file-backed mapping (`vdpa->use_va`) depending on backend mode.
+  - Uses irq bypass/eventfd hookup for vring callfds and config notifications.
+- Integration role:
+  - `vhost_vdpa_unlocked_ioctl()` is the main control surface for status/config/features/backend-features/suspend-resume and falls through to generic vring ops via `vhost_vdpa_vring_ioctl()`.
+  - `vhost_vdpa_process_iotlb_msg()` implements per-ASID update/invalidate/batch operations and dispatches map/unmap to device ops or IOMMU.
+  - Probe/remove create one char device per discovered `vdpa_device`; open/reset allocates runtime vhost state and release fully resets/unbinds.
+- Risks/study notes:
+  - Mapping paths are subtle: `use_va` stores `vdpa_map_file` ownership on mappings, while PA mode pins user pages and accounts them in `mm->pinned_vm`.
+  - Batched IOTLB updates are ASID-sensitive; cross-ASID batch misuse is rejected.
+  - Several vring changes are blocked while `DRIVER_OK` and not suspended (`SET_VRING_ADDR`, `SET_VRING_BASE`), which is central to safe live reconfiguration.
+  - Persistent-map capability is inferred from backend ops; read `vhost_vdpa_has_persistent_map()` together with reset behavior.
+
+## `sources/bpf-next/drivers/vhost/vhost.c`
+- Purpose: generic vhost core shared by backends, implementing ownership, worker threads/tasks, vring setup and access, descriptor translation, memory tables/IOTLB, dirty logging, poll/work dispatch, and common ioctls.
+- Important symbols/config:
+  - Module params `max_mem_regions`, `max_iotlb_entries`, and `fork_from_owner_default` shape memory/IOTLB limits and worker model.
+  - Core types/functions: `vhost_dev`, `vhost_virtqueue`, `vhost_worker`, `vhost_poll`, `vhost_dev_init`, `vhost_dev_set_owner`, `vhost_vring_ioctl`, `vhost_get_vq_desc_n`, `vhost_add_used_n`, `vhost_chr_{read,write}_iter`.
+  - Cross-endian support is compile-time gated by `CONFIG_VHOST_CROSS_ENDIAN_LEGACY`.
+- Dependencies/integration:
+  - Backends call into this file for device init/cleanup, vring parsing, polling, message queues, busyloop support, backend feature state, and worker management.
+  - Integrates with eventfd, mm/page pinning, cgroups, kthreads or `vhost_task`, interval-tree IOTLB, and dirty-page logging.
+- Integration role:
+  - Worker subsystem supports a default worker plus user-managed workers (`VHOST_NEW_WORKER`, `VHOST_ATTACH_VRING_WORKER`), with RCU-protected per-VQ worker pointers and flush semantics.
+  - Memory management supports both legacy memory tables (`VHOST_SET_MEM_TABLE`) and device IOTLB message streams (`VHOST_IOTLB_MSG{,_V2}`), including miss notification to userspace.
+  - Descriptor engine translates guest vrings into host iovecs, including indirect descriptors, in-order rings, discard rollback, used-ring updates, and notification suppression/event-index logic.
+  - Generic ioctl layer handles owner, log base/fd, vring num/addr/base/kick/call/error/endian/busyloop, and backend-feature storage.
+- Risks/study notes:
+  - Correctness depends on tight memory-ordering and locking discipline; barriers around avail/used indices and notify toggles are part of the ABI, not incidental.
+  - The code distinguishes `umem` vs device `iotlb` paths throughout copy, logging, and address validation; bugs often come from mixing those models.
+  - `vhost_get_vq_desc_n()` plus `vhost_discard_vq_desc()` is the descriptor-consumption contract many backends rely on for retryable failures.
+  - Dirty logging is split between GPA logging and HVA logging via translated iovecs; backends with `VHOST_F_LOG_ALL` need to preserve `log`/`log_num` carefully.

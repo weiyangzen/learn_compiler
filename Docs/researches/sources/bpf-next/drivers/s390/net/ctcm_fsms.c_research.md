@@ -1,0 +1,14 @@
+# Research: sources/bpf-next/drivers/s390/net/ctcm_fsms.c
+
+Source group: `group-003161-8ed149032bf6`
+Grouped report: `Docs/researches/groups/group-003161-8ed149032bf6_research.md`
+
+## `sources/bpf-next/drivers/s390/net/ctcm_fsms.c`
+- Purpose: implements the runtime state machines for the `ctcm` s390 channel-to-channel network driver: per-channel FSMs for classic CTC and MPC mode, plus the interface/device FSM coordinating RX/TX channel lifecycles.
+- Important symbols: `dev_state_names[]`, `dev_event_names[]`, `ctc_ch_event_names[]`, `ctc_ch_state_names[]` provide human-readable FSM tables; `ch_fsm[]` and `ctcmpc_ch_fsm[]` encode channel state/event/action dispatch; `dev_fsm[]` does the same for the netdevice state; exported lengths (`ch_fsm_len`, `mpc_ch_fsm_len`, `dev_fsm_len`) feed generic FSM initialization.
+- Core classic-CTC actions: `ctcm_ccw_check_rc()` converts `ccw_device_*` return codes into FSM events; `chx_txdone()` finalizes TX, updates stats, drains queues, and may chain more data from `collect_queue`; `chx_rx()` validates received block framing and calls `ctcm_unpack_skb()`; `chx_firstio()/chx_rxidle()/ctcm_chx_txidle()` perform startup handshakes; `ctcm_chx_setmode()/start()/haltio()/restart()` drive CCW programs and timers.
+- Core MPC-specific actions: `ctcmpc_chx_txdone()` builds TH/PDU-framed aggregates and handles sweep suppression; `ctcmpc_chx_rx()` routes received data into tasklets depending on MPC group state; `ctcmpc_chx_attn()/attnbusy()/resend()` synchronize XID negotiation with group FSM state; `ctcmpc_chx_send_sweep()` emits sweep request/response packets over the write channel.
+- Dependencies: tightly coupled to `fsm.h` generic FSM engine, `ctcm_main.h` channel/device structures and helpers, `ctcm_mpc.h` TH/PDU/XID formats and group actions, plus s390 CCW I/O (`ccw_device_start`, `ccw_device_halt`, `get_ccwdev_lock`, normalized CDA helpers).
+- Integration role: this is the control plane for the driver. IRQ handling in `ctcm_main.c` turns device status into `CTC_EVENT_*`; transmit/receive paths rely on these FSM transitions to know when buffers are valid, when I/O may start, and when recovery or restart is required.
+- Risks: heavy timer/state coupling means missed `fsm_deltimer()` or unexpected event ordering can cause duplicate I/O or restart loops; several actions do conditional lock acquisition based on event/IRQ context, noted in comments as awkward for static analysis; queue cleanup manually adjusts skb refcounts before freeing, so ownership bugs would be subtle; MPC handshake logic spans both channel and group FSMs and is particularly fragile to race conditions.
+- Study notes: follow three layers together for comprehension: IRQ/status to `CTC_EVENT_*`, channel FSM transitions, then device/group FSM notifications (`DEV_EVENT_*`, `MPCG_EVENT_*`). The two FSM tables are the fastest map of supported recovery behavior.

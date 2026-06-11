@@ -1,0 +1,13 @@
+## `sources/llvm-project/llvm/test/MC/X86/AVX512F_512-32.s`
+
+This is a partial LLVM MC assembler regression test for 32-bit x86 AVX-512F 512-bit instruction encodings. The visible `RUN` line invokes `llvm-mc -triple i386-unknown-unknown --show-encoding %s | FileCheck %s`, so each assembly instruction is assembled and checked against the exact printed mnemonic plus emitted byte encoding.
+
+Important visible coverage includes EVEX-encoded AVX-512 instructions such as `vaddpd`, `vaddps`, `valignd`, `valignq`, `vblendmpd`, `vblendmps`, `vbroadcast*`, `vcmpeq*`, `vcompress*`, many `vcvt*` conversions, `vdiv*`, `vexpand*`, `vextract*`, `vfixupimm*`, and the beginning of `vfmadd132*`. The test stresses AT&T syntax forms using `%zmm`, `%ymm`, `%xmm`, `%k` mask registers, memory operands in 32-bit addressing mode, immediate operands like `$0`, embedded broadcast forms such as `{1to8}` and `{1to16}`, zeroing masks `{z}`, SAE/rounding modifiers like `{sae}`, `{rn-sae}`, `{rd-sae}`, `{ru-sae}`, and `{rz-sae}`.
+
+Dependencies are LLVM’s MC layer and `FileCheck`; there are no source-level imports, functions, or reusable symbols because this is assembly test data. The main configuration dependency is the target triple `i386-unknown-unknown`, which makes the memory operands use 32-bit registers such as `%edx` and `%eax` while still validating AVX-512 encodings.
+
+Its integration role is to lock down X86 assembler parsing and encoder behavior for AVX-512F 512-bit forms. The repeated positive/negative displacement cases, direct absolute memory operands, base/index/scale forms, compressed displacement examples like `512(...)`, `1024(...)`, `2048(...)`, and `4096(...)`, and broadcast vs non-broadcast variants all provide ABI/binary-tooling-relevant coverage: a small encoder change would alter bytes and fail the test.
+
+Risks in this file are mostly maintenance risks. The generated-looking repetition makes it easy for a single CHECK line to drift from its instruction line, especially around masks, `{z}`, broadcasts, and immediate bytes. Because the chunk ends mid-line at `// CHECK: vfmadd132ps %zmm2, %zm`, the visible content is incomplete; no conclusions should be drawn about the rest of the test. Some CHECK comments also vary in trailing whitespace, which is usually harmless but can make generated diffs noisy.
+
+Study notes: read each instruction as a pair: expected disassembly text followed by expected encoding bytes, then the actual assembly input. EVEX prefix byte changes encode operand type, masking, broadcast, SAE/rounding, and zeroing behavior; comparing nearby triplets such as unmasked, `{%k2}`, and `{%k2} {z}` is the quickest way to understand what each modifier changes.

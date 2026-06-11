@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/fs/notify/fanotify/fanotify_user.c
+
+Source group: `group-003629-3f8d6fd67f9c`
+Grouped report: `Docs/researches/groups/group-003629-3f8d6fd67f9c_research.md`
+
+## `sources/bpf-next/fs/notify/fanotify/fanotify_user.c`
+Implements the fanotify userspace interface: sysctls, group/watchdog management for permission events, event dequeue/read/write/ioctl/release file ops, mark add/remove syscalls, and module init for caches and limits. Key symbols are queue sizing constants, sysctl table entries, `get_one_event()`, `copy_event_to_user()`, `process_access_response()`, `do_fanotify_mark()`, `fanotify_init`, and `fanotify_mark`; it also owns the slab caches declared in `fanotify.h`. Dependencies span fsnotify core queues/marks/groups, VFS path resolution and permission checks, exportfs fid capabilities, pidfd creation, mempools for FS error events, and user namespace capability checks. Integration role is the top-level fanotify API surface that translates kernel event objects into the wire format expected by userspace and enforces policy constraints for mark types, fid modes, mount-namespace reporting, and permission-event responses. Major risks are ABI-size mismatches between `fanotify_event_len()` and record-copy routines, complex flag validation branches, weak/strong fsid mixing rules, and lifecycle races around permission events moving from notification queue to `access_list`; study the read/release/response path as one state machine.

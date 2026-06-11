@@ -1,0 +1,214 @@
+## `sources/bpf-next/drivers/nvme/target/core.c`
+- Purpose: central NVMe target framework. It owns global workqueues/caches, transport registration, controller/subsystem/namespace lifecycle, request parsing/completion, async events, keep-alive, and module init/exit.
+- Important symbols/config:
+  - Globals: `nvmet_wq`, `nvmet_aen_wq`, `buffered_io_wq`, `zbd_wq`, `nvmet_bvec_cache`, `nvmet_transports[]`, `cntlid_ida`.
+  - Synchronization: `nvmet_config_sem` protects discovery-relevant config; `nvmet_ana_sem` protects ANA state/counters; per-subsystem `mutex`, per-controller `mutex` and `error_lock`, request/queue `percpu_ref`.
+  - Core request path: `nvmet_req_init`, `nvmet_parse_io_cmd`, `nvmet_req_complete`, `nvmet_req_alloc_sgls`, `nvmet_check_transfer_len`.
+  - Object lifecycle: `nvmet_ns_alloc/enable/disable/free`, `nvmet_alloc_ctrl`, `nvmet_ctrl_put`, `nvmet_subsys_alloc/put`.
+- Dependencies:
+  - Linux block/file/DMA primitives, workqueues, xarray, radix tree, RCU, IDA, PCI P2PDMA, debugfs, tracepoints.
+  - Calls into other target backends/transports via `nvmet_*` helpers from `nvmet.h` and transport ops in `struct nvmet_fabrics_ops`.
+- Integration role:
+  - Dispatches fabrics/admin/I/O commands to backend-specific parsers.
+  - Bridges subsystem namespace state to discovery/AEN behavior.
+  - Provides the exported transport API used by FC/loop and likely other transports outside this prompt.
+- Risks:
+  - Heavy lifecycle/concurrency surface: lock ordering between config semaphores, subsystem mutexes, RCU, workqueues, and `percpu_ref` shutdown is critical.
+  - Namespace disable path depends on removing lookup visibility before draining refs; subtle misuse elsewhere would UAF.
+  - Port enable logic trusts transports to fill `inline_data_size`, `max_queue_size`, `mdts`; invalid transport behavior is only partially clamped.
+  - P2P memory support adds extra device/refcount complexity and transport-device coupling.
+- Study notes:
+  - Read this file as the state-machine backbone: request parse -> backend execute -> completion.
+  - The AEN, keep-alive, and controller creation/destruction flows are the main cross-file coordination points.
+  - `nvmet_find_get_subsys`, `nvmet_host_allowed`, and transport registration are key for connect/discovery behavior.
+
+## `sources/bpf-next/drivers/nvme/target/debugfs.c`
+- Purpose: debugfs exposure for NVMe target subsystems/controllers.
+- Important symbols/config:
+  - Root dentry: `nvmet_debugfs`.
+  - Per-controller files: `port`, `hostnqn`, `kato`, `state`, `host_traddr`, plus `tls_concat` and `tls_key` under `CONFIG_NVME_TARGET_TCP_TLS`.
+  - Macros `NVMET_DEBUGFS_ATTR` and `NVMET_DEBUGFS_RW_ATTR` generate simple `seq_file` operations.
+  - `nvmet_ctrl_state_write` allows forcing fatal state by writing `"fatal"`.
+- Dependencies:
+  - `debugfs`, `seq_file`, target types from `nvmet.h`, optional TLS helpers.
+- Integration role:
+  - `core.c` calls `nvmet_debugfs_subsys_setup/free` and `nvmet_debugfs_ctrl_setup/free` during subsystem/controller lifecycle.
+- Risks:
+  - Debugfs is intentionally mutable for diagnostics; `state` write can trigger controller teardown/fatal handling.
+  - Output is mostly unsynchronized reads of live fields, so snapshots are advisory rather than strongly consistent.
+- Study notes:
+  - Useful map of which controller fields are considered operator-visible.
+  - `host_traddr` is transport-provided, so behavior varies by transport implementation.
+
+## `sources/bpf-next/drivers/nvme/target/debugfs.h`
+- Purpose: compile-time interface for debugfs support.
+- Important symbols/config:
+  - Real declarations when `CONFIG_NVME_TARGET_DEBUGFS` is enabled.
+  - Inline no-op stubs otherwise, preserving call sites in lifecycle code.
+- Dependencies:
+  - Requires forward-declared `struct nvmet_subsys` / `struct nvmet_ctrl` from included compilation units.
+- Integration role:
+  - Lets core/subsystem/controller code call debugfs hooks unconditionally without `#ifdef` noise.
+- Risks:
+  - Minimal; the main detail is that disabled builds silently skip all debugfs setup/teardown.
+- Study notes:
+  - This is a standard kernel optional-feature shim.
+
+## `sources/bpf-next/drivers/nvme/target/discovery.c`
+- Purpose: implements the NVMe-oF discovery subsystem and discovery-controller command handling.
+- Important symbols/config:
+  - Globals: `nvmet_disc_subsys`, `nvmet_genctr`.
+  - Change notification helpers: `nvmet_port_disc_changed`, `nvmet_subsys_disc_changed`, referral enable/disable.
+  - Discovery command execution: `nvmet_execute_disc_get_log_page`, `nvmet_execute_disc_identify`, feature get/set handlers.
+  - Parsing: `nvmet_parse_discovery_cmd`, `nvmet_discovery_cmd_data_len`.
+- Dependencies:
+  - Discovery log/page structures, `nvmet_host_allowed`, config semaphore, AEN helpers, transport `discovery_chg` callback.
+- Integration role:
+  - Builds discovery log entries from current port/subsystem/referral configuration.
+  - Sends discovery-change AENs to discovery controllers and optional transport-specific notifications.
+  - Initializes the synthetic discovery subsystem at module startup.
+- Risks:
+  - Discovery output is generated under `nvmet_config_sem`; callers mutating port/subsystem topology must respect the same locking.
+  - Host visibility filtering is embedded in log construction and change notification, so access-control bugs directly affect discovery exposure.
+- Study notes:
+  - `discovery_log_entries()` and `nvmet_format_discovery_entry()` show exactly what topology data is surfaced.
+  - Referral handling is small but important: referrals are just extra discovery entries backed by `port->referrals`.
+
+## `sources/bpf-next/drivers/nvme/target/fabrics-cmd-auth.c`
+- Purpose: handles NVMe-oF DH-HMAC-CHAP authentication send/receive capsules.
+- Important symbols/config:
+  - Queue auth state: `authenticated`, `dhchap_step`, `dhchap_tid`, challenge/sequence fields, expiry work.
+  - Main handlers: `nvmet_execute_auth_send`, `nvmet_execute_auth_receive`.
+  - Protocol helpers: `nvmet_auth_negotiate`, `nvmet_auth_reply`, `nvmet_auth_challenge`, `nvmet_auth_success1`, `nvmet_auth_failure1`.
+- Dependencies:
+  - `linux/nvme-auth.h`, crypto KPP/HMAC support, optional `CONFIG_NVME_TARGET_TCP_TLS` for secure concatenation / PSK insertion, control-plane auth helpers from `nvmet.h`.
+- Integration role:
+  - Exposed by `fabrics-cmd.c` as fabrics admin/I/O capsule types.
+  - Mutates per-queue auth state and can escalate failures to `nvmet_ctrl_fatal_error`.
+- Risks:
+  - Stateful multi-message protocol with timeout-driven reset; races or partial cleanup can leave queues in awkward auth states.
+  - Behavior changes materially with TLS support and configured DH/hash capabilities.
+  - Auth failures can delete or poison controller usability, so error paths matter as much as success paths.
+- Study notes:
+  - Read as a message-state machine keyed by `req->sq->dhchap_step`.
+  - `auth_send` consumes host payload and advances state; `auth_receive` synthesizes the next protocol message.
+
+## `sources/bpf-next/drivers/nvme/target/fabrics-cmd.c`
+- Purpose: implements generic NVMe Fabrics capsules outside normal admin/I/O opcodes, especially property access and connect.
+- Important symbols/config:
+  - Property handlers: `nvmet_execute_prop_set`, `nvmet_execute_prop_get`.
+  - Parse/data-length helpers for fabrics admin/I/O: `nvmet_parse_fabrics_admin_cmd`, `nvmet_parse_fabrics_io_cmd`, `nvmet_fabrics_*_cmd_data_len`.
+  - Connect flow: `nvmet_parse_connect_cmd`, `nvmet_execute_admin_connect`, `nvmet_execute_io_connect`, `nvmet_install_queue`, `nvmet_connect_result`.
+- Dependencies:
+  - Controller creation in `core.c`, connect structures, optional auth capsule hooks.
+- Integration role:
+  - Entry point for unconnected queues and fabrics-specific command routing.
+  - Connects host queues to target `nvmet_ctrl`, `nvmet_sq`, and `nvmet_cq` objects.
+- Risks:
+  - Queue install is sensitive to ordering and ownership transfer via `cmpxchg` on `sq->ctrl` and `cq->ctrl`.
+  - Connect validation mixes NVMe status, IPO error attribution, and controller allocation side effects.
+  - Admin and I/O connect paths share helpers but differ in controller lookup/creation semantics.
+- Study notes:
+  - This file is the bridge between transport-delivered fabrics capsules and the core target objects.
+  - `nvmet_install_queue` is the concrete queue-binding step to understand after controller allocation.
+
+## `sources/bpf-next/drivers/nvme/target/fc.c`
+- Purpose: full Fibre Channel transport for NVMe target, including LS exchange handling, association/queue management, and FCP data/response movement.
+- Important symbols/config:
+  - Major objects: `nvmet_fc_tgtport`, `nvmet_fc_tgt_assoc`, `nvmet_fc_tgt_queue`, `nvmet_fc_fcp_iod`, `nvmet_fc_ls_iod`.
+  - Transport entrypoints exported to LLDDs: `nvmet_fc_register_targetport`, `nvmet_fc_unregister_targetport`, `nvmet_fc_rcv_ls_req`, `nvmet_fc_rcv_fcp_req`, `nvmet_fc_rcv_fcp_abort`, `nvmet_fc_invalidate_host`.
+  - Transport ops registered with nvmet: `nvmet_fc_tgt_fcp_ops`.
+  - DMA wrappers allow operation with NULL `dev` (notably for loopback-style users).
+- Dependencies:
+  - `linux/nvme-fc-driver.h`, `linux/nvme-fc.h`, host FC definitions from `../host/fc.h`, target core APIs, workqueues, RCU, IDA.
+- Integration role:
+  - Registers as `NVMF_TRTYPE_FC` transport.
+  - Maps FC association/connection concepts onto `nvmet_ctrl`, `nvmet_sq`, and `nvmet_cq`.
+  - Owns FC-specific queueing, deferred request handling, LS request/response formatting, and discovery change signaling.
+- Risks:
+  - This is the most concurrency-heavy file in the subset: RCU lists, refcounts, multiple workqueues, transport callbacks, and abort races.
+  - Deferred FCP request handling (`-EOVERFLOW` path) is intricate and tightly coupled to LLDD contract.
+  - Association teardown deliberately overlaps with outstanding I/O/LS cleanup and host invalidation.
+- Study notes:
+  - Separate it mentally into four layers: target-port registration, LS control path, association/queue lifetime, FCP data path.
+  - The `nvmet_fc_fcp_iod` state machine around `WRITEDATA` / `READDATA` / `RSP` is the core transport execution logic.
+
+## `sources/bpf-next/drivers/nvme/target/fcloop.c`
+- Purpose: FC loopback/simulation transport tying host FC and target FC layers together for testing/debugging.
+- Important symbols/config:
+  - Config/sysfs interface: class `fcloop`, device `ctl`, attributes `add_*`, `del_*`, `set_cmd_drop`.
+  - Core simulated entities: `fcloop_lport`, `fcloop_nport`, `fcloop_rport`, `fcloop_tport`, `fcloop_fcpreq`, `fcloop_lsreq`.
+  - Templates: host-side `fctemplate`, target-side `tgttemplate`.
+  - Fault injection: `drop_opcode`, `drop_instance`, `drop_amount`.
+- Dependencies:
+  - Host NVMe-FC APIs, target NVMe-FC transport APIs, shared `nvmet_wq`.
+- Integration role:
+  - Registers synthetic local/remote/target FC ports and forwards LS/FCP traffic between host and target implementations in-kernel.
+  - Provides a harness for exercising FC target code without real hardware.
+- Risks:
+  - State is driven by ad hoc sysfs commands and shared global lists protected by `fcloop_lock`; teardown ordering is delicate.
+  - Fault injection can intentionally leave requests dropped, useful for testing but easy to misread during debugging.
+  - The looped host/target coupling means both sides’ lifecycle bugs can amplify each other.
+- Study notes:
+  - Treat this as a test shim, not a production transport.
+  - The `*_ls_req`, `*_xmt_ls_rsp`, and `fcloop_fcp_req` paths show how FC target entrypoints are consumed.
+
+## `sources/bpf-next/drivers/nvme/target/io-cmd-bdev.c`
+- Purpose: block-device-backed namespace I/O backend.
+- Important symbols/config:
+  - Namespace setup: `nvmet_bdev_ns_enable/disable/revalidate`, integrity enable helper, ZNS enable handoff.
+  - Identify helpers: `nvmet_bdev_set_limits`, `nvmet_bdev_set_nvm_limits`.
+  - I/O execution: `nvmet_bdev_execute_rw`, `nvmet_bdev_execute_flush`, `nvmet_bdev_execute_dsm`, `nvmet_bdev_execute_write_zeroes`.
+  - Status mapping: `blk_to_nvme_status`.
+- Dependencies:
+  - Block layer BIO APIs, discard/zeroout helpers, optional block integrity, zoned block support.
+- Integration role:
+  - Selected by `core.c` for regular namespaces backed by block devices.
+  - Converts NVMe command semantics into BIO/block-layer operations and completion mapping.
+- Risks:
+  - BIO chaining plus optional integrity payload assembly is subtle, especially for partial mappings and error unwinding.
+  - Status conversion is lossy by design: multiple block errors collapse into a smaller NVMe status set.
+  - Zoned devices alter namespace CSI and backend behavior.
+- Study notes:
+  - Read `nvmet_bdev_execute_rw` alongside `blk_to_nvme_status`; they define most data-path behavior.
+  - Integrity metadata is only active when controller PI support and namespace PI capability align.
+
+## `sources/bpf-next/drivers/nvme/target/io-cmd-file.c`
+- Purpose: file-backed namespace I/O backend, with direct or buffered I/O.
+- Important symbols/config:
+  - Namespace lifecycle: `nvmet_file_ns_enable/disable/revalidate`, `bvec_pool`.
+  - Main I/O path: `nvmet_file_execute_rw`, `nvmet_file_execute_io`, `nvmet_file_submit_bvec`, `nvmet_file_io_done`.
+  - Async/buffered work handlers: `nvmet_file_buffered_io_work`, flush/DSM/write-zeroes work items.
+  - Backend selection is influenced by `ns->buffered_io`.
+- Dependencies:
+  - VFS `read_iter`/`write_iter`, `vfs_fsync`, `vfs_fallocate`, `mempool`, `bio_vec`, shared workqueues.
+- Integration role:
+  - Fallback/backend for namespaces opened as files or when block-device enable returns `-ENOTBLK`.
+  - Provides buffered-I/O mode unavailable in block backend.
+- Risks:
+  - Mixed sync/async behavior depends on `IOCB_NOWAIT`, filesystem support, and mempool fallback.
+  - Large SG counts can force chunked synchronous submission even in buffered mode.
+  - File size bounds and sparse/punch-hole semantics make behavior backend-filesystem dependent.
+- Study notes:
+  - The key decision tree is buffered vs direct and async vs forced sync fallback.
+  - Compare with `io-cmd-bdev.c` to see how file-backed namespaces trade block semantics for VFS flexibility.
+
+## `sources/bpf-next/drivers/nvme/target/loop.c`
+- Purpose: in-kernel NVMe-oF loop transport connecting host nvme-fabrics core to target `nvmet` without external networking.
+- Important symbols/config:
+  - Host controller wrapper: `nvme_loop_ctrl`, per-queue `nvme_loop_queue`, request PDU `nvme_loop_iod`.
+  - Transport registrations: target-side `nvme_loop_ops`, host-side `nvme_loop_transport`.
+  - Queue lifecycle: `nvme_loop_configure_admin_queue`, `nvme_loop_create_io_queues`, `nvme_loop_destroy_*`, reset/shutdown helpers.
+  - Request path: `nvme_loop_queue_rq`, `nvme_loop_execute_work`, `nvme_loop_queue_response`.
+- Dependencies:
+  - Host NVMe fabrics APIs, blk-mq, target request init/completion, shared `nvmet_wq`.
+- Integration role:
+  - Registers as target transport type `NVMF_TRTYPE_LOOP` and as a host fabrics transport named `"loop"`.
+  - Lets host requests become `nvmet_req` objects and target completions become host request completions.
+- Risks:
+  - Queue/controller reset and teardown sequencing spans both host and target abstractions.
+  - Async events are special-cased outside normal request allocation/completion.
+  - Port lookup is simple string matching on `traddr`; with no `traddr`, first port wins.
+- Study notes:
+  - This is the cleanest end-to-end path for understanding host/target integration in one process.
+  - Follow `nvme_loop_queue_rq` -> `nvmet_req_init` -> `req.execute` -> `nvme_loop_queue_response` for the main control flow.

@@ -1,0 +1,17 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/oss/oss_3_0_1_sh_mask.h`
+
+- Purpose: bitfield definition header for AMD OSS 3.0.1 registers. Every macro encodes a field mask and shift using the `REG__FIELD_MASK` / `REG__FIELD__SHIFT` pattern.
+- Important symbols/configuration: major register families are `IH_*` (interrupt handler/ring buffer), `SEM_*` (mailbox/virtualization/error control), `SRBM_*` (system register bus manager, reset/debug/firewall/perf), `SDMA0_*` / `SDMA1_*` plus `GFX`/`RLC0`/`RLC1` context registers, and `HDP_*` / `HDP_XDP_*` (host data path, cache, P2P, flush, mailbox).
+- Dependencies: this file is only useful when paired with register-offset definitions and MMIO helpers; the intended usage is standard bitfield packing/unpacking such as `(value << ...__SHIFT) & ..._MASK`.
+- Integration role: it is low-level ABI data for programming GPU hardware blocks, especially interrupt setup, SDMA rings and IBs, virtualization/VF state, soft reset and debug/error reporting, HDP cache/flush controls, and performance counters.
+- Risks: there is no type safety or validation, so using the wrong field width, writing reserved bits, or mixing masks from a different ASIC revision can silently program incorrect hardware state. The repeated SDMA0/SDMA1 and GFX/RLC register families also make copy/paste mistakes easy.
+- Study notes: read it by prefix rather than linearly. `*_RB_*` controls ring buffers, `*_IB_*` indirect buffers, `*_VF_*` / `*_ACTIVE_FCN_ID` virtualization state, `*_PERF*` counters, and `*_STATUS*` debug/idle signals. One visible anomaly is `HDP_DEBUG0__HDP_DEBUG__SHIFT` / `HDP_DEBUG1__HDP_DEBUG__SHIFT` without companion masks, which suggests some fields are whole-register or generator-produced special cases.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/oss/oss_3_0_d.h`
+
+- Purpose: register address map for OSS 3.0 blocks. It defines MMIO offsets with `mm*` names and indexed/internal register offsets with `ix*` names.
+- Important symbols/configuration: the layout mirrors the mask header’s subsystems: `mmIH_*`, `mmSEM_*`, `mmSRBM_*`, `mmSDMA0_*`, `mmSDMA1_*`, and `mmHDP_*`. The file also exposes dense SDMA context banks (`GFX`, `RLC0`, `RLC1`) and many HDP/XDP P2P/flush/debug registers.
+- Dependencies: consumers need a matching shift/mask header to interpret individual fields. The file itself is pure numeric metadata and assumes external register read/write plumbing plus any required base-address or aperture selection logic.
+- Integration role: it is the canonical source for register offsets used by the driver to address OSS hardware functions, especially interrupt routing, reset/status inspection, DMA engine setup, and HDP cache/P2P coordination.
+- Risks: the header is for `OSS_3_0` while the paired mask file is `OSS_3_0_1`; that close-but-not-identical naming is a real compatibility hazard if code assumes perfect revision alignment. Because everything is raw constants, accidental writes to the wrong block or wrong engine instance are easy and would only fail at runtime.
+- Study notes: the naming is highly structured. `mm` entries are the main MMIO register map; `ix` entries look like indirect/indexed register space. Address ranges also cluster by engine, which helps navigation: `0xe00`-range for IH, `0x390`-range for SRBM, `0x3400`/`0x3600` for SDMA0/1 public regs, `0x3480+`/`0x3680+` for GFX contexts, and `0xb00`/`0xc00` for HDP and HDP_XDP.

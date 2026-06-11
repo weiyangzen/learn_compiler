@@ -1,0 +1,260 @@
+## `sources/bpf-next/drivers/md/dm-zone.c`
+- Purpose: device-mapper zoned-block helper layer. It bridges DM tables/targets with block-layer zone reporting, zone append capability decisions, queue limit derivation, zone revalidation, and zone-reset bitmap generation.
+- Important symbols:
+  - `dm_blk_do_report_zones()` walks DM targets from `args->next_sector`, calling each target’s `report_zones` op until enough zones are reported or disk capacity is reached.
+  - `dm_blk_report_zones()` is the user-facing `gendisk->fops->report_zones` entry. It handles the special `zone_revalidate_map` path used during `__bind()` before the table is live.
+  - `dm_report_zones_cb()` remaps `blk_zone.start/wp` from underlying-device coordinates into target/device-mapper coordinates and forwards to `disk_report_zone()`.
+  - `dm_report_zones()` is the exported helper targets use to implement `target_type.report_zones`.
+  - `dm_is_zone_write()` classifies DM bios that matter for zoned write ordering: regular writes and write-zeroes, excluding flush-only cases and zero-length bios.
+  - `dm_revalidate_zones()` re-runs zone discovery while the mapped device is suspended and may initialize resources needed for zone-append emulation.
+  - `dm_set_zones_restrictions()` derives queue limits such as `max_open_zones`, `max_active_zones`, and zone-append support by iterating target devices.
+  - `dm_finalize_zone_settings()` flips `DMF_EMULATE_ZONE_APPEND` and clears `nr_zones` for non-zoned exposure.
+  - `dm_zone_endio()` fixes the original bio sector after `REQ_OP_ZONE_APPEND`.
+  - `dm_zone_get_reset_bitmap()` reports zones and marks those needing reset.
+- Dependencies/configuration:
+  - Uses DM core types from `dm-core.h` and block-layer zoned APIs such as `blkdev_report_zones()`, `blk_revalidate_disk_zones()`, `disk_report_zone()`, `blk_zone` state enums, and queue limit fields.
+  - Depends on target callbacks: `report_zones`, `iterate_devices`, `emulate_zone_append`, and `zone_reset_all_supported`.
+- Integration role:
+  - Plugged into DM core via `dm_blk_report_zones()` and `dm_zone_endio()`; also used during queue-limit calculation and table binding.
+  - Lets individual targets expose consistent zoned semantics without duplicating remap logic.
+- Risks:
+  - Revalidation is stateful: `zone_revalidate_map`/`revalidate_map_task` must only be used in the intended bind-time window.
+  - Partial mapping of underlying sequential zones makes open/active zone limits unreliable; code warns but often cannot hard-fail.
+  - Existing zone write plug resources prevent later table changes such as zone size changes or switching away from emulated append.
+- Study notes:
+  - Read alongside `dm.c` zoned paths: `dm_accept_partial_bio()`, `clone_endio()`, zone-reset-all emulation, and `zoned_enabled`.
+  - Key design point: DM exposes zoned behavior at mapped-device level while translating all coordinates and capability checks across target boundaries.
+
+## `sources/bpf-next/drivers/md/dm-zoned-metadata.c`
+- Purpose: on-disk/in-memory metadata engine for the `dm-zoned` target. It owns superblock parsing/validation, metadata block caching, chunk-to-zone mapping, per-zone valid-block bitmaps, free/mapped zone lists, and metadata flushing/recovery.
+- Important symbols/configuration:
+  - On-disk format:
+    - `DMZ_META_VER = 2`, `DMZ_MAGIC`, `struct dmz_super`, `struct dmz_map`.
+    - Layout is explicitly documented: superblock, mapping table, then bitmap blocks stored in conventional/randomly writable metadata zones.
+  - Core in-memory state:
+    - `struct dmz_metadata` tracks geometry, counts, xarray of `dm_zone`, metadata cache state, map cache, reserved sequential zones, and synchronization primitives.
+    - `struct dmz_mblock` is the cached metadata-block descriptor with RB-tree lookup, LRU/dirty lists, page backing, and I/O state flags.
+  - Metadata cache/I/O:
+    - `dmz_alloc_mblock()`, `dmz_get_mblock[_fast/_slow]()`, `dmz_release_mblock()`, `dmz_dirty_mblock()`, `dmz_write_mblock()`, shrinker callbacks.
+    - `dmz_mblock_bio_end_io()` drives async read/write completion and bit-wakeup synchronization.
+  - Superblock handling:
+    - `dmz_check_sb()` validates magic, version, CRC, position, UUID/label consistency, metadata sizing, reserved sequential zones, and chunk counts.
+    - `dmz_load_sb()` chooses the highest-generation valid superblock set and recovers invalid sets by copying metadata from the other set.
+  - Zone discovery/init:
+    - `dmz_init_zones()`, `dmz_init_zone()`, `dmz_emulate_zones()` populate `dm_zone` descriptors and identify metadata/superblock zones.
+  - Mapping and allocation:
+    - `dmz_load_mapping()` reconstructs mapped/unmapped/random/sequential/cache/reserved lists from on-disk tables.
+    - `dmz_get_chunk_mapping()`, `dmz_put_chunk_mapping()`, `dmz_get_chunk_buffer()`, `dmz_alloc_zone()`, `dmz_free_zone()`, `dmz_map_zone()`, `dmz_unmap_zone()`.
+  - Valid-block tracking:
+    - `dmz_get_bitmap()`, `dmz_validate_blocks()`, `dmz_invalidate_blocks()`, `dmz_block_valid()`, `dmz_first_valid_block()`, `dmz_copy_valid_blocks()`, `dmz_merge_valid_blocks()`, `dmz_get_zone_weight()`.
+  - Flush path:
+    - `dmz_flush_metadata()` logs dirty metadata to the secondary set first, updates its superblock, then writes primary in place and commits via primary superblock generation bump.
+- Dependencies/configuration:
+  - Uses `dm-zoned.h`, block BIO APIs, CRC32, UUID helpers, xarray, shrinker infrastructure, RB trees, zone-report APIs, and many zone-state helpers/macros from the header.
+  - Assumes 4 KiB metadata blocks (`DMZ_BLOCK_SIZE`) and per-zone bitmap packing derived from zone geometry.
+- Integration role:
+  - This file is the authoritative persistence layer for `dm-zoned-target.c` and `dm-zoned-reclaim.c`.
+  - It converts raw device zone reports plus superblock data into runtime allocators/lists and the chunk mapping used for all I/O routing.
+- Risks:
+  - Many invariants depend on accurate zone geometry and matching metadata copies; corruption can cascade into bad mapping/list state.
+  - Cache refcounting and dirty/LRU transitions are subtle; misuse could leak mblocks or free blocks still referenced.
+  - Recovery tolerates some superblock damage but only within the visible two-set plus tertiary-check model.
+  - Zone write error repair (`dmz_handle_seq_write_err()`) depends on refreshed device state and may invalidate blocks if write pointer regressed.
+- Study notes:
+  - Best reading order: superblock structures, `dmz_ctr_metadata()`, `dmz_init_zones()`, `dmz_load_sb()`, `dmz_load_mapping()`, then the bitmap helpers.
+  - The two-copy metadata update protocol is effectively a small log/commit scheme keyed by `sb_gen`.
+
+## `sources/bpf-next/drivers/md/dm-zoned-reclaim.c`
+- Purpose: background reclaim engine for `dm-zoned`. It reclaims random/cache/buffered zones by copying valid blocks, remapping chunks, freeing empty zones, and pacing itself based on workload idleness and free-zone pressure.
+- Important symbols/configuration:
+  - `struct dmz_reclaim` holds metadata pointer, delayed workqueue state, `dm_kcopyd` client/throttle, per-device index, activity timestamp, and copy status flags.
+  - Thresholds:
+    - `DMZ_IDLE_PERIOD = 10 * HZ`
+    - `DMZ_RECLAIM_LOW_UNMAP_ZONES = 30`
+    - `DMZ_RECLAIM_HIGH_UNMAP_ZONES = 50`
+  - Copying:
+    - `dmz_reclaim_copy()` scans valid extents from source zone bitmaps and copies them via `dm_kcopyd_copy()`.
+    - `dmz_reclaim_align_wp()` zero-fills holes before writing into sequential destination zones to preserve sequential write rules.
+  - Reclaim modes:
+    - `dmz_reclaim_buf()` merges a buffer zone back into its sequential data zone.
+    - `dmz_reclaim_seq_data()` migrates sequential data into its buffer zone and remaps the chunk there.
+    - `dmz_reclaim_rnd_data()` migrates random/cache data into a free sequential or fallback random zone.
+    - `dmz_reclaim_empty()` fast-frees empty mapped zones.
+  - Scheduling:
+    - `dmz_reclaim_percentage()` computes free random/cache percentage.
+    - `dmz_should_reclaim()` starts reclaim when idle or under pressure, but skips reclaim on device 0 in multi-device cache-only setups.
+    - `dmz_reclaim_work()` sets `dm_kcopyd` throttle and runs one reclaim cycle, then reschedules if needed.
+- Dependencies/configuration:
+  - Depends on metadata alloc/free/map/bitmap APIs from `dm-zoned-metadata.c`, zone helpers from `dm-zoned.h`, and `dm_kcopyd`.
+  - Uses per-zone terminate/reclaim flags to coordinate with foreground I/O.
+- Integration role:
+  - Each `dmz_dev` gets a reclaim worker from `dmz_ctr_reclaim()` in target construction.
+  - Foreground I/O updates access time through `dmz_reclaim_bio_acc()`; metadata allocator may proactively schedule reclaim when free zones drop.
+- Risks:
+  - Reclaim correctness hinges on metadata flush after remap/invalidate operations; `dmz_do_reclaim()` explicitly flushes metadata after each success.
+  - Interrupting reclaim (`DMZ_RECLAIM_TERMINATE`) must avoid leaving chunk mappings half-transitioned.
+  - Sequential destination writes must remain ordered; `dmz_reclaim_align_wp()` zeroout behavior is essential.
+- Study notes:
+  - The reclaim policy is pressure-and-idleness based, not a full garbage-collection scheduler.
+  - Focus on the three reclaim transformations; they define how dm-zoned converts scarce random-write capacity back into reusable space.
+
+## `sources/bpf-next/drivers/md/dm-zoned-target.c`
+- Purpose: the `dm-zoned` target implementation. It exposes zoned storage as a block device with chunk-based mapping, metadata-backed validity tracking, buffered handling for unaligned writes to sequential zones, periodic metadata flush, and background reclaim.
+- Important symbols/configuration:
+  - Core structs:
+    - `struct dmz_bioctx` tracks original bio, active zone, device, and completion refs across cloned bios.
+    - `struct dm_chunk_work` serializes bios per chunk through a radix-tree keyed work item.
+    - `struct dmz_target` owns device descriptors, metadata, chunk workqueue, clone bioset, and flush machinery.
+  - I/O path:
+    - `dmz_submit_bio()` clones the bio to the selected zone/device at translated sector offsets, updates `zone->wp_block` for sequential writes, and chains completion.
+    - `dmz_handle_read()` checks validity in data zone then buffer zone, submitting reads or zero-filling holes.
+    - `dmz_handle_write()` chooses direct write vs buffered write depending on zone type and sequential write-pointer alignment.
+    - `dmz_handle_discard()` invalidates relevant blocks in data and buffer zones.
+    - `dmz_handle_bio()` acquires metadata read protection, gets chunk mapping, updates reclaim access time, dispatches by op, then releases mapping.
+  - Concurrency:
+    - `dmz_queue_chunk_work()` ensures bios for the same chunk serialize through one `dm_chunk_work`.
+    - `dmz_chunk_work()` drains the per-chunk bio list under `chunk_lock`.
+  - Flush:
+    - `dmz_flush_work()` periodically flushes metadata and completes queued zero-length write bios used as flush requests.
+  - Device lifecycle:
+    - `dmz_get_zoned_device()`, `dmz_fixup_devices()`, `dmz_ctr()`, `dmz_dtr()`.
+    - Multi-device mode requires device 0 regular and remaining devices zoned with equal zone sizes.
+  - DM hooks:
+    - `dmz_map()` handles alignment checks, flush handling, zone-boundary partial acceptance, and queueing to chunk work.
+    - `dmz_io_hints()` exports 4 KiB block sizing and clears `BLK_FEAT_ZONED`, so the target presents drive-managed behavior.
+    - `dmz_prepare_ioctl()`, `dmz_suspend()`, `dmz_resume()`, `dmz_iterate_devices()`, `dmz_status()`, `dmz_message()`.
+    - `zoned_target` registers the target with `DM_TARGET_SINGLETON | DM_TARGET_MIXED_ZONED_MODEL`.
+- Dependencies/configuration:
+  - Built on `dm-zoned.h` plus workqueues, biosets, radix tree, DM target APIs, reclaim, and metadata modules.
+  - Uses `DMZ_MIN_BIOS` as bioset pool sizing.
+- Integration role:
+  - It is the user-visible target binding all metadata/reclaim code into DM’s target model.
+  - It also supplies `iterate_devices`, which matters for queue-limit and zoned capability computation in generic DM code.
+- Risks:
+  - Completion/refcount flow is dense: `dmz_bio_endio()`, `dmz_clone_endio()`, per-zone activation, and chunk-work refs must stay balanced.
+  - The code increments zone activity in more than one place (`dmz_get_chunk_mapping()` and `dmz_handle_bio()`); that is worth tracing carefully when studying lifetimes.
+  - Presenting the target as non-zoned (`limits->features &= ~BLK_FEAT_ZONED`) means correctness depends entirely on internal buffering/metadata.
+- Study notes:
+  - Read constructor path first to understand supported topologies and advertised capacity.
+  - Then trace one read, one aligned sequential write, and one unaligned sequential write through mapping, bitmap updates, and endio.
+
+## `sources/bpf-next/drivers/md/dm-zoned.h`
+- Purpose: internal shared header for the `dm-zoned` subsystem. It defines block-size constants, primary structs (`dmz_dev`, `dm_zone`), zone/device flags, lightweight accessors, and cross-file function declarations.
+- Important symbols/configuration:
+  - Fixed block model:
+    - `DMZ_BLOCK_SHIFT = 12`, `DMZ_BLOCK_SIZE = 4096`, sector/block conversion macros, and `dmz_bio_block()/dmz_bio_blocks()`.
+  - `struct dmz_dev` stores backing `bdev`, reclaim/metadata links, UUID, capacity, zone geometry, per-device zone counts, and mapped/unmapped lists.
+  - `struct dm_zone` stores list placement, owning device, flag bits, activity refcount, zone ID, write pointer in blocks, valid-block weight, mapped chunk, and paired buffer/data zone link.
+  - Flag enums:
+    - Device flags: `DMZ_BDEV_DYING`, `DMZ_CHECK_BDEV`, `DMZ_BDEV_REGULAR`.
+    - Zone flags for type, condition, usage, and internal state: `DMZ_CACHE`, `DMZ_RND`, `DMZ_SEQ`, `DMZ_META`, `DMZ_DATA`, `DMZ_BUF`, `DMZ_RESERVED`, `DMZ_RECLAIM`, `DMZ_SEQ_WRITE_ERR`, `DMZ_RECLAIM_TERMINATE`.
+  - Inline helpers:
+    - zone predicates like `dmz_is_seq()`, `dmz_is_buf()`, `dmz_seq_write_err()`
+    - lifecycle helpers `dmz_activate_zone()`, `dmz_deactivate_zone()`, `dmz_is_active()`
+    - chunk arithmetic `dmz_bio_chunk()` and `dmz_chunk_block()`
+- Dependencies/configuration:
+  - Includes DM core, block layer, kcopyd, locking, workqueue, RB-tree, radix-tree, and shrinker headers.
+- Integration role:
+  - This is the ABI-like internal contract across `dm-zoned-metadata.c`, `dm-zoned-reclaim.c`, and `dm-zoned-target.c`.
+  - Function declarations clearly partition responsibilities: metadata persistence/allocation, reclaim lifecycle, target device checks.
+- Risks:
+  - Flag definitions use bit positions directly; all code manipulating flags relies on consistent interpretation.
+  - `dmz_deactivate_zone()` has side effect of updating reclaim activity timestamp, so it is not a pure refcount decrement.
+- Study notes:
+  - Use this header as the glossary before reading the three implementation files.
+  - The constant 4 KiB block abstraction is foundational: all metadata bitmaps and bio alignment rules derive from it.
+
+## `sources/bpf-next/drivers/md/dm.c`
+- Purpose: core device-mapper implementation. In the visible subset it provides module init/exit, mapped-device allocation/lifecycle, table binding/swap, open/ioctl/dax operations, bio splitting/cloning/submission, suspend/resume, deferred I/O/requeue, zoned integration hooks, and persistent reservation forwarding.
+- Important symbols/configuration:
+  - Global/module state:
+    - `_major`, `_minor_idr`, `deferred_remove_workqueue`, `dm_global_event_nr`.
+    - static keys `stats_enabled`, `swap_bios_enabled`, `zoned_enabled`.
+    - tunables `reserved_bio_based_ios`, `dm_numa_node`, `swap_bios`.
+  - Bio/private-data plumbing:
+    - `dm_per_bio_data()` and `dm_bio_from_per_bio_data()` map between DM’s front padding and bio-visible storage.
+    - `struct clone_info`, `alloc_io()`, `alloc_tio()`, `clone_endio()` are core cloning/completion machinery.
+  - Zoned integration:
+    - `clone_endio()` calls `dm_zone_endio()` when zoned support is active and the underlying bdev is zoned.
+    - `dm_accept_partial_bio()` explicitly forbids partial acceptance for zoned writes/zone mgmt bios when zoned behavior matters.
+    - `dm_zone_bio_needs_split()`, `dm_zone_plug_bio()`, `__send_zone_reset_all()` implement DM-level zoned special handling, including emulation of `REQ_OP_ZONE_RESET_ALL`.
+    - `dm_blk_dops.report_zones = dm_blk_report_zones`.
+  - Submit path:
+    - `dm_submit_bio()` gets live table or queues bio during suspend.
+    - `dm_split_and_process_bio()` is the main split/dispatch engine, handling abnormal IO, preflush, polling, zone reset all, and recursion for remainder bios.
+    - `__map_bio()` calls target `map()` and interprets `DM_MAPIO_*`.
+  - Table/device lifecycle:
+    - `alloc_dev()`, `cleanup_mapped_device()`, `free_dev()`, `dm_create()`, `dm_destroy()`.
+    - `__bind()/__unbind()`, `dm_swap_table()`, `dm_setup_md_queue()`.
+  - Suspend/resume:
+    - `__dm_suspend()`, `dm_suspend()`, `__dm_resume()`, `dm_resume()`, plus internal suspend variants.
+  - Device references and holders:
+    - table-device caching via `open_table_device()`, `dm_get_table_device()`, `dm_put_table_device()`.
+  - PR/ioctl:
+    - `dm_prepare_ioctl()` routes to single-target `prepare_ioctl`.
+    - Persistent reservation helpers iterate underlying devices or forward to one device as needed.
+- Dependencies/configuration:
+  - Pulls in `dm-core.h`, request-based support, uevent, IMA, DAX, blk-crypto, blk-zoned, and numerous block-layer helpers.
+  - Uses compile-time zoned support via `CONFIG_BLK_DEV_ZONED`, but also runtime gating through `zoned_enabled`.
+- Integration role:
+  - This is the central execution framework that targets like `dm-zoned` plug into.
+  - The zoned helper file and target-specific code depend on this file’s live-table access, bio cloning contracts, and completion behavior.
+- Risks:
+  - The submit/split/requeue/suspend state machine is intricate; small ordering mistakes can deadlock or break bio ownership.
+  - Zoned behavior is layered into generic paths using static keys; mismatched queue limits/flags could let unsupported partial or reordered writes through.
+  - `REQ_OP_ZONE_RESET_ALL` emulation may allocate and submit many bios; bitmap correctness from `dm-zone.c` is critical.
+- Study notes:
+  - For this subset, focus on `dm_split_and_process_bio()`, `clone_endio()`, suspend/resume paths, and the zoned-specific branches.
+  - Read with `dm.h` for exported internal APIs and with `dm-zone.c`/`dm-zoned-target.c` for how targets consume these hooks.
+
+## `sources/bpf-next/drivers/md/dm.h`
+- Purpose: internal DM header exposing table, mapped-device, suspend, zoned, mempool, sysfs, and helper APIs to the DM subsystem.
+- Important symbols/configuration:
+  - Suspend/status flags: `DM_SUSPEND_LOCKFS_FLAG`, `DM_SUSPEND_NOFLUSH_FLAG`, `DM_STATUS_NOFLUSH_FLAG`.
+  - `struct dm_dev_internal` wraps `dm_dev` with list/refcount for table device tracking.
+  - Table-facing APIs: `dm_table_find_target()`, `dm_calculate_queue_limits()`, `dm_table_set_restrictions()`, suspend/resume target callbacks, immutable-target accessors, queue mode helpers.
+  - Zoned APIs:
+    - `dm_set_zones_restrictions()`
+    - `dm_revalidate_zones()`
+    - `dm_finalize_zone_settings()`
+    - `dm_zone_endio()`
+    - under `CONFIG_BLK_DEV_ZONED`, `dm_blk_report_zones()`, `dm_is_zone_write()`, `dm_zone_get_reset_bitmap()`, `dm_has_zone_plugs()`
+  - Lifecycle and control APIs for mapped devices, internal suspend/resume, and table-device references.
+  - Hash-lock helpers: `dm_num_hash_locks()` and `dm_hash_locks_index()`.
+- Dependencies/configuration:
+  - Includes public DM headers and internal stats support.
+  - Several declarations are conditionally stubbed when zoned support is disabled.
+- Integration role:
+  - Serves as the internal contract between DM core and helpers/targets.
+  - The zoned section is the key bridge for this repository subset.
+- Risks:
+  - The zoned stubs under `#else` mean callers must tolerate both compiled-in and compiled-out zoned support.
+  - Many declarations assume callers respect locking and lifetime rules that are not restated here.
+- Study notes:
+  - Use this header to map exported symbols back into `dm.c` and `dm-zone.c`.
+  - The presence of zoned helpers in generic DM headers shows zoned support is integrated into the core, not purely target-local.
+
+## `sources/bpf-next/drivers/md/md-autodetect.c`
+- Purpose: boot-time MD RAID autodetection/setup path for built-in kernels. It parses `raid=` and `md=` kernel command-line parameters, optionally autodetects arrays, and assembles configured arrays once devices are available.
+- Important symbols/configuration:
+  - `raid_noautodetect`, `raid_autopart`, `md_setup_args[]`, `md_setup_ents`.
+  - `md_setup()` parses `md=` definitions:
+    - optional `d` prefix for partitionable arrays
+    - either explicit level/chunk/non-persistent configuration or “read superblock from listed devices”
+    - stores raw device-name list for later execution
+  - `md_setup_drive()` resolves device names, allocates `mddev`, locks it, sets `mdu_array_info_s` for non-persistent arrays, adds disks, and calls `do_md_run()`.
+  - `raid_setup()` parses `raid=noautodetect|autodetect|partitionable|part`.
+  - `autodetect_raid()` waits for device probing and calls `md_autostart_arrays()`.
+  - `md_run_setup()` is the public init-time entry point.
+- Dependencies/configuration:
+  - Uses MD core types/APIs from `md.h`, boot/init helpers, `early_lookup_bdev()`, `init_stat()`, `md_alloc()`, `md_set_array_info()`, `md_add_new_disk()`, and `do_md_run()`.
+  - Behavior depends on `CONFIG_MD_AUTODETECT`; otherwise autodetect defaults off.
+- Integration role:
+  - Separate from DM-zoned, but part of the same `drivers/md` subsystem. It provides early-boot MD assembly before normal userspace tooling exists.
+- Risks:
+  - Parsing is permissive and legacy-oriented; malformed `md=` strings can silently fall back to “super-block” mode.
+  - Device-name resolution mutates the input string in place by replacing commas with `\0`.
+  - Boot-time array setup assumes device availability after `wait_for_device_probe()`, but unknown names simply truncate the configured device list.
+- Study notes:
+  - This is init-only plumbing, not steady-state RAID logic.
+  - Useful to compare with modern userspace-driven MD assembly: the file shows how much legacy boot support still exists in-kernel.

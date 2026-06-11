@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/crypto/allwinner/sun8i-ce/sun8i-ce-core.c
+
+Source group: `group-001221-eb236b6163f5`
+Grouped report: `Docs/researches/groups/group-001221-eb236b6163f5_research.md`
+
+## `sources/bpf-next/drivers/crypto/allwinner/sun8i-ce/sun8i-ce-core.c`
+Purpose: core platform driver for Allwinner Crypto Engine (CE), defining per-SoC capability tables (`ce_*_variant`), registering Linux CryptoAPI algorithms (`ce_algs`), managing flow/channel state, IRQ completion, clocks, reset, runtime PM, and debugfs stats. Important symbols: `sun8i_ce_run_task()` programs `CE_TDQ`/`CE_TLR`, waits for completion, and decodes `CE_ESR` differently by `variant->esr`; `sun8i_ce_get_engine_number()` reserves flow 3 for RNG by round-robining over `MAXFLOW - 1`; `sun8i_ce_probe()` wires clocks, reset, IRQ, channel engines, PM, alg registration, optional TRNG, and die-id logging. Dependencies/integration: relies on `sun8i-ce.h` register layout and request contexts, `crypto_engine` for async skcipher/ahash dispatch, per-alg handlers from sibling files, and DT compatibles for SoC-specific capability selection. Risks/study notes: `ce_algs` is a mutable global template array shared across device instances; `alg_*` arrays in variants are plain `char` with `CE_ID_NOTSUPP == 0xFF`, so sentinel handling depends on plain-char signedness; clock warning logic uses the pre-`clk_set_rate()` `cr` value, so post-change validation is weak.

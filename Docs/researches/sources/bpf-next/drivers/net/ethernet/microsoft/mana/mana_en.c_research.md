@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/net/ethernet/microsoft/mana/mana_en.c
+
+Source group: `group-002598-6d4dbd93ebce`
+Grouped report: `Docs/researches/groups/group-002598-6d4dbd93ebce_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/microsoft/mana/mana_en.c`
+- Purpose: core MANA Ethernet datapath and lifecycle driver for netdev bring-up/teardown, queue creation, TX/RX processing, RSS/XDP integration, stats queries, link handling, and auxiliary-device handoff for Ethernet/RDMA services.
+- Important symbols/configuration: `mana_open`/`mana_close`/`mana_attach`/`mana_detach` own netdev state transitions; `mana_start_xmit` builds MANA TX OOB/WQEs, handles TSO/checksum/VLAN, DMA maps SKBs, and rings the SQ doorbell; RX side is centered on `mana_create_rxq`, `mana_process_rx_cqe`, `mana_rx_skb`, `mana_poll_rx_cq`; control-plane request helpers are `mana_send_request` and `mana_verify_resp_hdr`; exported integration points include `mana_cfg_vport`, `mana_uncfg_vport`, `mana_create_wq_obj`, `mana_destroy_wq_obj`, `mana_disable_vport_rx`, `mana_get_primary_netdev`.
+- Dependencies: heavily coupled to GDMA/MANA abstractions from `<net/mana/...>` for queue creation, request transport, handles, and CQ polling; depends on kernel netdev/NAPI/XDP/page-pool/DMA APIs; debugfs is used extensively for queue and adapter observability.
+- Integration role: this is the hub tying firmware-style MANA commands to Linux networking. It exposes `net_device_ops`, allocates per-port TX/RX/CQ/EQ objects, manages PF-specific register/filter flows, schedules link and reset work, and bridges the Ethernet and RDMA auxiliary devices via `add_adev`/`remove_adev` and service work.
+- Risks: many correctness boundaries are concurrency- and lifetime-sensitive: `port_is_up` barriers around TX wake/stop, pending SKB queue vs CQ completion ordering, RX buffer ownership across page-pool/XDP reuse paths, and detach/error unwinding after partial queue creation. TX/RX DMA unmap symmetry is subtle, especially for GSO head splitting and mixed pool/non-pool RX buffers. Recovery paths rely on workqueues, fencing, and sometimes PCI FLR.
+- Study notes: trace the main happy path as `mana_probe` -> `mana_probe_port` -> `mana_init_port` -> `mana_alloc_queues`; datapath study is best split into TX (`mana_start_xmit` -> CQ completion) and RX (buffer config/prealloc -> `mana_process_rx_cqe` -> XDP/SKB delivery). Separate command/ABI-facing helpers (`mana_query_*`, `mana_set_bw_clamp`, shaper ops) from datapath code.

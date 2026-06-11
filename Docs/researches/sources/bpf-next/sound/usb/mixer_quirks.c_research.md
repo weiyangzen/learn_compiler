@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/sound/usb/mixer_quirks.c
+
+Source group: `group-004407-2f0da547179c`
+Grouped report: `Docs/researches/groups/group-004407-2f0da547179c_research.md`
+
+## `sources/bpf-next/sound/usb/mixer_quirks.c`
+- Purpose: central quirk layer for ALSA USB mixer setup. It adds non-standard mixer controls, jack-detect shims, remote-control support, and feature-unit postprocessing for many vendor-specific USB audio devices.
+- Important symbols: `snd_create_std_mono_ctl[_offset|_table]` builds synthetic mono UAC controls; `add_single_ctl_with_resume()` is the common helper for ad hoc controls with suspend/resume replay; `snd_usb_mixer_apply_create_quirk()` is the main VID:PID dispatcher; `snd_usb_mixer_resume_quirk()`, `snd_usb_mixer_rc_memory_change()`, `snd_emuusb_set_samplerate()`, and `snd_usb_mixer_fu_apply_quirk()` are the public integration hooks.
+- Device families covered in visible code: Creative/Sound Blaster remote and LEDs, EMU0204, Sony DualSense jack detection via `input_handler`, ASUS Xonar, Digidesign Mbox1, Native Instruments Traktor, M-Audio FTU/C400/C600, Electrix Ebox-44, Focusrite Scarlett/Forte/Scarlett2/FCP handoff, Presonus 1810c handoff, Dell/HP dock jack detection via vendor HDA-style commands, RME status/mixer controls, RME Babyface Pro FS routing/gain/CTL registers, RME Digiface USB, Pioneer/AlphaTheta DJM mixers, plus feature-unit TLV/name quirks.
+- Dependencies: generic USB mixer core (`usbaudio.h`, `mixer.h`, `helper.h`), ALSA control/HWDEP/info/TLV APIs, Linux USB/input/HID primitives, and several per-device modules (`mixer_scarlett*.h`, `mixer_us16x08.h`, `mixer_s1810c.h`, `fcp.h`).
+- Integration role: this file is the bridge between generic ALSA USB parsing and hardware-specific control planes. Most controls here are backed by raw EP0 vendor/class requests and are registered as ALSA kcontrols so userspace mixers can operate them.
+- Risks: many paths rely on reverse-engineered constants, packed `private_value` bitfields, and device-local assumptions. Examples visible here include hardcoded Mbox1 fallback rate `48000`, DualSense matching via sysfs path prefixing, RME/DJM control tables encoded entirely by magic request values, and multiple controls caching state only in `kcontrol->private_value`. Regression risk is high when changing names, bit layouts, or resume behavior.
+- Study notes: read this file as a dispatch tree plus helper library. The recurring pattern is “define kcontrol callbacks -> encode device state in `private_value` or `usb_mixer_elem_info` -> send vendor/class control message -> register via `snd_usb_mixer_add_control()` or `snd_usb_mixer_add_list()`”.

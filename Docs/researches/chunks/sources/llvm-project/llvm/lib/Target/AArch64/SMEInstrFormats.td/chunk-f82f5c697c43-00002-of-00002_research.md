@@ -1,0 +1,13 @@
+## `sources/llvm-project/llvm/lib/Target/AArch64/SMEInstrFormats.td`
+
+This chunk defines TableGen instruction formats and multiclass generators for AArch64 SME2/SME FP vector and ZA tile operations. It is backend description code: each class maps operands and mnemonic syntax onto fixed instruction bitfields, while multiclasses stamp out related instruction families, pseudo-instructions, aliases, and SelectionDAG patterns.
+
+Important symbols include lookup-table vector formats `sme2_luti4_vector_vg4` and `_strided`, BF16/FP16/FP32/FP64/FP8 quarter-tile outer product classes, multi-vector multiply formats, and FP8 `fdot`/`fdotv` ZA-array formats. The tile outer-product classes consistently model destructive ZA accumulation with input/output tied through `let Constraints = "$ZAda = $_ZAda"` and most floating-point forms declare `let Uses = [FPCR]`; FP8 forms additionally use `FPMR`.
+
+The multiclasses are the main integration layer. They generate concrete instruction variants such as single/single, multi/single, single/multi, and multi/multi vector forms, then pair real encodings with `_PSEUDO` definitions using `SMEPseudo2Instr`. They also attach lowering patterns like `SME2_ZA_Tile_Vec_*_Pat` and `SME2_ZA_TwoOp_*_Pat`, connecting target intrinsics or SDPatternOperators to real AArch64 SME2 instructions.
+
+Key dependencies visible in this chunk are TableGen base classes and operand types from surrounding AArch64 backend definitions: `I`, `Sched`, `TileOp16/32/64`, `MatrixOp16/32`, `ZZ_*`, `ZZZZ_*`, `ZPR*`, `SMEMatrixTile*`, `SMEMatrixArray`, `VectorIndex*`, `sme_elm_idx0_7`, and pattern helpers. The chunk also depends on `InstAlias` and TableGen metaprogramming features such as `NAME`, token concatenation, `!cast<Instruction>`, and `!cast<SDPatternOperator>`.
+
+Encoding risk is high because many classes differ only by small fixed bit patterns, operand widths, or operand register classes. Examples include `M`/`N` selecting single vs multi vector source forms, `S` changing signedness or related operation mode, and destination tile width changing the number of encoded `ZAda` bits. A wrong operand class or immediate range such as `timm32_0_1`, `timm32_0_3`, or `timm32_0_7` would likely produce assembler/disassembler or instruction-selection mismatches.
+
+One notable study point: FP8 instructions explicitly use both `FPMR` and `FPCR`, distinguishing them from BF16/FP16/FP32/FP64 paths that only list `FPCR`. Another is the real-vs-pseudo structure: concrete instructions receive `SMEPseudo2Instr<..., 1>`, while pseudo forms map back to the same real instruction with `SMEPseudo2Instr<..., 0>`. The aliases provide assembly spelling for indexed ZA forms while preserving the underlying encoded operand structure.

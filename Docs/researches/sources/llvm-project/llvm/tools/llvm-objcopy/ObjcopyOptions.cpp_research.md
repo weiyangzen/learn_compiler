@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/llvm/tools/llvm-objcopy/ObjcopyOptions.cpp
+
+Source group: `group-007207-2a34be6bab96`
+Grouped report: `Docs/researches/groups/group-007207-2a34be6bab96_research.md`
+
+## `sources/llvm-project/llvm/tools/llvm-objcopy/ObjcopyOptions.cpp`
+Central argument parsing and config construction for five personalities: objcopy, strip, install-name-tool, bitcode-strip, and extract-bundle-entry. Important symbols include the per-tool `GenericOptTable` wrappers, `DriverConfig`, parsing helpers (`parseRenameSectionValue`, `parseNewSymbolInfo`, `parseRemoveNoteInfo`, `parseChangeSectionAddr`, `loadNewSectionData`, `addSymbolsFromFile`), and the public entrypoints `parseObjcopyOptions`, `parseStripOptions`, `parseInstallNameToolOptions`, `parseBitcodeStripOptions`, and `parseExtractBundleEntryOptions`. Dependencies span generated `*.inc` opt tables, `ConfigManager`/`CommonConfig`/format configs, `NameMatcher`/`NameOrPattern`, compression support, binary inspection, and offload bundle helpers; this file translates CLI syntax into structured transformation plans consumed by `llvm-objcopy.cpp`. Risks/study notes: very stateful and option-dense, with many compatibility edge cases and conflict rules; several options are format-restricted, some errors are recoverable through `ErrorCallback`, and the `exit()` behavior means these routines are not pure library-style parsers.

@@ -1,0 +1,23 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/sienna_cichlid_ip_offset.h`
+- Purpose: SoC-specific register base map for the Sienna Cichlid AMD GPU family. It exposes both structured data (`struct IP_BASE`, `struct IP_BASE_INSTANCE`) and a fully flattened macro view for per-IP, per-instance, per-segment base offsets.
+- Important symbols/configuration: `MAX_INSTANCE` is `7`, `MAX_SEGMENT` is `5`; each IP block gets a `static const struct IP_BASE ..._BASE` initializer plus matching `...__INSTx_SEGy` macros. Notable multi-instance blocks visible here are `CLK_BASE`, `UMC_BASE`, and `VCN_BASE`; most others only populate instance 0 and leave remaining entries zeroed.
+- Dependencies: Pure header data; it only assumes kernel C compilation support for `__maybe_unused`. No functions or external APIs are defined here.
+- Integration role: This is low-level address metadata used by driver code that needs deterministic MMIO base selection by hardware block, instance, and segment. The duplicated macro layer suggests consumers may use preprocessor arithmetic or generated register headers rather than indexing the structs directly.
+- Risks: Large auto-generated table with repeated constants is easy to desynchronize if hand-edited. Zero-filled entries can mean “nonexistent” or “unused” and require callers to interpret them correctly. Some blocks share identical layouts (`DCN_BASE`/`DPCS_BASE`, `MP0_BASE`/`MP1_BASE`, `NBIO_BASE`/`PCIE0_BASE`, `GC_BASE`/`SDMA0_BASE`/`SDMA1_BASE`), so misuse of the wrong symbolic namespace would still compile.
+- Study notes: Treat this as board-family ABI data, not logic. The main reading pattern is: identify IP block name, inspect populated instances, then determine which segment indexes are meaningful for that block.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/include/soc15_hw_ip.h`
+- Purpose: Defines numeric hardware block IDs for SOC15-era AMD IPs. This is an identifier catalog, not a behavior definition.
+- Important symbols/configuration: `MP1_HWID`, `GC_HWID`, `MMHUB_HWID`, `ATHUB_HWID`, `HDP_HWID`, `SDMA0_HWID`, `SDMA1_HWID`, `DF_HWID`, `UMC_HWID`, `USB_HWID`, `MP0_HWID`, and many others. `VCN_HWID` is aliased to `UVD_HWID`, showing naming compatibility rather than a distinct numeric ID.
+- Dependencies: Standalone macro header. It does not include types or declarations beyond preprocessor constants.
+- Integration role: Provides stable numeric IDs for matching firmware, interrupt, register-discovery, or block-routing code against specific IP units. It complements offset tables like `sienna_cichlid_ip_offset.h` by naming the block identity while other headers supply addresses.
+- Risks: IDs are raw integers with no enum type safety. Aliases like `VCN_HWID == UVD_HWID` can hide generational rename issues if code assumes semantic distinction from the symbol name alone.
+- Study notes: Read this as a lookup vocabulary. The interesting part is not the values themselves but which modern blocks are aliases versus distinct IDs.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/include/soc15_ih_clientid.h`
+- Purpose: Defines interrupt-handler client IDs for SOC15 and SOC21 GPU families, plus exported name mapping for SOC15 client IDs.
+- Important symbols/configuration: `enum soc15_ih_clientid` assigns client slots `0x00` through `0x1f`, ending with `SOC15_IH_CLIENTID_MAX`; aliases map renamed or repurposed clients such as `SOC15_IH_CLIENTID_VCN = ...UVD`, `VCN1 = ...UVD1`, `VMC1 = ...PCIE0`, and several `SDMA*` aliases including a Sienna Cichlid-specific `SOC15_IH_CLIENTID_SDMA3_Sienna_Cichlid = SOC15_IH_CLIENTID_ISP`. `extern const char *soc15_ih_clientid_name[];` declares a parallel name table that must stay in sync. `enum soc21_ih_clientid` provides a newer, smaller client map with its own `..._MAX`.
+- Dependencies: Header-only enums plus one external array declaration. The comment explicitly documents a dependency between the enum ordering and `soc15_ih_clientid_name`.
+- Integration role: Centralizes decoding of interrupt source client IDs emitted by hardware. Driver interrupt paths can compare raw IDs to these enums and, for SOC15, map them to readable names.
+- Risks: The alias-heavy design preserves compatibility but makes symbolic meaning generation-specific. The explicit comment about updating `soc15_ih_clientid_name` indicates a maintenance hazard: changing enum order or inserting values can silently break name decoding. SOC15 and SOC21 IDs should not be mixed; same numeric slot can mean different clients across generations.
+- Study notes: Separate “canonical numeric slots” from “semantic aliases.” For debugging, the alias lines are the high-value part because they show how later hardware/functions are projected onto earlier interrupt ID layouts.

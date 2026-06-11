@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/tools/testing/selftests/cgroup/test_zswap.c
+
+Source group: `group-004608-68bb70c93ffc`
+Grouped report: `Docs/researches/groups/group-004608-68bb70c93ffc_research.md`
+
+## `sources/bpf-next/tools/testing/selftests/cgroup/test_zswap.c`
+Purpose: cgroup v2 selftest suite for zswap accounting, swapin/writeback behavior, per-memcg isolation, kswapd charging, and incompressible-page stats. Important symbols: `read_int()`, `set_min_free_kb()`, `allocate_*()`, `attempt_writeback()`, and the `tests[]` table driving `main()`; it relies heavily on `memory.max`, `memory.zswap.max`, `memory.zswap.writeback`, `memory.reclaim`, and `memory.stat` keys like `zswpout`, `zswpin`, `zswpwb`, `zswapped`, `zswap_incomp`. Dependencies: `kselftest.h`, `cgroup_util.h`, debugfs `zswap/stored_pages`, `/proc/sys/vm/min_free_kbytes`, `cg_*` helpers, cgroup v2 memory controller, and a kernel with zswap enabled. Integration role: validates kernel memcg/zswap ABI and regression cases around writeback inheritance, writeback scoping, kswapd charge attribution, and `MADV_PAGEOUT` handling. Risks: many tests are environment-sensitive (swap/zswap availability, VM size, debugfs mounted, reclaim timing), mutate global VM tunables, and use busy waits / coarse page stepping (`4095`) that assume standard page alignment. Study notes: `test_no_kmem_bypass()` is the most kernel-behavior-specific case; `test_zswap_writeback()` also checks parent-vs-child control inheritance rather than just direct setting behavior.

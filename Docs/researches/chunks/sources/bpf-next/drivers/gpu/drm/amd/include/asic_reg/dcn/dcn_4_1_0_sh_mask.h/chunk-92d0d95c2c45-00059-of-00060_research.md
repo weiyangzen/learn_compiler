@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dcn/dcn_4_1_0_sh_mask.h`
+
+This chunk is a partial view of an AMD DCN 4.1.0 ASIC register shift/mask header. It defines C preprocessor constants for hardware bitfields, using paired `__SHIFT` and `__MASK` macros for 16-bit register fields. The visible region starts mid-definition and ends truncated, so file guards, includes, register address definitions, and consumers are not visible here.
+
+Important symbol families include `DPCSSYS_CR3_SUPX_ANA_MPLLAB_CTR*`, `DPCSSYS_CR3_SUPX_DIG_MPLLA_*`, `DPCSSYS_CR3_SUPX_DIG_MPLLB_*`, and many `DPCSSYS_CR3_LANEX_*` register fields. These cover MPLL analog controls, MPLL power/control/status/timer/calibration, spread-spectrum configuration, bandgap/ref power timing, RTUNE calibration/status, lane TX/RX override inputs/outputs, ASIC-facing lane signals, TX/RX power-state programming, DCC DAC access, CDR/VCO calibration, RX adaptation, statistics/match counters, MPHY PWM/termination controls, and analog TX/RX override/status fields.
+
+The main dependency is the hardware register programming layer that consumes these macros to pack, unpack, read, modify, and write MMIO register fields. This file itself has no executable logic in the visible chunk; its correctness depends on exact alignment with the DCN 4.1.0 register specification. The repeated naming scheme strongly suggests generated or vendor-derived register metadata.
+
+Integration role: this header supplies low-level ABI-like constants between the DRM AMD display driver and the GPU display hardware. Higher-level code likely uses these masks and shifts through register helper macros to configure DisplayPort/HDMI PHY lanes, PLLs, calibration flows, power sequencing, loopback/test modes, and diagnostic counters.
+
+Risks are mostly data-definition risks: a wrong `SHIFT` or `MASK` silently writes the wrong hardware bits; reserved-bit masks must not be used casually for writes; and similarly named fields across `MPLLA`/`MPLLB`, TX/RX, override/ASIC/status variants are easy to confuse. Some names appear typo-preserved from hardware metadata, such as `RC_FITER`, `ORVD`, and `TRESH`; callers should use exact macro names rather than “corrected” spelling.
+
+Study notes: read these macros by register block first, then field pair. Most fields are 16-bit-wide masks with `L` suffix constants. For a field value, typical usage is `(value << FIELD__SHIFT) & FIELD__MASK`; for extraction, `(reg & FIELD__MASK) >> FIELD__SHIFT`. The visible chunk is especially relevant for PHY bring-up, PLL power/lock sequencing, lane override debugging, RX adaptation tuning, and hardware diagnostics.

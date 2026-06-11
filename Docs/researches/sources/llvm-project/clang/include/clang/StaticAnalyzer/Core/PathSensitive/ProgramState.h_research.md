@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/clang/include/clang/StaticAnalyzer/Core/PathSensitive/ProgramState.h
+
+Source group: `group-004816-ec8260c3fce2`
+Grouped report: `Docs/researches/groups/group-004816-ec8260c3fce2_research.md`
+
+## `sources/llvm-project/clang/include/clang/StaticAnalyzer/Core/PathSensitive/ProgramState.h`
+Purpose: defines immutable path-sensitive analysis state as `{Environment, Store, GDM}` plus constraint status. Important symbols/configuration: `ProgramState`, `ProgramStateManager`, `GenericDataMap`, posterior over-constraint tracking, templated GDM accessors, and inline assumption/binding/lvalue helpers. Dependencies: `ConstraintManager`, `Environment`, `Store`, `SValBuilder`, `ProgramState_Fwd`, LLVM folding/immutable containers, and symbolic scanning support. Integration role: central state object passed through the analyzer; it mediates constraint refinement, memory binding/invalidation, frame entry, lvalue construction, symbol reachability, and checker-owned metadata via traits. Risks: immutability is semantic, not type-enforced for all embedded payloads; `nullptr` represents infeasible states; posteriorly over-constrained states need special engine handling; many convenience methods silently return `this` on `UnknownVal`, which matters for solver precision. Study notes: read the GDM trait flow together with `ProgramStateTrait.h`; understand that uniquing/profile identity includes environment/store/GDM and over-constrained bit, not pointer identity.

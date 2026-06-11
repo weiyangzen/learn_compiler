@@ -1,0 +1,85 @@
+## `sources/llvm-project/llvm/lib/IR/Constants.cpp`
+
+- Purpose: core implementation of LLVM IR constant objects and constant-expression factories. This file owns canonical creation, uniquing, folding, destruction, operand-rewrite behavior, relocation queries, and splat/aggregate handling for most `Constant*` subclasses.
+- Important symbols/configuration:
+  - Hidden migration flags: `UseConstantIntForFixedLengthSplat`, `UseConstantIntForScalableSplat`, `UseConstantPtrNullForFixedLengthSplat`, `UseConstantPtrNullForScalableSplat`. These change whether vector splats are represented as native scalar-backed constants vs aggregate/vector forms.
+  - `Constant` predicates such as `isNullValue`, `isAllOnesValue`, `isNegativeZeroValue`, `isFiniteNonZeroFP`, `containsUndefOrPoisonElement`, `containsConstantExpression`, `isManifestConstant`, `toConstantRange`.
+  - Factory/canonicalization paths: `Constant::getNullValue`, `getIntegerValue`, `getAllOnesValue`, `ConstantVector::get/getSplat`, `ConstantArray::get/getImpl`, `ConstantStruct::get`, `ConstantDataSequential::getImpl`.
+  - Lifetime/uniquing hooks: `destroyConstant`, `deleteConstant`, subclass `destroyConstantImpl`, `handleOperandChangeImpl`.
+  - Constant-expression builders: `ConstantExpr::getCast`, `getGetElementPtr`, `getInsertElement`, `getShuffleVector`, `getAdd/getSub/getXor`, plus identity/absorber helpers.
+  - Special constant classes handled here: `BlockAddress`, `DSOLocalEquivalent`, `NoCFIValue`, `ConstantPtrAuth`, `ConstantPointerNull`, `ConstantTargetNone`, `UndefValue`, `PoisonValue`.
+- Dependencies:
+  - Heavy use of `LLVMContextImpl` caches/pools for uniquing.
+  - Constant folding helpers from `llvm/IR/ConstantFold.h`.
+  - IR type hierarchy from `DerivedTypes.h`, `Instructions.h`, `Operator.h`, `PatternMatch.h`.
+  - ABI/codegen-relevant classes: `GlobalValue`, `BlockAddress`, `DataLayout`-sensitive `ConstantPtrAuth`.
+- Integration role:
+  - This is the concrete backend for APIs declared in `Constants.h`; almost every IR producer or transformation that creates constants routes through this file.
+  - It mediates canonical IR encoding decisions, especially for vector splats, null/zero forms, constant data packing, and constant-expression uniquing.
+  - It also preserves referential integrity when constants are RAUW’d or recursively deleted.
+- Risks:
+  - Representation flags can change observable constant kinds, which may affect passes that pattern-match specific forms.
+  - Scalable vectors are only partially supported in element-wise helpers; several paths explicitly return `nullptr` or avoid iteration.
+  - `UndefValue` vs `PoisonValue` semantics are subtle and mixed into splat, aggregate, and dead-user cleanup logic.
+  - `ConstantDataSequential` stores raw bytes in host byte order; consumers must respect accessor APIs rather than assume portable layout.
+  - `ConstantExpr` support is intentionally limited to a subset of ops; unsupported arithmetic/casts must become instructions.
+  - `ConstantPtrAuth::isKnownCompatibleWith` relies on structural matching plus `DataLayout` offset stripping; pointer-auth compatibility is easy to misread.
+- Study notes:
+  - Read this in layers: `Constant` predicates/factories, aggregate/vector canonicalization, constant-expression creation, then operand-change/destruction.
+  - The main design pattern is “fold if possible, otherwise unique in `LLVMContextImpl`”.
+  - `ConstantDataArray/Vector` are the compact packed forms; `ConstantArray/Vector` are fallback structural forms.
+  - `getSplatValue` and `ConstantVector::getSplat` are central for understanding LLVM’s evolving vector-constant representation.
+
+## `sources/llvm-project/llvm/lib/IR/ConstantsContext.h`
+
+- Purpose: private support header for constant uniquing internals in `LLVMContextImpl`. It defines hidden `ConstantExpr` subclasses, key types for uniquing, and the generic `ConstantUniqueMap` used by `Constants.cpp`.
+- Important symbols/configuration:
+  - Hidden expression node classes: `CastConstantExpr`, `BinaryConstantExpr`, `ExtractElementConstantExpr`, `InsertElementConstantExpr`, `ShuffleVectorConstantExpr`, `GetElementPtrConstantExpr`.
+  - Uniquing key types: `ConstantAggrKeyType`, `InlineAsmKeyType`, `ConstantExprKeyType`, `ConstantPtrAuthKeyType`.
+  - `ConstantInfo<>` specializations map each constant class to its key type and type-class discriminator.
+  - `ConstantUniqueMap<ConstantClass>` provides `getOrCreate`, `remove`, `replaceOperandsInPlace`, and `freeConstants`.
+  - `ConstantExprKeyType` includes opcode, `SubclassOptionalData`, operands, shuffle mask, GEP source element type, and optional `ConstantRange` in-range metadata.
+- Dependencies:
+  - DenseSet/DenseMap hashing and operand-traits infrastructure.
+  - IR instruction/type APIs to validate and reconstruct hidden constant-expression nodes.
+  - `ConstantRange` and GEP metadata flow are embedded in keys, so constant-expression uniquing depends on more than just operands.
+- Integration role:
+  - This file is the storage/identity layer behind the public constant factories in `Constants.cpp`.
+  - It ensures structurally identical constants are singletons per context and supports in-place operand rewrites without losing uniqueness.
+  - `GetElementPtrConstantExpr` is notable because it preserves extra semantic state (`SrcElementTy`, result element type, `InRange`) that plain operands do not encode.
+- Risks:
+  - `ConstantExprKeyType::getHash()` hashes opcode, flags, operands, shuffle mask, and explicit type, but not `InRange`; equality checks `InRange`, so collisions are safe but may increase lookup cost.
+  - `replaceOperandsInPlace` mutates existing uniqued nodes after temporarily removing them from the set; correctness depends on callers supplying accurate `NumUpdated`/`OperandNo`.
+  - The hidden subclasses are tightly coupled to opcode categories; adding new constant-expression forms requires touching both keying and creation logic.
+- Study notes:
+  - Treat this as the “object identity” half of constants, with `Constants.cpp` as the “semantic behavior” half.
+  - `ConstantUniqueMap` is the main reusable abstraction: key extraction, one-time hashing, singleton lookup, and mutation-aware re-insertion.
+  - `GetElementPtrConstantExpr` deserves special attention because GEP constants carry extra type/range state beyond ordinary operand tuples.
+
+## `sources/llvm-project/llvm/lib/IR/ConvergenceVerifier.cpp`
+
+- Purpose: LLVM-IR specialization of the generic convergence verifier for SSA form. It classifies convergence intrinsics, validates `convergencectrl` operand bundles on calls, and answers convergence-related queries used by the generic verifier.
+- Important symbols/configuration:
+  - `GenericConvergenceVerifier<SSAContext>::getConvOp` maps intrinsics to `CONV_ANCHOR`, `CONV_ENTRY`, `CONV_LOOP`, or `CONV_NONE`.
+  - `findAndCheckConvergenceTokenUsed` enforces:
+    - at most one `convergencectrl` bundle per call,
+    - exactly one token-typed input in that bundle,
+    - token producer must be an instruction calling a convergence intrinsic.
+  - `isInsideConvergentFunction` checks `Function::isConvergent()`.
+  - `isConvergent` checks `CallBase::isConvergent()`.
+  - `Tokens[&I] = Def` records validated token-def/use relations for the generic verifier.
+- Dependencies:
+  - `GenericConvergenceVerifierImpl.h` provides the framework and diagnostics helpers like `CheckOrNull`.
+  - Works over `SSAContext`, `Instruction`, `CallBase`, intrinsic IDs, and function convergence attributes.
+  - Includes dominator support via headers, implying the generic implementation likely performs CFG/dominance reasoning.
+- Integration role:
+  - This file is thin adapter glue: it plugs LLVM IR instruction semantics into a reusable verifier template.
+  - It guards correctness of convergence-control token usage, which matters for GPU/SIMT-style control semantics and any pass relying on valid convergence annotations.
+- Risks:
+  - Only calls can produce or consume relevant convergence state here; malformed non-call token usage is rejected.
+  - `checkConvergenceTokenProduced` is empty in this specialization, so token-production validation is deferred to `getConvOp`/use-site checks and generic logic.
+  - Validation is bundle-structure-sensitive; transformations rewriting operand bundles must preserve exact token form.
+- Study notes:
+  - Read this together with `GenericConvergenceVerifierImpl.h`; this file mostly supplies policy hooks.
+  - The main local logic worth studying is the operand-bundle validation path in `findAndCheckConvergenceTokenUsed`.
+  - The verifier’s IR model is intentionally narrow: convergence is represented as specific intrinsics plus a named operand bundle on calls.

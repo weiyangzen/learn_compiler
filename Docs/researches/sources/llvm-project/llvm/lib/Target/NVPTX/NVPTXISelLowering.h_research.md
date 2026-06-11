@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/llvm/lib/Target/NVPTX/NVPTXISelLowering.h
+
+Source group: `group-006542-51305c61c7c3`
+Grouped report: `Docs/researches/groups/group-006542-51305c61c7c3_research.md`
+
+## `sources/llvm-project/llvm/lib/Target/NVPTX/NVPTXISelLowering.h`
+- Purpose: declares `NVPTXTargetLowering`, the NVPTX `TargetLowering` specialization that turns LLVM IR / legalized DAG nodes into NVPTX-specific DAG forms and selects target policies for calls, atomics, vectors, FP behavior, and stack ops.
+- Important symbols: `LowerOperation`, `LowerFormalArguments`, `LowerCall`, `LowerReturn`, `ReplaceNodeResults`, `PerformDAGCombine`, and the large set of `Lower*` helpers (`LowerADDRSPACECAST`, `LowerLOAD`, `LowerSTOREi1`, `LowerVAARG`, vector element/shuffle lowering, FP convert/round helpers). Policy hooks are prominent too: `isLegalAddressingMode`, `getSetCCResultType`, `getScalarShiftAmountTy`, `getJumpTableRegTy`, atomic fence hooks, `getPreferredFPToIntOpcode`, `computeKnownBitsForTargetNode`, and `SimplifyDemandedBitsForTargetNode`.
+- Configuration/behavior knobs: hard-codes several NVPTX choices in the interface, including free `i64 -> i32` truncation, `i1` compare results, 32-bit shift amounts, 32-bit jump-table registers, aggressive FMA fusion, speculative `ctlz`, and no IR-side cast expansion for atomic loads/stores. FP behavior is parameterized through `getDivF32Level`, `usePrecSqrtF32`, `useF32FTZ`, and `allowFMA`.
+- Dependencies: directly depends on `NVPTX.h`, `SelectionDAG`, `TargetLowering`, `AtomicOrdering`, plus `NVPTXTargetMachine`/`NVPTXSubtarget` via constructor and cached `STI`. Many declarations reference LLVM IR and CodeGen types (`Function`, `CallBase`, `MachineFunction`, `IRBuilderBase`, `KnownBits`, `TargetLoweringOpt`).
+- Integration role: this is the central NVPTX lowering contract between generic LLVM DAG legalization/combining and target-specific NVPTX nodes/instructions. The corresponding `.cpp` will implement the actual node formation and subtarget-sensitive choices used by TableGen patterns and instruction emission.
+- Risks/study notes: the class mixes ABI lowering, FP semantic control, vector legalization, and atomic fence synthesis, so behavior changes here can cascade widely. `GlobalUniqueCallSite` being mutable implies stateful prototype/call-site naming. The large surface area suggests studying it alongside the implementation file and `NVPTXISD` node definitions to understand which hooks create custom DAG nodes versus only adjust legalization policy.

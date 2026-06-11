@@ -1,0 +1,83 @@
+## `sources/llvm-project/clang/lib/AST/DeclBase.cpp`
+- Purpose: core implementation for `Decl` and `DeclContext`, especially allocation/layout, ownership/module tracking, attribute plumbing, availability checks, and declaration-context lookup infrastructure.
+- Important symbols:
+  - `Decl::operator new(...)` has two storage schemes: deserialized decls get an 8-byte prefix carrying `GlobalDeclID` plus high 16 bits for owning module ID; locally-created decls may prepend a `Module *` when `trackLocalOwningModule()` is enabled.
+  - `getGlobalID`, `getOwningModuleID`, `setOwningModuleID` encode/decode that packed prefix and enforce the current `2^16` module-ID ceiling.
+  - `setLexicalDeclContext`, `setDeclContextsImpl`, `MultipleDC` manage semantic vs lexical context splits.
+  - `getAvailability` / `CheckAvailability` interpret `DeprecatedAttr`, `UnavailableAttr`, `AvailabilityAttr` against target platform/min version and app-extension rewriting.
+  - `getIdentifierNamespaceForKind` is a central kind-to-name-lookup classification table.
+- Dependencies/configuration:
+  - Heavy reliance on `ASTContext`, `ExternalASTSource`, `Module`, `LangOptions`, `TargetInfo`, `Attr` subclasses, and `DeclNodes.inc` codegen tables.
+  - Behavior changes under language options such as `trackLocalOwningModule`, `AppExt`, `CPlusPlus`, strict flex-array levels, and module support.
+- Integration role:
+  - This is the AST declaration backbone: other AST decl implementations depend on its allocation ABI, lookup maps (`StoredDeclsMap`), lazy external loading, mutation notifications, and contextual queries like dependent-context and module/unit membership.
+  - It also bridges deserialized AST state into live lookup via `LoadLexicalDeclsFromExternalStorage`, external visible storage reconciliation, and `ExternalASTSource::{SetExternalVisibleDeclsForName,...}`.
+- Risks:
+  - Packed prefix storage is ABI-sensitive and limited by the 48-bit decl ID / 16-bit module ID split.
+  - Lookup visibility rules are subtle: `shouldBeHidden`, transparent contexts, inline namespaces, and friend/local-extern handling can easily create name-lookup regressions.
+  - `setLexicalDeclContext` mutates module ownership for non-AST-file decls; incorrect use can desynchronize context/ownership invariants.
+  - Availability diagnostics depend on target environment matching logic and can be wrong if platform/env names diverge.
+- Study notes:
+  - Follow the lifecycle: allocation -> context assignment -> visibility insertion -> lazy lookup/external reconciliation.
+  - The `DeclContext` section is the main lookup engine; read `buildLookup`, `lookupImpl`, and `makeDeclVisibleInContextWithFlags` together.
+  - `isFlexibleArrayMemberLike` is policy-heavy and mixes AST shape, language mode, and source-origin filtering.
+
+## `sources/llvm-project/clang/lib/AST/DeclCXX.cpp`
+- Purpose: implementation of C++-specific declaration AST nodes and semantic property caching, especially `CXXRecordDecl`, methods/ctors/dtors/conversions, namespaces/using declarations, lambdas, structured bindings, and MS extensions.
+- Important symbols:
+  - `CXXRecordDecl::DefinitionData` is the central cached state for class properties: aggregate-ness, POD-ness, standard-layout, trivial special members, constexpr/destructor traits, lambda metadata, conversions, and ODR hash.
+  - `setBases` and `addedMember` are the two main mutators that derive class semantic flags from bases and members.
+  - `addedClassSubobject`, `finishedDefaultedOrDeletedMember`, `addedEligibleSpecialMemberFunction` maintain special-member triviality/deletion/overload-resolution state.
+  - Lambda support flows through `CreateLambda`, `getLambdaCallOperator`, `getLambdaStaticInvoker`, captures APIs, numbering, and template-parameter accessors.
+  - Method/class queries such as `getDevirtualizedMethod`, `isUsualDeallocationFunction`, `isCopyAssignmentOperator`, `isLiteral`, `isInterfaceLike`, `completeDefinition` encode a large amount of C++ rule logic.
+- Dependencies/configuration:
+  - Depends on `ASTContext`, `LangOptions`, `TargetInfo`, `ODRHash`, `ASTUnresolvedSet`, `ExternalASTSource`, type system classes, and diagnostics (`DiagnosticAST`).
+  - Many branches are language-version gated: C++11/14/17/20/23, Apple kext mode, HLSL mode, ARC, aligned allocation, pointer-field-protection ABI.
+- Integration role:
+  - This file is where AST nodes become semantically rich enough for Sema, diagnostics, codegen decisions, ABI queries, and module merging.
+  - Cached class flags directly influence overload resolution, trivial ABI decisions, constexpr eligibility, copyability, aggregate initialization, virtual dispatch devirtualization, and serialization consistency (`getODRHash`).
+  - Namespace / using / linkage / unresolved-using decl implementations also plug into generic `Decl` / `DeclContext` infrastructure from `DeclBase.cpp`.
+- Risks:
+  - `DefinitionData` is high-coupling state: missing a flag update in `setBases`, `addedMember`, or completion paths can silently misclassify class traits.
+  - Language-version conditionals are dense; compatibility behavior can shift for aggregates, literal types, explicit init attributes, and lambda construction/assignment.
+  - Visible conversion collection across virtual bases is nontrivial and easy to regress.
+  - Devirtualization logic is conservative but still depends on AST shape (`DeclRefExpr`, `MemberExpr`, ptr-to-member ops) and “effective final” reasoning.
+- Study notes:
+  - Read `DefinitionData` initialization first, then `setBases`, then `addedMember`; that is the core class-property pipeline.
+  - Treat lambda handling as a separate subsystem layered on `CXXRecordDecl`.
+  - Constructors/destructors/method helpers mostly answer standard-rule questions from cached AST state rather than recomputing from scratch.
+
+## `sources/llvm-project/clang/lib/AST/DeclFriend.cpp`
+- Purpose: implements AST support for C++ friend declarations and their attachment to `CXXRecordDecl`.
+- Important symbols:
+  - `FriendDecl::Create` allocates trailing storage for friend type template parameter lists, validates debug-only invariants on allowed friend targets, and immediately links the new friend into the owning `CXXRecordDecl` via `pushFriendDecl`.
+  - `FriendDecl::getNextFriendSlowCase` resolves lazily-loaded next-friend links through `ExternalASTSource`.
+  - `FriendDecl::CreateDeserialized` supports AST-file loading with trailing-object sizing.
+  - `CXXRecordDecl::getFirstFriend` fetches the first lazily-serialized friend from `DefinitionData`.
+- Dependencies/configuration:
+  - Depends on `ASTContext`, `DeclFriend.h`, `DeclCXX.h`, template declarations, and external AST loading.
+  - Debug asserts encode expected friend kinds: function, record, function template, or class template.
+- Integration role:
+  - This is a small but important link in C++ class metadata: friends are stored as a per-record chain and participate in later semantic queries/serialization.
+  - It also respects template-instantiation corner cases noted in the assertion comments.
+- Risks:
+  - Friend chains are externally-loadable; bad lazy-link resolution would corrupt iteration.
+  - The debug-only allowance for member-template instantiation pointing to original declarations signals known representational compromise.
+- Study notes:
+  - Most of the logic is storage/linkage, not semantic analysis.
+  - To understand friend traversal fully, pair this with the friend fields in `CXXRecordDecl`’s definition data.
+
+## `sources/llvm-project/clang/lib/AST/DeclGroup.cpp`
+- Purpose: implements compact allocation for `DeclGroup`, the container for multiple declarations grouped together.
+- Important symbols:
+  - `DeclGroup::Create` uses trailing-object allocation from `ASTContext`, requires `NumDecls > 1`, and constructs in-place.
+  - `DeclGroup::DeclGroup` copies the provided `Decl*` array into trailing storage with `std::uninitialized_copy`.
+- Dependencies/configuration:
+  - Minimal dependencies: `DeclGroup.h`, `ASTContext`, and standard memory utilities.
+  - Allocation alignment is explicitly `alignof(DeclGroup)`.
+- Integration role:
+  - Serves as the lightweight AST representation for declaration groups, likely used by parser/Sema interfaces that need to carry one-or-many decls uniformly.
+- Risks:
+  - Very small surface area, but it depends on trailing-object sizing being exact and on callers honoring the `NumDecls > 1` contract.
+- Study notes:
+  - This file is purely storage mechanics; semantics live in users of `DeclGroupRef` / `DeclGroup`.

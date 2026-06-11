@@ -1,0 +1,13 @@
+## `sources/llvm-project/clang/test/OpenMP/teams_distribute_simd_codegen.cpp`
+
+This chunk is LLVM `FileCheck` expectation text for Clang OpenMP code generation, focused on `teams distribute simd` lowering. It validates generated LLVM IR for multiple check prefixes (`CHECK35`, `CHECK37`, `CHECK39`, `CHECK41`, `CHECK43`, `CHECK45`, `CHECK47`) across different ABI/codegen variants visible through pointer alignment, integer width, and `signext` differences.
+
+Important symbols include `main`, the template instantiation `_Z5tmainIiLi10EEiT_`, offload entry functions named like `__omp_offloading_..._main_l192`, `__omp_offloading_...__Z5tmainIiLi10EEiT__l181`, and their `.omp_outlined` team bodies. The checked IR covers VLA allocation via `llvm.stacksave.p0` / `llvm.stackrestore.p0`, mapped argument arrays such as `.offload_baseptrs`, `.offload_ptrs`, `.offload_mappers`, `.offload_sizes`, and population of `__tgt_kernel_arguments`.
+
+The runtime integration points are central: host code calls `__tgt_target_kernel` and branches to `omp_offload.failed` fallback calls when offload launch fails. Device/outlined regions use `__kmpc_fork_teams`, `__kmpc_for_static_init_4`, `__kmpc_for_static_fini`, `__kmpc_global_thread_num`, and `__kmpc_push_num_teams`. The loop body repeatedly lowers to static team distribution over bounds like `0..N-1` or `0..9`, storing `0` into VLA or fixed array elements. SIMD-specific metadata is checked through `!llvm.access.group` and `!llvm.loop`.
+
+Visible configuration differences are ABI-sensitive. Some prefixes use 64-bit VLA sizes, pointer align 8, and `i64` captured values; others use align 4 and `i32` sizes. `CHECK37`/`CHECK39` also show an `if` condition captured from `argc`, producing separate vectorized/access-group and non-access-group loop paths. `CHECK41` through `CHECK47` show non-offload/local SIMD loop lowering without `__tgt_target_kernel`.
+
+Risks are mostly test brittleness and ABI drift. This file pins exact IR structure, field stores, alignments, loop metadata, offload argument counts, and fallback signatures. Any change in Clang OpenMP lowering, libomptarget ABI shape, VLA sizing, boolean capture representation, or loop metadata emission can require broad updates. Because this is only the second chunk, the original C++ pragmas and `RUN:` lines are not visible, so prefix meanings and source directives should be confirmed from the full file before editing.
+
+Study notes: read this as a regression contract for OpenMP offload ABI lowering, not application logic. The key things to trace are host map setup, `__tgt_kernel_arguments` population, offload launch/fallback behavior, team-region outlining, static distribute loop scheduling, and SIMD metadata preservation.

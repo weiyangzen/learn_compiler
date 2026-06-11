@@ -1,0 +1,99 @@
+## `sources/bpf-next/arch/arm64/kvm/arm.c`
+- Purpose: main arm64 KVM control file. It owns module bring-up/teardown, VM/vCPU lifecycle, VM/vCPU ioctls, the guest run loop, IRQ injection plumbing, and EL2/hyp initialization for VHE, nVHE, protected KVM, and nested virtualization.
+- Important symbols/config:
+  - `kvm_mode` plus `early_param("kvm-arm.mode", ...)` select `none`, default nVHE/VHE, protected KVM, or nested mode.
+  - `kvm_wfi_trap_policy` / `kvm_wfe_trap_policy` control whether `WFI/WFE` traps are cleared from `HCR_EL2`.
+  - `vm_ioctl_caps[]` and `kvm_get_cap_for_kvm_ioctl()` map ioctls to `KVM_CAP_*`.
+  - `kvm_vm_ioctl_enable_cap()` and `kvm_vm_ioctl_check_extension()` are the capability gatekeepers for per-VM features like MTE, SEA-to-user, writable impl-ID regs, eager split chunk size, SVE, PMU, ptrauth, nested virt, etc.
+  - `kvm_arch_init_vm()`, `kvm_arch_destroy_vm()`, `kvm_arch_vcpu_create()`, `kvm_arch_vcpu_load()`, `kvm_arch_vcpu_ioctl_run()` are the core VM/vCPU lifecycle entry points.
+  - `init_hyp_mode()`, `init_subsystems()`, `kvm_arm_init()` are the EL2 bootstrap path.
+- Dependencies:
+  - Heavy coupling to stage-2 MMU, VGIC, timer, PMU, PSCI, sysreg emulation, nested KVM, pKVM, ptrauth, FGT, and hyp-side per-CPU data.
+  - Uses both generic KVM infrastructure (`kvm_init`, requests, dirty ring, memslots, irqfd/irqbypass) and arm64-specific EL2 helpers (`kvm_call_hyp*`, `read_sanitised_ftr_reg`, `cpus_have_final_cap`).
+- Integration role:
+  - Central orchestrator between userspace ioctls and lower-level arm64 KVM subsystems.
+  - Computes what a VM/vCPU is allowed to expose, then wires that into runtime state (`HCR_EL2`, VMID allocation, sysreg finalization, VGIC/timer/PMU load-save, protected-hyp handles).
+  - The run loop sequences request handling, non-preemptible hwstate flush/sync, guest entry/exit, and exit delivery back to userspace.
+- Risks:
+  - Ordering is fragile: many paths depend on lock nesting (`kvm->lock`, `config_lock`, `slots_lock`), request ordering, and explicit barriers around guest mode transitions.
+  - Initialization/cleanup is multi-phase and mode-dependent; error unwinding differs for normal KVM vs protected KVM.
+  - Capability changes are intentionally blocked once vCPUs or memslots exist; callers that assume late mutation will fail.
+  - Hyp-mode setup mixes per-CPU allocations, custom mappings, vector-slot selection, PM notifiers, and CPU feature finalization; regressions here can be boot-fatal.
+- Study notes:
+  - Read this as four layers: ioctl/capability surface, VM/vCPU lifecycle, guest execution loop, and EL2 bootstrap.
+  - Track all `is_protected_kvm_enabled()` branches separately; they materially change allocation, load/put, CPU init, and teardown behavior.
+  - The `kvm_arch_vcpu_ioctl_run()` loop is the best anchor for understanding runtime control flow.
+
+## `sources/bpf-next/arch/arm64/kvm/at.c`
+- Purpose: emulation and fast-path handling for trapped ARM `AT` translation instructions, plus reusable guest stage-1 page-table walking and descriptor update helpers.
+- Important symbols/config:
+  - `struct s1_walk_info` / `struct s1_walk_result` drive software stage-1 walks.
+  - `setup_s1_walk()` derives regime, granule, input/output address size, `TTBR`, `TCR/TCR2`, HPD/PIE/POE/PAN state, and whether stage-2 must participate.
+  - `walk_s1()` performs descriptor traversal, optional nested stage-2 translation, AF setting, and final PA/result extraction.
+  - `compute_s1_permissions()` and helpers model direct, indirect (PIE), hierarchical, and overlay (POE) permission rules.
+  - `compute_par_s1()` / `compute_par_s12()` synthesize architectural `PAR_EL1`.
+  - `__kvm_at_s1e01_fast()` uses hardware `AT` after temporarily restoring guest MMU context; `handle_at_slow()` is the software fallback.
+  - `__kvm_at_s1e2()`, `__kvm_at_s12()`, `__kvm_translate_va()`, `__kvm_find_s1_desc_level()` expose higher-level translation services.
+  - `__kvm_at_swap_desc()` atomically updates guest descriptors using LSUI, LSE, or LL/SC.
+- Dependencies:
+  - Uses guest sysreg state, nested stage-2 walker (`kvm_walk_nested_s2`), memslot/HVA translation, SRCU, MMU lock, and privileged uaccess helpers.
+  - Feature decisions depend on guest-visible ID registers and EL2 control bits, not just host hardware.
+- Integration role:
+  - Bridges architectural translation instructions and KVM’s software view of guest page tables.
+  - Also serves as a low-level VA translation utility for other KVM code that needs accurate guest S1 semantics.
+- Risks:
+  - This file encodes a large amount of ARM architectural detail: LPA/LPA2, 52-bit PA, endianness, HPD, PIE/POE, PAN/PAN3, overlay permissions, memory attribute combination, and nested S2 composition.
+  - Fast path is opportunistic; failures or races intentionally fall back to software walking.
+  - Descriptor AF updates race with guest memory and rely on CAS-style retries plus writable memslot checks.
+- Study notes:
+  - Separate the problem into three phases: derive walk parameters, perform S1 walk, then compute permissions/`PAR_EL1`.
+  - `compute_par_s12()` is the key place where S1 and S2 memory attributes/shareability are merged.
+  - The `__kvm_at_swap_desc()` path matters for correctness because the walker may set `PTE_AF` as part of emulation.
+
+## `sources/bpf-next/arch/arm64/kvm/config.c`
+- Purpose: declarative feature-policy engine for arm64 KVM system registers. It computes which bits are architecturally usable, forced `RES0/RES1`, or should trigger fine-grained traps based on guest-visible feature registers.
+- Important symbols/config:
+  - `struct reg_bits_to_feat_map` and `struct reg_feat_map_desc` describe per-register and per-bit feature dependencies.
+  - The `NEEDS_FEAT*`, `FORCE_RES0`, `FORCE_RES1`, `DECLARE_FEAT_MAP*` macros build compact tables for `HCR_EL2`, `HCRX_EL2`, `SCTLR*`, `TCR2_EL2`, `MDCR_EL2`, `VTCR_EL2`, FGT registers, and GICv5 CPU-if FGT registers.
+  - Predicate helpers like `feat_nv2()`, `feat_pauth()`, `feat_lpa2()`, `feat_pmuv3p*()` handle cases not expressible as a simple ID-field threshold.
+  - `check_feature_map()` validates at init time that descriptors cover all non-RES bits.
+  - `compute_fgu()` builds unsupported-feature trap masks per FGT group.
+  - `get_reg_fixed_bits()` returns computed `res0/res1` masks for a specific sysreg.
+  - `kvm_vcpu_load_fgt()` materializes final per-vCPU FGT register values, including nested overrides.
+- Dependencies:
+  - Relies on `kvm->arch.id_regs[]`, `kvm_has_feat*()` helpers, FGT mask tables from elsewhere, sysreg enums, and nested-vCPU state.
+  - Some predicates consult host sysregs directly (`SMIDR_EL1`, `PMSIDR_EL1`, `TRBIDR_EL1`) and explicitly note that guest-view handling may need revisiting.
+- Integration role:
+  - Centralizes architectural feature gating so sysreg emulation and vCPU load paths do not need ad hoc per-bit policy.
+  - Feeds both static RES0/RES1 behavior and dynamic FGT trap programming.
+- Risks:
+  - Macro/table style is compact but brittle: missing a bit mapping changes guest-visible ABI.
+  - E2H-dependent semantics (`REQUIRES_E2H1`, `RES1_WHEN_E2H0`, `RES1_WHEN_E2H1`) add another axis of subtlety.
+  - Predicate functions that currently look at host registers may diverge from a future guest-configurable model.
+- Study notes:
+  - Best reading order: descriptor macros, helper predicates, init-time validation, runtime `compute_resx_bits()`, then `kvm_vcpu_load_fgt()`.
+  - `compute_resx_bits()` is the core algorithm; everything else is table data or a thin wrapper around it.
+
+## `sources/bpf-next/arch/arm64/kvm/debug.c`
+- Purpose: arm64 KVM debug/perf/trace control path. It programs `MDCR_EL2`, tracks ownership of debug resources, supports userspace guest debugging, and manages host tracing state relevant to guest entry.
+- Important symbols/config:
+  - `kvm_arm_setup_mdcr_el2()` builds the per-vCPU `MDCR_EL2` value to trap PMU, debug, SPE/TRBE/TRF, and optionally route guest debug exceptions to EL2.
+  - `kvm_init_host_debug_data()` snapshots host capabilities into per-CPU host data: PMU counters, breakpoint/watchpoint counts, SPE/BRBE/TRBE availability.
+  - `setup_external_mdscr()` builds the guest-facing `MDSCR_EL1` when KVM/host owns debug state.
+  - `kvm_vcpu_load_debug()` / `kvm_vcpu_put_debug()` decide between `VCPU_DEBUG_HOST_OWNED`, `VCPU_DEBUG_GUEST_OWNED`, and `VCPU_DEBUG_FREE`, and handle single-step state borrowing/restoration.
+  - `kvm_debug_set_guest_ownership()` switches ownership after trapped guest debug-reg access.
+  - `kvm_debug_handle_oslar()` emulates OS Lock effects by rewriting `OSLSR_EL1` and reloading the vCPU context.
+  - `kvm_enable_trbe()`, `kvm_disable_trbe()`, `kvm_tracing_set_el1_configuration()` export host tracing controls that KVM honors during guest execution.
+- Dependencies:
+  - Uses `host_data_ptr()` per-CPU shared structures, `pmcr_el0`, debug feature ID fields, trace/profiler sysregs, and VHE vs nVHE distinctions.
+  - Protected KVM disables some tracing behavior outright.
+- Integration role:
+  - Supplies the debug/tracing portion of vCPU load/put, complementing timer/VGIC/PMU load-save in `arm.c`.
+  - Ensures guest-visible debug behavior remains coherent when userspace is debugging the guest or when host ownership must override guest ownership.
+- Risks:
+  - Single-step handling mutates guest CPSR state and maintains pending host/guest step flags; ordering mistakes here would be hard to diagnose.
+  - Ownership transitions are stateful and interact with trap configuration in `MDCR_EL2`.
+  - TRBE/trace helpers depend on preemption state, mode (VHE/nVHE), protected KVM, and host-side register programming.
+- Study notes:
+  - `MDCR_EL2` is the main policy register in this file.
+  - The ownership model is the key abstraction: once you know who owns debug regs, the rest of the load/put behavior is easier to follow.

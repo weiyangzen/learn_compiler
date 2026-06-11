@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/md/dm-flakey.c
+
+Source group: `group-002078-d6086241b91a`
+Grouped report: `Docs/researches/groups/group-002078-d6086241b91a_research.md`
+
+## `sources/bpf-next/drivers/md/dm-flakey.c`
+Purpose: the `flakey` test target simulates intermittent device failure, dropped/errored writes, and deterministic or probabilistic data corruption during “down” intervals. Important symbols/config: `struct flakey_c` holds device mapping, up/down timing, feature flags (`ERROR_READS`, `DROP_WRITES`, `ERROR_WRITES`), fixed corruption settings, and random corruption probabilities scaled by `PROBABILITY_BASE`; `struct per_bio_data` preserves read iterators for post-I/O corruption. Dependencies: DM core, bio cloning/allocation, random helpers, zoned reporting, endio hook support. Integration role: `flakey_map()` computes whether the target is in an up or down interval based on `jiffies`, remaps or intercepts bios accordingly, and may clone/write-corrupt outgoing writes; `flakey_end_io()` can corrupt successful reads after completion; status exports the configured feature set. Risks: feature parsing rejects some conflicting combinations, but runtime semantics still branch on bio direction, flags, and data presence; corruption logic assumes byte offsets inside bio payloads and uses saved iterators, so partial-bio behavior matters; time-based failure windows are coarse (`jiffies/HZ`). Study notes: the critical split is pre-I/O behavior in `flakey_map()` versus post-I/O read corruption in `flakey_end_io()`.

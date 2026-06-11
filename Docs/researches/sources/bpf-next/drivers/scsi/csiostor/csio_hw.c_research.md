@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/scsi/csiostor/csio_hw.c
+
+Source group: `group-003191-9bb44fbe00ad`
+Grouped report: `Docs/researches/groups/group-003191-9bb44fbe00ad_research.md`
+
+## `sources/bpf-next/drivers/scsi/csiostor/csio_hw.c`
+- Purpose: hardware/firmware control core for the Chelsio FCoE adapter. It owns firmware interaction, flash/VPD handling, queue/event infrastructure, interrupt processing, reset paths, and the top-level hardware state machine.
+- Important symbols: global tunables `csio_dbg_level`, `csio_port_mask`, `csio_evtq_sz`, `csio_msi`; flash/VPD/FW helpers like `csio_hw_seeprom_read`, `csio_hw_read_flash`, `csio_hw_write_flash`, `csio_hw_fw_dload`, `csio_hw_get_vpd_params`, `csio_hw_use_fwconfig`, `csio_hw_flash_fw`; mailbox bring-up flows `csio_do_hello`, `csio_do_bye`, `csio_do_reset`; device setup helpers `csio_get_device_params`, `csio_config_device_caps`, `csio_enable_ports`, `csio_get_fcoe_resinfo`; the hardware SM states `csio_hws_*`; interrupt handlers `csio_*_intr_handler`; async infrastructure `csio_evtq_worker`, `csio_mberr_worker`, `csio_mgmt_tmo_handler`; public lifecycle entry points `csio_hw_init`, `csio_hw_start`, `csio_hw_stop`, `csio_hw_reset`, `csio_hw_exit`.
+- Dependencies: PCI config/VPD, firmware loader, Chelsio register and mailbox interfaces, WR/SGE setup, SCSI management module, workqueues, timers, chip-specific ops (`t5_ops`), and many firmware ABI constants.
+- Integration role: this is the orchestrator for the entire `csiostor` subtree. Other files plug into the services it provides: queue allocation, event delivery, mailbox submission, FW capability validation, port initialization, and reset/error recovery.
+- Risks: firmware upgrade/configuration paths can erase and rewrite serial flash, so failures are high-impact; many flows rely on dropping `hw->lock`, sleeping, and reacquiring around mailbox/firmware operations; the state machine is side-effect-heavy and uses flags plus list/timer cleanup, making recovery ordering delicate; slow-interrupt handling treats many parity/protocol errors as fatal and shuts hardware down aggressively.
+- Study notes: read in layers. First, the state machine (`csio_hws_*`) for overall control flow. Second, firmware/flash helpers for bring-up policy. Third, event/mailbox workers for async execution. Finally, the interrupt handlers to see how hardware faults feed back into resets and teardown.

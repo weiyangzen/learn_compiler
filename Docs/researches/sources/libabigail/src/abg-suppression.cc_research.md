@@ -1,0 +1,13 @@
+# Research: sources/libabigail/src/abg-suppression.cc
+
+Source group: `group-004739-8b860bf1afb3`
+Grouped report: `Docs/researches/groups/group-004739-8b860bf1afb3_research.md`
+
+## `sources/libabigail/src/abg-suppression.cc`
+
+- Purpose: implementation of libabigail’s suppression engine, covering parsing of INI suppression files, construction of suppression objects, and runtime matching against diffs, declarations, symbols, files, and frontend/corpus metadata.
+- Important symbols/configuration: parsing entry points (`read_suppressions` overloads, `read_type_suppression`, `read_function_suppression`, `read_variable_suppression`, `read_file_suppression`); matching/evaluation methods (`type_suppression::suppresses_diff/type`, `function_suppression::suppresses_diff/function/symbol`, `variable_suppression::suppresses_diff/variable/symbol`, `file_suppression::suppresses_file`); insertion-range machinery (`type_suppression::insertion_range`, `eval_boundary`, `is_data_member_offset_in_range`); frontend-level queries (`is_function_suppressed`, `is_variable_suppressed`, `is_type_suppressed`, `is_elf_symbol_suppressed`); opaque-type marker (`get_opaque_types_suppr_spec_label`).
+- Dependencies/configuration: pulls from INI parsing (`abg-ini.h`), comparison/filtering (`abg-comparison.h`, `abg-comp-filter.h`), frontend API (`abg-fe-iface.h`), regex, ELF symbol/type metadata, and corpus/diff context state. Section/property names in the parser are effectively part of the suppression-file ABI.
+- Integration role: this file is the rule engine that decides whether ABI artifacts or diff reports survive into the IR/reporting pipeline. It connects suppression specs both to frontends while loading corpora and to comparison/reporting while traversing diffs.
+- Risks: parsing is permissive but ad hoc. Several branches use `isdigit(str[0])` without obvious empty-string guards. `read_parameter_spec_from_string` is a manual parser with fragile quoting/whitespace assumptions. In `function_suppression::suppresses_function`, the alias check under `name_not_regex` uses `name_regex` inside `regex::match(...)`, which looks like a likely bug. Some helper matchers use `else if` chains, so simultaneous positive and negative regex constraints are not always combined the same way as in the main suppression methods.
+- Study notes: the most nuanced logic is in `type_suppression::suppresses_diff`, which handles reach-kind peeling, typedef treatment, class member presence, insertion ranges, strict FAM conversion, and enum changed-enumerator suppression. For behavior comprehension, pair that function with `read_type_suppression`, because the parser directly maps config properties to those evaluation branches.

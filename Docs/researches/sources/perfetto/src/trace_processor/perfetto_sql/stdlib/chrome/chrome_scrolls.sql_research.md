@@ -1,0 +1,7 @@
+# Research: sources/perfetto/src/trace_processor/perfetto_sql/stdlib/chrome/chrome_scrolls.sql
+
+Source group: `group-007525-a63922059b53`
+Grouped report: `Docs/researches/groups/group-007525-a63922059b53_research.md`
+
+## `sources/perfetto/src/trace_processor/perfetto_sql/stdlib/chrome/chrome_scrolls.sql`
+Purpose: the main Chrome scroll analysis pipeline, joining input, EventLatency, graphics pipeline, Android input, and scroll offsets into per-update and per-frame tables. Important symbols: `chrome_scroll_update_refs`, `_scroll_update_input_timestamps_and_metadata`, `chrome_scroll_update_input_pipeline`, `_scroll_update_frame_timestamps_and_metadata`, `chrome_scroll_update_frame_pipeline`, `chrome_scrolls`, `chrome_scroll_update_info`, helper macro `_chrome_scroll_frame_stage_delta`, `chrome_scroll_frame_info`, and `chrome_scroll_update_info_step_templates`. Dependencies: modules `chrome.android_input`, `chrome.event_latency`, `chrome.graphics_pipeline`, `chrome.input`, `chrome.scroll_jank.scroll_offsets`; extensive use of window functions and left joins on step names. Integration role: canonical source for stage-by-stage latency breakdown of scroll updates and presented frames, feeding jank tagging and v4 analysis. Risks/study notes: file contains multiple explicit TODOs about negative or null durations and flaky timestamps; many joins are best-effort and can yield null-heavy rows on partial traces; the scroll definition is LatencyInfo-based and explicitly differs from EventLatency-based semantics.

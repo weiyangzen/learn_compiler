@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/firmware/arm_scmi/driver.c
+
+Source group: `group-001289-2a5b3f2a34fd`
+Grouped report: `Docs/researches/groups/group-001289-2a5b3f2a34fd_research.md`
+
+## `sources/bpf-next/drivers/firmware/arm_scmi/driver.c`
+- Purpose: SCMI core driver. It owns transport/channel setup, transfer allocation and matching, protocol registration/lookup, per-instance lifecycle, notification/raw-mode bootstrap, debugfs, and platform probe/remove.
+- Important symbols/configuration: `struct scmi_info` is the per-instance hub; `struct scmi_xfers_info` manages free/pending transfers; `struct scmi_protocol_instance` wraps one protocol implementation plus negotiated version. Global registries use `DEFINE_XARRAY(scmi_protocols)`, `scmi_list`, and `DEFINE_IDA(scmi_id)`. `scmi_trans_core_ops` exposes RX/bad-message callbacks to transports. `CONFIG_ARM_SCMI_RAW_MODE_SUPPORT`, `..._COEX`, `..._DEBUG_COUNTERS`, and `..._NEED_DEBUGFS` materially change behavior.
+- Dependencies: heavy reliance on `common.h` transport/protocol abstractions, `notify.h` event core, `quirks.h`, `raw_mode.h`, tracepoints, DT properties (`arm,max-rx-timeout-ms`, `arm,max-msg-size`, `arm,max-msg`, `atomic-threshold-us`, `arm,no-completion-irq`), and kernel infra (`idr`, `xarray`, devres, debugfs, notifier chains).
+- Integration role: protocol modules call `scmi_protocol_register()`, then clients acquire protocols through the exported handle ops. RX IRQs enter `scmi_rx_callback()`, which routes to response or notification handling, completes waiters, and feeds raw mode / notification core. Probe wires transport devices/channels first, then initializes notifications, transfer pools, Base protocol, quirks, and protocol child devices from DT.
+- Risks: concurrency is subtle around token allocation, inflight hash, `busy` state, and out-of-order delayed responses; version negotiation falls back to “best effort” even when compatibility is not assured; raw-mode coexistence can intentionally bypass normal protocol assumptions; channel reuse for protocols missing dedicated DT channels changes isolation; failure paths around partial initialization are long and easy to regress.
+- Study notes: trace the main flows in this order: `scmi_probe()` -> `scmi_channels_setup()` -> `scmi_xfer_info_init()` -> `scmi_protocol_acquire(BASE)`; then the request path `xfer_get_init()` -> `do_xfer()` -> `scmi_wait_for_reply()`; then the RX path `scmi_rx_callback()` -> `scmi_handle_response()` / `scmi_handle_notification()`.

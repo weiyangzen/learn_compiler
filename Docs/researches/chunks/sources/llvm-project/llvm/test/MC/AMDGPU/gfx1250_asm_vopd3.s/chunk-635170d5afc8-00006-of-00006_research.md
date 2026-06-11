@@ -1,0 +1,11 @@
+## `sources/llvm-project/llvm/test/MC/AMDGPU/gfx1250_asm_vopd3.s`
+
+This chunk is a partial view of an LLVM AMDGPU MC assembly test for `gfx1250` VOPD3 dual-issue encodings. It contains assembly inputs paired with `GFX1250` check lines that assert the printed instruction form and exact 12-byte machine encoding, plus `W64-ERR` checks asserting these instructions require `wavesize=32`.
+
+Important visible coverage includes dual combinations involving `v_dual_max_num_f64` and `v_dual_min_num_f64` paired with many 32-bit operations: `v_dual_add_f32`, `add_nc_u32`, `cndmask_b32`, `fmac_f32`, shifts, min/max, `mov_b32`, `mul_dx9_zero_f32`, `mul_f32`, `sub_f32`, `subrev_f32`, `fma_f32`, `sub_nc_u32`, `lshrrev_b32`, `ashrrev_i32`, and `bitop2_b32`. It exercises boundary registers such as `v255`, `v[254:255]`, scalar pairs like `s[104:105]`, temporary registers `ttmp[14:15]`, special registers `exec`, `vcc`, `vcc_lo`, `exec_hi`, `src_scc`, and inline literals like `-1` and `0.5`.
+
+The later “Neg modifiers support” block specifically tests negative source modifiers across both instruction slots and across f32/f64 forms. It verifies modifier bits for operands in `v_dual_fma_f32`, `v_dual_fma_f64`, `add_f64`, `mul_f64`, min/max f32/f64, multiply, subtract, and mixed pairings with integer/bit operations. It also checks `bitop3` operand formatting, including decimal input normalized to hex in expected output, e.g. `bitop3:100` expected as `bitop3:0x64`.
+
+The visible test dependencies are the AMDGPU assembler/disassembler behavior and FileCheck-style prefixes `GFX1250` and `W64-ERR`. The file’s integration role is regression coverage for AMDGPU MC parsing, operand validation, encoding emission, and wavesize diagnostics for VOPD3 instructions on `gfx1250`.
+
+Risks are mostly maintenance risks: the repeated matrix is easy to update inconsistently, exact byte encodings are brittle by design, and `:[[@LINE-2]]` diagnostics depend on keeping each instruction/check/error-check triplet aligned. Study-wise, this chunk is useful for learning VOPD3 operand packing: compare otherwise identical lines while changing one operand, modifier, destination, or paired opcode to see which encoding bytes move.

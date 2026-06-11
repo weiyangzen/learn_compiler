@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/llvm/include/llvm/SandboxIR/Constant.h
+
+Source group: `group-006229-45868fe3e6c1`
+Grouped report: `Docs/researches/groups/group-006229-45868fe3e6c1_research.md`
+
+## `sources/llvm-project/llvm/include/llvm/SandboxIR/Constant.h`
+This is the largest SandboxIR wrapper surface, covering most LLVM constant/global-like node kinds: scalars (`ConstantInt`, `ConstantFP`), aggregates, zero/undef/poison, data arrays/vectors, global values/objects/aliases/ifuncs, pointer-auth/no-CFI wrappers, `BlockAddress`, and more. Important design points are the `Constant`/`GlobalValue`/`GlobalObject` inheritance chain, reuse of LLVM factory APIs through static `get(...)` methods, `GlobalWithNodeAPI` iterator adaptation for module ordering, and heavy context-mediated interning via `Context::getOrCreateConstant`. Dependencies are extensive across LLVM IR constant/global classes, SandboxIR types/users/context, and support types like `APInt`, `APFloat`, `Align`, and `DataLayout`; integration role is to provide a near-1:1 object-model overlay over LLVM IR constants while preserving SandboxIR ownership and type identity. Risks/study notes: many methods are declaration-only here, several TODOs signal intentionally incomplete surface area, many classes have no operands and hard-`llvm_unreachable` on use queries, and correctness relies on wrapper factories preserving type/context identity and on callers respecting LLVM constant semantics.

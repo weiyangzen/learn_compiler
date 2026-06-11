@@ -1,0 +1,181 @@
+## `sources/llvm-project/llvm/lib/ObjCopy/ELF/ELFObjcopy.cpp`
+- Purpose: top-level ELF `objcopy` orchestration. It maps `CommonConfig`/`ELFConfig` options onto an in-memory `Object`, then selects the correct writer (`ELFWriter`, `BinaryWriter`, `IHexWriter`, `SRECWriter`) and output ELF class/endianness.
+- Important symbols/config:
+  - Section filtering helpers: `isDebugSection`, `isDWOSection`, `onlyKeepDWOPred`.
+  - Flag/type mutation: `getNewShfFlags`, `getSectionFlagsPreserveMask`, `setSectionType`, `setSectionFlagsAndType`.
+  - Symbol policy: `updateAndRemoveSymbols` applies localization/globalization/weakening/renaming/prefixing and then removes by config-driven predicates.
+  - Section policy: `replaceAndRemoveSections` builds a composed removal predicate where “keep” rules override prior removes.
+  - Note handling: `removeNotes`, `verifyNoteSection`, `RemoveNoteDetail`.
+  - Main pipeline: `handleArgs`, then `writeOutput`, then `executeObjcopyOn*`.
+- Dependencies/integration:
+  - Depends directly on the ELF object model in `ELFObject.h/.cpp`.
+  - Uses `CommonConfig` and `ELFConfig` as the source of almost all behavior.
+  - Relies on `Object::removeSections`, `replaceSections`, `updateSection`, `compressOrDecompressSections`, and symbol-table mutation hooks.
+- ABI/binary-tooling details:
+  - Preserves ARM/AArch64 mapping symbols for relocatable files via `isRequiredByABISymbol`.
+  - Handles ELF note payload validation/removal and special-case `SHT_NOBITS` to `SHT_PROGBITS` promotion.
+  - Output ELF type is inferred either from the input binary or requested machine info.
+- Risks:
+  - Section-in-segment content is treated as constrained: compression/decompression and note removal reject such sections.
+  - Option interactions are subtle; correctness depends on the composed predicate order in `replaceAndRemoveSections`.
+  - Address adjustments defend against overflow/underflow, but only where explicitly checked.
+- Study notes:
+  - `handleArgs` is the control-flow center worth tracing first.
+  - Keep/remove semantics are intentionally “keep beats remove”; that design explains the repeated predicate wrapping.
+  - Symbol stripping is split into “mutate first, mark references, then remove”, which is important for relocations/groups.
+
+## `sources/llvm-project/llvm/lib/ObjCopy/ELF/ELFObject.cpp`
+- Purpose: implementation of the ELF in-memory object model, readers/builders, layout logic, and concrete writers for ELF, raw binary, Intel HEX, and SREC.
+- Important symbols/config:
+  - Core writers: `ELFWriter<ELFT>`, `BinaryWriter`, `IHexWriter`, `SRECWriter`.
+  - Reader/builders: `ELFReader`, `BinaryReader`, `IHexReader`, `ELFBuilder<ELFT>`, `BinaryELFBuilder`, `IHexELFBuilder`.
+  - Section/symbol mechanics: `SymbolTableSection`, `RelocationSection`, `GroupSection`, `SectionIndexSection`, `CompressedSection`, `DecompressedSection`.
+  - Layout functions: `layoutSegments`, `layoutSections`, `layoutSectionsForOnlyKeepDebug`, `layoutSegmentsForOnlyKeepDebug`.
+- Dependencies/integration:
+  - Implements the types declared in `ELFObject.h`.
+  - `ELFObjcopy.cpp` mutates `Object`; this file makes those mutations serializable and valid again.
+  - Uses LLVM ELF parsing (`ELFFile`, `ELFObjectFile`) and compression support.
+- ABI/binary-tooling details:
+  - Handles `SHT_SYMTAB_SHNDX` large-index tables, compressed debug sections, CREL encoding, relocation serialization, and special ELF header corner cases (`e_shnum==0`, `e_shstrndx==SHN_XINDEX`).
+  - `BinaryELFBuilder` synthesizes `_binary_<file>_{start,end,size}` symbols for raw binaries.
+  - Intel HEX/SREC writers compute address records and checksums explicitly.
+- Risks:
+  - Sections inside segments are “effectively immutable” for normal section-data writing; updates are patched via segment-relative copies.
+  - `setParentSegment`/segment ordering is quadratic and assumption-heavy.
+  - Large-index handling and section index table removal/addition are easy places for regressions.
+  - `--only-keep-debug` has its own layout path, so bugs can diverge from normal ELF layout behavior.
+- Study notes:
+  - `ELFWriter::finalize()` is the key normalization pass before bytes are emitted.
+  - `Object::removeSections()` is the central integrity gate: it updates references, validates removals, and preserves removed sections for later zeroing.
+  - For format-specific behavior, compare `ELFSectionWriter`, `BinarySectionWriter`, `IHexSectionWriterBase`, and `SRECSectionWriterBase`.
+
+## `sources/llvm-project/llvm/lib/ObjCopy/ELF/ELFObject.h`
+- Purpose: declaration of the ELF objcopy object model and its visitor-based read/write/layout infrastructure.
+- Important symbols/config:
+  - Object graph: `Object`, `SectionBase`, `Segment`, `Symbol`, `SectionTableRef`.
+  - Section subclasses: `Section`, `OwnedDataSection`, `StringTableSection`, `SymbolTableSection`, `RelocationSection`, `DynamicRelocationSection`, `GroupSection`, `SectionIndexSection`, `CompressedSection`, `DecompressedSection`, `GnuDebugLinkSection`.
+  - I/O abstractions: `Reader`, `Writer`, `ELFWriter<ELFT>`, `BinaryWriter`, `IHexWriter`, `SRECWriter`.
+  - Visitors: `SectionVisitor`, `MutableSectionVisitor`, `SectionWriter`, `ELFSectionSizer`.
+- Dependencies/integration:
+  - Bridges LLVM binary-format types (`ELF.h`, `ELFObjectFile.h`) with objcopy config (`CommonConfig.h`).
+  - The visitor API is the extension point used by all concrete writers and sizing/layout passes.
+- ABI/binary-tooling details:
+  - `SymbolShndxType` models reserved ELF section indices.
+  - `Object` tracks ELF header/program header pseudo-segments to keep headers from being overwritten during layout.
+  - `allocSections()` and `isRelocatable()` drive output-format and stripping behavior.
+- Risks:
+  - Type identity often depends on `OriginalType`/`OriginalFlags`, not current mutated state; that is easy to misuse.
+  - Many content references are shallow (`ArrayRef`, `StringRef`) and therefore depend on backing storage lifetime.
+  - `addSection` mutates `MustBeRelocatable` based on section type, which changes later stripping/layout policy.
+- Study notes:
+  - The friend macro shows which writer/sizer classes are intended to touch internal section payload state.
+  - `OwnedDataSection` is the main replacement vehicle when section data is rewritten out of line.
+  - `RelocSectionWithSymtabBase` explains why relocation handling is split between regular and dynamic symbol-table cases.
+
+## `sources/llvm-project/llvm/lib/ObjCopy/MachO/MachOLayoutBuilder.cpp`
+- Purpose: recomputes Mach-O file layout after mutations, especially load-command sizes, section/segment offsets, relocation areas, symbol/string tables, `__LINKEDIT`, and optional code signature placement.
+- Important symbols/config:
+  - `computeSizeOfCmds`, `constructStringTable`, `updateSymbolIndexes`, `updateDySymTab`.
+  - `layoutSegments` handles `MH_OBJECT` differently from linked images.
+  - `layoutRelocations` places per-section relocation arrays.
+  - `layoutTail` serializes the `__LINKEDIT` ordering: rebases, binds, exports, fixups, starts/data-in-code, symbol table, indirect symbols, strings, code-signature-related data.
+- Dependencies/integration:
+  - Consumes the mutable Mach-O `Object` model from `MachOObject.h`.
+  - Feeds `MachOWriter` by normalizing all offsets/sizes before emission.
+  - Uses `StringTableBuilder` kind selected from file type and 32/64-bit mode.
+- ABI/binary-tooling details:
+  - Special-cases `__LINKEDIT` and `__PAGEZERO`.
+  - Code signature sizing must stay in sync with LLD’s `CodeSignatureSection`.
+  - Updates many load commands in place (`LC_SYMTAB`, `LC_DYSYMTAB`, `LC_DYLD_INFO*`, `LC_DYLD_EXPORTS_TRIE`, `LC_CODE_SIGNATURE`, etc.).
+- Risks:
+  - Unsupported load commands in `layoutTail` hard-fail to avoid corrupt output.
+  - Some shared-library cases are explicitly unsupported when certain `LC_DYSYMTAB` fields are nonzero.
+  - Page-size-sensitive layout differs by file kind and architecture; mistakes here can invalidate binaries.
+- Study notes:
+  - The core conceptual split is segments first, relocations second, `__LINKEDIT` tail last.
+  - `MH_OBJECT` layout is much simpler than executable/dylib layout; many offset rules branch on that.
+
+## `sources/llvm-project/llvm/lib/ObjCopy/MachO/MachOLayoutBuilder.h`
+- Purpose: declaration of the Mach-O layout recomputation helper and its code-signature metadata.
+- Important symbols/config:
+  - `CodeSignatureInfo` packages alignment, block size, hash size, header sizing, and final code-signature placement/output metadata.
+  - `MachOLayoutBuilder` stores `Object &`, output bitness, output filename, page size, `StringTableBuilder`, and optional `__LINKEDIT` pointer.
+  - Public API is minimal: `layout()`, `getStringTableBuilder()`, `getCodeSignature()`.
+- Dependencies/integration:
+  - Depends on `MachOObject.h` for the mutable object model and `MachOObjcopy.h` for Mach-O objcopy-facing types.
+  - Intended to be a pre-write normalization stage for Mach-O emission.
+- ABI/binary-tooling details:
+  - `getStringTableBuilderKind` switches between object-file and linked-image string-table encoding modes, and 32/64-bit variants.
+  - Code-signature constants encode Apple-specific binary layout assumptions.
+- Risks:
+  - The header explicitly notes that code-signature constants/calculations must stay synchronized with LLD.
+  - Layout correctness depends on `PageSize`, which is supplied externally.
+- Study notes:
+  - This header is small but high-leverage: it defines the state that `MachOWriter` relies on after mutation-heavy objcopy operations.
+
+## `sources/llvm-project/llvm/lib/ObjCopy/MachO/MachOObjcopy.cpp`
+- Purpose: top-level Mach-O objcopy driver. It applies section/symbol/load-command mutations, handles universal binaries and archives, and delegates final emission to `MachOWriter`.
+- Important symbols/config:
+  - `removeSections`, `markSymbols`, `updateAndRemoveSymbols`.
+  - Load-command editing: `processLoadCommands`, `updateLoadCommandPayloadString`, `buildRPathLoadCommand`.
+  - Section mutation helpers: `dumpSectionToFile`, `addSection`, `findSection`, `updateSection`, `isValidMachOCannonicalName`.
+  - Entry points: `executeObjcopyOnBinary`, `executeObjcopyOnMachOUniversalBinary`.
+- Dependencies/integration:
+  - Uses `MachOReader`/`MachOWriter`, `MachOObject`, `Archive` helpers, and `MultiFormatConfig` for fat binaries.
+  - Consumes generic `CommonConfig` plus Mach-O-specific `MachOConfig`.
+- ABI/binary-tooling details:
+  - Canonical section names are `"segment,section"` and are validated to Mach-O’s 16-byte field limits.
+  - `processLoadCommands` mutates `LC_RPATH`, `LC_ID_DYLIB`, `LC_LOAD_DYLIB`, `LC_LOAD_WEAK_DYLIB`, and may delete empty segment commands.
+  - Universal-binary path rewrites each slice independently, then rebuilds the fat container.
+- Risks:
+  - `StripAll` also clears relocations from sections, which is a strong semantic change.
+  - Section updates cannot grow past the previous size.
+  - Duplicate/new-invalid RPATHs are rejected, and some load command families are still unsupported.
+  - `MH_PRELOAD` is explicitly unsupported.
+- Study notes:
+  - The mutation order is: dump sections, remove sections, mark/remove symbols, mutate sections, then mutate load commands.
+  - Universal-binary handling is mostly orchestration; single-slice behavior lives in the regular Mach-O path.
+
+## `sources/llvm-project/llvm/lib/ObjCopy/MachO/MachOObject.cpp`
+- Purpose: implementation of the Mach-O in-memory object model’s mutating operations: section naming, symbol-table edits, load-command indexing, section removal, and new-segment creation.
+- Important symbols/config:
+  - `Section` constructors build `CanonicalName`.
+  - `SymbolTable::updateSymbols` reorders symbols into Mach-O-required groups: local, defined external, undefined external.
+  - `Object::updateLoadCommandIndexes` refreshes cached indices for important load commands.
+  - `Object::removeSections` rewrites section indices, removes dead symbols, and rejects removals that would break relocation references.
+  - `Object::addSegment` uses `nextAvailableSegmentAddress()` and `constructSegment`.
+- Dependencies/integration:
+  - Implements declarations from `MachOObject.h`.
+  - `MachOObjcopy.cpp` depends on these mutation primitives; `MachOLayoutBuilder` depends on the resulting object graph being internally consistent.
+- ABI/binary-tooling details:
+  - Segment name extraction handles non-null-terminated Mach-O fixed-size name fields.
+  - Section removal updates symbol `n_sect` values after renumbering.
+  - New segments default to RWX protections in `constructSegment`.
+- Risks:
+  - Removal safety checks only guard relocations against dead section-defined symbols; other semantic dependencies are not modeled here.
+  - `nextAvailableSegmentAddress()` is a simple max-over-segments policy.
+  - Segment creation assumes caller has already validated name length.
+- Study notes:
+  - `updateLoadCommandIndexes()` is essential after any load-command insertion/removal.
+  - The symbol-table reorder in `updateSymbols` is a Mach-O format invariant, not just a cosmetic sort.
+
+## `sources/llvm-project/llvm/lib/ObjCopy/MachO/MachOObject.h`
+- Purpose: declaration of the Mach-O objcopy object model: headers, load commands, sections, symbols, relocations, opaque LINKEDIT payloads, and the mutation API on `Object`.
+- Important symbols/config:
+  - Structural types: `MachHeader`, `LoadCommand`, `Section`, `SymbolEntry`, `RelocationInfo`, `Object`.
+  - Tables/payloads: `SymbolTable`, `IndirectSymbolTable`, `StringTable`, `RebaseInfo`, `BindInfo`, `WeakBindInfo`, `LazyBindInfo`, `ExportInfo`, `LinkData`.
+  - Convenience APIs: `Section::getType`, `isBssSection`, `hasValidOffset`; `LoadCommand::getSegmentName/getSegmentVMAddr`; `Object::removeSections/removeLoadCommands/addSegment`.
+- Dependencies/integration:
+  - Uses LLVM Mach-O format structs plus `StringSaver`/`BumpPtrAllocator` to own content for newly added sections.
+  - Designed to keep many LINKEDIT structures opaque (`ArrayRef<uint8_t>`) rather than fully parsed.
+- ABI/binary-tooling details:
+  - `RelocationInfo` includes endian-sensitive helpers for the packed 24-bit symbol number in plain relocations.
+  - `SymbolEntry` exposes Mach-O-specific concepts such as `N_EXT`, `N_UNDF`, and Swift-symbol detection.
+  - `Section::hasValidOffset()` treats zerofill sections and `OriginalOffset == 0` as non-file-backed.
+- Risks:
+  - Many fields are raw/shallow references (`StringRef`, `ArrayRef`), so storage ownership matters.
+  - Opaque LINKEDIT payloads are preserved but not semantically updated here.
+  - `CanonicalName` format is relied on across the Mach-O objcopy path; malformed names are handled elsewhere, not at type level.
+- Study notes:
+  - This layer is intentionally less normalized than the ELF model; many Mach-O payloads are copied through rather than reconstructed.
+  - `NewSectionsContents` is the local ownership mechanism that keeps added/updated section bytes alive.

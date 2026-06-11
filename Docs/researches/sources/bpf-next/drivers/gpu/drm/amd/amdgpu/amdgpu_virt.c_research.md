@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/gpu/drm/amd/amdgpu/amdgpu_virt.c
+
+Source group: `group-001331-5709d7636169`
+Grouped report: `Docs/researches/groups/group-001331-5709d7636169_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/amd/amdgpu/amdgpu_virt.c`
+- Purpose: main SR-IOV/passthrough virtualization support layer: detect virtualization mode, request/release full GPU access, exchange PF/VF shared data, manage critical-region reservation, handle RAS telemetry/bad pages, gate register access through indirect paths, and expose reset/debug helpers.
+- Important symbols: `amdgpu_virt_init_detect_asic/init_req_data/init` determine VF mode and install per-ASIC virt ops; `amdgpu_virt_init_data_exchange/exchange_data` wire PF2VF/VF2PF structures from reserved VRAM or BIOS; `amdgpu_virt_init_critical_region` validates and reserves dynamic critical regions from an `INDA` header; `amdgpu_sriov_wreg/rreg` route register access through direct MMIO or RLCG/VFI indirection; `amdgpu_virt_req_ras_err_count`, `amdgpu_virt_req_ras_cper_dump`, and bad-page helpers integrate host-provided RAS data.
+- Dependency surface: extremely broad: reset domain semaphores, VRAM reserved regions, firmware version fields from many IP blocks, virtualization ops tables from VI/SOC15/NV backends, RAS, XGMI, TTM/VRAM manager, delayed work, mailbox message structs, and debugfs/sysfs-adjacent policy.
+- Integration role: this is the policy/control plane for AMDGPU virtualization. It connects host communication channels to local device policy: feature flags, firmware autoload decisions, MM bandwidth caps for video codecs, critical memory reservations, indirect register access, and host-owned RAS state.
+- Risks: many protocol/ABI boundaries are here: PF2VF/VF2PF checksums, versioned headers, critical-region offsets/sizes, reserved VRAM layout, and host rate limits for telemetry; concurrency is nontrivial due to reset-domain synchronization, delayed work, and shared cached telemetry state; indirect register access has hardware-version-specific fallbacks and can silently affect correctness if feature flags are wrong.
+- Study notes: the highest-value reading path is: VF detection -> request-init-data handshake -> critical-region parsing -> PF2VF/VF2PF exchange -> RAS/bad-page follow-on handling. Separately, the RLCG/VFI indirect register helpers are essential for understanding how restricted-runtime VFs still access protected registers.

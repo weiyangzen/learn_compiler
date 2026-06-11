@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_7_2_0_sh_mask.h`
+
+This chunk is a generated-style AMDGPU NBIO 7.2.0 register field header. It defines C preprocessor constants for register bitfield shifts and masks, mostly for PCIe configuration-space fields under `BIF_CFG_DEV0_EPF0_0_*` and then begins the next address block, `nbio_nbif0_bif_cfg_dev0_epf1_bifcfgdecp`, with `BIF_CFG_DEV0_EPF1_0_*` fields.
+
+Important symbol pattern: each register field has `__FIELD__SHIFT` and `__FIELD_MASK` macros, for example `BIF_CFG_DEV0_EPF0_0_PCIE_UNCORR_ERR_STATUS__DLP_ERR_STATUS__SHIFT` plus its mask. These constants are intended for callers that read/write packed hardware registers using shift/mask operations. There are no functions, structs, includes, or runtime logic in this visible chunk.
+
+Major visible register groups include PCIe VC resources, serial number capability, Advanced Error Reporting, BAR resize controls, power budget, DPA, ACS, ATS, PRI/page request, PASID, multicast, LTR, ARI, SR-IOV, TPH, data link feature, 16GT PHY/link equalization, lane margining, VF resize BARs, and AMD vendor-specific GPU IOV fields. The EPF1 block starts with standard PCI config/header fields, PM capability, PCIe capability, MSI/MSI-X, vendor-specific capability, and VC capability.
+
+Dependencies are implicit: this header depends on AMDGPU/NBIO register access code elsewhere to combine these masks with register addresses from companion headers. The constants also encode PCIe architectural layout, so they interact with PCI core concepts such as AER, MSI/MSI-X, SR-IOV, ATS/PASID/PRI, and link training, but this file only provides numeric ABI-like definitions.
+
+Integration role: this is low-level hardware ABI surface for the DRM AMD driver. Any code that programs NBIO registers or decodes PCIe config fields can include it to avoid hard-coded bit positions. Because these macros represent silicon-defined layouts, correctness is more important than style; names and values must match the hardware register specification.
+
+Risks and study notes: the chunk begins mid-definition and ends truncated at `#define BIF_CFG_D`, so do not treat it as a complete file view. Many macros are repetitive and mechanically generated, which lowers semantic complexity but raises copy/paste or generator-risk sensitivity. Several names contain doubled suffixes such as `*_MASK_MASK`, which appear intentional because the field itself is named `*_MASK`; consumers must not “clean up” these names manually. Values use `L` suffixes and 16/32-bit masks; callers should use compatible unsigned-width types when shifting or combining fields, especially for high bits such as `0x80000000L`.

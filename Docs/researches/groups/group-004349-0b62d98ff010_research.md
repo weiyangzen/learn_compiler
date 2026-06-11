@@ -1,0 +1,183 @@
+## `sources/bpf-next/sound/soc/codecs/wm8997.c`
+- Purpose: ASoC platform codec driver for WM8997 on the Arizona core, exposing mixer controls, DAPM graph, DAIs, FLL control, runtime power, jack/spk integration, and revision-specific SYSCLK patching.
+- Important symbols/config:
+  - `struct wm8997_priv` wraps `arizona_priv` plus two `arizona_fll` instances.
+  - `wm8997_sysclk_reva_patch[]` is a hardcoded register patch applied asynchronously only for `arizona->rev == 0`.
+  - `wm8997_sysclk_ev()` chains SYSCLK/DVFS handling through `arizona_clk_ev()` and `arizona_dvfs_sysclk_ev()`.
+  - Large static tables define user controls (`wm8997_snd_controls[]`), mixer/mux enums, widgets (`wm8997_dapm_widgets[]`), and routes (`wm8997_dapm_routes[]`).
+  - `wm8997_set_fll()` maps public FLL IDs from `wm8997.h` to Arizona helpers.
+  - `wm8997_dai[]` registers AIF1/AIF2 plus three Slimbus DAIs with `SNDRV_PCM_RATE_KNOT` and 16/20/24/32-bit LE formats.
+- Dependencies:
+  - Heavy reliance on Arizona shared infrastructure from `arizona.h` and `<linux/mfd/arizona/...>`: DAI ops, FLL setup, DVFS, jack handling, speaker IRQs, OF pdata loading, common init.
+  - ALSA SoC core macros build most controls/widgets declaratively.
+  - `regmap` is the hardware access layer for direct register programming.
+- Integration role:
+  - Bound as `platform:wm8997-codec`; expects parent `struct arizona` MFD device.
+  - Probe wires up pdata, jack codec device, FLL blocks, sample-rate defaults, digital volume update bits, runtime PM, speaker IRQs, then registers the component/DAIs.
+  - Component probe attaches regmap, initializes speaker support, disables unused `HAPTICS` DAPM pin, and stores the active DAPM context back into the Arizona core.
+- Risks:
+  - The revision-specific patch is opaque magic data; any silicon-revision mismatch or incomplete async write sequencing is hard to validate here.
+  - Very large declarative routing/control tables are prone to copy/paste mismatches between register, shift, and user-visible label.
+  - Probe error paths depend on paired Arizona helpers; leaks/regression risk is in ordering rather than local logic.
+  - `SNDRV_PCM_RATE_KNOT` delegates supported rates to lower layers; capability understanding requires Arizona/common code.
+- Study notes:
+  - Read this alongside `arizona.h` to decode `ARIZONA_MIXER_*`, `arizona_*_ev`, and DAI ops behavior.
+  - Useful anchors are `wm8997_probe()`, `wm8997_set_fll()`, and the DAPM tables; most device behavior is data-driven rather than algorithmic.
+
+## `sources/bpf-next/sound/soc/codecs/wm8997.h`
+- Purpose: Minimal public local header for WM8997-specific clock/FLL IDs.
+- Important symbols/config:
+  - `WM8997_FLL1`, `WM8997_FLL2`, `WM8997_FLL1_REFCLK`, `WM8997_FLL2_REFCLK`.
+- Dependencies:
+  - Includes `arizona.h`; the C file depends on Arizona shared types and helpers, while this header only contributes ID constants.
+- Integration role:
+  - Used by `wm8997_set_fll()` switch logic to translate ASoC `.set_pll` requests.
+- Risks:
+  - Tiny API surface, but these numeric IDs must stay aligned with any callers and machine drivers.
+- Study notes:
+  - This header is not a register map; all meaningful hardware definitions come from Arizona headers.
+
+## `sources/bpf-next/sound/soc/codecs/wm8998.c`
+- Purpose: ASoC codec driver for WM8998, similar Arizona architecture but with a richer routing graph: extra AIFs, ASRCs, SPDIF TX, input muxes, and dual AEC loopbacks.
+- Important symbols/config:
+  - `struct wm8998_priv` mirrors WM8997: Arizona core wrapper plus two FLLs.
+  - `wm8998_asrc_ev()` validates ASRC clock-source selectors before power-up by reading `ARIZONA_ASRC_RATE1/2` and referenced sample-rate registers.
+  - `wm8998_inmux_put()` is the main custom control path: it updates input source, single-ended/digital-mic mode bits, and DAPM power for IN1/IN2 muxes based on platform `inmode[]`.
+  - Control/widget/route tables are extensive and define EQ, DRC, LHPF, ASRC, ISRC, AIF1/2/3, Slimbus, SPDIF, outputs, noise gate, and AEC loopbacks.
+  - `wm8998_dai[]` registers AIF1/2/3 plus two Slimbus DAIs.
+  - `wm8998_digital_vu[]` lists DAC volume registers that receive the VU latch bit on probe.
+- Dependencies:
+  - Same Arizona shared framework as WM8997, plus extra helper data such as `arizona_asrc_rate1`, `arizona_isrc_fsh`, `arizona_init_gpio()`.
+  - `regmap`/ALSA SoC core are again the main plumbing.
+- Integration role:
+  - Bound as `platform:wm8998-codec` under an Arizona MFD parent.
+  - Probe sets pdata, jack helper, FLLs, DAIs, volume-update bits, runtime PM, common Arizona init, speaker IRQs, then registers the component and DAIs.
+  - Component probe sets `arizona->dapm`, initializes regmap/speaker/GPIO, and disables `HAPTICS`.
+- Risks:
+  - `wm8998_asrc_ev()` rejects unsupported or illegal ASRC selectors only at DAPM power-up time; misconfiguration surfaces late.
+  - `wm8998_inmux_put()` relies on `arizona->pdata.inmode[]` indexing conventions; wrong pdata layout could silently program bad source/mode combinations.
+  - The control graph is even larger than WM8997’s, so route/register drift is a maintenance risk.
+- Study notes:
+  - Compare with WM8997 to see Arizona family evolution: more endpoints, more mux-based routing, and custom input-mode programming.
+  - To understand actual mux choices and gainmux macros, `arizona.h` is essential.
+
+## `sources/bpf-next/sound/soc/codecs/wm8998.h`
+- Purpose: WM8998 local header defining FLL selector constants for `.set_pll`.
+- Important symbols/config:
+  - `WM8998_FLL1`, `WM8998_FLL2`, `WM8998_FLL1_REFCLK`, `WM8998_FLL2_REFCLK`.
+- Dependencies:
+  - Includes `arizona.h`; no register definitions live here.
+- Integration role:
+  - Consumed by `wm8998_set_fll()` to route FLL requests to the correct `arizona_fll`.
+- Risks:
+  - Same as WM8997 header: numeric compatibility matters, but logic surface is minimal.
+- Study notes:
+  - This header exists mainly to keep machine/driver-facing IDs separate from Arizona internals.
+
+## `sources/bpf-next/sound/soc/codecs/wm9081.c`
+- Purpose: Full standalone I2C ASoC codec driver for WM9081, with local register map, FLL math, clock-tree selection, DAI formatting, DAPM bias sequencing, DRC/EQ controls, and optional ReTune Mobile EQ presets from platform data.
+- Important symbols/config:
+  - `wm9081_reg[]` provides default register cache values; `wm9081_regmap` defines 8-bit register / 16-bit value access with `REGCACHE_MAPLE`.
+  - `struct wm9081_priv` stores clocking state (`sysclk_source`, `mclk_rate`, `sysclk_rate`, `fs`, `bclk`, `master`, FLL rates, TDM width) plus copied `wm9081_pdata`.
+  - `fll_factors()` computes divider fields (`fratio`, `outdiv`, `ref_div`, `N`, `K`) for the codec FLL, including VCO-range and reference scaling logic.
+  - `wm9081_set_fll()` applies those factors, temporarily disabling FLL and possibly `CLK_SYS`.
+  - `configure_clock()` chooses direct MCLK vs FLL-backed SYSCLK, handles MCLK divide-by-2, and switches `CLK_SRC_SEL`.
+  - `clk_sys_event()` drives dynamic FLL enable/disable from DAPM supply events.
+  - `wm9081_set_bias_level()` contains detailed startup/shutdown VMID/bias/anti-pop sequencing with cache-only transitions.
+  - `wm9081_set_dai_fmt()`, `wm9081_hw_params()`, `wm9081_set_tdm_slot()`, and `wm9081_mute()` implement the playback interface behavior.
+- Dependencies:
+  - Local register/bitfield header `wm9081.h` is central.
+  - Public `<sound/wm9081.h>` supplies platform-data types such as ReTune Mobile settings.
+  - Uses regmap, I2C, ALSA SoC core; no Arizona shared layer here.
+- Integration role:
+  - Probe verifies chip ID by reading `WM9081_SOFTWARE_RESET == 0x9081`, resets the device, applies IRQ polarity/output mode from pdata, puts regcache into cache-only mode, and registers a single playback DAI.
+  - Component probe enables default zero-crossing and conditionally exposes raw EQ controls only when no ReTune Mobile configs are provided.
+  - DAPM graph is compact: DAC -> mixer -> lineout/speaker paths with clock supplies (`CLK_SYS`, `CLK_DSP`, `TOCLK`, `TSENSE`).
+- Risks:
+  - Clocking is stateful and cross-coupled: `hw_params()` updates `fs/bclk`, then `configure_clock()` may reprogram FLL/SYSCLK. Order-sensitive bugs would be subtle.
+  - `hw_params()` picks nearest supported sample-rate/clock ratios and BCLK divisors, not exact matches only; this is pragmatic but can hide rate mismatches.
+  - ReTune Mobile writes EQ register blocks opportunistically during `hw_params()` and temporarily disables EQ; that path depends on pdata integrity.
+  - Bias sequencing includes hard-coded delays and anti-pop register choreography, which is hardware-sensitive.
+- Study notes:
+  - This file is the best one in the set for studying nontrivial codec clock/FLL programming.
+  - Read `wm9081.h` side by side; nearly every magic bit in the logic is named there.
+
+## `sources/bpf-next/sound/soc/codecs/wm9081.h`
+- Purpose: Local WM9081 register map and bitfield definition header.
+- Important symbols/config:
+  - Exposes SYSCLK source IDs (`WM9081_SYSCLK_MCLK`, `WM9081_SYSCLK_FLL_MCLK`).
+  - Defines all register addresses through `WM9081_MAX_REGISTER`.
+  - Provides exhaustive bit mask/shift/width macros for clocking, FLL, audio interface, DRC, EQ, bias, anti-pop, interrupt, and output blocks.
+- Dependencies:
+  - Includes `<sound/soc.h>` only; designed for the local driver’s direct use.
+- Integration role:
+  - `wm9081.c` depends on this for every regmap read/update and for readable/volatile register classification.
+- Risks:
+  - This is hand-maintained generated-style metadata; any mask/shift mistake would silently break driver behavior.
+  - Duplicate semantic aliases or stale comments would be hard to spot because the driver is register-programming heavy.
+- Study notes:
+  - Treat this as the hardware ABI for the WM9081 driver.
+  - The FLL, interface, and bias sections are especially important because they map directly to the complex logic in `wm9081.c`.
+
+## `sources/bpf-next/sound/soc/codecs/wm9090.c`
+- Purpose: I2C ASoC driver for WM9090/WM9093 analog output codec/amplifier, focused on line-input mixing to headphone and speaker outputs, with optional AGC and platform-dependent single-ended vs differential input routing.
+- Important symbols/config:
+  - `wm9090_reg_defaults[]` plus `wm9090_regmap` define cached register defaults and access policy.
+  - `struct wm9090_priv` holds platform data and regmap only; there is no PCM DAI registration.
+  - Control sets are split: base controls plus conditional `wm9090_in1_se_controls[]` / `wm9090_in2_se_controls[]` used only for single-ended inputs.
+  - `hp_ev()` performs headphone power-up/power-down sequencing: charge pump enable, output enable, DC servo startup/polling via `wait_for_dc_servo()`, short-removal/output stage activation, and reverse shutdown.
+  - DAPM widget/route tables are built partly at runtime by `wm9090_add_controls()`, depending on `pdata.lin1_diff`, `pdata.lin2_diff`, and `pdata.agc_ena`.
+  - `wm9090_set_bias_level()` manages VMID/bias for standby/prepare transitions.
+- Dependencies:
+  - Local register header `wm9090.h` and public `<sound/wm9090.h>` platform data.
+  - regmap + I2C + ALSA SoC DAPM/control framework.
+- Integration role:
+  - Probe allocates state, initializes regmap, validates device ID (`0x9093` read from reset register), resets the chip, copies platform data, then registers a component without DAIs.
+  - Component probe enables VU/ZC defaults for input/output gains, enables `TOCLK`, and dynamically installs controls/routes.
+- Risks:
+  - Runtime graph shape depends on platform data; wrong `lin*_diff` values change both available controls and signal routing.
+  - `hp_ev()` uses polling with a 1-second cap; servo timing failures degrade bring-up and are only logged.
+  - No DAI means this is an analog-routing codec block; misuse in machine integration could assume PCM capabilities that are not present here.
+- Study notes:
+  - This driver is more about analog path orchestration and pop-free output sequencing than digital audio formatting.
+  - Inspect `wm9090_add_controls()` first to understand how pdata rewrites the user-visible topology.
+
+## `sources/bpf-next/sound/soc/codecs/wm9090.h`
+- Purpose: Local register/bitfield map for WM9090/WM9093.
+- Important symbols/config:
+  - Defines register addresses, `WM9090_MAX_REGISTER`, and detailed masks/shifts for power, input controls, output mixers, write sequencer, charge pump, DC servo, headphone analog state, and AGC.
+- Dependencies:
+  - Standalone macro header; consumed directly by `wm9090.c`.
+- Integration role:
+  - Serves as the low-level hardware contract for regmap access, DAPM event sequencing, and conditional AGC programming.
+- Risks:
+  - Large amount of bitfield metadata means maintenance errors would be hard to catch without hardware.
+  - Several fields control analogue safety/servo behavior; bad definitions would have outsized impact.
+- Study notes:
+  - The DC servo and analogue HP sections are the key companion to `hp_ev()` in the C file.
+  - The write-sequencer fields are defined here but not actively used in the visible driver code.
+
+## `sources/bpf-next/sound/soc/codecs/wm9705.c`
+- Purpose: ASoC AC97 codec driver for WM9705, supporting both standalone AC97-bus instantiation and reuse of AC97/regmap objects from a WM97xx MFD parent.
+- Important symbols/config:
+  - `WM9705_VENDOR_ID` and mask gate codec reset/probe validation.
+  - `struct wm9705_priv` stores `snd_ac97 *` and optional `wm97xx_platform_data *`.
+  - `wm9705_reg_defaults[]` and `wm9705_regmap_config` define AC97 register caching through `regmap_init_ac97()`.
+  - Control set is classic AC97 mixer/capture volume/switch exposure.
+  - DAPM graph models HP mixer, mono mixer, DACs/ADCs, input source muxes (`Mic Source`, left/right capture source), and analog outputs.
+  - `ac97_prepare()` enables variable-rate audio via `AC97_EXTENDED_STATUS` and programs playback/capture sample-rate registers per stream.
+  - Suspend/resume use AC97 reset and regcache resync.
+- Dependencies:
+  - AC97 core (`sound/ac97_*`, `snd_soc_new_ac97_component`, `regmap_init_ac97`) rather than I2C/platform register programming.
+  - Optional MFD handoff via `linux/mfd/wm97xx.h`.
+- Integration role:
+  - Platform probe allocates state, stores optional MFD pdata, and registers the component plus two DAIs: `wm9705-hifi` and `wm9705-aux`.
+  - Component probe either reuses parent-provided AC97/regmap or creates/frees them locally depending on `CONFIG_SND_SOC_AC97_BUS`.
+  - Component remove tears down locally-created AC97 resources only when not owned by the MFD parent.
+- Risks:
+  - `wm9705_soc_probe()` calls `snd_soc_component_set_drvdata(component, wm9705->ac97)` after previously retrieving `wm9705_priv` with `snd_soc_component_get_drvdata(component)`; that means later callbacks using component drvdata could observe different object types unless ASoC core keeps separate platform/component drvdata semantics here. This is the most suspicious local pattern.
+  - Capture-source tables include `"NC"` placeholders, so enum exposure is broader than meaningful routed choices.
+  - Variable-rate setup happens in `.prepare`; machine drivers expecting fixed AC97 timing may need awareness.
+- Study notes:
+  - This file is useful for studying the AC97 path inside ASoC, especially dual ownership modes: standalone bus vs MFD-provided AC97 codec.
+  - Compare suspend/resume and regmap setup with the I2C codecs to see how AC97 changes lifecycle assumptions.

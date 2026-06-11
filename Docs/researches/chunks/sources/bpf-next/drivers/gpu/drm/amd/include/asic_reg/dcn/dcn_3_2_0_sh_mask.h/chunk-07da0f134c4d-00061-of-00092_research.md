@@ -1,0 +1,11 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dcn/dcn_3_2_0_sh_mask.h`
+
+This chunk is part of an AMD DCN 3.2.0 ASIC register shift/mask header. It defines C preprocessor constants for bitfield extraction and composition: each hardware register field has a `__SHIFT` macro and a corresponding `_MASK` macro. The visible area covers `C20_PHY_CR2_RAWLANEAON1`, `...AON2`, and the start of `...AON3` display PHY lane always-on register groups.
+
+Important symbol families include RX adaptation and calibration fields such as `RX_ADPT_*`, `RX_ADAPT_DONE`, `RX_IQ_*`, `RX_DCC_*`, `RX_CAL_DONE`, `RX_STARTUP_CAL_ALGO_CTL_*`, and `RX_CONT_ALGO_CTL`; TX calibration/control fields such as `TX_DCC_*`, `TX_CAL_DONE`, `TX_MPLLA_*`, `TX_MPLLB_*`, `TX_STARTUP_ALGO_CTL_0`, `TX_CONT_ALGO_CTL_0`, `TX_FAST_FLAGS_0`; and override/status controls such as `RX_OVRD_IN_0`, `RX_OVRD_OUT_0`, `RX_PMA_OVRD_OUT_0`, `TX_OVRD_IN_0`, `LANE_XCVR_MODE_*`, and `INIT_PWRUP_DONE`. Repeated `_BANK_0` through `_BANK_3` groups encode per-bank calibration values, often split into half-rate/full-rate or common-mode/differential fields.
+
+The file has no executable logic or direct includes visible in this chunk; its “dependencies” are the consumers that include it and use these macros with register read/write helpers elsewhere. The integration role is ABI/hardware-facing: these constants must match the ASIC register specification exactly so DRM DCN code can program and inspect PHY state without hard-coded magic numbers.
+
+Risks are typical for generated register headers: a wrong mask or shift silently corrupts hardware programming, reserved bits must not be accidentally written, and many macros are near-duplicates across lane instances, making copy/paste or generator drift hard to spot. The chunk starts mid-definition and ends truncated at `#de`, so completeness and surrounding guards cannot be verified from this view.
+
+Study notes: read macro names hierarchically: `C20_PHY_CR2_RAWLANEAON2_DIG_RX_ADPT_CTLE_BANK_1__CTLE_BOOST_ADPT_VAL_MASK` means lane AON2, RX adaptation CTLE bank 1, boost value field. Most registers are 16-bit wide, with masks ending in `L`; many packed fields split at bit 8 (`0x00FFL`/`0xFF00L`) or use low control bits with high `RESERVED_*` masks.

@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/crypto/intel/qat/qat_6xxx/adf_6xxx_hw_data.c
+
+Source group: `group-001240-41cdf75641ea`
+Grouped report: `Docs/researches/groups/group-001240-41cdf75641ea_research.md`
+
+## `sources/bpf-next/drivers/crypto/intel/qat/qat_6xxx/adf_6xxx_hw_data.c`
+Gen6 hardware adaptation layer and the densest per-device file in this subset. It defines service-aware ring/thread allocation (`struct adf_ring_config`, `get_rp_config()`, `adf_gen6_get_arb_mask()`, `get_ring_to_svc_map()`), compression/decompression request template builders for gen6 firmware (`build_comp_block()`, `build_decomp_block()`), device bring-up helpers (`adf_init_device()`, VC programming, PM enable), fuse/capability logic including WCY SKU behavior, anti-rollback enablement, RL slice accounting, and full `adf_init_hw_data_6xxx()`. Dependencies include admin messaging, bank state save/restore, config-service parsing, gen6 PM/RAS/TL/shared helpers, compression firmware structs, and CSR definitions from the paired header. Integration role: it maps abstract services and common lifecycle hooks onto gen6-specific arbitration, BAR layout, firmware, PM, and virtualization-safe reset handling. Risks/study notes: WCY detection is fuse-derived and drastically narrows supported services; `get_rp_config()` encodes policy for 1/2/3 concurrent services and is central to queue behavior; DCC rewrites capabilities rather than OR-ing them; VC setup after FLR is mandatory for traffic-class correctness.

@@ -1,0 +1,171 @@
+## `sources/bpf-next/drivers/net/dsa/mxl862xx/mxl862xx.c`
+- Purpose: main DSA driver for MaxLinear MxL862xx switches. It exposes switch, bridge, VLAN, FDB/MDB, MDIO/PHY relay, ethtool stats, and lifecycle hooks through `struct dsa_switch_ops`, backed by a firmware command API over MDIO.
+- Important symbols/configuration:
+  - `MXL862XX_API_{READ,WRITE,...}` wrap `mxl862xx_api_wrap()` with fixed struct sizing.
+  - EVLAN/VLAN-filter policy is encoded by `enum mxl862xx_evlan_action`, `struct mxl862xx_evlan_rule_desc`, and the static rule tables `ingress_aware_final`, `vid_accept_standard`, `vid_accept_egress_unaware`.
+  - `mxl862xx_setup_drop_meter()` allocates one shared zero-rate meter and then overrides CBS/EBS to `0` through raw register writes, making flood blocking a hard drop.
+  - Per-port configuration is centralized in `mxl862xx_set_bridge_port()`, which programs bridge membership, learning, flood metering, EVLAN blocks, and VLAN Filter blocks together.
+  - Stats use delayed polling (`MXL862XX_STATS_POLL_INTERVAL`) plus per-port accumulators in `mxl862xx_stats_poll()` and `mxl862xx_get_stats64()`.
+- Dependencies:
+  - Linux DSA, phylink, MDIO, switchdev, ethtool RMON/mac stats APIs.
+  - Private firmware ABI/types from `mxl862xx-api.h`, `mxl862xx-cmd.h`, `mxl862xx-host.h`, and state from `mxl862xx.h`.
+- Integration role:
+  - `mxl862xx_probe()` allocates `dsa_switch`, initializes work items, calls `mxl862xx_host_init()`, and registers the switch as an `mdio_driver`.
+  - `mxl862xx_setup()` performs reset/firmware-ready polling, computes per-port EVLAN/VF budgets, sets up the drop meter, starts stats work, and registers a child MDIO bus for PHY access.
+  - Port lifecycle is split across `port_setup`, `port_teardown`, `port_enable/disable`, bridge/VLAN callbacks, and asynchronous host-flood work.
+- Risks:
+  - VLAN add/del and VLAN-filtering changes only restore software state on failure; comments explicitly accept no full hardware rollback.
+  - EVLAN/VF/bridge allocations are mostly never freed during normal teardown; the code relies on a future full-chip reset to reclaim hardware state.
+  - `mxl862xx_port_setup()` accepts FID leakage if standalone bridge setup fails after allocation.
+  - `phylink_mac_ops` callbacks are empty, so any MAC-side link-mode programming must happen elsewhere or not at all.
+  - EVLAN rule ordering is correctness-critical; the comments explain that misordering would corrupt 802.1Q traffic.
+- Study notes:
+  - The driver uses a per-port VLAN Filter block for VID membership and EVLAN mainly for PVID insertion/tag stripping.
+  - CPU ports are VLAN-transparent here: SP tag + DSA tagging identify traffic, so CPU EVLAN is intentionally disabled.
+  - `mxl862xx_wait_ready()` treats successful `CFGGET` as the real firmware-readiness test, not just version visibility.
+
+## `sources/bpf-next/drivers/net/dsa/mxl862xx/mxl862xx.h`
+- Purpose: private header defining driver limits, firmware portmap helpers, and all persistent per-port/per-switch state used by `mxl862xx.c`.
+- Important symbols/configuration:
+  - Hardware sizing constants: `MXL862XX_MAX_PORTS`, `MXL862XX_MAX_BRIDGES`, `MXL862XX_TOTAL_EVLAN_ENTRIES`, `MXL862XX_TOTAL_VF_ENTRIES`.
+  - Firmware bitmap helpers: `mxl862xx_fw_portmap_set_bit()`, `clear_bit()`, `is_empty()` operate on firmware `__le16` portmaps.
+  - VLAN state model:
+    - `struct mxl862xx_vf_vid` tracks one VID in a per-port VLAN Filter block.
+    - `struct mxl862xx_vf_block` tracks allocated VF block ID, active count, and software VID list.
+    - `struct mxl862xx_evlan_block` tracks allocated ingress/egress EVLAN blocks and active scan windows.
+  - Stats model: `struct mxl862xx_port_stats` keeps 64-bit accumulators plus previous raw snapshots for wrap-safe delta accounting.
+  - `struct mxl862xx_port` stores bridge/FID state, learning/flood policy, VLAN state, deferred host-flood work, and stats lock.
+  - `struct mxl862xx_priv` owns the `dsa_switch`, MDIO device, per-port array, bridge-ID map, resource sizing, and stats work.
+- Dependencies:
+  - Linux MDIO, workqueue, list, spinlock, and DSA infrastructure.
+- Integration role:
+  - This file is the contract between the main driver and the firmware/DSA glue: nearly every callback in `mxl862xx.c` reads or mutates these structs.
+- Risks:
+  - Resource lifetime is stateful but asymmetric: allocation fields exist, but comments already document that hardware blocks are not reclaimed during teardown.
+  - `bridges` is indexed by DSA bridge number and uses `0` as “unallocated”, so firmware bridge ID `0` is reserved as `MXL862XX_DEFAULT_BRIDGE`.
+- Study notes:
+  - The comments are unusually strong and explain intended invariants well, especially around VF scan windows, EVLAN `in_use` vs `allocated`, and stats wrap handling.
+
+## `sources/bpf-next/drivers/net/dsa/ocelot/Kconfig`
+- Purpose: build-time configuration for the Ocelot/Felix DSA family.
+- Important symbols/configuration:
+  - `NET_DSA_MSCC_FELIX_DSA_LIB`: hidden umbrella tristate for the shared Felix library.
+  - `NET_DSA_MSCC_OCELOT_EXT`: external SPI-controlled Ocelot switch support; selects `MFD_OCELOT`, `MDIO_MSCC_MIIM`, Ocelot switch lib, and both Ocelot taggers.
+  - `NET_DSA_MSCC_FELIX`: PCI/NXP LS1028A Felix support; depends on PCI, Freescale vendor support, optional PTP, and `NET_SCH_TAPRIO`.
+  - `NET_DSA_MSCC_SEVILLE`: embedded Seville platform support with similar library/tagger selects.
+- Dependencies:
+  - Kconfig ties these drivers to DSA core, transport buses (`SPI`, `PCI`), vendor families, and optional PTP/TAPRIO subsystems.
+- Integration role:
+  - Decides which transport-specific front-ends are built on top of the shared `felix.c` library.
+- Risks:
+  - `NET_DSA_MSCC_FELIX_DSA_LIB` has no prompt and only exists via `select`, so its enablement is indirect.
+  - `NET_DSA_MSCC_FELIX` explicitly tolerates `NET_SCH_TAPRIO=n`; that means taprio-aware code exists in the source but may be unavailable at build time elsewhere.
+- Study notes:
+  - The Kconfig structure mirrors the code split: one shared library plus thin chip/platform wrappers.
+
+## `sources/bpf-next/drivers/net/dsa/ocelot/Makefile`
+- Purpose: maps Kconfig symbols to object composition.
+- Important symbols/configuration:
+  - Shared library: `mscc_felix_dsa_lib-objs := felix.o`
+  - Drivers: `mscc_felix-objs := felix_vsc9959.o`, `mscc_ocelot_ext-objs := ocelot_ext.o`, `mscc_seville-objs := seville_vsc9953.o`
+- Dependencies:
+  - Relies directly on the Kconfig symbols defined in the same directory.
+- Integration role:
+  - Confirms that `felix.c` is a reusable DSA front-end linked into multiple concrete switch drivers.
+- Risks:
+  - None in logic; the main study value is architectural: this file proves the split between shared control plane and chip-specific transport/hardware description.
+- Study notes:
+  - `seville_vsc9953.o` is referenced but not present in the prompt, so any Seville-specific behavior is out of scope here.
+
+## `sources/bpf-next/drivers/net/dsa/ocelot/felix.c`
+- Purpose: shared DSA library for Ocelot-compatible switches using either NPI-based tagging or the software-defined `ocelot-8021q` tag protocol. It adapts generic DSA callbacks to the lower-level `struct ocelot` switch library.
+- Important symbols/configuration:
+  - Tagging abstraction lives in `struct felix_tag_proto_ops`, with two implementations:
+    - `felix_tag_npi_proto_ops` for native NPI/CPU-port extraction.
+    - `felix_tag_8021q_proto_ops` for VCAP-based software tagging.
+  - `felix_change_tag_protocol()` is the key state transition path; it sets up protocol-specific resources, migrates MDB/host-flood state, and tears down the old protocol.
+  - `felix_tag_8021q_vlan_add_{rx,tx}()` install VCAP ES0/IS1/IS2 rules for CPU-source identification and TX redirection/untagging.
+  - DSA-facing operations are mostly thin wrappers over `ocelot_*` helpers: FDB/MDB, bridge/LAG, VLAN, phylink, stats, timestamping, policers, mirrors, devlink shared buffer, MRP, QoS, host flooding.
+  - `felix_setup()` initializes regmaps/ports via `felix_init_structs()`, resets and initializes the `ocelot` core, optional PTP, IRQs, devlink SB, and the initial tag protocol.
+- Dependencies:
+  - Heavy dependency on the `soc/mscc/ocelot` library, VCAP APIs, DSA core, phylink, PTP helpers, devlink SB helpers, tc-flower/policer/mirror infrastructure, and tagger support (`linux/dsa/8021q.h`, `linux/dsa/ocelot.h`).
+  - `felix_info` from `felix.h` injects chip-specific regmaps, ops, quirks, and callbacks.
+- Integration role:
+  - This file is the reusable DSA front-end used by PCI Felix, external Ocelot, and Seville drivers.
+  - `felix_register_switch()` is the exported entry point for those wrappers.
+- Risks:
+  - Tag protocol switching is complex and touches shared hardware state (traps, host flood masks, MDB migration); partial failure paths matter.
+  - `felix_update_tag_8021q_rx_rules()` assumes existing ES0 rules are found and dereferences them without a visible null-check.
+  - `felix_mrp_del()` calls `ocelot_mrp_add()` instead of a delete helper; based only on visible code, this looks suspicious and worth verification.
+  - `felix_check_xtr_pkt()` uses a special “no extraction IRQ” workaround with duplicate PTP delivery paths; that logic is subtle and timing-sensitive.
+- Study notes:
+  - The file cleanly separates “protocol-specific resource setup” from “shared consequences of protocol choice”.
+  - `felix_classify_db()` shows how the Ocelot library collapses standalone and bridge databases into VID/bridge-dev semantics.
+  - CPU-port behavior differs significantly between NPI and `ocelot-8021q`, especially for flooding, trap destinations, and HSR support.
+
+## `sources/bpf-next/drivers/net/dsa/ocelot/felix.h`
+- Purpose: shared private definitions for the Felix DSA library and chip wrappers.
+- Important symbols/configuration:
+  - Port-mode bit definitions (`OCELOT_PORT_MODE_*`) are the validation vocabulary for DT `phy-mode`.
+  - `struct felix_info` is the chip/platform descriptor: resources, regmaps, regfields, ops, VCAP geometry, PTP caps, quirks, and optional callbacks (`mdio_bus_alloc`, `port_setup_tc`, `configure_serdes`, `request_irq`, etc.).
+  - `struct felix_tag_proto_ops` abstracts per-tagging-protocol setup/teardown, host-flood mask selection, and conduit migration.
+  - `struct felix` owns the `dsa_switch`, embedded `struct ocelot`, optional internal MDIO/PCS objects, current tag protocol, xmit worker, and host-flood masks.
+- Dependencies:
+  - Assumes `struct ocelot`, DSA, regmap/reg_field, phylink PCS, and device-tree types from other headers.
+- Integration role:
+  - This is the ABI between `felix.c` and transport/chip drivers like `felix_vsc9959.c` and `ocelot_ext.c`.
+- Risks:
+  - Correct behavior depends strongly on `felix_info` completeness; missing resource names or callbacks change setup behavior materially.
+  - `quirk_no_xtr_irq` enables a nontrivial alternate RX timestamp path, so chip descriptors must set it correctly.
+- Study notes:
+  - The design is data-driven: most chip variation is pushed into `felix_info` rather than scattered across `felix.c`.
+
+## `sources/bpf-next/drivers/net/dsa/ocelot/felix_vsc9959.c`
+- Purpose: concrete PCI driver and hardware description for the VSC9959/Felix switch in NXP LS1028A, layered on the shared Felix library.
+- Important symbols/configuration:
+  - Large static hardware description tables:
+    - register maps per target (`vsc9959_*_regmap`)
+    - memory resources (`vsc9959_resources`)
+    - register fields (`vsc9959_regfields`)
+    - VCAP field layouts and properties (`vsc9959_vcap_*`, `vsc9959_vcap_props`)
+    - port capability mask table (`vsc9959_port_modes`)
+    - PTP capabilities (`vsc9959_ptp_caps`)
+  - Reset and init flow: `vsc9959_reset()` performs soft reset, RAM init, then enables the core.
+  - Internal MDIO/PCS path: `vsc9959_mdio_bus_alloc()` maps a separate ENETC MDIO block and creates Lynx PCS instances per active SerDes port.
+  - QoS/TAS/CBS logic:
+    - `vsc9959_qos_port_tas_set()` programs time-aware shaping.
+    - `vsc9959_tas_guard_bands_update()` computes per-TC oversize limits/guard bands from schedule windows and link speed.
+    - `vsc9959_qos_port_cbs_set()` programs CBS shapers.
+  - PSFP support is implemented locally with stream, filter, and gate bookkeeping (`felix_stream*`, `vsc9959_psfp_*`).
+  - `vsc9959_cut_through_fwd()` conditionally enables cut-through only when forwarding-domain link-speed constraints are safe.
+- Dependencies:
+  - PCI, ENETC MDIO, Lynx PCS, Ocelot core/VCAP/PTP/QoS helpers, tc gate/CBS APIs, DSA integration through `felix_register_switch()`.
+- Integration role:
+  - Exposes `felix_info_vsc9959` with all chip-specific data/callbacks.
+  - `felix_pci_probe()` enables the PCI device, derives BAR base addresses, and registers the switch with initial tag protocol `DSA_TAG_PROTO_OCELOT`.
+- Risks:
+  - This file contains many hardware-specific magic layouts and limits; correctness depends on those tables exactly matching silicon.
+  - TAS/guard-band logic is subtle and can alter frame-drop behavior by traffic class and speed.
+  - PSFP code manages shared SFI/SGI resources with reference counts and list ordering; failure handling is nontrivial.
+  - Some function-local statics in PSFP helpers (`static struct felix_stream_filter *sfi`) are unusual and worth scrutiny for reentrancy assumptions.
+- Study notes:
+  - The file is both a hardware database and a feature implementation layer; it is the best place to study VSC9959-specific capabilities beyond the generic Felix library.
+  - `felix_info_vsc9959.ops` is the main hook surface consumed by `felix.c`.
+
+## `sources/bpf-next/drivers/net/dsa/ocelot/ocelot_ext.c`
+- Purpose: thin platform-driver wrapper for externally controlled Ocelot VSC7512-class switches using the shared Felix library.
+- Important symbols/configuration:
+  - `vsc7512_port_modes` declares per-port supported PHY modes.
+  - `ocelot_ext_ops` reuses generic Ocelot reset/watermark helpers and Felix netdev/port adapters.
+  - `vsc7512_info` supplies `felix_register_switch()` with regmaps/regfields/VCAP data from `vsc7514_regs.h`, plus serdes/phylink callbacks.
+- Dependencies:
+  - Linux platform driver framework, `linux/mfd/ocelot.h`, regmap, shared Ocelot core, and Felix library.
+  - Hardware tables come from `soc/mscc/vsc7514_regs.h`, not from this file.
+- Integration role:
+  - `ocelot_ext_probe()` registers the switch with `switch_base=0`, one flooding PGID, no PTP, no MAC Merge, and initial protocol `DSA_TAG_PROTO_OCELOT`.
+  - Remove/shutdown just delegate to DSA unregister/shutdown and clear drvdata.
+- Risks:
+  - This file is deliberately thin, so most behavior is inherited from `felix.c` plus the unseen `vsc7514_*` tables; visible local risk is low.
+  - Because resources are obtained through the MFD/regmap path rather than explicit local resource tables, correctness depends on parent-device setup.
+- Study notes:
+  - This is the minimal example of how the Felix library is reused: almost no switch logic lives here beyond selecting chip descriptors.

@@ -1,0 +1,157 @@
+## `sources/llvm-project/llvm/lib/Transforms/Utils/SSAUpdaterBulk.cpp`
+
+- Purpose: bulk SSA repair utility that rewrites many symbolic variables/usages at once, inserts required PHIs, then optionally simplifies and deduplicates the new PHIs.
+- Core entry points:
+  - `SSAUpdaterBulk::AddVariable`, `AddAvailableValue`, `AddUse` build per-variable rewrite state.
+  - `RewriteAllUses(DominatorTree *, SmallVectorImpl<PHINode *> *)` computes live-in regions, IDF blocks, inserts PHIs, computes reaching values, and patches uses.
+  - `RewriteAndOptimizeAllUses(DominatorTree &)` runs rewrite, then `simplifyPass` and `deduplicatePass`.
+- Important helpers/configuration:
+  - `getUserBB(Use *)` resolves the effective use block, with PHI uses mapped to the incoming predecessor.
+  - `ComputeLiveInBlocks(...)` walks predecessors from use blocks, stopping at defining blocks.
+  - `BBValueInfo` caches per-block `LiveInValue` / `LiveOutValue`.
+  - `EliminateNewDuplicatePHINodes` removes structurally identical new PHIs, preferring existing PHIs where possible.
+- Dependencies:
+  - Dominance and PHI placement via `DominatorTree`, `ForwardIDFCalculator`, `PredIteratorCache`.
+  - IR construction via `IRBuilder`, simplification via `simplifyInstruction`.
+  - Uses LLVM RAUW notification path `ValueHandleBase::ValueIsRAUWd` before `Use::set`.
+- Integration role: utility for transforms that already know where values are available and which uses must be rewritten, but want LLVM to rebuild SSA form and clean up trivial PHIs afterward.
+- Risks / invariants:
+  - Assumes `Var` indices are valid and uses are instruction uses.
+  - `ComputeValue` relies on dominator-tree reachability and climbs immediate dominators; unreachable cases become `undef`.
+  - `BBInfos.reserve(...)` is relied on to avoid map growth while storing `BBValueInfo *` on a stack; the comment explicitly treats pointer stability as an assumption.
+  - Duplicate-use suppression is by `SmallPtrSet<Use *>`, so exact `Use *` identity matters.
+  - Debug-only `PHIAreRefEachOther` asserts new PHIs do not mutually reference each other except self-references.
+- Study notes:
+  - The implementation is effectively “IDF + lazy value materialization.”
+  - Optimization is intentionally post-pass: simplifying PHIs immediately would require updating cached `BBValueInfo` references.
+
+## `sources/llvm-project/llvm/lib/Transforms/Utils/SampleProfileInference.cpp`
+
+- Purpose: reconstruct block and edge flows from incomplete/imprecise sample profile data while enforcing CFG flow conservation and minimizing deviation from observed counts.
+- Main architecture:
+  - `MinCostMaxFlow` builds and solves a residual network over CFG-derived nodes/edges.
+  - `FlowAdjuster` post-processes solved flow to join isolated positive-flow islands and rebalance unknown subgraphs.
+  - `applyFlowInference(...)` initializes flows from weights, runs inference, extracts solved flows, then applies post-processing.
+- Important symbols/configuration:
+  - Hidden CLI knobs drive behavior and cost model: `sample-profile-even-flow-distribution`, `sample-profile-rebalance-unknown`, `sample-profile-join-islands`, and several `sample-profile-profi-cost-*` options.
+  - `INF = 1<<50` is a large sentinel for infinite capacity/cost arithmetic margin.
+  - `ProfiParams` controls even distribution, unknown handling, and block/jump adjustment costs.
+- `MinCostMaxFlow` details:
+  - Uses forward/reverse edges with residual capacity and negative reverse cost.
+  - `findAugmentingPath()` is queue-based shortest-path search over residual edges with pruning based on non-negative-distance invariants.
+  - If `EvenFlowDistribution` is enabled, it promotes a single shortest path into a shortest-path DAG via `identifyShortestEdges` + `findAugmentingDAG`, then pushes flow approximately evenly with `augmentFlowAlongDAG`.
+  - Falls back to canonical path augmentation with `augmentFlowAlongPath`.
+- `FlowAdjuster` details:
+  - `joinIsolatedComponents()` finds blocks with positive flow unreachable from entry, then adds 1 unit of flow along a shortest entry-to-exit path through that island.
+  - `rebalanceUnknownSubgraphs()` identifies acyclic unknown-only regions under a known root and redistributes outgoing flow evenly across non-ignored branches.
+  - `ignoreJump(...)` filters zero-flow unlikely edges and some known-block exits during unknown-subgraph reasoning.
+- Network construction/extraction:
+  - `initializeNetwork(...)` splits each block into `Bin`/`Bout` nodes so block-count increase/decrease costs can be modeled separately from jump costs.
+  - Dummy nodes `S/T/S1/T1` enable circulation and incorporation of preexisting weights.
+  - `assignBlockCosts` / `assignJumpCosts` encode policy for entry blocks, zero-weight blocks, unknown-weight blocks, fallthrough edges, and unlikely blocks.
+  - `extractWeights(...)` reconstructs jump flow from network arcs, then block flow as `max(in, out)`.
+- Dependencies:
+  - Relies on `FlowFunction`, `FlowBlock`, `FlowJump`, `ProfiParams` from the header.
+  - Uses LLVM ADTs plus STL queues/sets/stacks/unordered sets.
+- Risks / invariants:
+  - Strong debug-time assumptions: entry block index must be 0, no parallel CFG edges, unknown-weight entities normally have zero input weight, and final flow must have no isolated positive-flow components.
+  - `findShortestPath(..., AnyExitBlock)` mutates `Target` from sentinel to concrete exit and asserts a path exists.
+  - Even-distribution mode uses fractional flow (`double`) then rounds to integers; correctness depends on the send-back phase restoring conservation.
+  - Complexity can be high in worst case (`O(v(f) * m * n)` as documented), though intended practical behavior is better.
+- Study notes:
+  - This is not just interpolation; it is a costed optimization model plus heuristics for realism.
+  - Unknown-subgraph rebalancing is structurally constrained: unique known sink at most, no unknown cycles, and branch filtering via `ignoreJump`.
+
+## `sources/llvm-project/llvm/lib/Transforms/Utils/SampleProfileLoaderBaseUtil.cpp`
+
+- Purpose: shared utility layer for sample-profile loading, mainly coverage accounting and hot-callsite classification, plus a module marker for FS discriminators.
+- Important globals/configuration:
+  - `SampleProfileMaxPropagateIterations`, `SampleProfileRecordCoverage`, `SampleProfileSampleCoverage`, `NoWarnSampleUnused`, `SampleProfileUseProfi` are `cl::opt` switches used by loader/inference code.
+  - `SampleProfileUseProfi` is the bridge knob enabling the Profi-based inference path elsewhere.
+- Key logic:
+  - `callsiteIsHot(...)` classifies inlined callsites using `ProfileSummaryInfo` and `FunctionSamples::getTotalSamples()`.
+  - Behavior changes when `ProfAccForSymsInList` is true: it lowers the threshold from “hot” to “not cold.”
+- `SampleCoverageTracker` responsibilities:
+  - `markSamplesUsed(...)` records sample-record usage keyed by `(FunctionSamples*, LineLocation)` and increments `TotalUsedSamples` only the first time a record is marked.
+  - `countUsedRecords`, `countBodyRecords`, `countBodySamples` recurse through inline callsite samples, but only for hot callsites.
+  - `computeCoverage(...)` returns integer percentage with an assertion that used does not exceed total.
+- Dependencies:
+  - `FunctionSamples` and `ProfileSummaryInfo` are the main profile-facing abstractions.
+  - Module-level helper `appendToUsed` from `ModuleUtils` is used to preserve a synthetic global.
+- Integration role:
+  - Coverage tracker supports diagnostics about profile-to-IR matching quality.
+  - `createFSDiscriminatorVariable(Module *)` adds `__llvm_fs_discriminator__` as a weak ODR global and places it in `llvm.used` so downstream passes/tooling know FS discriminators were consumed.
+- Risks / invariants:
+  - Hotness recursion intentionally skips cold inlined callees; coverage metrics here are “applied/hot subset,” not raw profile totals.
+  - Coverage is counted per source location record, not per application site.
+  - The FS discriminator marker is module-global and idempotent by name check.
+- Study notes:
+  - This file is utility glue, but it affects optimization behavior indirectly through hotness decisions and profile coverage warnings.
+
+## `sources/llvm-project/llvm/lib/Transforms/Utils/SanitizerStats.cpp`
+
+- Purpose: emit IR support data and registration code for sanitizer runtime statistics collection.
+- Main class flow:
+  - `SanitizerStatReport::SanitizerStatReport(Module *)` prepares a placeholder module-global stats object.
+  - `create(IRBuilder<>&, SanitizerStatKind)` appends one stat descriptor and emits a call to `__sanitizer_stat_report` with the address of that descriptor.
+  - `finish()` materializes the final global stats structure and registers it via a generated global constructor calling `__sanitizer_stat_init`.
+- Important data layout:
+  - Per-stat descriptor type is `[2 x ptr]`; the first slot is null, the second stores the stat kind encoded into pointer bits via `inttoptr`.
+  - Module stats struct layout is `{ ptr, i32, [N x stat] }`.
+  - The initial `ModuleStatsGV` is created with an empty-array type, then replaced later because LLVM globals cannot change type in place.
+- Dependencies:
+  - IR building and constant construction from `IRBuilder`, `Constants`, `GlobalVariable`.
+  - Constructor registration through `appendToGlobalCtors`.
+  - External runtime hooks: `__sanitizer_stat_report` and `__sanitizer_stat_init`.
+- Integration role:
+  - Instrumentation sites call `create(...)` while generating checks; module finalization must call `finish()` once to publish accumulated metadata to the sanitizer runtime.
+- Risks / invariants:
+  - If no stats were collected, `finish()` deletes the placeholder global and emits nothing.
+  - Encoding `SanitizerStatKind` into a pointer assumes the runtime interprets that tagged pointer contract correctly.
+  - The GEP used in `create(...)` is based on the placeholder empty-struct type; later `replaceAllUsesWith` migrates users to the real populated global.
+- Study notes:
+  - This file is mostly IR metadata/plumbing, not counting logic.
+  - The two-phase global creation pattern is the key implementation trick.
+
+## `sources/llvm-project/llvm/lib/Transforms/Utils/ScalarEvolutionExpander.cpp`
+
+- Purpose: lower `ScalarEvolution` expressions into LLVM IR while trying to reuse existing instructions, preserve dominance/LCSSA, hoist cheap invariant work, and avoid introducing incorrect poison behavior.
+- Major responsibilities:
+  - Expand core SCEV forms: casts, add/mul/div, pointer arithmetic, add recurrences, min/max intrinsics, `vscale`, and SCEV predicates.
+  - Reuse nearby instructions/casts where dominance and poison semantics permit (`ReuseOrCreateCast`, `InsertBinop`, `expandAddToGEP`, `FindValueInExprValueMap`).
+  - Maintain cleanup/recovery state for inserted instructions and original poison flags (`PoisonFlags`, `SCEVExpanderCleaner`).
+- Important symbols/configuration:
+  - `SCEVCheapExpansionBudget` is the public cost-budget knob for “cheap expansion.”
+  - `CanonicalMode`, `LSRMode`, `SafeUDivMode`, `PreserveLCSSA`, `PostIncLoops`, `IVIncInsertLoop`, `IVIncInsertPos` govern expansion strategy.
+  - `InsertedValues`, `InsertedPostIncValues`, `InsertedExpressions`, `ReusedValues`, `OrigFlags`, `RelevantLoops` are the internal caches/state maps.
+- Notable implementation areas:
+  - Cast expansion:
+    - `InsertNoopCastOfTo` canonicalizes noop casts and handles non-integral pointer `inttoptr` via `ptradd null, idx`.
+    - `visitPtrToAddrExpr` can reuse either `ptrtoaddr` or `ptrtoint`.
+  - Arithmetic expansion:
+    - `InsertBinop` scans nearby instructions to reuse an identical op if poison flags are compatible.
+    - `visitMulExpr` groups repeated operands and expands exponentiation by squaring.
+    - `visitUDivExpr` converts power-of-two divisors to `lshr`; in safe mode it may `freeze` the divisor and guard it with `umax(...,1)`.
+  - Pointer arithmetic:
+    - `expandAddToGEP` prefers `ptradd`/GEP form over `ptrtoint` arithmetic for alias-analysis friendliness.
+  - Add recurrence / IV handling:
+    - `getAddRecExprPHILiterally`, `expandAddRecExprLiterally`, `visitAddRecExpr` build or reuse induction PHIs/increments.
+    - Supports post-inc users, canonical IV rewriting, LCSSA-phi reuse, congruent IV elimination, and IV increment hoisting.
+    - `replaceCongruentIVs`/`replaceCongruentIVInc` are cleanup utilities to fold isomorphic induction variables.
+  - Safety/verification:
+    - `isSafeToExpand` rejects non-provably-safe divisions and addrecs lacking required preheaders in relevant modes.
+    - `generateOverflowCheck` / predicate expanders materialize runtime checks for SCEV predicates.
+    - `fixupLCSSAFormFor` inserts temporary uses and calls `formLCSSAForInstructions` when expansion would otherwise violate LCSSA.
+  - Cost modeling:
+    - `isHighCostExpansionHelper` and `costAndCollectOperands` estimate expansion cost using `TargetTransformInfo`.
+- Dependencies:
+  - Heavy coupling to `ScalarEvolution`, `LoopInfo`, `DominatorTree`, `TargetTransformInfo`, `InstructionSimplify`, `ValueTracking`, `LoopUtils`, IR pattern matchers, and many LLVM IR instruction classes.
+- Risks / invariants:
+  - Dominance is central; many helpers assert new/reused values dominate current insertion points.
+  - Poison-flag preservation is delicate: reused/moved instructions may have flags dropped and selectively re-inferred.
+  - Post-inc handling can require synthesizing extra increments if latch-produced values do not dominate all uses.
+  - Several reuse heuristics are intentionally local scans; they improve code quality but are not globally canonical.
+  - LCSSA preservation is opportunistic and relies on helper insertion/removal of temporary IR.
+- Study notes:
+  - This file is both an IR builder and a legality layer for SCEV expansion.
+  - The most important reading threads are: cast reuse, pointer-vs-integer expansion, addrec/IV materialization, poison handling, and cost-based “cheap expansion” logic.

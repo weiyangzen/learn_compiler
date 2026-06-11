@@ -1,0 +1,89 @@
+## `sources/llvm-project/llvm/lib/Target/RISCV/RISCVFrameLowering.cpp`
+- Purpose: implements RISC-V `TargetFrameLowering` behavior for prologue/epilogue emission, frame layout, callee-save handling, CFA/CFI generation, stack probing, RVV stack objects, shrink-wrapping eligibility, and specialized interrupt/shadow-stack flows.
+- Important symbols/config:
+  - ABI stack alignment comes from `getABIStackAlignment`, with `ILP32E=4`, `LP64E=8`, otherwise `16`.
+  - Hardcoded architectural roles: `FPReg=X8`, `SPReg=X2`, `RAReg=X1`.
+  - Fixed save-order tables drive fixed spill-slot assignment and push/pop/libcall CFI: `FixedCSRFIMap`, `FixedCSRFIQCIInterruptMap`, `QCIInterruptPushAmount=96`.
+  - Shadow call stack support is split between hardware (`hw-shadow-stack` + `Zimop`/`Zcmop`) and software (`Attribute::ShadowCallStack`), using `emitSCSPrologue`/`emitSCSEpilogue`.
+  - SiFive interrupt-specific helpers handle `sf.mscratchcsw` swapping and preemptible CSR save/restore sequences.
+- Dependencies visible here:
+  - Tight coupling to `RISCVSubtarget`, `RISCVMachineFunctionInfo`, `RISCVInstrInfo`, `RISCVRegisterInfo`, `MachineFrameInfo`, `CFIInstBuilder`, DWARF CFI helpers, and `RISCVSysReg`/opcode enums.
+  - Uses target-lowering hooks for stack probing: `hasInlineStackProbe`, `getStackProbeSize`.
+  - RVV-specific behavior depends on scalable stack IDs, `VLENB`, and custom CFI expression building.
+- Integration role:
+  - This is the central PEI/frame-lowering implementation for the backend. It decides stack shape before finalization, assigns spill slots, emits concrete machine instructions for saves/restores/adjustments, and coordinates unwind metadata with unusual RISC-V features such as RVV, compressed push/pop, save/restore libcalls, QCI interrupts, and shadow call stack.
+  - `spillCalleeSavedRegisters`/`restoreCalleeSavedRegisters` cooperate with earlier CSR selection and later prologue/epilogue insertion; `inlineStackProbe` expands pseudo ops emitted by allocation helpers.
+- Risks / tricky areas:
+  - Many paths assume one instruction per CSR spill/restore (`FIXME` comments repeated); later instruction selection changes could break iterator math.
+  - Several interrupt paths explicitly say CFI is nonexistent/wrong, so unwinding/debugging correctness is fragile there.
+  - `hasRVVFrameObject` intentionally over-approximates using `hasVInstructions()`, trading precision for RA stability.
+  - Frame-index reference logic is complex and branchy across FP/BP/SP, realignment, RVV padding, libcall/push-pop fixed slots, and split SP adjustment; this is a high-regression area.
+  - Push/pop/libcall/QCI overlap handling relies on fixed register tables and offset conventions; mismatches would silently corrupt unwind info or slot addressing.
+- Study notes:
+  - Read in flow order: `determineCalleeSaves` -> `assignCalleeSavedSpillSlots` -> `processFunctionBeforeFrameFinalized` -> `emitPrologue`/`emitEpilogue`.
+  - Separate scalar stack size, RVV stack size, RVV padding, reserved spills, and libcall/push-pop fixed areas; the code treats them as distinct frame regions.
+  - The CFI helpers for scalable vectors (`createDefCFAExpression`, `createDefCFAOffset`) are the key to understanding unwind support for RVV-addressed objects.
+
+## `sources/llvm-project/llvm/lib/Target/RISCV/RISCVFrameLowering.h`
+- Purpose: declares the RISC-V frame-lowering interface and exposes the target-specific hooks used by LLVM’s generic frame lowering pipeline.
+- Important symbols/config:
+  - Public overrides cover the full lifecycle: initial CFA, prologue/epilogue emission, frame-index materialization, callee-save determination/spilling/restoring, call-frame pseudo elimination, shrink-wrapping, supported stack IDs, and inline stack probing.
+  - `getStackSizeWithRVVPadding`, `getFirstSPAdjustAmount`, and `hasBP` show the major RISC-V-specific policy decisions exposed outside the `.cpp`.
+  - `isStackIdSafeForLocalArea` explicitly rejects `TargetStackID::ScalableVector` for the preallocated local area.
+- Dependencies visible here:
+  - Inherits from `TargetFrameLowering`.
+  - Stores `const RISCVSubtarget &STI`, so implementation decisions are subtarget-driven.
+  - Uses `TypeSize`/`StackOffset`/`Align`/`MachineFunction`-level LLVM codegen types.
+- Integration role:
+  - Acts as the contract between generic LLVM PEI code and the RISC-V backend implementation in `RISCVFrameLowering.cpp`.
+  - Private helpers indicate the main implementation structure: frame layout, RVV CFI emission, deallocation, RVV object offset assignment, and RVV probing.
+- Risks / tricky areas:
+  - The header exposes a wide surface; behavior changes in private helpers can affect many generic override entry points.
+  - There is a declared template helper `emitCFIForCSI` with no visible definition in the provided code; likely defined elsewhere or unused here, so worth checking if researching link/ODR issues.
+- Study notes:
+  - Use this file as the map of responsibilities, then locate each override’s implementation in the `.cpp`.
+  - The most important RISC-V-specific extensions surfaced here are RVV stack handling, split SP adjustment, and custom inline probing.
+
+## `sources/llvm-project/llvm/lib/Target/RISCV/RISCVGISel.td`
+- Purpose: provides GlobalISel/TableGen pattern coverage for RISC-V, especially immediate predicates and setcc/load/store lowering patterns that are not emitted directly by generic GlobalISel.
+- Important symbols/config:
+  - Immediate predicates: `simm12Plus1`, `simm12Plus1i32`, `simm12Minus1Nonzero`, `simm12Minus1NonzeroNonNeg1`.
+  - Immediate transform helpers: DAG `ImmPlus1` and GI renderer `GIImmPlus1`.
+  - `PtrVT` abstracts pointer type by hardware mode for pointer-comparison patterns.
+  - Pattern blocks lower pointer and integer `setcc` forms into `SLTI(U)`, `SLT(U)`, `XOR`, `XORI`, and `ADDI` sequences.
+  - Load/store patterns are split by `IsRV32` (`LW`/`SW`) vs `IsRV64` (`LD`/`SD`).
+  - RV64-only extra pattern maps sign-extended i32 add into `ADDIW`.
+- Dependencies visible here:
+  - Includes `RISCV.td` and `RISCVCombine.td`.
+  - Uses standard TableGen `Pat`, `ImmLeaf`, `SDNodeXForm`, `GICustomOperandRenderer`, `GISDNodeXFormEquiv`, and predicate machinery.
+- Integration role:
+  - Feeds generated GlobalISel matcher/selector tables for RISC-V. This is part of instruction selection rather than PEI, but it encodes target-legal idioms for compares, pointer semantics, and simple memory ops.
+- Risks / tricky areas:
+  - The comment on `simm12Minus1Nonzero` notes a missing single-use check for derived immediates; this is an explicit correctness/quality gap.
+  - Immediate-range off-by-one handling is deliberate here; these predicates are easy to misunderstand because they are shaped around transformed comparisons rather than raw ISA encodings.
+- Study notes:
+  - Read each compare family as algebraic lowering, not direct opcode mapping.
+  - `ImmPlus1` and the `Minus1` predicate names are paired; understanding them explains the `setgt`/`setule` rewrites.
+
+## `sources/llvm-project/llvm/lib/Target/RISCV/RISCVGatherScatterLowering.cpp`
+- Purpose: late IR `FunctionPass` that rewrites `llvm.masked_gather/scatter` and `llvm.vp_gather/scatter` into `experimental_vp_strided_load/store` when the pointer pattern is provably strided and legal for the RISC-V backend.
+- Important symbols/config:
+  - Pass state caches `RISCVSubtarget`, `RISCVTargetLowering`, `LoopInfo`, `DataLayout`, `MaybeDeadPHIs`, and a `StridedAddrs` memo table keyed by `GetElementPtrInst *`.
+  - `matchStridedConstant` and `matchStridedStart` recognize vector constants, `stepvector`, and simple splat-combined arithmetic (`Add`, disjoint `Or`, `Shl`, `Mul`) as strided index generators.
+  - `matchStridedRecurrence` recursively recognizes loop-carried vector IV construction, synthesizes scalar `PHI`/increment recurrence, and hoists arithmetic out of the loop where possible.
+  - `determineBaseAndStride` extracts a scalar base pointer plus scalar stride from splats or vector GEPs, rejecting scalable GEP strides and many mixed-width cases.
+  - `tryCreateStridedLoadStore` checks backend legality with `isLegalStridedLoadStore` and `isTypeLegal`, creates VP strided intrinsics, merges `masked_gather` passthrough with `select`, and deletes dead pointer-building code.
+- Dependencies visible here:
+  - Relies on LLVM IR analyses/helpers: `LoopInfo`, `ValueTracking`, `VectorUtils`, `PatternMatch`, `InstSimplifyFolder`, dead-instruction cleanup utilities.
+  - Uses `TargetPassConfig` to access `RISCVTargetMachine` and current subtarget.
+  - Backend legality comes from `RISCVTargetLowering`.
+- Integration role:
+  - This is a target-specific IR canonicalization pass before instruction selection. It converts high-level gather/scatter into forms the RVV backend can lower efficiently when fixed-length vectors are implemented via RVV strided memory ops.
+  - Enabled only when the subtarget has V instructions and `useRVVForFixedLengthVectors()`.
+- Risks / tricky areas:
+  - Several conservatively rejected cases are explicit: masks are ignored during stride detection, scalable GEP strides are unsupported, and non-pointer-width vector indices are mostly rejected unless constant.
+  - The pass creates new scalar PHIs/increments and later tries to delete old PHIs; loop-IR correctness depends on insertion-point discipline.
+  - Comments note ABI-alignment fallback for VP gather/scatter is incorrect, so alignment-sensitive legality may be imperfect.
+- Study notes:
+  - The core mental model is “turn vector-of-pointers into scalar-base + scalar-stride.”
+  - Follow `runOnFunction` -> `tryCreateStridedLoadStore` -> `determineBaseAndStride`; the recursive recurrence matcher is the hardest piece and is isolated well enough to study separately.

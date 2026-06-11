@@ -1,0 +1,12 @@
+# Research: sources/binutils-gdb/gdb/python/python.c
+
+Source group: `group-000345-355d4bc9280d`
+Grouped report: `Docs/researches/groups/group-000345-355d4bc9280d_research.md`
+
+## `sources/binutils-gdb/gdb/python/python.c`
+- Purpose: core bridge between GDB and embedded Python. It defines the Python extension language descriptor, implements `python` / `python-interactive` CLI commands, exposes the `_gdb` module API, manages interpreter lifecycle, and wires Python into GDB extension hooks such as pretty-printers, frame filters, styling, event hooks, and missing-debuginfo handlers.
+- Important symbols/config: `extension_language_python`; `python_extension_script_ops` / `python_extension_ops`; global interpreter state like `gdb_python_initialized`, `py_isinitialized`, `gdb_module`, `gdb_python_module`; RAII entry guard `gdbpy_enter`; error-printing mode `gdbpy_should_print_stack` with `none|full|message`; early-init settings `python_ignore_environment` and `python_dont_write_bytecode`.
+- Key implementation points: `eval_python_command` compiles/evals code in `__main__`; `execute_gdb_command` exposes `gdb.execute(...)` with output capture/styling control and careful prompt/stdin restoration; `gdbpy_rbreak`, `gdbpy_decode_line`, `gdbpy_parse_and_eval`, `gdbpy_format_address`, `gdbpy_write`, `gdbpy_warning` are major Python-callable helpers; `gdbpy_post_event` funnels callables onto the main thread; `gdbpy_before_prompt_hook`, `gdbpy_colorize`, and `gdbpy_colorize_disasm` provide Python customization points.
+- Dependencies/integration: tightly coupled to GDB command parsing, UI streams, event loop, inferior/program-space state, symbol lookup, breakpoint actions, type printers, and Python C API. `PyImport_AppendInittab` registers `_gdb` and `_gdbevents`; `INIT_GDB_FILE (python)` installs CLI commands and settings.
+- Risks: heavy global state and many version-dependent init paths (`<3.9`, `3.9-3.13`, `>=3.14`) increase maintenance risk; correctness depends on GIL/active-language restoration in `gdbpy_enter`; many hooks swallow Python failures by printing and continuing; replay/CLI execution paths manually manage prompt blocking and styling, which is easy to regress.
+- Study notes: follow `gdbpy_enter` first, then `gdbpy_initialize`/`do_start_initialization`, then the `python_GdbMethods` table to map Python API surface to implementations. The non-`HAVE_PYTHON` branch is intentionally a placeholder-only CLI shim.

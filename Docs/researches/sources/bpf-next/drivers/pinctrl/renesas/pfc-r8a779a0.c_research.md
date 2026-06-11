@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/pinctrl/renesas/pfc-r8a779a0.c
+
+Source group: `group-003050-f7cae58f89f7`
+Grouped report: `Docs/researches/groups/group-003050-f7cae58f89f7_research.md`
+
+## `sources/bpf-next/drivers/pinctrl/renesas/pfc-r8a779a0.c`
+
+- **Purpose:** SoC-specific PFC description for R8A779A0, a newer and larger table set than the R8A77995 one. It models muxing for many AVB ports (`avb0`-`avb5`), CAN-FD (`canfd0`-`canfd7`), serial/I2C/MSIOF blocks, display pins, timers, QSPI/MMC, plus drive-strength and voltage-control registers.
+- **Important symbols/config:** `CFG_FLAGS` adds per-pin drive-strength and pull-up/down capability; `CPU_ALL_GP` assigns bank-by-bank pin capabilities including mixed voltage domains; `MOD_SEL2_*` plus `PINMUX_PHYS`/`PINMUX_IPSR_PHYS` implement the unusual I2C muxing model; `pinmux_data[]` locally overrides `GP_2_[2-15]_FN` so those GPIOs are only valid when the corresponding I2C selector is disabled.
+- **Dependencies:** Uses Linux `errno.h`, `io.h`, `kernel.h`, and especially `sh_pfc.h`. The file is tightly coupled to generic Renesas helpers/macros for enum generation, pin groups, drive/bias register descriptions, and default bias ops (`rcar_pinmux_get_bias` / `rcar_pinmux_set_bias`).
+- **Integration role:** `pinmux_groups[]` and `pinmux_functions[]` publish the SoC’s pinctrl surface; `pinmux_config_regs[]` describes GPSR/IPSR/MOD_SEL2 register encoding; `pinmux_drive_regs[]` adds per-pin drive-strength control absent in the older file; `pinmux_ioctrl_regs[]` and `r8a779a0_pin_to_pocctrl()` map banks to POC registers; `r8a779a0_pinmux_info` is the exported SoC descriptor for the Renesas pinctrl core.
+- **Risks/quirks visible in code:** GP2[2:15] are multiplexed with I2C0-6 and require MOD_SEL2 coordination, so GPIO use is not independent; many pins have 3+ unrelated roles (serial, DU, address/data bus, FXR), making selector mistakes easy; `unlock_reg = 0x1ff` is a mask-style PMMR interface unlike the fixed address used in older parts, so code assuming the old model would be wrong; `CPU_ALL_NOGP` defines non-GPIO pin configs, but `pinmux_pins[]` only exposes `PINMUX_GPIO_GP_ALL()`, which is worth checking when tracing how those non-GPIO entries are consumed.
+- **Study notes:** The most instructive pieces are the I2C handling in `pinmux_data[]`, the repetitive AVB bank patterns (`avb0`-`avb5`), and `pinmux_drive_regs[]`, which shows exactly which pins expose programmable drive strength and field widths. Compared with older Renesas PFC files, this one shifts more policy into register-description tables and fewer custom helper functions.

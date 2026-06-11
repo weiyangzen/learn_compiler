@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/video/fbdev/aty/atyfb_base.c
+
+Source group: `group-003479-5f2b44d5023f`
+Grouped report: `Docs/researches/groups/group-003479-5f2b44d5023f_research.md`
+
+## `sources/bpf-next/drivers/video/fbdev/aty/atyfb_base.c`
+- Purpose: main fbdev driver core for ATI Mach64 boards. It owns device discovery, mode validation/programming, fb_ops wiring, suspend/resume, IRQ/vblank handling, palette updates, LCD/backlight hooks, PCI/Atari platform setup, and module/init parameter parsing.
+- Important symbols/configuration: `atyfb_ops` is the exported framebuffer interface; `aty_chips[]` maps PCI IDs to clock/memory limits and feature flags; `correct_chipset()` refines per-revision capabilities from `CNFG_CHIP_ID`; `aty_var_to_crtc()` and `aty_crtc_to_var()` translate Linux fb modes to Mach64 CRTC register images; `atyfb_set_par()` applies CRTC/PLL/DAC state; `aty_init()` performs hardware introspection and final registration. Compile-time branches materially change behavior for `CONFIG_FB_ATY_CT`, `CONFIG_FB_ATY_GX`, `CONFIG_FB_ATY_GENERIC_LCD`, `CONFIG_FB_ATY_BACKLIGHT`, `CONFIG_PCI`, `CONFIG_PPC[_PMAC]`, `__sparc__`, and `CONFIG_ATARI`.
+- Dependencies: relies on register/feature definitions and helper ops from `video/mach64.h` and `atyfb.h`, especially `aty_ld/st_*`, `M64_HAS(...)`, DAC/PLL ops, engine helpers, and cursor helpers. It also depends on fbdev core, PCI, backlight, PM, DMI, and arch-specific firmware hooks.
+- Integration role: this is the coordinator for the other Mach64 files. It selects `par->dac_ops`/`par->pll_ops` from `mach64_gx.c` or `mach64_ct.c`, calls `aty_init_engine()` from `mach64_accel.c`, optionally installs `aty_init_cursor()` from `mach64_cursor.c`, and exposes standard fbdev entry points to the kernel.
+- Risks: many paths directly program MMIO/PLL/LCD registers with chip-family and platform conditionals; mistakes in `smem_len`/aperture adjustment can overlap framebuffer and MMIO; suspend/resume and reboot restoration depend on saving/restoring register state correctly; LCD scaling/stretching logic is complex and mode-dependent; several legacy/debug ioctls and BIOS-table parsers assume specific firmware layouts.
+- Study notes: trace probe flow as `atyfb_pci_probe()` -> `atyfb_setup_*()` -> `correct_chipset()` -> `aty_init()` -> `register_framebuffer()`. For mode setting, read `atyfb_check_var()` and `atyfb_set_par()` together with `aty_var_to_crtc()`. For PM and runtime display changes, focus on `atyfb_blank()`, `atyfb_pan_display()`, IRQ helpers, and `atyfb_pci_resume()`.

@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/clk/qcom/gcc-ipq806x.c
+
+Source group: `group-001133-597b623261fb`
+Grouped report: `Docs/researches/groups/group-001133-597b623261fb_research.md`
+
+## `sources/bpf-next/drivers/clk/qcom/gcc-ipq806x.c`
+- Purpose: Qualcomm GCC driver for IPQ806x/IPQ8064-class hardware. It defines PLLs, HFPLLs, peripheral clock generators, dynamic NSS/GMAC clocks, and reset lines for the older GCC block layout.
+- Important symbols/configuration: base sources are `pll0`, `pll3`, `pll8`, `pll11`, `pll14`, `pll18`, vote clocks (`pll0_vote`, `pll4_vote`, `pll8_vote`, `pll14_vote`), and CPU/L2 HFPLLs (`hfpll0`, `hfpll1`, `hfpll_l2`). Peripheral clocks mostly use legacy `clk_rcg` plus `clk_branch`; NSS/GMAC/CE clocks use `clk_dyn_rcg` banked generators for glitch-free switching. `ubi32_core{1,2}_src_clk.freq_tbl` is selected at probe time based on `of_machine_is_compatible("qcom,ipq8065")`.
+- Dependencies: same Qualcomm clock/reset support stack, but this file uses `clk-pll.h`, `clk-hfpll.h`, and `clk-rcg.h` rather than alpha PLL helpers. It also depends on board clock registration through `qcom_cc_register_board_clk()` for `cxo` and `pxo`, and uses `of_platform_populate()` to instantiate child devices after GCC setup.
+- Integration role: it supplies clocks/resets for GSBI UART/QUP blocks, GP timers, SDC, TSIF, PCIe(0/1/2), SATA, USB2/USB3, GMAC, NSS/UBI32, CE5, PRNG, DMA/ADM, and fabric-facing AHB/AXI branches. `gcc_ipq806x_clks[]` and `gcc_ipq806x_resets[]` are the exported binding-index tables.
+- Risks: mixed clock styles increase maintenance cost: simple `clk_rcg`, dynamic banked `clk_dyn_rcg`, PLL vote clocks, and HFPLLs all coexist. Several clocks set `CLK_IGNORE_UNUSED`, implying platform/firmware dependencies that are not enforced elsewhere. Probe-time rate-table mutation for UBI32 means compatible-string handling is semantically significant; getting the wrong SoC match can produce bad NSS frequencies. Manual post-probe register pokes for PLL18 and GMAC footswitch sleep/wakeup values are magic-number dependent and easy to overlook during refactors.
+- Study notes: this file is useful for comparing older Qualcomm GCC patterns against newer `clk_rcg2`/alpha-PLL drivers. The clearest structural clusters are GSBI serial blocks, storage/USB/PCIe transport blocks, then the NSS/GMAC subsystem where banked dynamic RCGs and SoC-specific rate tables become the dominant mechanism.

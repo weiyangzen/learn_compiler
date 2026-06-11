@@ -1,0 +1,231 @@
+## `sources/llvm-project/llvm/utils/TableGen/DFAEmitter.cpp`
+- Purpose: implements generic NFA-to-DFA construction plus a TableGen backend for `GenericAutomaton` records. It emits compact C++ transition tables and enough NFA-transition metadata to reconstruct candidate NFA paths from DFA runs.
+- Core DFA logic:
+  - `DfaEmitter::addTransition` accumulates NFA transitions keyed by `(FromState, Action)`.
+  - `constructDfa` performs subset construction starting from NFA state `0`; DFA state IDs come from `UniqueVector`, so the initial DFA state is `1`.
+  - `visitDfaState` computes the union of reachable NFA states for each action, sorts/uniques both destination state sets and per-edge `DfaTransitionInfo`, then interns the new DFA state.
+- Emission details:
+  - `emit` writes `TransitionInfo` as a deduplicated `SequenceToOffsetTable` of zero-terminated `NfaStatePair` sequences, then emits a `NameTransition` struct array ordered by `{FromDfaState, Action}`.
+  - `printActionType`/`printActionValue` are virtual hooks; the default action ABI is `uint64_t`.
+- Automaton backend:
+  - `AutomatonEmitter::run` walks `GenericAutomaton` defs and guards output with `GET_<Name>_DECL`.
+  - `Automaton` collects `TransitionClass`, `SymbolFields`, and discovers reachable NFA states by applying `Transition::canTransitionFrom` / `transitionFrom`.
+  - `Transition` interprets TableGen symbol fields as `Record*`, `unsigned`, or `std::string`, with per-field type override via `TypeOf_<field>`.
+  - `CustomDfaEmitter` prints actions as either a scalar or tuple literal, matching the generated `NameAction` type alias.
+- Dependencies/integration: depends on TableGen record APIs, `SequenceToOffsetTable`, `UniqueVector`, and debug tracing. Output is intended for `include/llvm/Support/Automaton.h` consumers.
+- Risks:
+  - The automaton-state model is bitset-style (`State | NewState` and `(State & NewState) == 0`), so semantic correctness depends on TableGen states being independent bit flags.
+  - `Transitions.back().getTypes()` assumes at least one transition record exists.
+  - String actions are emitted as quoted literals with no visible escaping logic here.
+- Study notes: track the two layers separately: generic subset construction (`DfaEmitter`) and TableGen-specific automaton extraction (`Automaton`/`Transition`).
+
+## `sources/llvm-project/llvm/utils/TableGen/DFAEmitter.h`
+- Purpose: declares the reusable DFA builder used by multiple TableGen backends.
+- Important types:
+  - `state_type = uint64_t` for NFA states, with initial state fixed at `0`.
+  - `action_type = uint64_t` by default.
+  - Internal `dfa_state_type = unsigned` indexes `UniqueVector<DfaState>`.
+  - `DfaState` is a sorted set-like `SmallVector<state_type, 4>` representing a subset of NFA states.
+  - `DfaTransitionInfo` stores `(fromNfaState, toNfaState)` pairs for one DFA edge.
+- State/configuration storage:
+  - `Actions`, `NfaTransitions`, `NfaStates`, `NumNfaTransitions`.
+  - `DfaStates` and `DfaTransitions`, where each deterministic transition holds both target DFA state and its originating NFA transition relation.
+- API surface: `addTransition`, `emit`, plus protected formatting hooks `printActionType` and `printActionValue`.
+- Integration role: this header is the contract shared by `DFAEmitter.cpp` and consumers like `DFAPacketizerEmitter.cpp`; comments explicitly tie emitted tables to `Support/Automaton.h`.
+- Risks/study notes:
+  - Comment notes `UniqueVector` reserves ID `0`; generated code must treat DFA state `1` as initial.
+  - Transition/action ordering is deterministic because containers are ordered (`std::set`, `std::map`), which matters for stable generated output.
+
+## `sources/llvm-project/llvm/utils/TableGen/DFAPacketizerEmitter.cpp`
+- Purpose: builds per-target DFA packetizer tables for VLIW scheduling/resource tracking from itinerary data.
+- Key model:
+  - Resources are encoded as a 64-bit bitmask (`DFA_MAX_RESOURCES = 64`).
+  - `ScheduleClass` ties an itinerary/model-local class index to a uniqued `ResourceVector` of stage requirements.
+  - `FUNameToBitsMap` maps functional unit names to bits; `ComboBitToBitsMap` expands combo-resource pseudo-units to the bitset they imply.
+- Main collection steps:
+  - `collectAllFuncUnits` scans processor itinerary defs and assigns one bit per FU.
+  - `collectAllComboFuncs` resolves `ComboFuncUnits` records into expanded masks.
+  - `getResourcesForItinerary` turns itinerary stage/unit lists into conjunctive resource requirements.
+  - `createScheduleClasses` interns resource vectors into `UniqueResources`.
+- DFA construction:
+  - `emitForItineraries` groups processor models by `PacketizerNamespace`, emits schedule-class-to-resource tables, then uses a worklist of NFA resource states.
+  - `ApplyInsnClass` explores all possible stage-to-resource assignments, including combo-unit constraints.
+  - `canApplyInsnClass` is an early conservative filter.
+  - Each unique resource vector becomes a DFA action ID via `UniqueResources.idFor(Resources)`, and `DfaEmitter` determinizes the resulting NFA.
+- Generated integration points:
+  - Emits `ResourceIndices`, `ProcResourceIndexStart`, and `GetResourceIndex`.
+  - Emits DFA tables under `TargetName + DFAName`.
+  - Generates `TargetGenSubtargetInfo::create<DFAName>DFAPacketizer`, constructing `Automaton<uint64_t>` and `DFAPacketizer`.
+- Dependencies: `CodeGenTarget`, `CodeGenSchedModels`, TableGen records, `DFAEmitter`, and LLVM support containers.
+- Risks:
+  - `FUNameToBitsMap` is reused across emitted namespaces without local reset; correctness relies on global FU naming and intended cumulative behavior.
+  - 64-resource hard cap is enforced with `assert`, so oversized targets fail only in assert-enabled builds.
+  - `GetResourceIndex` assumes `ProcIdToProcResourceIdxTable` is searchable by `lower_bound` and that the queried `ProcID` exists.
+- Study notes: the NFA state here is “currently occupied resources”; the DFA action is “schedule class/resource requirement ID”.
+
+## `sources/llvm-project/llvm/utils/TableGen/DXILEmitter.cpp`
+- Purpose: emits DXIL operation metadata tables/macros from `DXIL.td`-style records: opcodes, classes, parameter types, attributes, overload masks, stage masks, intrinsic mappings, and operation lookup helpers.
+- Central data structure: `DXILOperationDesc` normalizes one `DXILOp` record into opcode/name/class/doc, operand type records, overload/stage/attribute versioned records, intrinsic mappings, and `OverloadParamIndex`.
+- Important helpers:
+  - `ascendingSortByVersion` sorts versioned record lists by `dxil_version`.
+  - `GetIntrinsicName` extracts the LLVM intrinsic name from `int_*` defs.
+  - `getOverloadKindStr`, `getOverloadMaskString`, and `getStageMaskString` encode versioned capabilities into emitted enum-mask expressions.
+  - `stripIntrinArgSelectTypePrefix` validates `IntrinArgSelectType` naming.
+- Emission coverage:
+  - Macro lists: `DXIL_VERSION`, `DXIL_OPCODE`, `DXIL_OPCLASS`, `DXIL_OP_PARAM_TYPE`, `DXIL_ATTRIBUTE`, `DXIL_OP_ATTRIBUTES`, `DXIL_OP_FUNCTION_TYPE`, `DXIL_OP_INTRINSIC`, `DXIL_OP_INTRINSIC_ARG_SELECT_TYPE`.
+  - Operation table mode (`DXIL_OP_OPERATION_TABLE`) emits `ShaderKind`, `getOpCodeProperty`, `getOpCodeName`, and `getOpCodeClassName`.
+  - `SequenceToOffsetTable` compacts opcode/class strings.
+- Integration role: backend entry is `gen-dxil-operation`; consumers can include generated output multiple ways by defining the macro hooks they want.
+- Dependencies: TableGen records, `DXILABI.h`, `VersionTuple`, `StringSwitch`, `SequenceToOffsetTable`.
+- Risks:
+  - Several validation failures are fatal (`UnknownOpClass`, missing stages, duplicate opcodes, bad intrinsic arg select naming).
+  - `getOverloadKindStr` is explicitly called out as a hack and only handles enumerated known type names.
+  - `getOpCodeProperty` uses `lower_bound` over a sorted array rather than direct indexing; the FIXME notes incompleteness of opcode coverage assumptions.
+- Study notes: the file is mostly record normalization plus multiple “emit same source of truth in different macro/table shapes” passes.
+
+## `sources/llvm-project/llvm/utils/TableGen/DecoderEmitter.cpp`
+- Purpose: main fixed/variable-length disassembler decoder generator. It parses `InstructionEncoding` records, builds a decision tree over mandatory encoding bits, emits per-pattern operand decoding code, and serializes decoder tables plus the runtime interpreter.
+- User-facing configuration flags:
+  - `-suppress-per-hwmode-duplicates` controls duplication vs factoring of encodings across hardware modes.
+  - `-use-fn-table-in-decode-to-mcinst` swaps a giant switch for a function-pointer table.
+  - `-specialize-decoders-per-bitwidth` emits bitwidth-specialized `decodeToMCInst`.
+  - `-ignore-non-decodable-operands` and `-ignore-fully-defined-operands` weaken strictness of operand decoding generation.
+- Core classes/algorithms:
+  - `DecoderEmitter` owns parsed `InstructionEncoding`s and partitions them by HwMode.
+  - `Filter` groups candidate encodings by a selected bit range into constant-value buckets vs variable encodings.
+  - `FilterChooser` recursively chooses “best” bit ranges to discriminate encodings, tracking already-filtered bits with `KnownBits`; unresolved ambiguity triggers conflict dumps.
+  - `DecoderTreeBuilder` converts `FilterChooser` results into `DecoderTreeNode` graphs.
+- Operand decoder generation:
+  - `emitBinaryParser` synthesizes extraction/assembly of operand values from bitfields, constants, or target decoder methods.
+  - `getDecoderString` builds reusable decoder snippets per encoding.
+  - `getPredicateString` lowers TableGen predicates into runtime checks.
+- Runtime interpreter emission:
+  - `emitDecoderFunction` emits `decodeToMCInst`, either as switch or table of helpers.
+  - `emitDecodeInstruction` emits the bytecode interpreter over opcodes like `OPC_Scope`, `OPC_SwitchField`, `OPC_CheckField`, `OPC_CheckPredicate`, `OPC_Decode`, `OPC_SoftFail`.
+  - Variable-length targets also get `InstrLenTable`; some decoder-table bitwidth checks are guarded by `SpecializeDecodersPerBitwidth`.
+- Integration/dependencies:
+  - Heavy use of `InstructionEncoding`, `VarLenInst`, `CodeGenHwModes`, `DecoderTree`, `DecoderTableEmitter`, `SubtargetFeatureInfo`, and MC-layer concepts.
+  - `EmitDecoder` is the externally called backend hook used by `DisassemblerEmitter.cpp`.
+- Risks:
+  - Conflict handling is fatal after dumping ambiguous encodings; targets must supply enough encoding entropy/predicates.
+  - `SoftFail` masks and field extraction assume pieces fit in `uint64_t` in several paths, despite comments noting large-`InsnType` limitations.
+  - Duplicate suppression across HwModes changes table factoring behavior and could hide/expose target modeling issues.
+- Study notes: read this in three passes: encoding collection, filter/tree construction, then emitted interpreter/runtime.
+
+## `sources/llvm-project/llvm/utils/TableGen/DecoderTableEmitter.cpp`
+- Purpose: serializes `DecoderTreeNode` trees into compact bytecode tables and annotates the output with readable comments and byte offsets.
+- Important mechanics:
+  - `computeNodeSize` and `computeTableSize` precompute exact serialized size, including ULEB128 lengths and optional leading bitwidth.
+  - Node encoding is structural:
+    - `CheckAny` becomes chained `OPC_Scope` blocks except for the last child.
+    - `CheckAll` is pure concatenation.
+    - `SwitchField` stores `(case value, child size)` pairs, with `0` sentinel size on the final case.
+    - `CheckField`, `CheckPredicate`, `SoftFail`, and `Decode` emit compact operand payloads.
+  - `emitComment` aligns human-readable trace text at a fixed comment column and labels each row with the starting byte index.
+- Integration role: this is the serializer used by `DecoderEmitter` after logical tree construction; `TableInfo` side effects record whether predicate or soft-fail interpreter support is needed.
+- Dependencies: `DecoderTree.h`, `FormattedStream`, `LEB128`, `StringExtras`, `format`.
+- Risks:
+  - Size computation and emission must stay perfectly in sync; the final assert on `CurrentIndex == TableSize` is the local safeguard.
+  - Several optimizations are only “pretended” (`CheckAny`/`CheckAll` single-child flattening), so emitted structure is correct but not fully normalized.
+- Study notes: the emitted table format is intentionally interpreter-oriented, not random-access.
+
+## `sources/llvm-project/llvm/utils/TableGen/DecoderTableEmitter.h`
+- Purpose: declares the serializer for `DecoderTreeNode` graphs into decoder bytecode tables.
+- Key interfaces:
+  - `DecoderTableInfo` flags whether generated tables require predicate checks or soft-fail handling.
+  - `DecoderTableEmitter::emitTable` is the single public entry point.
+- Internal state:
+  - Stores `formatted_raw_ostream OS` by value, plus `IndexWidth`, `CurrentIndex`, and `LineStartIndex` for formatted annotated output.
+- Private responsibilities are split cleanly into:
+  - sizing (`computeNodeSize`, `computeTableSize`)
+  - low-level byte emission (`emitOpcode`, `emitByte`, `emitUInt8`, `emitULEB128`)
+  - comment formatting
+  - one emitter per node kind
+- Integration role: header boundary between logical decoder-tree construction and physical bytecode emission.
+- Risks/study notes:
+  - `formatted_raw_ostream` ownership by value means the emitter wraps the passed stream rather than borrowing a reference type directly.
+  - The node-specific emission methods mirror `DecoderTreeNode::KindTy`; additions there must be kept synchronized here.
+
+## `sources/llvm-project/llvm/utils/TableGen/DecoderTree.cpp`
+- Purpose: only provides the out-of-line virtual destructor definition for `DecoderTreeNode`.
+- Integration role: pins the vtable to a single TU, avoiding multiple weak vtable emissions from header-only polymorphic use.
+- Risks/study notes: no logic beyond ABI/vtable anchoring.
+
+## `sources/llvm-project/llvm/utils/TableGen/DecoderTree.h`
+- Purpose: defines the in-memory IR for decoder decision trees plus shared uniquing context for emitted predicate/decoder snippets.
+- Shared context:
+  - `DecoderContext` owns `PredicateSet` and `DecoderSet` (`SetVector<CachedHashString>`) and returns stable indices for reuse in tables.
+- Node hierarchy:
+  - `DecoderTreeNode` base with `KindTy`.
+  - `CheckManyNode` shared container base for children.
+  - `CheckAnyNode`: try children until one succeeds.
+  - `CheckAllNode`: run children until one fails.
+  - `CheckFieldNode`: compare a bit range to a value.
+  - `SwitchFieldNode`: value-dispatch on a bit range with ordered cases in `std::map`.
+  - `CheckPredicateNode`: feature/predicate gate.
+  - `SoftFailNode`: records masks for soft-fail semantics but never hard-fails.
+  - `DecodeNode`: terminal decode attempt carrying encoding name, target opcode, and decoder snippet index.
+- Integration role: this IR is produced by `DecoderEmitter` and consumed by `DecoderTableEmitter`.
+- Risks:
+  - `DecodeNode::EncodingName` is a `StringRef`, so its lifetime depends on upstream storage remaining valid during emission.
+  - `SwitchFieldNode` uses ordered cases; serialization/runtime assume deterministic ordering.
+- Study notes: semantics are documented in comments and closely match the interpreter opcodes emitted later.
+
+## `sources/llvm-project/llvm/utils/TableGen/DisassemblerEmitter.cpp`
+- Purpose: top-level dispatcher for disassembler generation. It selects the backend strategy based on target name.
+- Control flow:
+  - Emits a source-file header using `CodeGenTarget`.
+  - `X86` path uses custom `DisassemblerTables` plus `RecognizableInstr::processInstr`; if `Tables.hasConflicts()`, it reports `Primary decode conflict` and returns.
+  - `WebAssembly` path uses `emitWebAssemblyDisassemblerTables` because opcode structure is variable-length and incompatible with the generic fixed-length decoder assumptions.
+  - All other targets fall through to generic `EmitDecoder`.
+- Integration role: registers the `gen-disassembler` TableGen backend and the option category `DisassemblerEmitterCat`, which `DecoderEmitter.cpp` also uses for CLI knobs.
+- Dependencies: X86-specific table machinery, WebAssembly emitter, `TableGenBackends.h`, and generic `EmitDecoder`.
+- Risks/study notes:
+  - This file is mostly routing glue; the large X86 comment is operational documentation for conflict debugging, not executable logic.
+  - Behavior differences are target-name string based, so backend selection is explicit and centralized here.
+
+## `sources/llvm-project/llvm/utils/TableGen/ExegesisEmitter.cpp`
+- Purpose: emits llvm-exegesis PMU/perf counter metadata from `ProcPfmCounters` and `PfmCountersBinding` records.
+- Data collection:
+  - `collectPfmCounters` walks all `ProcPfmCounters`, validates unique non-empty `ResourceName`s within each definition, and builds a global sorted map `counter name -> index`.
+  - `ExegesisEmitter` also enforces exactly one `Target` subclass.
+- Generated content:
+  - `emitPfmCounters` emits:
+    - `TargetPfmCounterNames[]`
+    - optional flat `TargetPfmIssueCounters[]`
+    - one `PfmCountersInfo` object per `ProcPfmCounters` def
+    - per-definition validation counter arrays sorted by `EventNumber`
+  - `emitPfmCountersLookupTable` emits sorted `CpuAndPfmCounters[]` bindings by `CpuName`.
+- Important symbols:
+  - `ValidationCounterInfo` is a local sortable helper.
+  - `getPfmCounterId` resolves generated-name table indices and fails hard if a counter name was never collected.
+- Integration role: backend entry is `gen-exegesis`; emitted data is lookup-oriented and target-specific.
+- Risks:
+  - Many schema violations are fatal: missing target uniqueness, empty `ResourceName`, duplicate `ResourceName`, unknown counter names.
+  - Ordering of `PfmCounterNameTable` is lexical by `StringRef` because `std::map` is used; emitted IDs are therefore stable but not source-order based.
+- Study notes: offsets into the flat issue-counter table are tracked incrementally via `IssueCountersTableOffset`, so reading emitted arrays together is necessary.
+
+## `sources/llvm-project/llvm/utils/TableGen/FastISelEmitter.cpp`
+- Purpose: extracts “simple enough” SelectionDAG patterns and emits specialized `fastEmit_*` helpers for FastISel.
+- Core structures:
+  - `InstructionMemo` records chosen instruction name, destination register class, optional subregister extraction info, implicit physical-register inputs, and target predicate check.
+  - `ImmPredicateSet` uniques immediate predicates and assigns compact IDs.
+  - `OperandsSignature` classifies operands as register / fp immediate / integer immediate-with-optional-predicate, and can print parameters, call arguments, and mangling suffixes.
+  - `FastISelMap` organizes collected patterns as a nested map keyed by operand signature, opcode, input VT, and return VT, ordered by pattern complexity.
+- Pattern selection logic:
+  - Only handles single-instruction destination patterns with simple operand structure.
+  - Rejects many cases: multi-instruction patterns, complex predicates, multi-result src patterns, unsupported operand kinds, mismatched register classes, many mangling shapes, and entries marked `FastISelShouldIgnore`.
+  - Immediate operands may carry one immediate predicate; these become specialized constant-form dispatch checks.
+- Emission:
+  - `printImmediatePredicates` emits helper predicate functions.
+  - `emitInstructionCode` emits ordered predicate checks and final `fastEmitInst_*` or `extractsubreg` calls.
+  - `printFunctionDefinitions` emits layered overloads:
+    - exact `(opcode, VT, RetVT, signature)` helpers
+    - type-demux helpers
+    - top-level signature-specific `fastEmit_*` switch dispatchers
+- Dependencies/integration: relies on `CodeGenDAGPatterns`, `CodeGenInstruction`, register-class queries, `TreePredicateFn`, and TableGen pattern metadata. Backend entry is `gen-fast-isel`.
+- Risks:
+  - Duplicate simple-pattern predicates are fatal.
+  - The supported shape set is intentionally narrow; unsupported patterns are silently skipped, so coverage depends on target pattern simplicity.
+  - `OperandsSignature::OpKind` packs immediate predicate IDs into a `char`, with an assert on count.
+- Study notes: understand this as a conservative pattern recognizer, not a complete selector generator; omission is normal and intentional.

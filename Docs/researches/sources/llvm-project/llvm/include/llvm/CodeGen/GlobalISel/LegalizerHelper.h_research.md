@@ -1,0 +1,13 @@
+# Research: sources/llvm-project/llvm/include/llvm/CodeGen/GlobalISel/LegalizerHelper.h
+
+Source group: `group-006172-3f4f8428603e`
+Grouped report: `Docs/researches/groups/group-006172-3f4f8428603e_research.md`
+
+## `sources/llvm-project/llvm/include/llvm/CodeGen/GlobalISel/LegalizerHelper.h`
+- Purpose: declares the main execution engine for GlobalISel legalization. It rewrites target-illegal generic MIR into legal MIR through scalar width changes, vector lane changes, lowering, bitcasts, or runtime libcalls.
+- Important symbols: `LegalizerHelper`, `LegalizeResult`, constructor overloads taking `MachineFunction`, `LegalizerInfo`, `GISelChangeObserver`, `MachineIRBuilder`, optional `LibcallLoweringInfo`, and optional `GISelValueTracking`. Public entrypoints are `legalizeInstrStep`, `libcall`, `narrowScalar`, `widenScalar`, `bitcast`, `lower`, `fewerElementsVector`, and `moreElementsVector`.
+- Important helpers: operand-local rewrites (`widenScalarSrc/Dst`, `narrowScalarSrc/Dst`, `bitcastSrc/Dst`, `moreElementsVectorSrc/Dst`), libcall creation (`createLibcall`, `conversionLibcall`, `createMemLibcall`, `createAtomicLibcall`), stack temporaries (`getStackTemporaryAlignment`, `createStackTemporary`, `createStackStoreLoad`), vector decomposition/remerge (`insertParts`, `extractGCDType`, `buildLCMMergePieces`, `buildWidenedRemergeToDst`), and specialized legalization routines for shifts, memory ops, FP env/state, reductions, conversions, rotates, saturating ops, memcpy family, `va_arg`, and fixed-point multiply.
+- Dependencies: tightly coupled to `LegalizerInfo` for action selection, `MachineIRBuilder` for emitting replacements, `MachineRegisterInfo` for vreg/type tracking, `TargetLowering` for target-specific behavior, `GISelChangeObserver` and `LostDebugLocObserver` for change/debug tracking, and `RuntimeLibcallUtil`/`CallLowering` for ABI-aware libcalls.
+- Integration role: this is the operational counterpart to legality policy. `LegalizerInfo` decides what action is needed; `LegalizerHelper` implements the action and mutates MIR while trying to preserve register interface and debug locations.
+- Risks: the API is large and highly opcode-specific; correctness depends on preserving def/use shape, type invariants, memory semantics, and debug locations. Optional collaborators (`Libcalls`, `VT`) mean some paths are conditionally available. The many specialized lowering hooks suggest frequent target- and opcode-sensitive corner cases.
+- Study notes: read this as the legalization action surface. Group methods by action kind first, then by domain: scalar width, vector width/count, libcall lowering, memory lowering, FP lowering, and utility piece-splitting/remerging.

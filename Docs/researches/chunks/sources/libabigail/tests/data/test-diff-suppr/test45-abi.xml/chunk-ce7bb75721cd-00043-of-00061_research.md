@@ -1,0 +1,17 @@
+## `sources/libabigail/tests/data/test-diff-suppr/test45-abi.xml`
+
+**Purpose:** Partial ABIXML fixture for libabigail diff/suppression tests. The visible chunk records exported ABI entities from a Linux kernel-style build: V4L2 media helpers, power supply, thermal, CPU/devfreq cooling, and device-mapper symbols. It is data, not executable code, but it is ABI-relevant because it fixes function signatures, exported variables, struct layouts, enum values, pointer types, and function-pointer contracts.
+
+**Important symbols/configuration:** Each `<abi-instr>` maps an object/source path to ABI declarations with `version='1.0'`, `address-size='64'`, and `language='LANG_C89'`. Visible paths include `drivers/media/v4l2-core/*`, `drivers/power/supply/power_supply_core.c`, `drivers/thermal/*`, `drivers/md/dm-uevent.c`, and the start of `drivers/md/dm.c`.
+
+Key exported functions include V4L2 control/query/request APIs such as `v4l2_queryctrl`, `v4l2_g_ext_ctrls`, `v4l2_s_ext_ctrls`, V4L2 clock APIs such as `v4l2_clk_register`, async notifier APIs, media-controller helpers, DV timing helpers, power-supply registration/property APIs, thermal zone/cooling-device registration APIs, `cpufreq_cooling_register`, `devfreq_cooling_register`, and device-mapper uevent functions `dm_send_uevents` / `dm_path_uevent`.
+
+The file also captures ABI-sensitive layouts for structs such as `v4l2_clk`, `v4l2_clk_ops`, `v4l2_format_info`, `vb2_buffer`, `vb2_ops`, `power_supply`, `power_supply_desc`, `thermal_zone_device`, `thermal_cooling_device`, `cpufreq_policy`, `target_type`, and `dm_target`. Enum constants are explicit, including V4L2 colorimetry enums, power-supply properties/types, thermal events/trips/trends, and DM uevent/status enums.
+
+**Dependencies:** Declarations are wired by `type-id-*` references rather than inline C names. Many visible function signatures depend on kernel media, device, notifier, thermal, LED, cpufreq, devfreq, block, and device-mapper types defined elsewhere in the XML. Pointer/function-pointer declarations are especially important because downstream structs reference them through intermediate typedef and pointer nodes.
+
+**Integration role:** This fixture gives libabigail a large, realistic ABI graph for testing comparison and suppression behavior. It exercises exported global functions, variables, anonymous unions, declaration-only structs, nested callback tables, bitfields, arrays, enums, and cross-subsystem type reuse.
+
+**Risks:** The chunk starts mid-declaration, so the first visible function is incomplete at the opening tag. Many `type-id` targets are outside the chunk, so exact C type names cannot always be resolved here. Because this is generated ABI XML, small upstream source or compiler/debug-info changes can alter offsets, sizes, line numbers, or type IDs without handwritten source changes. Struct layout entries are highly ABI-sensitive; changing field order, enum values, callback signatures, or pointer constness would materially affect diff results.
+
+**Study notes:** Read this as an ABI snapshot, not as implementation logic. Focus on symbol names, function arity/return types, exported variables, layout sizes/offsets, and enum numeric values. The dense callback structs such as `power_supply_desc`, `thermal_zone_device_ops`, `vb2_ops`, `vb2_mem_ops`, and `target_type` are likely useful stress cases for suppression rules because one logical subsystem type expands into many function-pointer ABI nodes.

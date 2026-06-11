@@ -1,0 +1,99 @@
+## `sources/bpf-next/net/bridge/br_multicast.c`
+- Purpose: core Linux bridge multicast snooping/control plane for IGMP/MLD. It owns MDB entry lifecycle, per-port/per-VLAN multicast membership state, querier/router election state, query generation, report/leave parsing, forwarding state updates, and multicast stats.
+- Important symbols/config:
+  - `br_mdb_rht_params`, `br_sg_port_rht_params`: rhashtable layouts for multicast DB entries and `(S,G,port)` lookups.
+  - MDB lookup/create/delete path: `br_mdb_ip_get*()`, `br_multicast_new_group()`, `br_multicast_del_mdb_entry()`, `br_multicast_del_pg()`.
+  - Port/source state objects: `net_bridge_port_group`, `net_bridge_group_src`; source-specific forwarding maintained by `br_multicast_fwd_src_*()` and IGMPv3/MLDv2 state-machine helpers like `br_multicast_isexc()`, `br_multicast_toin()`, `br_multicast_toex()`, `br_multicast_block()`.
+  - Query generation: `br_ip4_multicast_alloc_query()`, `br_ip6_multicast_alloc_query()`, `__br_multicast_send_query()`, `br_multicast_send_query()`.
+  - Router/querier handling: `br_multicast_select_querier()`, `br_multicast_mark_router()`, `br_multicast_set_router()`, `br_multicast_set_port_router()`, `br_multicast_set_querier()`.
+  - Config/state toggles: `BROPT_MULTICAST_ENABLED`, `BROPT_MCAST_VLAN_SNOOPING_ENABLED`, `BROPT_MULTICAST_STATS_ENABLED`, `BROPT_HAS_IPV6_ADDR`, IGMP version 2/3 and MLD version 1/2 setters.
+- Dependencies visible here:
+  - Heavy use of bridge-private types/helpers from `br_private.h` and EHT hooks from `br_private_mcast_eht.h`.
+  - Linux timer, RCU, rhashtable, workqueue, switchdev, netfilter bridge hooks, IGMP/MLD/IP/IPv6 helpers.
+  - IPv6 paths are compiled conditionally under `CONFIG_IPV6`.
+- Integration role:
+  - Receive path entry is `br_multicast_rcv()`, which selects bridge or VLAN multicast context and dispatches to IPv4/IPv6 handlers.
+  - Query packets are injected either to a port device through `NF_HOOK(..., NF_BR_LOCAL_OUT, ...)` or locally looped with `netif_rx()`.
+  - Switchdev notifications propagate multicast-disabled and router-role state to hardware offload.
+  - Exports bridge-facing helpers such as `br_multicast_enabled()`, `br_multicast_router()`, adjacency/querier/router queries, and stats accessors.
+- Risks/hot spots:
+  - Concurrency is nontrivial: many paths require `br->multicast_lock`, but some context resolution also uses RCU because VLAN snooping can change underneath timers.
+  - Timer/state interaction is pervasive; deletion is deferred through `mcast_gc_work` plus `kfree_rcu`, so lifetime bugs would be subtle.
+  - IGMPv3/MLDv2 source-filter state machines are dense and easy to regress, especially EXCLUDE/INCLUDE transitions and automatic `STAR_EXCL` `(S,G)` replication.
+  - Feature gating is spread across bridge-wide, port, and VLAN-local contexts; wrong context selection would silently corrupt membership/accounting.
+- Study notes:
+  - Read this as four layers: MDB storage, port/source state machines, querier/router state, then config/toggle/stat plumbing.
+  - `br_multicast_pg_to_port_ctx()` and `br_multicast_ctx_should_use()` are key to understanding VLAN-snooping behavior.
+  - The IGMPv3/MLDv2 handlers (`br_ip4_multicast_igmp3_report()`, `br_ip6_multicast_mld2_report()`) are the main control-flow hubs for source-specific multicast.
+
+## `sources/bpf-next/net/bridge/br_multicast_eht.c`
+- Purpose: per-host source-filter tracking for bridge multicast fast-leave/EHT behavior. It augments a port-group with host-specific include/exclude state using RB trees and timers, enabling more precise `(host, source)` expiration and source deletion.
+- Important symbols/config:
+  - Lookup/create helpers for two RB-tree hierarchies:
+    - host tree: `br_multicast_eht_host_lookup()`, `__eht_lookup_create_host()`
+    - source-set tree: `br_multicast_eht_set_lookup()`, `__eht_lookup_create_set()`, `__eht_lookup_create_set_entry()`
+  - Cleanup/lifetime: `br_multicast_eht_clean_sets()`, `br_multicast_del_eht_set()`, `br_multicast_destroy_eht_set_entry()`, `br_multicast_destroy_eht_set()`.
+  - Report handling front door: `br_multicast_eht_handle()`, which dispatches to IPv4/IPv6 handlers only when `BR_MULTICAST_FAST_LEAVE` is set on the port.
+  - Filter-mode transitions: `br_multicast_eht_allow()`, `br_multicast_eht_block()`, `br_multicast_eht_inc()`, `br_multicast_eht_exc()`, plus `br_eht_convert_host_filter_mode()`.
+  - Config entry point: `br_multicast_eht_set_hosts_limit()` updates per-port host tracking limit.
+- Dependencies visible here:
+  - Tightly coupled to `br_multicast.c` helpers: `br_multicast_del_group_src()`, `br_multicast_find_group_src()`, `br_multicast_gmi()`, `br_multicast_lmqt()`, host-limit counters from `br_private_mcast_eht.h`.
+  - Uses the bridge multicast GC workqueue/list for deferred destruction.
+  - IPv6 support is again conditional.
+- Integration role:
+  - Called from the IGMPv3/MLDv2 state-machine paths in `br_multicast.c` to maintain per-host source sets in parallel with the main port-group source list.
+  - Can trigger deletion of `net_bridge_group_src` entries when the last EHT set entry disappears, which feeds back into multicast forwarding state.
+- Risks/hot spots:
+  - Three linked data structures must stay consistent: host RB tree, source-set RB tree, and host-entry hlist. Bugs here would leak entries or delete live sources.
+  - Zero-source sentinel handling is special-cased (`allow_zero_src`) and directly affects EXCLUDE semantics.
+  - Limit enforcement is split between per-port host limit and `PG_SRC_ENT_LIMIT`; off-by-one mistakes would be easy.
+- Study notes:
+  - Model it as `host -> many source-set memberships`, with one global set object per source and one entry per `(source, host)` pair.
+  - The main semantic difference from core multicast code is that EHT tracks host-level filter modes, not just port-group aggregate state.
+
+## `sources/bpf-next/net/bridge/br_netfilter_hooks.c`
+- Purpose: bridge/netfilter glue for IPv4, IPv6, and ARP. It translates bridged frames into L3 netfilter hook invocations, restores bridge context afterwards, and handles special cases like DNAT, encapsulation, fragmentation, and conntrack interaction.
+- Important symbols/config:
+  - Per-netns config `struct brnf_net`: `call_iptables`, `call_ip6tables`, `call_arptables`, `filter_vlan_tagged`, `filter_pppoe_tagged`, `pass_vlan_indev`.
+  - Protocol detection helpers: `IS_IP`, `IS_IPV6`, `IS_ARP`, VLAN/PPPoE variants, `nf_bridge_encap_header_len()`.
+  - PRE_ROUTING bridge entry: `br_nf_pre_routing()`, plus common prep in `setup_pre_routing()`.
+  - Finish paths after L3 hooks: `br_nf_pre_routing_finish()`, `br_nf_pre_routing_finish_bridge()`, and slow bridged-DNAT recovery `br_nf_pre_routing_finish_bridge_slow()`.
+  - FORWARD/POST_ROUTING paths: `br_nf_forward()`, `br_nf_forward_ip()`, `br_nf_forward_arp()`, `br_nf_post_routing()`.
+  - Fragment/XMIT path: `br_nf_dev_queue_xmit()`, `br_nf_ip_fragment()`, `br_nf_push_frag_xmit()`.
+  - Hook orchestration: `br_nf_hook_thresh()` resumes PF_BRIDGE hooks after detouring through PF_INET/PF_INET6/PF_ARP.
+- Dependencies visible here:
+  - `br_private.h` and `net/netfilter/br_netfilter.h` for bridge-private netfilter state.
+  - IPv4/IPv6 validators (`br_validate_ipv4()` locally, `br_validate_ipv6()` from companion file).
+  - Netfilter core, conntrack hook indirection, neighbour output, route lookups, VLAN and PPPoE parsing.
+  - Hooks are registered lazily per netns on bridge-master device registration via notifier.
+- Integration role:
+  - This is the bridge firewall compatibility layer: bridged L2 traffic can traverse iptables/ip6tables/arptables as if it were routed traffic, while still returning to bridge forwarding when appropriate.
+  - It preserves enough physical-device metadata in `nf_bridge_info` so physdev-style policies and later bridge forwarding remain possible.
+- Risks/hot spots:
+  - Header pull/push symmetry is critical; encapsulation bugs would corrupt MAC/network header layout.
+  - DNAT handling depends on route lookup and device comparison to decide “still bridged” vs “must route”.
+  - Fragmentation path uses per-CPU scratch state guarded by `local_lock`; mistakes here could corrupt concurrent fragment transmit metadata.
+  - The conntrack workaround in `br_nf_local_in()` is specialized and safety-sensitive for multicast/broadcast clones.
+- Study notes:
+  - The core mental model is “temporarily masquerade a bridged frame as L3 input/output, then reconstruct bridge context”.
+  - `nf_bridge_info` is the state carrier worth tracking through the file: original encapsulation, physical in/out device, DNAT flags, stored addresses, frag size.
+
+## `sources/bpf-next/net/bridge/br_netfilter_ipv6.c`
+- Purpose: IPv6-specific half of bridge netfilter pre-routing. It validates IPv6 packets, records original destination, runs PF_INET6 PRE_ROUTING, then restores bridge forwarding/routing behavior analogously to the IPv4 path in `br_netfilter_hooks.c`.
+- Important symbols/config:
+  - `br_validate_ipv6()`: trims/validates the IPv6 packet, checks version, payload length, optional hop-by-hop length, and clears `IP6CB`.
+  - `br_nf_pre_routing_ipv6()`: allocates `nf_bridge_info`, calls `setup_pre_routing()`, stores `nf_bridge->ipv6_daddr`, and enters `NF_INET_PRE_ROUTING`.
+  - `br_nf_pre_routing_finish_ipv6()`: resolves post-netfilter destination using `ip6_route_input()`, decides whether the frame remains bridge-forwarded or becomes routed/local, then resumes PF_BRIDGE processing.
+  - `br_nf_ipv6_daddr_was_changed()`: DNAT detector via stored original destination comparison.
+- Dependencies visible here:
+  - Uses helpers defined in `br_netfilter_hooks.c`: `setup_pre_routing()`, `nf_bridge_update_protocol()`, `br_nf_hook_thresh()`, `br_nf_pre_routing_finish_bridge()`.
+  - Relies on IPv6 stack route/input helpers and bridge parent route fallback `bridge_parent_rtable()`.
+- Integration role:
+  - This file is not standalone bridge logic; it is the IPv6 branch selected by `br_nf_pre_routing()` in `br_netfilter_hooks.c`.
+  - It keeps the IPv6-specific validation and route-resolution details out of the shared hook file.
+- Risks/hot spots:
+  - `br_validate_ipv6()` is the gatekeeper before sending bridged data into PF_INET6; bad trimming/length handling would destabilize later hook consumers.
+  - The finish path assumes route state is meaningful after `ip6_route_input()` and uses `skb_dst(skb)->dev == dev` as the bridge-vs-route discriminator, mirroring the delicate IPv4 logic.
+- Study notes:
+  - Read this as the IPv6 specialization of the PRE_ROUTING detour only; forward/postrouting remain in `br_netfilter_hooks.c`.
+  - Compare this file directly with `br_nf_pre_routing_finish()` in the IPv4 path to understand the shared algorithm and the IPv6-only differences.

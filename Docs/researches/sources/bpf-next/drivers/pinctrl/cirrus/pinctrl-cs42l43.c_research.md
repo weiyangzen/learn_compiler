@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/pinctrl/cirrus/pinctrl-cs42l43.c
+
+Source group: `group-002996-ec5ddac2f7be`
+Grouped report: `Docs/researches/groups/group-002996-ec5ddac2f7be_research.md`
+
+## `sources/bpf-next/drivers/pinctrl/cirrus/pinctrl-cs42l43.c`
+Purpose: Combined pinctrl and GPIO driver for CS42L43, covering mux selection, GPIO direction/value, drive strength, debounce, and special shutter routing. Important symbols: `cs42l43_pin_pins[]` defines 15 pins with per-pin drive-strength field metadata; `cs42l43_pin_groups[]` models GPIO and peripheral groups; `cs42l43_pin_func_groups[]` restricts which groups support `gpio`, `spdif`, `irq`, `mic-shutter`, and `spk-shutter`; `cs42l43_pin_set_mux()` programs either `GPIO_FN_SEL` or `SHUTTER_CONTROL`; GPIO ops use runtime PM around register access. Dependencies/integration: parent `struct cs42l43` MFD data/regmap, `cs42l43-regs.h`, runtime PM, optional child firmware node named `pinctrl`, and gpiochip+pinctrl core APIs. Risks: shutter configuration is blocked permanently when `hw_lock`/`shutters_locked` is set; `group_idx` is reused as bit offset in shutter programming, so semantics depend on group ordering; `cs42l43_gpio_set()` returns early on register-write error without balancing `pm_runtime_put()`. Study notes: only the first three pins are true GPIOs (`CS42L43_NUM_GPIOS`), while the remaining pins participate in drive-strength pinconf but not GPIOchip exposure.

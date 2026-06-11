@@ -1,0 +1,14 @@
+# Research: sources/bpf-next/drivers/net/ethernet/hisilicon/hns3/hns3_ethtool.c
+
+Source group: `group-002465-eaf80bd85706`
+Grouped report: `Docs/researches/groups/group-002465-eaf80bd85706_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/hisilicon/hns3/hns3_ethtool.c`
+- Purpose: ethtool control plane for HNS3 PF/VF devices. It exposes stats, self-tests, RSS, ring sizing, interrupt coalescing, channels, FEC, module EEPROM, tunables, reset controls, WoL, and private flags by translating generic ethtool requests into `hnae3` AE operations and driver-local state updates.
+- Important symbols/configuration: `hns3_txq_stats` and `hns3_rxq_stats` define per-queue stat names/offsets; `hns3_ethtool_ops` and `hns3vf_ethtool_ops` split PF vs VF capability surfaces; `HNS3_ETHTOOL_COALESCE` and `HNS3_ETHTOOL_RING` advertise supported modern kernel ethtool parameters.
+- Self-test path: `hns3_self_test()` coordinates offline loopback testing, with `hns3_lp_setup()`, `hns3_lp_run_test()`, and `hns3_lb_check_rx_ring()` driving packets through internal/external/app/serdes/phy loopback modes depending on device support flags. It deliberately stops the netdev, disables some filtering, and manipulates autoneg/loopback state around the test.
+- Reconfiguration path: `hns3_set_ringparam()` can change descriptor depth and RX buffer length, backing up ring structs, stopping the device if needed, rebuilding ring memory, and reverting on failure; `hns3_set_tunable()` similarly updates copybreaks and TX spare buffer sizing, with TX spare changes forcing a full reset-notify cycle.
+- Coalescing/channels/RSS: `hns3_get_coalesce()` / `hns3_set_coalesce()` synchronize per-vector GL/RL/QL state and CQE-period mode; `hns3_set_channels()` is delegated into the datapath reset/reinit sequence; RSS getters/setters and tuple-field operations are thin wrappers over AE ops with version checks for hash functions.
+- Dependencies/integration: relies on `hns3_enet.h` types and helpers plus many `ae_algo->ops` methods (`get_stats`, `get_link_mode`, `set_rss`, `set_fec`, `get_module_eeprom`, `set_led_id`, `reset_event`, etc.). It also touches local driver state in `hns3_nic_priv` for ring arrays, queue sizes, coalescing settings, and private flags.
+- Risks: many setters are multi-step reconfiguration operations with stop/reinit/rollback logic; a failed partial change can leave state mismatched if backup/revert paths miss fields. Some stats reads (`hns3_get_stats_tqps()`) directly dereference ring fields without the `u64_stats` fetch loop used elsewhere, so consistency depends on architecture and surrounding usage.
+- Study notes: the main pattern is “validate userspace request, maybe gate on reset state/capability bits, update local state, then call AE ops or rebuild runtime objects.” The ringparam/tunable paths are the most invasive and are good places to inspect when studying operational reconfiguration safety.

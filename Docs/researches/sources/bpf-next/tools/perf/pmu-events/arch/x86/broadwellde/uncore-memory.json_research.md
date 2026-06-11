@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/tools/perf/pmu-events/arch/x86/broadwellde/uncore-memory.json
+
+Source group: `group-004469-217e0a3f2934`
+Grouped report: `Docs/researches/groups/group-004469-217e0a3f2934_research.md`
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/broadwellde/uncore-memory.json`
+- Purpose: large PMU event catalog for Broadwell-DE integrated memory controller (`Unit: iMC`). It maps perf aliases to low-level iMC events spanning DRAM command traffic, queueing, power states, throttling, priority, major-mode transitions, and detailed rank/bank addressing.
+- Important symbols/configuration: common schema fields are `EventCode`, `UMask`, `Counter`, `PerPkg`, and sometimes `Filter`. High-level families include activate/precharge/CAS counts (`UNC_M_ACT_COUNT`, `UNC_M_PRE_COUNT`, `UNC_M_CAS_COUNT`), queue observability (`RPQ_*`, `WPQ_*`), power/throttle states (`UNC_M_POWER_*`), mode tracking (`UNC_M_MAJOR_MODES.*`, `UNC_M_WMM_TO_RMM.*`, `UNC_M_WRONG_MM`), and extensive per-rank/per-bank read/write CAS matrices (`UNC_M_RD_CAS_RANK*.*`, `UNC_M_WR_CAS_RANK*.*`).
+- Dependencies: depends on perf’s JSON event ingestion and on an iMC PMU that supports channel-local counters plus rank/bank selection encoded through `UMask` or event number variants. These definitions are also tied to the meaning of platform modes like RMM/WMM, CKE states, and ECC presence.
+- Integration role: this is the source data perf can use to expose memory-controller behavior from very coarse bandwidth/queue pressure views down to bank-group locality. The dense rank/bank enumeration suggests it is meant for tooling that needs stable symbolic names rather than hand-written raw encodings.
+- Risks: this file has obvious metadata drift. Some descriptions are duplicated or inconsistent across ranks, many per-rank descriptions still say “Rank 0”, `UNC_M_DCLOCKTICKS` lacks an explicit `EventCode`, and rank coverage is uneven in the visible table for some RD/WR CAS families. That kind of inconsistency is dangerous mainly for documentation, event discovery, and automated validation, even when the raw encodings remain usable.
+- Study notes: read it in layers. First, learn the queue and major-mode events because they explain controller scheduling. Then use CAS/ACT/PRE events to reason about page policy and read-vs-write balance. Leave the rank/bank matrices for targeted locality or DIMM troubleshooting; they dominate file size but are structurally repetitive.

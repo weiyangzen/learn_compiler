@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/clang/include/clang/Serialization/ASTBitCodes.h
+
+Source group: `group-004812-6b312b24d08c`
+Grouped report: `Docs/researches/groups/group-004812-6b312b24d08c_research.md`
+
+## `sources/llvm-project/clang/include/clang/Serialization/ASTBitCodes.h`
+This is the wire-format contract for serialized Clang AST/PCH/module files, and the comments explicitly say the enum values should be treated as permanent and append-only. Important content includes versioning (`VERSION_MAJOR = 38`, `VERSION_MINOR = 0`), serialized ID typedefs (`IdentifierID`, `DeclID`, `TypeID`, `MacroID`, `SubmoduleID`, etc.), layout helpers (`TypeIdx`, `UnalignedUInt64`, `PPEntityOffset`, `PPSkippedRange`, `DeclOffset`), and large enum spaces for blocks/records (`BlockIDs`, `ControlRecordTypes`, `ASTRecordTypes`, `SourceManagerRecordTypes`, `PreprocessorRecordTypes`, `SubmoduleRecordTypes`, `TypeCode`, `DeclCode`, `StmtCode`, `PredefinedTypeIDs`). Dependencies span AST types, source-location encoding, LLVM bitstream utilities, and generated `.def` type lists; integration is directly between ASTWriter/ASTReader and any consumer of serialized AST ABI. Risks are very high: numeric stability, alignment assumptions (`static_assert(alignof(TypeIdx) == 4)` and blob comments), shared record-code spaces, and predefined-type count synchronization (`NUM_PREDEF_TYPE_IDS`, `PREDEF_TYPE_LAST_ID`); study this as a schema file, not ordinary implementation.

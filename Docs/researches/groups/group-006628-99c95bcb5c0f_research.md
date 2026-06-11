@@ -1,0 +1,145 @@
+## `sources/llvm-project/llvm/lib/Target/X86/X86RegisterInfo.cpp`
+- Purpose: concrete `TargetRegisterInfo` implementation for X86. It drives register-class behavior, reserved/fixed register policy, callee-saved masks, frame-index elimination, base/frame/stack pointer policy, tile-shape-aware allocation hints, and APX/NDD-related register allocation constraints.
+- Important symbols/configuration:
+  - Hidden flags `x86-use-base-pointer` and `x86-disable-regalloc-hints-for-ndd`.
+  - Constructor caches target mode flags (`Is64Bit`, `IsTarget64BitLP64`, `IsWin64`, `IsUEFI64`) and chooses `StackPtr`, `FramePtr`, `BasePtr`, `SlotSize`.
+  - Register-class helpers: `getSubClassWithSubReg`, `getMatchingSuperRegClass`, `getLargestLegalSuperClass`, `getPointerRegClass`, `getCrossCopyRegClass`, `constrainRegClassToNonRex2`, `isNonRex2RegClass`.
+  - ABI/calling-convention logic: `getCalleeSavedRegs`, `getCallPreservedMask`, `getIPRACSRegs`, `getCalleeSavedRegsViaCopy`.
+  - Frame/stack logic: `hasBasePointer`, `canRealignStack`, `shouldRealignStack`, both `eliminateFrameIndex` overloads, `findDeadCallerSavedReg`, `getFrameRegister`.
+  - AMX tile-specific logic: `getTileShape`, `isTileRegisterClass`, tile branch of `getRegAllocationHints`.
+  - NDD hinting: non-tile branch of `getRegAllocationHints` adds compressibility-friendly two-address hints when APX NDD is enabled.
+- Dependencies visible here:
+  - `X86FrameLowering`, `X86MachineFunctionInfo`, `X86Subtarget`, `X86InstrInfo`, generated `X86GenRegisterInfo.inc`.
+  - Generic codegen infrastructure: `MachineFunction`, `MachineFrameInfo`, `MachineRegisterInfo`, `RegScavenger`, `LiveRegMatrix`, `VirtRegMap`, `TileShapeInfo`.
+  - IR/calling-convention data via `Function`, `Attribute`, `CallingConv`.
+- Integration role:
+  - Central bridge between TableGen-generated register descriptions and late machine-codegen decisions.
+  - Cooperates with frame lowering for stack layout references and with register allocation for pressure limits, hints, reserved registers, and scavenging.
+  - Encodes feature-sensitive behavior for AVX512, VLX, AMX, APX/EGPR, Windows/UEFI ABIs, Swift error, TLS split CSR, EH funclets.
+- Risks:
+  - Many behaviors are feature-gated and ABI-gated; small changes can silently perturb allocation order, spill size, or preserved-mask correctness.
+  - `eliminateFrameIndex` has delicate special cases for stackmaps/patchpoints, x32 `LEA64_32r`, large 64-bit displacements, and funclet/EH paths.
+  - Reserved-register logic must stay aligned with register file growth (`XMM16-31`, `R16-R31`, user-reserved regs) or allocator bugs follow.
+  - Tile-shape hinting depends on opcode-based shape extraction; unsupported defining opcodes hit `llvm_unreachable`.
+- Study notes:
+  - Read this alongside `X86FrameLowering` and generated CSR/regclass tables.
+  - The most architecture-specific hotspots are `getReservedRegs`, `getCalleeSavedRegs`, and `eliminateFrameIndex`.
+  - APX support appears in three distinct places: superclass inflation blocking, supported-register counting, and non-REX2 class constraining/hinting.
+
+## `sources/llvm-project/llvm/lib/Target/X86/X86RegisterInfo.h`
+- Purpose: declaration surface for X86 register-info policy and the cached target/register-pointer state used by codegen.
+- Important symbols/configuration:
+  - Cached mode fields: `Is64Bit`, `IsTarget64BitLP64`, `IsWin64`, `IsUEFI64`, `SlotSize`, `StackPtr`, `FramePtr`, `BasePtr`.
+  - Public API exposes:
+    - register-class queries (`getMatchingSuperRegClass`, `getSubClassWithSubReg`, `getLargestLegalSuperClass`, `getPointerRegClass`, `getCrossCopyRegClass`);
+    - ABI preservation (`getCalleeSavedRegs`, `getIPRACSRegs`, `getCallPreservedMask`, `getNoPreservedMask`, `getDarwinTLSCallPreservedMask`);
+    - fixed/reserved register and argument checks;
+    - frame-index elimination and stack/base-pointer policy;
+    - register-allocation hints and non-REX2 class constraining;
+    - simple accessors for stack/frame/base registers and slot size.
+  - `eliminateFrameIndicesBackwards()` is explicitly overridden to `false` because X86 stack-adjust logic depends on forward block order.
+  - `requiresRegisterScavenging()` is always `true`.
+- Dependencies visible here:
+  - Inherits generated `X86GenRegisterInfo`.
+  - Uses `MachineFunction`, `TargetRegisterInfo`, `VirtRegMap`, `LiveRegMatrix`.
+- Integration role:
+  - Defines the contract implemented in `X86RegisterInfo.cpp` and consumed throughout X86 backend passes.
+  - Keeps target-specific policy in one subclass while reusing generated register metadata from TableGen.
+- Risks:
+  - Comments document subtle semantics, especially `getFrameRegister()` vs `getFramePtr()`.
+  - The header exposes many methods whose correctness depends on external passes honoring ordering and scavenging assumptions.
+- Study notes:
+  - Good orientation file before diving into the `.cpp`; it groups responsibilities cleanly.
+  - The accessor split between stack/frame/base pointers is important for understanding later frame-index rewriting.
+
+## `sources/llvm-project/llvm/lib/Target/X86/X86RegisterInfo.td`
+- Purpose: TableGen source of the X86 register file. It defines physical registers, subregister indices, aliases, DWARF mappings, register classes, allocation order, and register categories used to generate `X86GenRegisterInfo`.
+- Important symbols/configuration:
+  - Base record `X86Reg` and subregister indices such as `sub_8bit`, `sub_8bit_hi`, `sub_16bit`, `sub_32bit`, `sub_xmm`, `sub_ymm`, mask-pair indices.
+  - Register families:
+    - classic GPRs (`AL`..`R15`, `RIP`);
+    - APX EGPRs (`R16`..`R31` plus byte/word/dword/artificial high pieces);
+    - MMX, XMM/YMM/ZMM, mask `K0`..`K7`, AMX tiles `TMM0`..`TMM7`;
+    - flags/control/segment/debug/control/CET `SSP`.
+  - Artificial registers like `SIH`, `HAX`, `R8WH` model upper byte/word pieces for subregister composition.
+  - Register classes encode allocation order and constraints: `GR8/16/32/64`, `*_NOREX`, `*_NOREX2`, `*_NOSP`, `LOW32_ADDR_ACCESS`, vector/scalar FP classes, mask classes, `TILE`.
+  - `AltOrders` / `AltOrderSelect` capture mode-dependent allocation order, especially to avoid high-byte regs in 64-bit mode.
+  - `PositionOrder` separates register numbering/layout groups for APX, AVX-512, AMX.
+  - Register categories `FixedRegisters` and `GeneralPurposeRegisters` feed higher-level policy.
+- Dependencies visible here:
+  - Pure TableGen description, but it is clearly consumed by generated register-info code and by backend code that refers to class IDs and register enums.
+- Integration role:
+  - Canonical ABI/register topology source for the X86 backend.
+  - Drives enum values, alias maps, register-class membership, spill/size metadata, and allocator ordering.
+  - The numbering/order assumptions are used directly in `X86RegisterInfo.cpp` static assertions for supported-register counting.
+- Risks:
+  - Register ordering is semantically significant for allocation cost and supported-register range cutoffs.
+  - APX/REX2 extensions increase complexity; mismatches between `*_NOREX2` classes and runtime feature gating would be subtle.
+  - `GR64` intentionally includes `RIP`, with an inline FIXME noting this causes downstream special cases.
+- Study notes:
+  - Read this as data that explains many branch conditions in `X86RegisterInfo.cpp`.
+  - The comments around cost/order policy for callee-saved vs caller-saved vs short-encoding registers are important context for allocator behavior.
+
+## `sources/llvm-project/llvm/lib/Target/X86/X86ReplaceableInstrs.def`
+- Purpose: data tables listing opcode families that can be swapped across packed single, packed double, and packed integer domains, plus AVX2/AVX512/masked/blend specializations.
+- Important symbols/configuration:
+  - Macro-generated static arrays: `ReplaceableInstrs`, `ReplaceableInstrsAVX2`, `ReplaceableInstrsFP`, `ReplaceableInstrsAVX2InsertExtract`, `ReplaceableBlendInstrs`, `ReplaceableBlendAVX2Instrs`, `ReplaceableInstrsAVX512`, `ReplaceableInstrsAVX512DQ`, `ReplaceableInstrsAVX512DQMasked`, `ReplaceableCustomAVX512LogicInstrs`.
+  - Table column meaning is encoded by comments: most are `{PackedSingle, PackedDouble, PackedInt}`, AVX512 tables add separate integer-64 and integer-32 columns.
+  - `INSTRUCTION_LIST_END` is used in FP-only two-domain tables where no integer equivalent exists.
+- Dependencies visible here:
+  - Depends on `X86::` opcode enums generated elsewhere.
+  - Intended for inclusion from C++ code; no standalone logic here.
+- Integration role:
+  - Backend consumers can map semantically similar instructions across domains without hardcoding many switch statements.
+  - Supports domain reassignment/custom-domain optimizations, especially SSE/AVX/AVX512 instruction rewrites and EVEX↔VEX logic handling.
+- Risks:
+  - This file is pure table data, so correctness depends on exact opcode alignment across columns.
+  - Duplicate-looking entries and large masked AVX512 tables are easy to edit incorrectly.
+  - Comments explicitly warn some tables are only for custom domain methods.
+- Study notes:
+  - Best read together with the pass or helper that includes it; by itself it tells you the rewrite vocabulary, not the rewrite policy.
+  - The split between generic AVX512 and `CustomAVX512LogicInstrs` suggests separate optimization phases or legality rules.
+
+## `sources/llvm-project/llvm/lib/Target/X86/X86ReturnThunks.cpp`
+- Purpose: machine-function pass that replaces direct `ret` instructions with a jump to `__x86_return_thunk` when the function has the `FnRetThunkExtern` attribute.
+- Important symbols/configuration:
+  - Pass identifiers: `PASS_KEY`, `DEBUG_TYPE`, `X86ReturnThunksPassName`.
+  - Shared implementation `runX86ReturnThunks(MachineFunction&)`.
+  - Both legacy and new-pass-manager entry points are provided: `X86ReturnThunksLegacy` and `X86ReturnThunksPass::run`.
+  - Uses target mode to pick `RET64` vs `RET32`.
+  - Optional `CS_PREFIX` emission is controlled by module flag `indirect_branch_cs_prefix`.
+  - Replacement sequence is `CS_PREFIX` (optional) + `TAILJMPd __x86_return_thunk`.
+- Dependencies visible here:
+  - `X86InstrInfo`, `X86Subtarget`, machine IR classes, module flags, function attributes.
+- Integration role:
+  - Late machine pass for a narrow security mitigation path, documented as a minimal RetBleed-oriented implementation.
+  - Preserves CFG analyses when modified because it replaces terminators in-place without changing basic-block structure.
+- Risks:
+  - Only matches plain `RET32`/`RET64`, not the wider family of return-like opcodes.
+  - Skips transformation for the thunk function itself by name, so naming is part of correctness.
+  - Behavior is attribute-driven; missing or mis-propagated function attributes would silently disable mitigation.
+- Study notes:
+  - The file explicitly says this overlaps conceptually with retpoline thunk machinery but intentionally avoids merging for now.
+  - This is a good example of a narrowly scoped security pass that works entirely at machine-instruction level.
+
+## `sources/llvm-project/llvm/lib/Target/X86/X86SchedAlderlakeP.td`
+- Purpose: TableGen scheduling model for Alder Lake P-cores, supplying machine-model parameters, execution resources, read advances, and per-instruction/per-schedwrite latency/uop/port usage for scheduling and cost heuristics.
+- Important symbols/configuration:
+  - Top-level `AlderlakePModel : SchedMachineModel` sets `IssueWidth = 6`, `MicroOpBufferSize = 512`, `LoadLatency = 5`, `MispredictPenalty = 14`, `LoopMicroOpBufferSize = 72`, `CompleteModel = 0`.
+  - Port/resource model defines 12 ports plus grouped resources like `ADLPPort00_01_05_06_11`, `ADLPPort04_09`, `ADLPPort02_03_07_08_10`.
+  - `ReadAdvance` entries model operand availability after loads.
+  - Reusable multiclass `ADLPWriteResPair` encodes reg vs folded-load variants.
+  - Large body of `WriteRes`, `X86WriteRes`, `InstRW`, and `instregex` declarations maps instruction families to ports, latency, release cycles, and micro-op counts.
+- Dependencies visible here:
+  - Consumes generic LLVM scheduling/TableGen constructs and X86 scheduling helper multiclasses/macros such as `X86WriteRes`, `X86WriteResPairUnsupported`, `X86FoldableSchedWrite`.
+  - Depends on X86 opcode names and sched-write names defined elsewhere.
+- Integration role:
+  - Feeds the X86 scheduler, itinerary-like latency queries, and instruction cost heuristics for this microarchitecture.
+  - Encodes both generic resource classes and many instruction-specific overrides, including scalar/vector, legacy/AVX/AVX512, system instructions, memory forms, and unsupported feature markers.
+- Risks:
+  - This file is performance-critical data; wrong latencies or port sets won’t miscompile immediately but can skew scheduling and benchmarking.
+  - `CompleteModel = 0` means some opcodes can still fall back to defaults; coverage gaps matter.
+  - The file is generated/inferred in part (“infered by smg” comment), so manual edits should respect the generator’s conventions and naming patterns.
+- Study notes:
+  - Read the top resource/group definitions first; the thousands of later `InstRW` entries are much easier once the port-group vocabulary is familiar.
+  - Useful landmarks are the explicit groups for returns/calls/jumps, vector loads/stores, and unsupported AVX512 schedwrites.

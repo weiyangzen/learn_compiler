@@ -1,0 +1,115 @@
+## `sources/llvm-project/clang/lib/Format/QualifierAlignmentFixer.cpp`
+- Purpose: implements a `TokenAnalyzer` pass that rewrites qualifier placement and ordering according to `FormatStyle::QualifierOrder`, covering both “left” (`const int`) and “right/east” (`int const`) styles.
+- Important symbols:
+  - `addQualifierAlignmentFixerPasses`: expands one style setting into multiple analyzer passes, one per qualifier token, split around `"type"`.
+  - `replaceToken`, `removeToken`, `insertQualifierAfter`, `insertQualifierBefore`, `rotateTokens`: low-level text rewrite helpers built on `tooling::Replacement`.
+  - `isQualifier`, `isConfiguredQualifier`, `isQualifierOrType`, `isConfiguredQualifierOrType`: token classification gates that decide how far a move/sort may extend.
+  - `LeftRightQualifierAlignmentFixer::analyzeRight` and `analyzeLeft`: main rewrite logic; both walk token streams and either rotate qualifier runs or move a qualifier across type syntax.
+  - `prepareLeftRightOrderingForQualifierAlignmentFixer`: splits the configured order into left-side reversed passes and right-side forward passes; asserts `"type"` exists.
+- Dependencies and assumptions:
+  - Heavily depends on `FormatToken` links (`Next`, `Previous`, `MatchingParen`), token kinds, `AnnotatedLine`, and keyword metadata from `FormatTokenLexer`.
+  - Uses semantic-ish helpers like `isTypeName(LangOpts)`, `ClosesTemplateDeclaration`, `ClosesRequiresClause`, `isPossibleMacro()`, so correctness depends on prior annotation and lexing.
+  - Replacements operate on raw source ranges, not AST nodes.
+- Integration role: one formatter sub-pass inside clang-format’s token-analysis pipeline. It is applied per affected annotated line and skips preprocessor directives and finalized lines.
+- Risks:
+  - Logic is token-pattern driven and intentionally conservative, but still fragile around edge syntax, macros, and unusual declarators.
+  - `analyzeRight`/`analyzeLeft` encode many special cases inline; extending qualifier support or C++ syntax support risks regressions.
+  - Error handling for replacement conflicts is only stderr logging.
+  - Header member `QualifierTokens` is not used here, suggesting stale state or unfinished refactor surface.
+- Study notes:
+  - Read `prepareLeftRightOrderingForQualifierAlignmentFixer` first: it explains why multiple ordered passes are needed.
+  - Then trace `fixQualifierAlignment` -> `analyzeLeft`/`analyzeRight`.
+  - `rotateTokens` is the core “reorder without reparse” primitive; many behaviors reduce to choosing the correct range endpoints.
+
+## `sources/llvm-project/clang/lib/Format/QualifierAlignmentFixer.h`
+- Purpose: declares the qualifier-alignment formatter API and the `LeftRightQualifierAlignmentFixer` analyzer class.
+- Important symbols:
+  - `AnalyzerPass`: function type returning `(Replacements, penalty)` from an `Environment`.
+  - `addQualifierAlignmentFixerPasses`: public entry point for building the pass list from style.
+  - `prepareLeftRightOrderingForQualifierAlignmentFixer`: shared ordering helper.
+  - `LeftRightQualifierAlignmentFixer`: concrete `TokenAnalyzer` with `analyze`, `fixQualifierAlignment`, `analyzeRight`, `analyzeLeft`, and `getTokenFromQualifier`.
+- Dependencies:
+  - Inherits from `TokenAnalyzer`, so it plugs into the generic lex/parse/annotate/analyze pipeline.
+  - Exposes `FormatToken`, `LangOptions`, `AdditionalKeywords`, `tooling::Replacements`, and `SourceManager` types through method signatures.
+- Integration role: defines the contract used by the formatter to schedule qualifier-rewrite passes after token annotation.
+- Risks:
+  - The public surface is fairly low-level; callers must provide already-annotated token streams through the standard analyzer lifecycle.
+  - `QualifierTokens` member exists but is not wired by the constructor or used by visible methods.
+- Study notes:
+  - This header is mainly structural; most behavior lives in the `.cpp`.
+  - The presence of both per-qualifier pass construction and per-token analysis methods indicates the design prefers repeated simple passes over one global reorder pass.
+
+## `sources/llvm-project/clang/lib/Format/SortJavaScriptImports.cpp`
+- Purpose: token-based sorter/merger for JavaScript/TypeScript ES6 `import`/`export` statements, including symbol sorting inside braces and grouping by module-reference category.
+- Important symbols:
+  - `JsImportedSymbol`: imported/exported symbol plus alias and source range; `operator==` ignores source position so merged/sorted symbols compare by meaning.
+  - `JsModuleReference`: normalized model of one import/export statement, including `IsExport`, `IsTypeOnly`, `Category`, `URL`, `Prefix`, `DefaultImport`, symbol list, and source range boundaries for splicing.
+  - `operator<` for `JsModuleReference`: stable ordering by export/import, category, URL, and wildcard prefix shape; side-effect imports and aliases intentionally compare equal to preserve relative order.
+  - `JavaScriptImportSorter`: `TokenAnalyzer` subclass implementing parse, sort, merge, and rewrite.
+  - `parseModuleReference`, `parseModuleBindings`, `parseStarBinding`, `parseNamedBindings`: small recursive-descent parser over already tokenized lines.
+  - `sortModuleReferences`, `mergeModuleReferences`, `appendReference`: transform normalized references back into source text.
+  - `sortJavaScriptImports`: public wrapper creating an `Environment` and running the analyzer.
+- Dependencies and assumptions:
+  - Relies on `TokenAnalyzer` infrastructure, `AnnotatedLine` boundaries, `AdditionalKeywords` (`import`, `from`, `as`, `type`), and raw file buffer access through `SourceManager`.
+  - Assumes import/export blocks are line-oriented enough to parse from `AnnotatedLine` starts.
+  - Uses stable sorting to preserve ordering-sensitive constructs such as side-effect imports.
+- Integration role: one specialized clang-format transform for JS/TS-like languages. It only emits replacements when at least one import line is in the affected ranges.
+- Risks:
+  - Parsing is intentionally narrow and token-sequence based; unsupported syntax variations will cause the sorter to stop rather than partially recover.
+  - `mergeModuleReferences` merges only named imports with matching URL/export/type-only state; default imports, namespace imports, and side-effect imports are excluded.
+  - The rewrite explicitly pads trailing spaces to avoid shrinking source length because downstream range recalculation is missing; this is a correctness workaround that couples behavior to later formatting cleanup.
+  - `FormattingOff` handling splits sort regions, so behavior depends on exact placement of `clang-format off/on` comments.
+- Study notes:
+  - The best reading order is `parseModuleReferences` -> `parseModuleReference` -> `sortModuleReferences` -> `appendReference`.
+  - `SymbolsStart`/`SymbolsEnd` are key: they let the code rebuild only the brace contents while preserving untouched surrounding text/comments.
+  - The code handles both JS imports and TS-style `import X = A.B;` aliases.
+
+## `sources/llvm-project/clang/lib/Format/SortJavaScriptImports.h`
+- Purpose: declares the public entry point for ES6 import/export sorting.
+- Important symbols:
+  - `sortJavaScriptImports(const FormatStyle &, StringRef Code, ArrayRef<tooling::Range>, StringRef FileName)`: returns replacements and promises monotonic non-decreasing output length.
+- Dependencies:
+  - Only includes `clang/Format/Format.h`, keeping consumers decoupled from analyzer internals.
+- Integration role: external API boundary used by clang-format callers that want JS import sorting without knowing about `TokenAnalyzer`.
+- Risks:
+  - The length-growth constraint is a non-obvious API behavior driven by downstream range-management limitations in the implementation.
+- Study notes:
+  - The header is intentionally minimal; all interesting semantics are enforced in the `.cpp`.
+
+## `sources/llvm-project/clang/lib/Format/TokenAnalyzer.cpp`
+- Purpose: implements the generic formatter analysis pipeline that lexes source, parses unwrapped lines, annotates tokens, and lets subclasses emit `tooling::Replacements`.
+- Important symbols:
+  - `FatalDiagnosticConsumer`: captures fatal diagnostics from virtual source management and prints them to stderr.
+  - `Environment::make`: builds a virtual file-backed `Environment`, converts `tooling::Range` offsets into `CharSourceRange`s, validates buffer access, and returns `nullptr` on fatal diagnostics.
+  - `Environment` constructor: creates a `SourceManagerForFile` and stores start-column metadata for partial fragments.
+  - `TokenAnalyzer::TokenAnalyzer`: initializes style, language options, affected-range manager, unwrapped-line storage, and encoding detection.
+  - `TokenAnalyzer::process`: central orchestration. It lexes with `FormatTokenLexer`, parses with `UnwrappedLineParser`, annotates with `TokenAnnotator`, calls subclass `analyze`, then merges replacements across runs.
+  - `consumeUnwrappedLine` and `finishRun`: `UnwrappedLineConsumer` hooks used by the parser.
+- Dependencies:
+  - Directly tied to clang-format internals: `AffectedRangeManager`, `FormatTokenLexer`, `TokenAnnotator`, `UnwrappedLineParser`, `SourceManagerForFile`, and encoding detection.
+  - Uses `FormatStyle` to drive lexing/annotation and `tooling::Replacements` for output.
+- Integration role: common base for analyzers like qualifier alignment and JS import sorting. It standardizes how formatting sub-passes see tokenized/annotated input.
+- Risks:
+  - Error handling is intentionally weak: fatal diagnostics print to stderr, and replacement merge conflicts cause an empty replacement set to be returned.
+  - Lifetime and ownership are manual for `AnnotatedLine` objects inside each run.
+  - Multi-run processing means analyzers must tolerate segmented input rather than assuming one flat token stream.
+- Study notes:
+  - `process` is the key control-flow function for this subsystem.
+  - `SkipAnnotation` exists for analyzers that can work without semantic token annotation, but the visible analyzers here appear annotation-dependent.
+
+## `sources/llvm-project/clang/lib/Format/TokenAnalyzer.h`
+- Purpose: declares the generic analyzer framework and the `Environment` wrapper around source text plus affected ranges.
+- Important symbols:
+  - `Environment`: stores the source manager/file identity, converted char ranges, and fragment indentation metadata (`FirstStartColumn`, `NextStartColumn`, `LastStartColumn`).
+  - `Environment::make`: safe factory for virtual-file environments.
+  - `TokenAnalyzer`: abstract `UnwrappedLineConsumer` with public `process()` and protected pure-virtual `analyze(...)`.
+  - Shared protected state includes `Style`, `LangOpts`, `Env`, `AffectedRangeMgr`, `UnwrappedLines`, and `Encoding`.
+- Dependencies:
+  - Includes `AffectedRangeManager.h`, `FormatTokenLexer.h`, and `TokenAnnotator.h`; subclasses therefore operate within the formatter token pipeline.
+- Integration role: base class used by specialized passes to consume parser output without reimplementing lexing, file setup, or affected-range handling.
+- Risks:
+  - The interface exposes a fairly coupled internal pipeline, so subclasses are expected to understand annotated token structure and run segmentation.
+  - `Environment` has dual ownership/reference behavior for `SourceManager`, which is efficient but easy to misuse if expanded.
+- Study notes:
+  - This header defines the framework boundary: subclasses override only `analyze`, while `process` in the `.cpp` handles the rest.
+  - The start-column fields matter for formatting fragments rather than full files; that is a recurring concern in clang-format internals.

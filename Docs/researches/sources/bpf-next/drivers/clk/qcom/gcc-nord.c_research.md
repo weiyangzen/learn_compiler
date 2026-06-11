@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/clk/qcom/gcc-nord.c
+
+Source group: `group-001141-31954c2a72e6`
+Grouped report: `Docs/researches/groups/group-001141-31954c2a72e6_research.md`
+
+## `sources/bpf-next/drivers/clk/qcom/gcc-nord.c`
+- Purpose: GCC driver for the Qualcomm “nord” platform, focused in this visible subset on PCIe A-D fabrics, PDM, QUPv3 wrapper 3, general-purpose clocks, and associated power/reset control.
+- Important symbols/configuration: `gcc_gpll0` with `gcc_gpll0_out_even` is the main root. PCIe pipe sources use `clk_regmap_phy_mux` (`gcc_pcie_[a-d]_pipe_clk_src`), while most programmable roots are `clk_rcg2` with `hw_clk_ctrl = true` and `clk_rcg2_shared_ops`. QSPI uses DFS-enabled `gcc_qupv3_wrap3_qspi_ref_clk_src`; `gcc_qupv3_wrap3_s0_clk_src` is a read-only divider. Many PCIe branches include both halt metadata and explicit HW clock-gating bits (`hwcg_reg`/`hwcg_bit`).
+- Dependencies: Qualcomm clock framework headers plus `clk-regmap-divider.h`, `clk-regmap-mux.h`, and `clk-regmap-phy-mux.h`; IDs come from `dt-bindings/clock/qcom,nord-gcc.h`. External DT parents are indexed (`DT_BI_TCXO`, `DT_SLEEP_CLK`, `DT_PCIE_[A-D]_PIPE_CLK`) rather than named by firmware string. Runtime registration uses `qcom_cc_probe()` with `use_rpm = true`.
+- Integration role: `gcc_nord_desc` collects clocks, resets, GDSCs, regmap config, and `driver_data`; `driver_data` registers DFS support for `gcc_qupv3_wrap3_qspi_ref_clk_src`. The GDSC array models a large PCIe power tree, including separate controller and PHY domains plus a shared PCIe NOC domain. The driver binds to `qcom,nord-gcc` and registers at `subsys_initcall`, earlier than the older MSM files.
+- Risks: this file is extremely repetitive across PCIe A/B/C/D; incorrect offsets, masks, or collapse bits would compile cleanly but mis-wire one lane/domain. Pipe clocks and some aux clocks depend on external DT-provided pipe sources, so integration failures can look like clock bugs even when the parent provider is missing. Extensive use of voted/skip halt semantics and hardware clock gating means simple “enabled bit set” reasoning is often insufficient during debug.
+- Study notes: the main architectural differences from MSM8996/MSM8998 are indexed DT parents, `use_rpm`, DFS registration, and the richer PCIe power-clock modeling. To study flow, trace one PCIe lane end-to-end: pipe/aux/rchng source definitions -> branch gates -> GDSC entries -> reset map entries; that shows how this driver couples clocking, resets, and power collapse for the same hardware block.

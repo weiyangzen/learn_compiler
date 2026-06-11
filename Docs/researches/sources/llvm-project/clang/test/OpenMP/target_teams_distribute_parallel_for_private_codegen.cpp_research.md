@@ -1,0 +1,11 @@
+# Research: sources/llvm-project/clang/test/OpenMP/target_teams_distribute_parallel_for_private_codegen.cpp
+
+Source group: `group-005953-b9c32038d380`
+Grouped report: `Docs/researches/groups/group-005953-b9c32038d380_research.md`
+
+## `sources/llvm-project/clang/test/OpenMP/target_teams_distribute_parallel_for_private_codegen.cpp`
+Purpose: comprehensive codegen coverage for `private(...)` on `target teams distribute parallel for`, spanning host/offload compilation, PPC vs i386 ABIs, PCH reuse, `-fopenmp` vs `-fopenmp-simd`, and lambda capture lowering.
+
+Important symbols/configuration: user types `St` and template `S<T>` provide constructors, copy construction, destructors, conversion, and reference behavior needed to test non-trivial privatization; globals `g`, `g1`, `test`, `t_var`, `vec`, `s_arr`, `var`, and `sivar` feed both global and local cases. `tmain<T>()` privatizes a scalar, builtin array, array of class type, and reference; `main()` has a normal path and a `LAMBDA` path with `private(g, g1, sivar)`. The many check prefixes (`CHECK1`, `CHECK3`, `CHECK5`, `CHECK13`, `CHECK15`, `CHECK17`) verify host IR, device IR, pointer-width differences, lambda closure structs, context unpacking on target-device compilations, ctor/dtor loops for private arrays, and `memcpy`-based copying for class/reference private storage.
+
+Dependencies/integration role: this is a cross-layer ABI/codegen regression test touching OpenMP runtime entrypoints (`__tgt_target_kernel`, `__kmpc_fork_teams`, `__kmpc_fork_call`, `__kmpc_for_static_init_4/fini`), C++ object lifetime machinery (`__cxa_atexit`, constructors/destructors), and target-device context ABI. It verifies that privatized entities become per-thread stack storage with correct initialization, copying, destruction, and capture semantics across architectures. Risks are high brittleness and maintenance cost: the IR is enormous, architecture-specific, and sensitive to small lowering changes; the correctness hinges on subtle lifetime and reference-handling details. Study note: the most valuable patterns are the explicit private allocas, array constructor/destructor loops, and the way lambda mode materializes a capture struct pointing at privatized storage rather than globals.

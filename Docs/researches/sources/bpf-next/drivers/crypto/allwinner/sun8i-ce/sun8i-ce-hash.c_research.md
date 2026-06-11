@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/crypto/allwinner/sun8i-ce/sun8i-ce-hash.c
+
+Source group: `group-001221-eb236b6163f5`
+Grouped report: `Docs/researches/groups/group-001221-eb236b6163f5_research.md`
+
+## `sources/bpf-next/drivers/crypto/allwinner/sun8i-ce/sun8i-ce-hash.c`
+Purpose: CE hash datapath for MD5/SHA1/SHA224/SHA256/SHA384/SHA512, with only one-shot digest offloaded; incremental `init`/`update`/`final`/`finup` operations are forwarded to the fallback ahash implementation. Important symbols: `sun8i_ce_hash_need_fallback()` rejects zero-length, overlong SG lists, non-word-aligned offsets, and SG lengths not divisible by 4; `hash_pad()` constructs MD-style/SHA-style padding; `sun8i_ce_hash_prepare()` DMA-maps source SGs, per-request result buffer, and padding, then fills a `ce_task`; `sun8i_ce_hash_run()` executes the task and copies the digest back. Dependencies/integration: uses `sun8i_ce_hash_tfm_ctx`/`sun8i_ce_hash_reqctx`, per-flow crypto engines from core, runtime PM held at TFM lifetime, and `variant->hash_t_dlen_in_bits` to encode hardware length semantics. Risks/study notes: hardware acceleration is digest-only, so streaming hash users will silently stay on software fallback; padding/result buffers are per-request and size-limited by `2 * CE_MAX_HASH_BLOCK_SIZE`; fallback constraints are strict enough that fragmented or oddly aligned callers may rarely hit hardware.

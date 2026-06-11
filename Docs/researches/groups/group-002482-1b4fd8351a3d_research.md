@@ -1,0 +1,87 @@
+## `sources/bpf-next/drivers/net/ethernet/intel/e1000e/netdev.c`
+- Purpose: main `e1000e` driver implementation for Intel PRO/1000 adapters. It owns PCI probe/remove, netdevice lifecycle, Tx/Rx datapaths, interrupt setup, NAPI polling, watchdog/reset recovery, VLAN/RSS/checksum/TSO/hwtstamp features, stats, power management, and PCI error recovery.
+- Important symbols/configuration:
+  - `e1000_info_tbl[]` maps PCI `driver_data` board IDs to per-MAC capability tables.
+  - MMIO helpers `__ew32_prepare`, `__ew32` implement a manageability-engine arbitration workaround before CSR writes.
+  - Rx paths split by mode: `e1000_clean_rx_irq`, `e1000_clean_rx_irq_ps`, `e1000_clean_jumbo_rx_irq`; allocation side matched by `adapter->alloc_rx_buf`.
+  - Tx path centers on `e1000_xmit_frame`, `e1000_tso`, `e1000_tx_csum`, `e1000_tx_map`, `e1000_tx_queue`, `e1000_clean_tx_irq`.
+  - Interrupt stack: legacy/MSI/MSI-X handlers (`e1000_intr*`, `e1000_request_irq`, `e1000_configure_msix`, `e1000_irq_enable/disable`).
+  - Lifecycle/control: `e1000_probe`, `e1000e_open`, `e1000e_close`, `e1000e_reset`, `e1000e_up/down`, `e1000_watchdog_task`, `e1000_reset_task`.
+  - Time sync: `e1000e_config_hwtstamp`, `e1000e_read_systim`, `e1000e_systim_reset`, Tx/Rx timestamp helpers.
+  - PM/PCI recovery: `e1000e_pm_ops`, `__e1000_shutdown`, `__e1000_resume`, S0ix flows, ERS callbacks.
+- Dependencies:
+  - Kernel subsystems: PCI, netdev/NAPI/GRO, DMA mapping, timers/workqueues, runtime PM, PTP/timecounter, VLAN, ethtool-facing netdev ops.
+  - Local driver interfaces from `e1000.h` and tracepoints from `e1000e_trace.h`.
+  - Extensive indirect dependency on hardware-op tables in `hw->mac/phy/nvm.ops`.
+- Integration role:
+  - This is the integration hub tying chip-specific ops and constants to Linux networking and PCI frameworks.
+  - `probe()` seeds adapter state, validates NVM/MAC, installs work/timer infrastructure, exposes `net_device`, and later `open()` allocates rings, configures hardware, and enables IRQ/NAPI.
+  - Runtime dataflow is `xmit -> descriptor/DMA programming -> IRQ/NAPI -> clean_rx/clean_tx -> watchdog/reset if needed`.
+- Risks:
+  - Heavy statefulness: `adapter->flags`, `flags2`, timers, work items, and bitflags in `state` make correctness depend on sequencing.
+  - Ring ownership and DMA cleanup are subtle; each Rx mode has distinct map/unmap/free rules.
+  - Memory-ordering barriers (`wmb`, `dma_rmb`, `smp_mb`) are correctness-critical around descriptors and queue stop/wake.
+  - Multiple hardware errata workarounds change normal behavior: PCIM2PCI arbiter WA, DMA burst tuning, jumbo quirks, 82574 PHY hang checks, PCH S0ix/descriptor flush logic.
+  - Timestamping supports only one in-flight Tx timestamp skb; contention falls back to skip counters.
+- Study notes:
+  - Read in layers: `probe/open/reset/configure`, then Tx path, then one Rx mode, then interrupt/NAPI, then watchdog/reset, then PM.
+  - Watch the function-pointer switches: `adapter->clean_rx`, `adapter->alloc_rx_buf`, hardware op tables, and interrupt mode selection.
+  - The file mixes fast path and bring-up/PM code; separating “dataplane” from “control plane” mentally helps.
+
+## `sources/bpf-next/drivers/net/ethernet/intel/e1000e/nvm.c`
+- Purpose: EEPROM/NVM access helpers for the driver, including low-level clocked serial access, EERD polling, SPI write support, checksum validation/update, PBA string extraction, MAC address readback, and NVM reload.
+- Important symbols/configuration:
+  - Bit-banged helpers: `e1000_raise_eec_clk`, `e1000_lower_eec_clk`, `e1000_shift_out_eec_bits`, `e1000_shift_in_eec_bits`.
+  - Arbitration/polling: `e1000e_acquire_nvm`, `e1000e_release_nvm`, `e1000e_poll_eerd_eewr_done`, `e1000_ready_nvm_eeprom`.
+  - Read/write entry points: `e1000e_read_nvm_eerd`, `e1000e_write_nvm_spi`.
+  - Validation/identity: `e1000_read_pba_string_generic`, `e1000_read_mac_addr_generic`, `e1000e_validate_nvm_checksum_generic`, `e1000e_update_nvm_checksum_generic`, `e1000e_reload_nvm_generic`.
+- Dependencies:
+  - Uses MMIO register helpers/macros from `e1000.h` (`er32`, `ew32`, `EECD`, `EERD`, `EEWR`, `RAL/RAH`, NVM constants).
+  - Relies on `hw->nvm` metadata (`type`, `delay_usec`, `opcode_bits`, `address_bits`, `page_size`, `word_size`) and `nvm->ops.acquire/release`.
+- Integration role:
+  - Provides generic backends plugged into `hw->nvm.ops`; callers in probe/reset/EEPROM tooling use these to validate checksum, fetch MAC/PBA, and persist changes.
+  - `read_mac_addr_generic` actually sources MAC from RAR0 MMIO, not directly from EEPROM contents.
+- Risks:
+  - Access is timing-sensitive; failures are timeout-based and depend on microsecond delays and correct grant sequencing.
+  - SPI writes are page-oriented and byte-swapped per 16-bit word before shifting out.
+  - `e1000_read_pba_string_generic` has two encodings: legacy packed hex and pointer-to-string; buffer sizing must match the selected format.
+  - Checksum validation has a special TGP exception for `NVM_CHECKSUM_UNINITIALIZED`.
+- Study notes:
+  - Follow the stack from public entrypoints down to `EECD` bit toggling to understand the hardware protocol.
+  - Distinguish register-based reads (`EERD`) from manual SPI transactions; the file supports both.
+
+## `sources/bpf-next/drivers/net/ethernet/intel/e1000e/nvm.h`
+- Purpose: small header exposing NVM-related public prototypes and one opcode constant to the rest of the driver.
+- Important symbols/configuration:
+  - Declares acquire/release, EERD polling, generic MAC/PBA readers, checksum helpers, SPI write helper, and `e1000e_valid_led_default`.
+  - `#define E1000_STM_OPCODE 0xDB00`.
+- Dependencies:
+  - Depends on `struct e1000_hw` and driver scalar typedefs from included driver headers.
+- Integration role:
+  - Serves as the contract for NVM support shared across chip-specific code and core driver code.
+- Risks:
+  - Header is intentionally thin; behavior and bounds are entirely in `nvm.c`/other implementation files.
+  - One declared symbol, `e1000e_valid_led_default`, is not implemented in the provided subset, so its behavior cannot be assessed here.
+- Study notes:
+  - Use this file as the surface map of NVM services, then jump into `nvm.c` for actual protocol details.
+
+## `sources/bpf-next/drivers/net/ethernet/intel/e1000e/param.c`
+- Purpose: module parameter definition and validation layer for per-adapter runtime tuning such as interrupt moderation, interrupt mode, CRC stripping, power settings, and selected hardware workarounds.
+- Important symbols/configuration:
+  - Global module param `copybreak` controls small-packet copy threshold used in Rx paths.
+  - `E1000_PARAM` macro builds per-board integer arrays plus `module_param_array_named`.
+  - `struct e1000_option` and `e1000_validate_option()` implement common validation for boolean/range/list parameters.
+  - `e1000e_check_options()` copies validated values into `adapter` fields and flags: `tx_int_delay`, `rx_int_delay`, `tx_abs_int_delay`, `rx_abs_int_delay`, `itr`, `itr_setting`, `int_mode`, `FLAG_SMART_POWER_DOWN`, `FLAG2_CRC_STRIPPING`, `FLAG_READ_ONLY_NVM`, etc.
+- Dependencies:
+  - Kernel module parameter API, netdevice/PCI logging, and driver flags/types from `e1000.h`.
+  - Calls chip-specific helper `e1000e_set_kmrn_lock_loss_workaround_ich8lan()`.
+- Integration role:
+  - Called during probe after adapter basics are initialized; it transforms user/module arguments into concrete driver state before queue/ring setup and hardware reset.
+  - Its `copybreak` output is consumed directly in `netdev.c` receive paths.
+- Risks:
+  - Option handling is per-board index with `E1000_MAX_NIC` limit; boards beyond that silently fall back to defaults after warnings.
+  - `IntMode` validation dynamically allocates `opt.err` under `CONFIG_PCI_MSI`; allocation failure aborts option processing early.
+  - Some validated settings are advisory until later code further normalizes them, especially `InterruptThrottleRate`.
+- Study notes:
+  - Best read alongside `netdev.c` to see where each field is consumed.
+  - The ITR logic is split: this file parses policy/modes, while `netdev.c` computes and programs live values.

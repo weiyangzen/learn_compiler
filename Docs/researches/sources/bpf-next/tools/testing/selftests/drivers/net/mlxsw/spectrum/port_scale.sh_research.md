@@ -1,0 +1,9 @@
+# Research: sources/bpf-next/tools/testing/selftests/drivers/net/mlxsw/spectrum/port_scale.sh
+
+Source group: `group-004612-32c0e2629cf6`
+Grouped report: `Docs/researches/groups/group-004612-32c0e2629cf6_research.md`
+
+## `sources/bpf-next/tools/testing/selftests/drivers/net/mlxsw/spectrum/port_scale.sh`
+- Purpose: Spectrum wrapper for physical-port scale testing.
+- Key symbols/config: `port_get_target()` uses `physical_ports`.
+- Dependencies / study notes / risks: sources `../port_scale.sh`; no additional logic.

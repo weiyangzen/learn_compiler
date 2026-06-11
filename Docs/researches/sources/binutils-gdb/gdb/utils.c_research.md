@@ -1,0 +1,12 @@
+# Research: sources/binutils-gdb/gdb/utils.c
+
+Source group: `group-000399-9a9e5e905ddd`
+Grouped report: `Docs/researches/groups/group-000399-9a9e5e905ddd_research.md`
+
+## `sources/binutils-gdb/gdb/utils.c`
+- Purpose: central implementation file for GDB runtime utilities: warning/error emission, internal-problem handling, query prompting, pager/screen sizing, styled output, symbol-name matching, path helpers, bit-copy helpers, and a cluster of self-tests.
+- Important symbols/configuration: `warning_hook` and `scoped_restore_warning_hook` provide thread-local warning interception; `internal_problem` plus `internal_vproblem` drive `maint set/show internal-error|internal-warning|demangler-warning ...`; paging state lives in globals like `pagination_enabled`, `lines_per_page`, `chars_per_line`, `lines_printed`, `chars_printed`; `pager_file` is the core filtered-output wrapper; `strncmp_iw_with_mode` is the key whitespace/ABI-tag/template-aware symbol matcher; `INIT_GDB_FILE (utils)` registers user-visible `set/show width`, `height`, `pagination`, `sevenbit-strings`, `timestamp`, and `maint info screen`.
+- Dependencies: heavily tied to the UI stack (`ui_file`, interpreters, annotations, CLI style output), readline/termcap, target terminal switching, charset conversion, language demangling, regex, path helpers, selftest registration, and low-level POSIX facilities like `read`, `waitpid`, `signal`, `getrlimit`, and `fnmatch`.
+- Integration role: this is glue code used across CLI, MI-aware output, architecture-neutral parsing, warning/reporting, and command registration. `utils.h` exports much of this API; other subsystems depend on these routines rather than talking to readline, terminals, or formatted output directly.
+- Risks/quirks visible here: many facilities rely on mutable file-scope state and are not obviously thread-safe beyond the explicit thread-local warning hook; `internal_vproblem` recursion protection uses a static `dejavu`; pager wrapping assumes each multibyte character has width 1; `init_page_info` asserts readline/environment state (`COLUMNS`) exists after terminal reset; `copy_bitwise` is performance-sensitive and endian-sensitive and explicitly forbids overlapping buffers.
+- Study notes: start with `defaulted_query`, `pager_file::puts`, `internal_vproblem`, and `strncmp_iw_with_mode`; then use the self-tests (`pager`, `strncmp_iw_with_mode`, `c_ctrl_unctrl`, `gdb_realpath`) as executable documentation for intended edge cases.

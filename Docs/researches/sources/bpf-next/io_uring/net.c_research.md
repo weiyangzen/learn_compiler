@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/io_uring/net.c
+
+Source group: `group-003894-71392226393d`
+Grouped report: `Docs/researches/groups/group-003894-71392226393d_research.md`
+
+## `sources/bpf-next/io_uring/net.c`
+Large implementation for socket-related opcodes: send/recv/sendmsg/recvmsg, zerocopy send/recv, accept/socket/connect/bind/listen/shutdown, multishot/bundle retries, and provided-buffer integration. Important symbols include per-op state structs (`io_sr_msg`, `io_accept`, `io_socket`, `io_connect`, `io_recvzc`), prep/issue pairs for each opcode, and numerous retry/completion helpers (`io_send_finish`, `io_recv_finish`, `io_net_kbuf_recyle`, `io_recv_buf_select`, zerocopy import helpers). It depends on `kbuf.*`, notification support (`notif.h`), fixed resources, zcrx, alloc-cache async message storage, and generic socket/syscall helpers. Integration role is the main consumer of advanced io_uring machinery: multishot CQEs, buffer rings, poll-first semantics, async retries, provided buffers, and zerocopy notifications all converge here. Risks are high: complicated partial I/O retry rules, interaction of `MSG_WAITALL` with bundle/multishot, cleanup/recycle correctness across locked vs unlocked contexts, and edge cases around CQE flags (`F_MORE`, `F_BUFFER`, `F_SOCK_NONEMPTY`, notif completions). Study notes: start with plain `io_sendmsg_prep`/`io_sendmsg` and plain `io_recvmsg_prep`/`io_recvmsg`, then layer on buffer selection and multishot paths.

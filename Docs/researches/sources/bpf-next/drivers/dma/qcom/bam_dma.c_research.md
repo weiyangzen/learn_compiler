@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/dma/qcom/bam_dma.c
+
+Source group: `group-001268-8fefb01e09ef`
+Grouped report: `Docs/researches/groups/group-001268-8fefb01e09ef_research.md`
+
+## `sources/bpf-next/drivers/dma/qcom/bam_dma.c`
+- **Purpose:** DMAengine slave-DMA driver for Qualcomm BAM (Bus Access Manager) blocks. It manages per-pipe descriptor FIFOs in external memory and supports device-to-memory and memory-to-device SG transfers.
+- **Important symbols/configuration:** Main data structures are `bam_desc_hw`, `bam_async_desc`, `bam_chan`, and `bam_device`. Register layout is abstracted by `enum bam_reg`, `struct reg_offset_data`, and version-specific tables (`bam_v1_3_reg_info`, `bam_v1_4_reg_info`, `bam_v1_7_reg_info`). FIFO sizing is fixed by `BAM_DESC_FIFO_SIZE`, `BAM_FIFO_SIZE`, and `MAX_DESCRIPTORS`.
+- **Dependencies:** Uses `virt-dma`, runtime PM, clocks, device tree DMA controller registration, coherent/write-combined DMA allocation, and per-version register maps from DT `compatible`. It also uses per-channel tasklets plus a device-level tasklet.
+- **Integration role:** Probe reads DT execution-environment properties (`qcom,ee`, remote-control/power flags), enables the BAM clock, initializes register layout, creates virtual DMA channels, registers the DMAengine device, and registers an OF DMA controller. Runtime path writes hardware descriptors into a circular FIFO and advances hardware with `BAM_P_EVNT_REG`.
+- **Notable behavior:** Descriptors are not submitted one-by-one to hardware; instead, `bam_start_dma()` packs as many as fit into the FIFO, tracks partial consumption with `curr_desc`, `num_desc`, and `xfer_len`, and uses `process_channel_irqs()` to retire or requeue partially consumed transactions. Channel configuration may be “remote controlled” or “powered remotely”, which changes whether the driver resets/programs the global BAM block locally.
+- **Risks:** FIFO accounting (`head`/`tail`, wrap logic, `CIRC_SPACE`/`CIRC_CNT`) is central and easy to break. Partial-progress handling mutates `num_desc` and `curr_desc` in place, so bugs there would misreport residue or duplicate/skip segments. Termination resets hardware because queued descriptors may already be committed to the FIFO; that is safe only if the attached peripheral has already been quiesced.
+- **Study notes:** The critical paths are `bam_chan_init_hw()`, `bam_prep_slave_sg()`, `bam_start_dma()`, `process_channel_irqs()`, and `bam_tx_status()`. Also note the distinction between BAM-global interrupts and per-pipe interrupts, and the runtime-PM pattern around most hardware touches.

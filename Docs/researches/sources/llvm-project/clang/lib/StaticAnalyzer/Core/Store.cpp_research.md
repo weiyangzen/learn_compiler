@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/clang/lib/StaticAnalyzer/Core/Store.cpp
+
+Source group: `group-005006-8ec6955c74f9`
+Grouped report: `Docs/researches/groups/group-005006-8ec6955c74f9_research.md`
+
+## `sources/llvm-project/clang/lib/StaticAnalyzer/Core/Store.cpp`
+Purpose: implements core `StoreManager` helpers for stack-frame initialization, region casting, C++ base/derived region rewrites, lvalue formation for fields/ivars/elements, and a small binding-search helper. Important symbols: `enterStackFrame`, `castRegion`, `evalDerivedToBase`, `evalBaseToDerived`, `getLValueFieldOrIvar`, `getLValueElement`, `FindUniqueBinding::HandleBinding`; these operate on `MemRegion`, `ElementRegion`, `CXXBaseObjectRegion`, `CXXDerivedObjectRegion`, `SVal`, and `StoreRef`. Dependencies/integration: tightly coupled to `ProgramStateManager`, `MemRegionManager`, `SValBuilder`, `CallEvent`, and AST type queries; this is the store-layer glue that turns language-level pointer/cast semantics into analyzer memory regions. Risks/study notes: many paths intentionally fall back to `UnknownVal`/`std::nullopt`, especially around block pointers, symbolic offsets, incomplete pointee types, reinterpret-cast-like region shapes, and concrete integer bases; offset math in `ElementRegion` casting is correctness-sensitive and comments explicitly note FIXME tradeoffs around null-deref detection and symbolic/raw offsets.

@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/sound/soc/codecs/lpass-tx-macro.c
+
+Source group: `group-004290-c233919e6709`
+Grouped report: `Docs/researches/groups/group-004290-c233919e6709_research.md`
+
+## `sources/bpf-next/sound/soc/codecs/lpass-tx-macro.c`
+- Purpose: ASoC platform driver for the LPASS TX macro, exposing 3 capture DAIs (`tx_macro_tx1..3`) backed by 8 decimators and a large DAPM graph for DMIC/SWR microphone routing, gain, mute, HPF handling, and MCLK/SWR clock control.
+- Important symbols/config: `struct tx_macro` is the runtime state hub; `tx_defaults` plus `tx_regmap_config` define the register cache model; `tx_macro_enable_dec()` is the main decimator power-up/power-down sequence; `tx_macro_put_dec_enum()` ties mux selection to `CDC_TXn_ADC_DMIC_SEL_MASK`; `tx_macro_data` selects version-specific widgets/routes (`lpass_ver_9`, `lpass_ver_9_2`, `lpass_ver_10_sm6115`, `lpass_ver_11`).
+- Dependencies: Linux clk/regmap/PM-runtime APIs, ALSA SoC DAI/DAPM/control helpers, DT match data, and shared LPASS helpers from `lpass-macro-common.h` (`lpass_macro_pds_init/exit`, version/flag constants). The driver also registers a clock provider via `devm_of_clk_add_hw_provider()`.
+- Integration role: Probe acquires `macro`, `dcodec`, `mclk`, optional `npl`, and `fsgen`, maps MMIO, optionally patches defaults for `qcom,sc7280-lpass-tx-macro`, resets/enables the SoundWire block, registers the component/DAIs, then exposes `lpass-tx-mclk` as a gated child clock. Runtime PM only drops/restores `mclk`/`npl`/`fsgen`; DAPM events handle actual TX-path sequencing.
+- Risks: `tx_defaults` is file-global and mutated in probe for SC7280, so multiple instances/SoCs would share modified defaults. `tx_macro_hw_params()` accepts `384000` even though `TX_MACRO_RATES` and each DAI advertise max `192000`, which is internally inconsistent. `tx_macro_put_dec_enum()` only updates `CDC_TXn_ADC_DMIC_SEL_MASK` when `val != 0`, so selecting `ZERO` relies on the enum write alone and may leave mode bits stale. In `tx_audio_map_v9_2`, DEC0 maps `SWR_MIC10` to `TX SWR_INPUT11` and `SWR_MIC11` to `TX SWR_INPUT10`, unlike the later DEC routes.
+- Study notes: Read this as three layers: regmap/register definitions, DAI/control plumbing, then DAPM event sequencing. The delayed works (`tx_hpf_work`, `tx_mute_dwork`) are important because this driver intentionally stages unmute/HPF restoration around hardware timing requirements.

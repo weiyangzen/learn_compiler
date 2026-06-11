@@ -1,0 +1,11 @@
+# Research: sources/bpf-next/drivers/net/ethernet/adaptec/starfire.c
+
+Source group: `group-002381-fa7a03f14b22`
+Grouped report: `Docs/researches/groups/group-002381-fa7a03f14b22_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/adaptec/starfire.c`
+- Purpose: legacy PCI Ethernet driver for the Adaptec 6915 Starfire MAC, implemented as a `pci_driver` with classic `net_device_ops`, NAPI receive polling, MII/ethtool support, optional VLAN acceleration, and firmware-backed checksum/frame-processor support.
+- Important symbols/config: module params tune runtime behavior (`max_interrupt_work`, `mtu`, `debug`, `rx_copybreak`, `intr_latency`, `small_frames`, `enable_hw_cksum`). Compile-time feature switches shape behavior: `HAS_BROKEN_FIRMWARE` adds TX padding constraints, `ZEROCOPY` enables SG/checksum features, `VLAN_SUPPORT` follows `CONFIG_VLAN_8021Q`, and `ADDR_64BITS` selects 32/64-bit descriptor formats and register bits.
+- Core data path: `netdev_private` owns DMA-coherent RX/TX rings and completion queues; `starfire_init_one()` probes PCI BAR0, reads EEPROM MAC, resets hardware, sets features, and scans PHYs through `mdio_read`/`mdio_write`. `netdev_open()` allocates queue memory, programs descriptor/completion registers, loads `adaptec/starfire_{rx,tx}.bin`, then enables RX/TX and optional GFP checksum engines. TX runs through `start_tx()`, completion cleanup happens in `intr_handler()`, and RX is split between `intr_handler()`, `netdev_poll()`, `__netdev_rx()`, and `refill_rx_ring()`.
+- Dependencies/integration: tied to Linux PCI, DMA, MII, ethtool, NAPI, firmware loader, VLAN, and skbuff APIs; exported as a normal netdev via `register_netdev()`, with suspend/resume handled through `SIMPLE_DEV_PM_OPS`.
+- Risks/study notes: the driver is heavily hardware-quirk-driven and uses old networking patterns (`struct net_device_stats`, direct `dev->stats` mutation, printk-heavy logging). Ring accounting is subtle because TX descriptors may wrap early and consume variable slots. RX alignment/copy behavior is architecture-sensitive. Firmware presence changes checksum/processor behavior materially, so study `HAS_BROKEN_FIRMWARE`, `RxComplType`, and descriptor format selection first when tracing bugs.

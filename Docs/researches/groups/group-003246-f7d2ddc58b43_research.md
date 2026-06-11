@@ -1,0 +1,114 @@
+## `sources/bpf-next/drivers/scsi/mvsas/mv_sas.c`
+- Purpose: core runtime for the Marvell `mvsas` libsas low-level driver. It manages SAS/SATA/SSP/SMP task preparation, ring submission/completion, phy/link events, device lifecycle, and error-handling/TMF paths.
+- Important symbols:
+  - Tag and slot management: `mvs_find_tag`, `mvs_tag_alloc/free`, `mvs_slot_task_free`, `mvs_slot_complete`.
+  - Per-protocol command builders: `mvs_task_prep_smp`, `mvs_task_prep_ata`, `mvs_task_prep_ssp`, dispatched from `mvs_task_prep`.
+  - Queue path: `mvs_queue_command` acquires `mvi->lock`, prepares DMA/headers, appends TX entry, and calls `MVS_CHIP_DISP->start_delivery`.
+  - Completion/interrupt path: `mvs_int_rx`, `mvs_slot_complete`, `mvs_int_port`, `mvs_work_queue`.
+  - Discovery/hotplug: `mvs_bytes_dmaed`, `mvs_update_phyinfo`, `mvs_port_notify_formed/deformed`, `mvs_dev_found/gone`.
+  - Error recovery: `mvs_abort_task`, `mvs_lu_reset`, `mvs_I_T_nexus_reset`, `mvs_release_task`.
+- Dependencies:
+  - Strongly tied to libsas objects (`sas_task`, `domain_device`, `asd_sas_phy/port`, TMF helpers, notify callbacks).
+  - Hardware-specific behavior is abstracted through `MVS_CHIP_DISP` function pointers from `struct mvs_dispatch`.
+  - DMA APIs (`dma_map_sg`, `dma_pool_zalloc`, coherent slot buffers), scatterlists, and kernel work/timer infrastructure.
+- Integration role: this is the policy/mechanics layer between libsas and chip backends. It builds controller-visible command tables/open frames/PRDs, tracks active requests per port/device, and translates hardware completion/error state back into libsas task status and callbacks.
+- Risks:
+  - Heavy lock/state coupling: `mvs_slot_complete` temporarily drops `mvi->lock` around `task_done`, so slot/device state must already be fully sanitized.
+  - Buffer layout is manual and protocol-specific; mistakes in `MVS_*_CMD_SZ`, PRD sizing, or response-size math would corrupt DMA regions.
+  - SATA/STP handling mixes device register-set allocation with running-request counts; leaks or double-frees would strand taskfile sets.
+  - Multiple paths treat missing device/port as normal teardown; races with hot-unplug, PHY events, and abort/reset are a primary study area.
+  - Some writes use raw casts into byte buffers (`*(u16 *)(buf_oaf + 2)`), so endianness/alignment assumptions matter.
+- Study notes:
+  - Follow `mvs_task_prep` -> protocol-specific prep -> TX ring write -> `mvs_int_rx` -> `mvs_slot_complete`.
+  - Compare SAS vs SATA phy-attach flow in `mvs_update_phyinfo` and `mvs_int_port`; SATA waits for signature FIS, SAS fills identify data.
+  - `mvs_do_release_task` is the cleanup bridge used by unplug/deformation/reset paths; it forces completion with `flags=1`.
+
+## `sources/bpf-next/drivers/scsi/mvsas/mv_sas.h`
+- Purpose: shared types, constants, and chip-dispatch ABI for the `mvsas` driver family.
+- Important symbols/configuration:
+  - Driver identity and debug: `DRV_NAME`, `DRV_VERSION`, `mv_printk`, `mv_dprintk`.
+  - Hardware abstraction: `struct mvs_dispatch` defines all per-chip operations, including register access, PRD generation, PHY control, interrupt control, and optional GPIO/SPI helpers.
+  - Topology/runtime objects: `struct mvs_info` (controller instance), `mvs_phy`, `mvs_port`, `mvs_device`, `mvs_slot_info`, `mvs_prv_info`.
+  - DMA/ring helpers: `MVS_CHIP_SLOT_SZ`, `MVS_RX_FISL_SZ`, FIS accessor macros like `SATA_RECEIVED_D2H_FIS`.
+  - Firmware/NVRAM-facing layout: `struct hba_info_page`, `phy_tuning`, `ffe_control`.
+- Dependencies:
+  - Pulls in kernel DMA/PCI/interrupt headers and SCSI/libsas interfaces.
+  - Depends on `mv_defs.h` for controller register/bit definitions and limits such as `MVS_MAX_PHYS`, `MVS_MAX_DEVICES`.
+- Integration role: this header is the contract between generic `mv_sas.c` logic and chip-specific implementations (`mvs_64xx_dispatch`, `mvs_94xx_dispatch`), and also defines the in-memory structures shared across interrupt, discovery, and I/O code.
+- Risks:
+  - `struct mvs_info` ends with flexible-array `slot_info[]`; allocation sizing must exactly match `MVS_CHIP_SLOT_SZ`.
+  - Many macros depend on an in-scope `mvi`; they are convenient but easy to misuse outside expected contexts.
+  - `struct mvs_dispatch` is wide and version-sensitive; missing function pointers or inconsistent semantics would break the generic layer subtly.
+- Study notes:
+  - Read this first when mapping fields touched in `mv_sas.c`.
+  - Pay attention to which fields are controller-global (`mvs_info`) vs per-device (`mvs_device`) vs per-request (`mvs_slot_info`).
+
+## `sources/bpf-next/drivers/scsi/mvumi.c`
+- Purpose: full PCI/SCSI driver for Marvell UMI controllers (`MV9143`, `MV9580`). It performs firmware handshake, queue/ring setup, SCSI command submission/completion, internal command execution, event handling, hotplug scanning, reset, and PM.
+- Important symbols:
+  - Resource/tag management: `tag_*`, `mvumi_alloc_mem_resource`, `mvumi_init_data`, `mvumi_alloc_cmds`.
+  - Firmware bring-up: `mvumi_wait_for_fw`, `mvumi_handshake`, `mvumi_check_handshake`, `mvumi_start`, `mvumi_init_fw`.
+  - Queue engine: `mvumi_send_command`, `mvumi_fire_cmd`, inbound/outbound list helpers, `mvumi_receive_ob_list_entry`, `mvumi_handle_clob`.
+  - SCSI path: `mvumi_build_frame`, `mvumi_queue_command`, `mvumi_complete_cmd`, `mvumi_timed_out`.
+  - Internal/admin path: `mvumi_create_internal_cmd`, `mvumi_issue_blocked_cmd`, `mvumi_flush_cache`, `mvumi_get_event`.
+  - Discovery/hotplug: `mvumi_probe_devices`, `mvumi_rescan_bus`, `mvumi_handle_hotplug`, `mvumi_launch_events`.
+- Dependencies:
+  - Uses PCI MMIO/BAR mapping, coherent DMA for handshake and queue memory, Linux SCSI midlayer, scatter-gather DMA APIs, IRQs, kthreads, workqueues, PM hooks.
+  - Hardware differences are hidden behind `struct mvumi_instance_template` and register layouts filled by `mvumi_cfg_hw_reg`.
+- Integration role: it is both transport and control plane. The driver owns the FW handshake protocol, allocates and publishes communication lists to firmware, translates `scsi_cmnd` into Marvell message frames, and reflects firmware events into SCSI device add/remove operations.
+- Risks:
+  - Handshake/state machine is central and fragile; errors in page sequencing, checksum, or ring-address publication leave firmware unusable.
+  - Completion validation is defensive but complex: request ID/tag mismatches, stale outbound entries, and `fw_outstanding` accounting are failure-prone areas.
+  - Timeout recovery manually tears down tag ownership and queue membership; races with late completions need scrutiny.
+  - Suspend/resume looks asymmetric: resume remaps and restarts firmware, but the visible code does not rebuild all host-side runtime state from scratch.
+  - Device discovery is split between event-driven updates and a rescan thread; list ownership (`mhba_dev_list`, `shost_dev_list`) is worth tracing carefully.
+- Study notes:
+  - Start with `mvumi_init_fw`/`mvumi_handshake`, then follow `mvumi_queue_command` -> `mvumi_fire_cmd` -> ISR -> `mvumi_handle_clob`.
+  - Compare `MV9143` and `MV9580` paths in `mvumi_cfg_hw_reg`, `check_ib_list`, `check_ob_list`, and reset handling.
+
+## `sources/bpf-next/drivers/scsi/mvumi.h`
+- Purpose: protocol, register, frame, handshake, and driver-state definitions for `mvumi`.
+- Important symbols/configuration:
+  - Device IDs, version constants, and queue/result enums.
+  - `struct mvumi_hw_regs`: normalized register map plus per-chip interrupt/list bit definitions.
+  - On-wire/on-DMA formats: `mvumi_msg_frame`, `mvumi_rsp_frame`, `mvumi_sgl`, `mvumi_dyn_list_entry`, handshake pages `mvumi_hs_page{1..4}`.
+  - Driver state: `struct mvumi_hba`, `mvumi_cmd`, `mvumi_tag`, `mvumi_res`, `mvumi_device`, `mvumi_instance_template`.
+  - Capability flags: compact SG, host PRD, dynamic source mode, new queue-depth encoding.
+  - SGL access macros: `sgd_getsz`, `sgd_setsz`, `sgd_inc` adapt to compact vs normal SG descriptors.
+- Dependencies:
+  - Relies on kernel SCSI constants/types and DMA address width.
+  - Exposes `extern struct timezone sys_tz`, which is used during handshake host-info page generation.
+- Integration role: this header defines the firmware-facing ABI and the driver’s internal bookkeeping model. `mvumi.c` largely manipulates these structures directly rather than hiding them behind helper layers.
+- Risks:
+  - Bitfield-heavy and layout-sensitive structures mean firmware ABI compatibility is critical.
+  - `sgd_*` macros alter pointer arithmetic based on capabilities; any mismatch with firmware expectations corrupts SG parsing.
+  - `mvumi_hba` aggregates many lifetimes and synchronization domains, so field ownership is easy to blur.
+- Study notes:
+  - Keep this open while reading `mvumi.c`; many behaviors are encoded by flags and frame fields rather than comments.
+  - The handshake pages are the key to understanding initialization and why queue memory is laid out/aligned the way it is.
+
+## `sources/bpf-next/drivers/scsi/myrb.c`
+- Purpose: block/SCSI driver for Mylex DAC960/AcceleRAID/eXtremeRAID controllers. It supports several hardware families, exposes logical RAID volumes and physical devices, polls controller health, and integrates with Linux RAID class attributes.
+- Important symbols:
+  - Controller lifecycle: `myrb_detect`, `myrb_probe`, `myrb_cleanup`, `myrb_remove`.
+  - Command execution core: `myrb_qcmd`, `myrb_exec_cmd`, `myrb_exec_type3`, `myrb_exec_type3D`.
+  - Monitoring/control: `myrb_monitor`, `myrb_hba_enquiry`, `myrb_get_ldev_info`, `myrb_get_rbld_progress`, `myrb_bgi_control`, `myrb_get_event`.
+  - SCSI frontends:
+    - Logical drives: `myrb_ldev_queuecommand` emulates several commands locally and submits controller read/write commands.
+    - Physical passthrough: `myrb_pthru_queuecommand` packages DCDB commands.
+  - Sysfs/RAID integration: `raid_state`, `raid_level`, `rebuild`, `consistency_check`, host attrs, and `myrb_raid_functions`.
+  - Hardware-specific backends: LA/PG/PD/P families each provide mailbox/IRQ/reset logic; old P controllers also translate command formats.
+- Dependencies:
+  - Uses PCI/MMIO or I/O ports depending on controller family, coherent DMA pools for SG/DCDB/mailboxes, SCSI host and raid class APIs.
+  - Depends heavily on types/macros in `myrb.h` for mailbox formats, statuses, enquiry/config structures, and register offsets.
+- Integration role: `myrb.c` is both common logic and per-family backend. It discovers controller capabilities, builds the SCSI-visible topology, translates controller status into SCSI/RAID-class state, and routes commands through mailbox interfaces.
+- Risks:
+  - Mixed transport models: some controllers use memory mailboxes, some only hardware mailboxes, some require opcode/data translation; bugs can be family-specific.
+  - Queue/completion IDs reserve `0..2` for internal commands and use request tags offset by `+3`; this convention is easy to break.
+  - The monitor workqueue drives state refresh and event draining asynchronously; stale cached state in `sdev->hostdata` is possible between refreshes.
+  - Several paths emulate SCSI commands in software for logical volumes; correctness depends on cached `ldev_info` and controller-reported geometry/block size.
+  - Old-controller translation helpers (`myrb_translate_*`) mutate mailbox payloads in place; these are subtle ABI shims worth extra attention.
+- Study notes:
+  - Read common command path first (`myrb_exec_cmd`, `myrb_handle_scsi`, `myrb_monitor`), then compare LA/PG/PD/P backend differences.
+  - For user-visible behavior, trace `myrb_hba_enquiry` -> flags such as `need_ldev_info`/`need_rbld` -> `myrb_monitor`.
+

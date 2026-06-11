@@ -1,0 +1,7 @@
+# Research: sources/perfetto/src/trace_processor/importers/proto/proto_trace_reader.cc
+
+Source group: `group-007516-078a7a293bcb`
+Grouped report: `Docs/researches/groups/group-007516-078a7a293bcb_research.md`
+
+## `sources/perfetto/src/trace_processor/importers/proto/proto_trace_reader.cc`
+Core proto-trace ingest implementation: it tokenizes `TraceBlobView` into `TracePacket`s, handles control packets immediately, resolves timestamps into trace time, and pushes ordinary payloads into `TraceSorter` streams backed by `ProtoTraceParserImpl`. Important symbols are the sink adapters (`TracePacketSink`, `TrackEventSink`, `FtraceEventSink`, `EtwEventSink`, inline sched sinks), per-sequence `sequence_state_`, remote-machine fanout via `machine_to_proto_readers_`, ProtoVM patch handling, deferred clock-resolution queue `eof_deferred_packets_`, and metadata/stats hooks such as `HandleTraceAttributes`, `ParseTraceStats`, `ParseServiceEvent`, and `ParseExtensionDescriptor`. Main dependencies are `ClockTracker`, `TraceSorter`, `ImportLogsTracker`, `PacketSequenceStateBuilder`, module registration, and many pbzero decoders; notable risks are the heavy early-return control flow, deferred timestamp behavior that only resolves at EOF/full-sort, silent packet skipping when incremental state is invalid, and an apparent bug in `ParseClockSnapshot` error formatting that reports `clock_id.clock_id` before assignment instead of `clk.clock_id()`.

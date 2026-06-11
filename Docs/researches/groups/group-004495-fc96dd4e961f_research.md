@@ -1,0 +1,87 @@
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/icelakex/icx-metrics.json`
+- Purpose: large `perf` metric catalog for Ice Lake Xeon (`icelakex`), defining derived user-facing metrics from raw PMU/MSR/uncore events. It mixes simple ratios (`cpi`, `cpu_operating_frequency`) with a deep Top-down Microarchitecture Analysis hierarchy (`tma_*`).
+- Important symbols/configuration:
+  - Core schema fields are `MetricName`, `MetricExpr`, `BriefDescription`, optional `PublicDescription`, `MetricGroup`, `MetricThreshold`, `ScaleUnit`, `MetricConstraint`, `DefaultMetricgroupName`, and `MetricgroupNoGroup`.
+  - Metric families visible here:
+    - Power/state/utilization: `C1_Core_Residency`, `cpu_utilization`, `smi_*`, `tma_info_system_power_*`.
+    - Memory/IO/NUMA/uncore: `memory_bandwidth_*`, `pmem_memory_bandwidth_*`, `io_bandwidth_*`, `numa_reads_*`, `uncore_frequency`, `upi_data_*`.
+    - TLB/cache/latency: `dtlb_*`, `itlb_*`, `l1d_*`, `l2_*`, `llc_*`.
+    - TMA roots and descendants: `tma_frontend_bound`, `tma_backend_bound`, `tma_bad_speculation`, `tma_retiring`, then many `tma_*` submetrics through level 6.
+    - Transaction metrics: `tsx_*`.
+  - Expressions use both raw events and helper syntax such as `#num_packages`, `#num_dies`, `#SMT_on`, `#has_pmem`, `duration_time`, `source_count(...)`, `has_event(...)`, `msr@...@`, `power@...@`, and references to other derived metrics by `MetricName`.
+- Dependencies:
+  - Directly depends on raw PMU/offcore/uncore event names defined elsewhere, including events from `memory.json` and `other.json` such as `OCR.*`, `OFFCORE_REQUESTS*`, `CORE_POWER.*`, `RTM_RETIRED.*`, `TX_MEM.*`.
+  - Strong internal dependency graph: many `tma_*` metrics are composed from other `tma_*` metrics, so naming stability matters.
+  - Group labels align with `metricgroups.json`.
+- Integration role: this is the high-level semantics layer `perf stat` exposes to users. Raw architecture events feed these expressions; metric groups and thresholds drive organized reporting and bottleneck hinting.
+- Risks:
+  - Heavy use of division and chained ratios makes zero-denominator handling important; some metrics guard with `if ... else 0`, many do not visibly guard.
+  - Scope mixing is easy to misread: some metrics are per-thread, some per-core, socket, die, or package.
+  - Architecture- and feature-conditional formulas (`#has_pmem`, `#SMT_on`, offcore/uncore counters) can silently degrade portability.
+  - The TMA graph is very large; typos or renamed source events can break many downstream metrics.
+  - `MetricConstraint: "NO_GROUP_EVENTS"` signals collection constraints and potential multiplexing sensitivity.
+- Study notes:
+  - Read this top-down: start with `tma_frontend_bound`, `tma_backend_bound`, `tma_bad_speculation`, `tma_retiring`, then descend by referenced child metrics.
+  - Separate “source” metrics from “helper/info” metrics; `tma_info_*` often normalize clocks, IPC, bandwidth, or latency for reuse.
+  - For memory/NUMA analysis, map `OCR.*`, `OFFCORE_REQUESTS*`, `UNC_CHA_*`, `UNC_M_*`, and `MEM_LOAD_*` back to their raw event definitions before trusting formulas.
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/icelakex/memory.json`
+- Purpose: raw memory/offcore/transaction-related PMU event definitions for Ice Lake Xeon. This is the source catalog that derived metrics consume.
+- Important symbols/configuration:
+  - Core fields are `EventName`, `EventCode`, `UMask`, `Counter`, plus optional `CounterMask`, `MSRIndex`, `MSRValue`, `Data_LA`, `Deprecated`, `PublicDescription`, `SampleAfterValue`.
+  - Major event families:
+    - Stall and ordering events: `CYCLE_ACTIVITY.STALLS_L3_MISS`, `MACHINE_CLEARS.MEMORY_ORDERING`.
+    - Latency-threshold sampling bins: `MEM_TRANS_RETIRED.LOAD_LATENCY_GT_{4,8,16,32,64,128,256,512}` with `MSRIndex: 0x3F6` and threshold-specific `MSRValue`.
+    - Offcore response filter events (`OCR.*`) for code reads, data reads, RFOs, prefetches, streaming writes, and aggregated `READS_TO_CORE`, each distinguished by `MSRValue`.
+    - Outstanding miss tracking: `OFFCORE_REQUESTS.L3_MISS_DEMAND_DATA_RD` and `OFFCORE_REQUESTS_OUTSTANDING.*`.
+    - TSX/RTM events: `RTM_RETIRED.*`, `TX_EXEC.*`, `TX_MEM.*`.
+- Dependencies:
+  - `OCR.*` events rely on offcore response MSRs (`MSRIndex: 0x1a6,0x1a7`) and encoded filter masks in `MSRValue`; these are architecture-specific ABI-like encodings.
+  - Latency sampling events depend on load-latency machinery via `Data_LA` and the threshold MSR.
+  - Many `icx-metrics.json` formulas reference these exact `EventName` strings.
+- Integration role: this file is the raw memory-event vocabulary for `perf` on `icelakex`. Metrics use it to classify DRAM/local/remote/SNC responses, stall behavior, and TSX abort causes.
+- Risks:
+  - `MSRValue` filter constants are opaque and easy to misconfigure; a one-bit error changes semantic meaning completely.
+  - “Local”, “remote”, and `SNC_DRAM` distinctions are topology-sensitive and easy to misinterpret.
+  - `OFFCORE_REQUESTS_OUTSTANDING.L3_MISS_DEMAND_DATA_RD` is explicitly `Deprecated`, so downstream use should prefer the newer cycle-qualified forms.
+  - `SampleAfterValue` differs widely, so sampling behavior/noise will differ across events.
+  - Load-latency events count “randomly selected loads”; they are not simple deterministic totals.
+- Study notes:
+  - Treat `OCR.*` entries as filtered views over the same offcore machinery; compare names against `MSRValue` patterns instead of memorizing each one separately.
+  - The thresholded `MEM_TRANS_RETIRED` series forms a latency histogram approximation.
+  - TSX coverage spans both retired transaction outcomes and speculative abort reasons; derived metrics can combine both styles.
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/icelakex/metricgroups.json`
+- Purpose: label-to-description map for metric groups used by the `icx-metrics.json` catalog.
+- Important symbols/configuration:
+  - Keys are group names such as `TopdownL1`..`TopdownL6`, `Backend`, `Frontend`, `MemoryBW`, `Offcore`, `SMT`, and many `tma_*_group` contributor buckets.
+  - Most non-topdown groups share the generic description “Grouping from Top-down Microarchitecture Analysis Metrics spreadsheet”.
+  - Some groups encode hierarchy (`TopdownL*`, `tma_L*_group`); others encode issue/bottleneck clusters (`tma_issueBW`, `tma_issueTLB`, `tma_issueSyncxn`).
+- Dependencies:
+  - Consumed by metrics via their `MetricGroup` strings.
+  - Depends on exact string agreement with `icx-metrics.json`; there is no visible aliasing beyond literal names.
+- Integration role: provides human-readable grouping metadata so `perf` can organize and explain metric families consistently.
+- Risks:
+  - Naming duplication and near-duplicates (`MachineClears` vs `Machine_Clears`, `MemoryBW` vs `Memory_BW`, `MemoryLat` vs `Memory_Lat`) increase the chance of fragmented grouping.
+  - Because most descriptions are generic, semantic clarity depends more on naming discipline than on this file’s text.
+- Study notes:
+  - Use this as an index, not as normative logic.
+  - The most important entries are the Topdown levels and the contributor groups that mirror `tma_*` formulas.
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/icelakex/other.json`
+- Purpose: small supplemental event catalog for power-license state and a couple of offcore “any response” counters not placed in `memory.json`.
+- Important symbols/configuration:
+  - Power/turbo-license events: `CORE_POWER.LVL0_TURBO_LICENSE`, `CORE_POWER.LVL1_TURBO_LICENSE`, `CORE_POWER.LVL2_TURBO_LICENSE`.
+  - Offcore response events using filter MSRs: `OCR.OTHER.ANY_RESPONSE`, `OCR.STREAMING_WR.ANY_RESPONSE`.
+  - Same schema style as other event files: `EventName`, `EventCode`, `UMask`, `Counter`, optional `MSRIndex`, `MSRValue`, `PublicDescription`, `SampleAfterValue`.
+- Dependencies:
+  - Power license events feed metrics like `tma_info_system_power_license{0,1,2}_utilization`.
+  - `OCR.STREAMING_WR.ANY_RESPONSE` is referenced by `tma_streaming_stores`; `OCR.OTHER.ANY_RESPONSE` supports miscellaneous offcore accounting.
+- Integration role: fills gaps in the raw event set needed by higher-level power and store-path metrics.
+- Risks:
+  - Turbo-license counters are usage indicators, not direct frequency measurements; they need correct interpretation alongside clock metrics.
+  - `OCR.*` events again depend on exact offcore MSR filter programming.
+  - Small file, but its symbols participate in derived formulas, so renames or filter mistakes would have outsized impact.
+- Study notes:
+  - Read this together with `icx-metrics.json` power and streaming-store metrics.
+  - The `CORE_POWER.*` trio is effectively a coarse AVX/non-AVX execution-state classifier.

@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/eswitch.c
+
+Source group: `group-002565-1143ebbc748f`
+Grouped report: `Docs/researches/groups/group-002565-1143ebbc748f_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/eswitch.c`
+- **Purpose:** Main e-switch control plane for mlx5: capability checks, initialization/cleanup, vport allocation and lifecycle, legacy MAC/FDB handling, event processing, devlink-facing mode changes, and basic vport administration.
+- **Important symbols/configuration:** `mlx5_eswitch_check()` gates operation to Ethernet e-switch managers; `mlx5_devlink_eswitch_get()` / `mlx5_eswitch_get_vport()` are the main accessors; `arm_vport_context_events_cmd()` and `mlx5_eswitch_modify_esw_vport_context()` wrap firmware commands; the legacy forwarding path is built around `__esw_fdb_set_vport_rule()`, UC/MC helpers, `esw_update_vport_addr_list()`, `esw_apply_vport_addr_list()`, and `esw_apply_vport_rx_mode()`; vport lifecycle centers on `mlx5_esw_vport_enable()` / `mlx5_esw_vport_disable()` plus `esw_vport_change_handle_locked()`; mode lifecycle centers on `mlx5_eswitch_enable_locked()`, `mlx5_eswitch_enable()`, `mlx5_eswitch_disable_locked()`, and `mlx5_eswitch_disable()`.
+- **Dependencies:** Pulls in ACL backends (`esw/acl/lgcy.h`, offloads hooks via `eswitch.h`), QoS (`esw/qos.h`), devlink, LAG, MPFS, IPsec capability helpers, flow steering, EQ notifier infrastructure, and xarray-based vport storage.
+- **Integration role:** This file is the orchestrator tying together firmware commands, representor loading, QoS init/teardown, ACL namespace setup, offloads-vs-legacy switching, and per-vport state visible to devlink and SR-IOV control paths.
+- **Risks:** State spans multiple locks (`state_lock`, `mode_lock`, per-workqueue execution), so ordering matters; legacy UC/MC bookkeeping uses mutable hash nodes and action flags, making event ordering important; several enable paths partially succeed and then roll back, so error handling paths are part of normal control flow; `mlx5_esw_hold()` uses `down_read_trylock()` in an unusual way and is easy to misread when auditing callers.
+- **Study notes:** Separate the code mentally into four layers: object model (`mlx5_eswitch`/`mlx5_vport`), legacy L2/FDB sync, vport load/unload sequencing, and devlink/mode transitions; the host-PF/ECPF/EC-VF branches matter because the file treats those populations differently.

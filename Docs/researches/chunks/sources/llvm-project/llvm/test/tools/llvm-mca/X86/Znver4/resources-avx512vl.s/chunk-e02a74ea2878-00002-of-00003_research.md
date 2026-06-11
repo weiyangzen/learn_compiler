@@ -1,0 +1,11 @@
+## `sources/llvm-project/llvm/test/tools/llvm-mca/X86/Znver4/resources-avx512vl.s`
+
+This chunk is a partial view of an LLVM `llvm-mca` regression test for X86 Znver4 AVX512VL resource pressure. The visible content is almost entirely `# CHECK-NEXT:` expectations: each row records per-resource usage values followed by the exact instruction spelling that `llvm-mca` should print.
+
+Important visible symbols are AVX/EVEX instruction families and their variants: `vcvt*`, `vdiv*`, `vfmadd*`, `vgather*`, `vmov*`, `vmax*`, `vmin*`, `vpadd*`, `vpbroadcast*`, `vpcmp*`, `vperm*`, `vpmov*`, `vpsub*`, and `vptest*`. The test covers register, memory, broadcast memory, masked `{%k1}` / `{%k3}`, and zero-masked `{z}` forms across `xmm` and `ymm` widths. It also includes gather/scatter addressing forms such as `(%rax,%xmm1,2)` and `(%rdx,%ymm0,4)`.
+
+The main dependency visible here is FileCheck matching via `CHECK-NEXT`; the test is sensitive to exact row order, whitespace-normalized table fields, instruction names, operands, masks, and resource-pressure numbers such as `0.25`, `0.33`, `0.50`, `0.67`, `1.00`, `1.50`, `2.00`, `3.00`, and `5.00`. Its integration role is to lock down the Znver4 scheduling/resource model as exposed by `llvm-mca` for AVX512VL encodings.
+
+Risks are mostly maintenance fragility. Any scheduler model change, instruction alias formatting change, EVEX/AVX mnemonic spelling change, or output table layout change can invalidate many adjacent `CHECK-NEXT` lines. The chunk begins and ends mid-table, so the run lines, column headers, and source instruction body are unavailable here. Some repeated compare blocks, for example `vpcmpeqd` and `vpcmpeqq`, may represent distinct encodings or aliases, but that cannot be confirmed from this chunk alone.
+
+Study notes: read rows as expected resource pressure, not executable assembly by itself. Register-only forms usually omit load/store resource columns, while memory and broadcast forms add load-side resource usage. Store forms such as `vmov* ..., (%rax)` and scatter/narrowing-to-memory forms add store-related columns. Masking generally preserves the same resource pattern as the unmasked form in many visible rows, but some predicate-producing `vptest*` masked forms show higher pressure.

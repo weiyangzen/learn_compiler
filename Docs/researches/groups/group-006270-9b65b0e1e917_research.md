@@ -1,0 +1,206 @@
+## `sources/llvm-project/llvm/lib/CodeGen/AsmPrinter/CodeViewDebug.cpp`
+- Purpose: main CodeView backend for LLVM `AsmPrinter`; translates LLVM debug metadata plus `MachineFunction` state into COFF CodeView sections (`.debug$S`, `.debug$T`, `.debug$H`) and symbol/type records.
+- Important symbols:
+  - `CVMCAdapter`: bridges `CodeViewRecordStreamer` APIs onto `MCStreamer`.
+  - `mapArchToCVCPUType`, `MapDWARFLanguageToCVLang`: normalize LLVM target/language enums into CodeView enums.
+  - File/inline tracking: `getFullFilepath`, `maybeRecordFile`, `getInlineSite`, `maybeRecordLocation`.
+  - Type lowering: `getTypeIndex`, `getCompleteTypeIndex`, `lowerType*`, `lowerRecordFieldList`, `emitDeferredCompleteTypes`.
+  - Function/global emission: `emitDebugInfoForFunction`, `emitDebugInfoForGlobals`, `emitBuildInfo`, `emitTypeInformation`, `emitTypeGlobalHashes`.
+  - Variable/range handling: `collectVariableInfo*`, `calculateRanges`, `emitLocalVariable`, lexical block and jump-table emitters.
+- Dependencies:
+  - Heavily depends on LLVM IR debug metadata (`DI*`), CodeGen structures (`MachineFunction`, `LexicalScopes`, `MachineFrameInfo`, `DbgValueHistoryMap`), and MC/COFF emission APIs.
+  - Uses `GlobalTypeTableBuilder` as the central CodeView type stream accumulator.
+- Integration role:
+  - Sits on top of `DebugHandlerBase` lifecycle hooks: module begin/end, function begin/end, per-instruction line capture.
+  - Emits both symbolic records (`S_*`) and type records (`LF_*`), plus CodeView-specific assembler directives such as `.cv_file`, `.cv_loc`, `.cv_linetable`.
+- Risks / edge cases visible here:
+  - Unknown architectures and malformed unnamed recursive record types call `report_fatal_error`.
+  - Several unsupported cases are silently dropped: scalable frame offsets, unsupported registers, complex `DIExpression`s, multi-range lexical blocks, some UDT scoping cases, non-byte-aligned fragments.
+  - Path canonicalization is textual for Windows-style paths and can only do best-effort normalization.
+  - Record-size limits are managed by truncation for symbol names, but some FIXME paths still mention possible overflow.
+- Study notes:
+  - Best reading order is lifecycle-first: `beginModule` -> `beginFunctionImpl`/`beginInstruction`/`endFunctionImpl` -> `endModule`.
+  - Then study type lowering separately; it is effectively a DWARF-DI-to-CodeView type compiler with caching for forward/complete record forms.
+  - Jump-table, hotpatch, inlinee-lines, heap-allocation-site support are notable CodeView-specific extensions beyond basic line/local/global debug info.
+
+## `sources/llvm-project/llvm/lib/CodeGen/AsmPrinter/CodeViewDebug.h`
+- Purpose: declaration surface and state layout for the CodeView emitter.
+- Important structures:
+  - `LocalVarDef`: compact key describing how a local is materialized in CodeView def-range records; custom `DenseMapInfo` makes it usable as a map key.
+  - `LocalVariable`, `CVGlobalVariable`, `InlineSite`, `LexicalBlock`, `JumpTableInfo`, `FunctionInfo`: persistent per-entity caches used while collecting then emitting debug records.
+- Important state:
+  - `TypeTable`, `TypeIndices`, `CompleteTypeIndices`, `DeferredCompleteTypes`: core type emission cache/dependency system.
+  - `ScopeVariables`, `ScopeGlobals`, `FnDebugInfo`, `InlinedSubprograms`, `FileIdMap`, `ComdatDebugSections`: staging areas for later section emission.
+  - `NextFuncId`, `CurrentSourceLanguage`, `TheCPU`, `CompilerInfoAsm`: module-wide CodeView configuration.
+- Dependencies:
+  - Inherits from `DebugHandlerBase`; relies on its label/range collection and lexical-scope analysis.
+  - Includes CodeView, `DbgEntityHistoryCalculator`, jump-table info, and LLVM debug metadata types.
+- Integration role:
+  - Header shows the split between collection-time APIs (`collect*`, `recordLocalVariable`) and emission-time APIs (`emit*`, `begin/end*Record`).
+  - Encodes the policy that symbol records prefer complete type indices while type records use incomplete ones to avoid cyclic graphs.
+- Risks / edge cases:
+  - A lot of correctness rests on caches keyed by `(DINode*, DIType*)`; bugs here would manifest as type aliasing or incorrect reuse.
+  - `FunctionInfo` stores raw pointers to labels/scopes/subprogram metadata, so lifecycle assumptions must hold until end-of-module emission.
+- Study notes:
+  - This header is the map to the large `.cpp`; `FunctionInfo` and the type-cache members explain most of the implementation’s shape.
+  - The custom `LocalVarDef` hashing/bitfield packing is ABI-sensitive and worth checking first when debugging local-range issues.
+
+## `sources/llvm-project/llvm/lib/CodeGen/AsmPrinter/DIE.cpp`
+- Purpose: core DWARF DIE object model implementation: abbreviation uniquing, DIE offset/size computation, value emission, and debug dumping.
+- Important symbols:
+  - `DIEAbbrevData::Profile`, `DIEAbbrev::Profile/Emit`: canonicalize abbreviation contents and serialize them.
+  - `DIEAbbrevSet::uniqueAbbreviation/Emit`: fold identical abbrevs and assign abbrev numbers.
+  - `DIE::generateAbbrev`, `findAttribute`, `computeOffsetsAndAbbrevs`: build abbrevs and compute unit-relative offsets/sizes recursively.
+  - `DIEValue::{emitValue,sizeOf,print}`: tagged dispatch over concrete DIE value kinds via `DIEValue.def`.
+  - Concrete value emitters: `DIEInteger`, `DIEExpr`, `DIELabel`, `DIEEntry`, `DIELoc`, `DIEBlock`, `DIELocList`, `DIEAddrOffset`.
+- Dependencies:
+  - Uses `AsmPrinter` for final encoding, `DwarfCompileUnit`/`DwarfDebug` for section-relative semantics, and DWARF form/version helpers.
+- Integration role:
+  - This is the serialization substrate under DWARF emission: higher-level DWARF builders populate `DIE`s, then this code assigns offsets/abbrevs and writes bytes.
+  - `DIELocList` bridges into `DwarfDebug` location-list state rather than embedding location bytes directly.
+- Risks / edge cases:
+  - Many `llvm_unreachable` paths assume form/value-kind pairings are already validated upstream.
+  - `computeOffsetsAndAbbrevs` depends on child recursion and explicit end-of-children markers; incorrect `hasChildren()` or value sizing will corrupt unit layout.
+  - Some debug-only validation checks DWARF form compatibility with the configured version.
+- Study notes:
+  - Read in layers: abbrev handling first, then `DIE::computeOffsetsAndAbbrevs`, then individual `DIEValue` emitters.
+  - `sizeOf` and `emitValue` must stay tightly aligned; they define DWARF wire-format correctness.
+
+## `sources/llvm-project/llvm/lib/CodeGen/AsmPrinter/DIEHash.cpp`
+- Purpose: implements DWARF4-style DIE hashing/signature generation for compile units and types using MD5 over a normalized DIE description.
+- Important symbols:
+  - `addString`, `addULEB128`, `addSLEB128`: low-level normalized byte feed into the hash.
+  - `addParentContext`: hashes enclosing namespace/type context.
+  - `collectAttributes`, `hashAttributes`, `hashAttribute`: select and order hash-relevant attributes.
+  - `hashDIEEntry`, `hashShallowTypeReference`, `hashRepeatedTypeReference`, `hashRawTypeReference`: handle referenced DIEs, including declaration/definition-stable shallow hashing.
+  - `hashBlockData`, `hashLocList`: special handling for block-like data and `.debug_loc` references.
+  - `computeHash`, `computeCUSignature`, `computeTypeSignature`: entry points.
+- Dependencies:
+  - Depends on `DIE`, `DwarfCompileUnit`, `DwarfDebug`, `AsmPrinter`, `DebugLocStream`, and `DIEHashAttributes.def`.
+  - Uses `HashingByteStreamer` to reuse DWARF location-list emission logic for hashing.
+- Integration role:
+  - Produces signatures for type/CU identity, especially relevant to DWARF type units / split DWARF style deduplication.
+  - Normalizes some distinctions away, e.g. repeated references and named shallow references.
+- Risks / edge cases:
+  - Several value kinds are explicitly unsupported and end in `llvm_unreachable`; callers must not feed unexpected forms.
+  - The algorithm intentionally departs from raw DIE bytes; changes to attribute ordering or supported forms can alter compatibility.
+  - `hashLocList` relies on emitted location-list content, so changes in loclist encoding affect signatures.
+- Study notes:
+  - The spec mapping is annotated in comments; compare `computeHash` and `hashDIEEntry` against DWARF 4 section 7.27.
+  - `Numbering` is central: it prevents infinite recursion and creates stable backreferences with `'R'`.
+
+## `sources/llvm-project/llvm/lib/CodeGen/AsmPrinter/DIEHash.h`
+- Purpose: public declaration of the DIE hashing helper used by DWARF emission.
+- Important symbols:
+  - `DIEHash::computeCUSignature`, `computeTypeSignature`: main public APIs.
+  - `DIEAttrs`: generated struct holding the subset of attributes participating in hashing.
+  - Internal helpers split responsibilities into context hashing, attribute collection/order, reference hashing, and nested-type hashing.
+- Dependencies:
+  - Includes `DIE.h`, `MD5`, and uses forward declarations for `AsmPrinter`.
+  - `DIEHashAttributes.def` drives both the data layout and the ordered hashing pass.
+- Integration role:
+  - Thin interface layer over `DIEHash.cpp`; stores the current `AsmPrinter`, `DwarfCompileUnit`, in-progress `MD5`, and DIE numbering table.
+- Risks / edge cases:
+  - Stateful object: `Hash` and `Numbering` are mutated during calls, so instances are not reusable concurrently without resetting through the public APIs.
+  - `hashRawTypeReference` is public and lower-level; misuse could bypass the normal sequencing expectations.
+- Study notes:
+  - This header is mainly valuable for understanding which parts are intended as stable API versus internal algorithm pieces.
+  - The `LLVM_ABI_FOR_TEST` on `computeTypeSignature` suggests direct test coverage expectations.
+
+## `sources/llvm-project/llvm/lib/CodeGen/AsmPrinter/DIEHashAttributes.def`
+- Purpose: single source of truth for the ordered list of DWARF attributes that participate in DIE hashing.
+- Important content:
+  - Macro list includes name/type/linkage plus many layout/semantic attributes such as `DW_AT_byte_size`, `DW_AT_location`, `DW_AT_type`, `DW_AT_linkage_name`.
+- Dependencies:
+  - Included by both `DIEHash.h` and `DIEHash.cpp` with different macro definitions to generate storage and ordered hashing code.
+- Integration role:
+  - Controls hash stability: reordering, adding, or removing entries changes the normalized digest algorithm.
+- Risks / edge cases:
+  - Missing an attribute here means it is ignored for signatures even if present in DIEs.
+  - Because this is macro-driven, accidental duplication or ordering mistakes silently alter behavior at compile time.
+- Study notes:
+  - Treat as policy, not data: it defines the semantic projection of a DIE that the hash algorithm considers significant.
+
+## `sources/llvm-project/llvm/lib/CodeGen/AsmPrinter/DbgEntityHistoryCalculator.cpp`
+- Purpose: computes per-variable and per-label history over machine instructions, turning DBG_VALUE / DBG_LABEL streams plus clobbers into location-range histories.
+- Important symbols:
+  - `InstructionOrdering::initialize/isBefore`: gives meta instructions the previous real-instruction ordinal to reason about visible code positions.
+  - `DbgValueHistoryMap::startDbgValue`, `startClobber`, `Entry::endEntry`: append/update range events.
+  - `trimLocationRanges`: drops variable locations that never intersect the variable’s lexical scope.
+  - Helpers `handleNewDebugValue`, `clobberRegEntries`, `clobberRegisterUses`: maintain live variable-to-register tracking.
+  - `calculateDbgEntityHistory`: main traversal over all machine instructions.
+- Dependencies:
+  - Uses `LexicalScopes`, `MachineInstr`, `TargetRegisterInfo`, `TargetLowering`, `DIExpression`, and register alias iteration.
+- Integration role:
+  - Produces the `DbgValues`/`DbgLabels` maps consumed later by `DebugHandlerBase` and ultimately by DWARF/CodeView emitters.
+  - Encodes backend-facing liveness semantics: ranges are terminated on defs, regmasks, basic-block ends, and overlapping DBG_VALUEs.
+- Risks / edge cases:
+  - Ranges never cross basic-block boundaries by design; this simplifies logic but can lose fidelity.
+  - Register-mask clobbering and alias traversal can be expensive and subtle.
+  - Several assumptions are asserted: valid debug intrinsics, consistent inlined-at info, tracked register presence.
+  - `trimLocationRanges` only removes wholly out-of-scope ranges; it does not partially trim leaking ranges.
+- Study notes:
+  - The two core maps are `RegVars` and `LiveEntries`; understanding those explains most of the algorithm.
+  - This file is format-agnostic and sits below both DWARF and CodeView emission.
+
+## `sources/llvm-project/llvm/lib/CodeGen/AsmPrinter/DebugHandlerBase.cpp`
+- Purpose: shared debug-emission scaffolding for format-specific handlers; manages lexical scopes, instruction labels, variable history, and function/module lifecycle.
+- Important symbols:
+  - `DbgVariableLocation::extractFromMachineInstruction`: parses simple register/offset/deref/fragment debug expressions into a compact form.
+  - `beginModule`, `beginFunction`, `beginInstruction`, `endInstruction`, `endFunction`: lifecycle hooks used by derived handlers.
+  - `identifyScopeMarkers`, `requestLabelBeforeInsn/AfterInsn` usage, `getLabelBeforeInsn/getLabelAfterInsn`: label-management layer.
+  - `getBaseTypeSize`, `isUnsignedDIType`: shared type helpers used during constant/debug-value emission.
+  - `TrimVarLocs` option: optional pruning of location ranges outside lexical scope.
+- Dependencies:
+  - Uses `AsmPrinter`, `MachineModuleInfo`, `LexicalScopes`, `DbgEntityHistoryCalculator`, `MachineInstr`, LLVM debug metadata.
+- Integration role:
+  - Central coordination point: gathers lexical scopes, computes variable histories, requests labels, and then delegates actual emission to virtual `beginFunctionImpl` / `endFunctionImpl`.
+  - Both DWARF and CodeView logic rely on its label-placement and scope-tracking invariants.
+- Risks / edge cases:
+  - `extractFromMachineInstruction` only supports a narrow DIExpression subset; unsupported expressions return `nullopt`.
+  - Argument-label special-casing rewrites start labels to function entry for visibility; comments note constraints around register-described fragments.
+  - Many invariants are stateful (`PrevLabel`, `CurMI`, label maps) and sensitive to correct lifecycle ordering.
+- Study notes:
+  - Read this before `CodeViewDebug.cpp`; it explains where `DbgValues`, labels, and lexical scopes come from.
+  - The label-placement policy is essential for understanding later line-table and range emission correctness.
+
+## `sources/llvm-project/llvm/lib/CodeGen/AsmPrinter/DebugLocEntry.h`
+- Purpose: defines in-memory representations for variable location pieces and final debug location-list entries before lowering to DWARF location streams.
+- Important symbols:
+  - `TargetIndexLocation`: target-specific pseudo-location `(index, offset)`.
+  - `DbgValueLocEntry`: tagged union for one location atom: machine location, integer, FP constant, integer constant, or target-index location.
+  - `DbgValueLoc`: one variable location description with a `DIExpression` and one or more `DbgValueLocEntry`s; supports variadic DBG_VALUE_LIST forms.
+  - `DebugLocEntry`: address range `[Begin, End)` plus one or more `DbgValueLoc` values/fragments.
+- Important behavior:
+  - `DbgValueLoc::isEquivalent` compares expressions with special handling for indirect locations and variadic entries.
+  - `DebugLocEntry::MergeRanges` coalesces adjacent identical entries.
+  - `sortUniqueValues` sorts fragments by fragment offset and drops duplicates by identical `DIExpression*`.
+- Dependencies:
+  - Uses `DebugLocStream`, `MachineLocation`, `DIExpression`, `MCSymbol`, LLVM constants.
+- Integration role:
+  - Serves as the bridge between machine-level debug values and serialized `.debug_loc` / loclists content.
+  - `finalize(...)` is declared here and implemented elsewhere to lower entries into `DebugLocStream`.
+- Risks / edge cases:
+  - Equality/dedup logic for fragments uses pointer equality on `DIExpression` in one place and structural comparison in another; intentional but subtle.
+  - Non-fragment multi-value states are asserted against.
+  - The unions rely on correct `EntryKind` discipline; misuse would be memory-unsafe.
+- Study notes:
+  - This header is mostly data-modeling; pair it with location-list builders to see how fragments and constants become DWARF expressions.
+  - The variadic vs single-entry distinction matters for DBG_VALUE_LIST support.
+
+## `sources/llvm-project/llvm/lib/CodeGen/AsmPrinter/DebugLocStream.cpp`
+- Purpose: small implementation file for finalizing debug location lists and entries in `DebugLocStream`.
+- Important symbols:
+  - `DebugLocStream::finalizeList`: drops empty lists or assigns a temp label to real ones.
+  - `DebugLocStream::finalizeEntry`: removes empty trailing entries and rewinds associated comments.
+  - `DebugLocStream::ListBuilder::~ListBuilder`: RAII finalization that either discards the list or stores a `Loc::Multi` handle.
+- Dependencies:
+  - Uses `AsmPrinter` to create labels and ties into `DwarfDebug` through the surrounding `DebugLocStream` APIs.
+- Integration role:
+  - Cleanup/commit layer for accumulated debug location bytes/comments before emission.
+  - RAII destructor means builder lifetime directly controls whether a location list is materialized.
+- Risks / edge cases:
+  - Logic assumes the current list/entry is at `back()`; misuse of builder sequencing would corrupt state.
+  - Empty-entry deletion also erases trailing comments, so comment and byte streams must stay synchronized.
+- Study notes:
+  - Small file, but important for understanding why empty loclists disappear silently and why list emission is builder-lifetime-driven.

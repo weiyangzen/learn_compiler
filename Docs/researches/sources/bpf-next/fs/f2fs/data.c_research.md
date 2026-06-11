@@ -1,0 +1,15 @@
+# Research: sources/bpf-next/fs/f2fs/data.c
+
+Source group: `group-003577-10a444fc112f`
+Grouped report: `Docs/researches/groups/group-003577-10a444fc112f_research.md`
+
+## `sources/bpf-next/fs/f2fs/data.c`
+- Purpose: core F2FS data-path implementation for buffered/direct read-write I/O, block mapping, extent-aware lookup, writeback, fiemap/bmap, swapfile support, post-read processing, and `iomap`/`address_space_operations` glue.
+- Important symbols: `f2fs_submit_page_bio()`, `f2fs_submit_page_write()`, `f2fs_read_end_io()`, `f2fs_write_end_io()`, `f2fs_map_blocks()`, `f2fs_get_read_data_folio()`, `f2fs_write_single_data_page()`, `f2fs_write_cache_pages()`, `f2fs_write_begin()/f2fs_write_end()`, `f2fs_fiemap()`, `f2fs_iomap_begin()`, and exported ops tables `f2fs_dblock_aops` / `f2fs_iomap_ops`.
+- Configuration switches materially change behavior: `CONFIG_FS_ENCRYPTION` adds bio decrypt / fscrypt bio context paths, `CONFIG_F2FS_FS_COMPRESSION` adds compressed-cluster reads and compressed-write completion, `CONFIG_FS_VERITY` adds post-read verification, `CONFIG_BLK_DEV_ZONED` adds zone-end bio serialization, `CONFIG_SWAP` adds swapfile activation / migration logic.
+- Read path structure: folio lookup goes through extent cache or dnode lookup, validates block addresses, then assembles bios with optional post-read context (`bio_post_read_ctx`) for decrypt, decompress, and verity. Completion ordering is deliberate: I/O completion, optional decrypt/decompress workqueue step, then verity, then folio completion.
+- Write path structure: chooses in-place vs out-of-place update via `f2fs_should_update_inplace()/..._outplace()`, performs encryption if needed, merges bios by temperature/type/device/crypto compatibility, tracks writeback counters, and flushes merged bios opportunistically or on checkpoint/shutdown boundaries.
+- Mapping layer: `f2fs_map_blocks()` is the central logical-to-physical mapper, handling extent-cache hits, hole semantics, preallocation, DIO, fiemap, bmap, multidevice mapping, LFS-mode out-of-place allocation, and `NEW_ADDR`/`NULL_ADDR`/`COMPRESS_ADDR` special cases.
+- Integration role: this file is the bridge between VFS/MM (`folio`, `readahead_control`, `writeback_control`, `iomap`, `fiemap`), block layer (`bio`, blk crypto, zoned devices), and F2FS metadata/block allocation helpers from node/segment code.
+- Risks: concurrency is intricate around folio lifetime, private state for large folios, merged bio lists, and lock ordering (`data_page -> node_folio`, map locks, checkpoint interaction). Correctness depends heavily on block-address validation and special-address handling; compressed/encrypted/verity combinations are especially subtle. Error paths intentionally redirty or preserve state in some cases, so regressions here can surface as fsync/data-loss bugs rather than immediate crashes.
+- Study notes: trace the buffered read/write lifecycles first (`f2fs_read_data_folio()` and `f2fs_write_single_data_page()`), then study `f2fs_map_blocks()` separately as the shared mapping engine. The post-read pipeline and compressed I/O paths are the highest-complexity areas.

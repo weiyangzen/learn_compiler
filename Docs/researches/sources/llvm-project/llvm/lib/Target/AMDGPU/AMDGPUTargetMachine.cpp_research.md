@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/llvm/lib/Target/AMDGPU/AMDGPUTargetMachine.cpp
+
+Source group: `group-006444-8937f18c1b81`
+Grouped report: `Docs/researches/groups/group-006444-8937f18c1b81_research.md`
+
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/AMDGPUTargetMachine.cpp`
+- **Purpose:** Central AMDGPU backend orchestration file. It initializes AMDGPU/R600 targets, defines legacy and new-pass-manager codegen pipelines, selects schedulers/register allocators, owns target-machine behavior such as address-space assumptions, and handles MIR YAML conversion/parsing for `SIMachineFunctionInfo`.
+- **Important symbols/configuration:** `AMDGPUCodeGenPassBuilder`, `AMDGPUTargetMachine`, `GCNTargetMachine`, `AMDGPUPassConfig`, `GCNPassConfig`; many `cl::opt` toggles gate IR/machine passes (`EnableVOPD`, `EnableLowerModuleLDS`, `EnableUniformIntrinsicCombine`, regalloc knobs, scheduler strategy knobs). `validateRegAllocOptions()` rejects unsupported NPM regalloc combinations and legacy/NPM mixing.
+- **Dependencies:** Pulls in nearly the full AMDGPU backend surface: instruction selection, schedulers, regalloc helpers, LDS/kernel-arg lowering, uniformity, alias analysis, TTI, MIR parser, and general LLVM codegen/IPO/scalar passes. Scheduler creation depends on `GCNSubtarget`; address-space reasoning depends on `AMDGPUBaseInfo`.
+- **Integration role:** This is the pipeline glue between LLVM IR optimization and final machine emission. It registers AMDGPU-specific passes with both pass managers, maps per-function attributes like `amdgpu-sched-strategy`, chooses SGPR/VGPR/WWM allocators, and inserts AMDGPU-specific machine passes at precise pre/post-RA points. `splitModule()` exposes AMDGPU module partitioning via `AMDGPUSplitModulePass`.
+- **Risks:** Behavior is highly flag-sensitive; many hidden options can alter legality/perf. Legacy and NPM pipelines are intentionally duplicated but must stay semantically aligned. Register allocation is nonstandard and split across SGPR/VGPR/WWM phases, so reordering can break spill lowering or WWM handling. MIR YAML parsing includes register-class validation but many defaults are subtarget-sensitive.
+- **Study notes:** Trace `addIRPasses`, `addCodeGenPrepare`, `addPreISel`, regalloc methods, and `addPreEmitPass` first; those define backend phase order. The scheduler selection path is split between function attributes and command-line state. Address-space helpers (`getAssumedAddrSpace`, `getPredicatedAddrSpace`) feed generic LLVM address-space inference/canonicalization.

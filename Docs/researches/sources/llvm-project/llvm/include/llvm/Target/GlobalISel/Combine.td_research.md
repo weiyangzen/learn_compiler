@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/llvm/include/llvm/Target/GlobalISel/Combine.td
+
+Source group: `group-006240-c93aa2299af8`
+Grouped report: `Docs/researches/groups/group-006240-c93aa2299af8_research.md`
+
+## `sources/llvm-project/llvm/include/llvm/Target/GlobalISel/Combine.td`
+- Purpose: TableGen DSL for GlobalISel combiner rules. It defines the rule/group/container types (`GICombineRule`, `GICombineGroup`, `GICombiner`), pattern fragments, special operand types, builtin apply actions, and the large target-independent combine catalog used to generate combiner code.
+- Important symbols/configuration: `root`, `defs`, `match`, `apply`, `combine`, `empty_action`, `wip_match_opcode`; `GIDefMatchData<...>` bridges match-time C++ state into apply-time code; `GICombinePatFrag` provides reusable MIR-pattern fragments; `GITypeOf` and `GIVariadic` are special operand/type helpers; `GIReplaceReg` and `GIEraseRoot` are builtin apply operations; `MIFlagEnum` models MIR flags such as `FmNsz`, `NoSWrap`, `NonNeg`, `IsExact`.
+- Dependencies: generated code assumes a combiner helper object exposing many `Helper.match...` / `Helper.apply...` methods plus `MRI`, legality queries, builders, and value-tracking utilities. Rules refer heavily to generic opcodes (`G_*`), `Predicate`, `MachineInstr`, `Register`, `APInt`, `ConstantFP`, `SmallVector`, and legality/value-tracking APIs.
+- Integration role: this is the declarative source for pre-legalizer/post-legalizer GlobalISel combines. Groups like `trivial_combines`, `cast_combines`, `cmp_combines`, `vector_ops_combines`, and the aggregate `all_combines`/`optnone_combines` define which transforms a generated combiner can include and in what priority order.
+- Risks: rule order matters; comments explicitly note priority/ordering guarantees and special “must be first” cases. Many rules depend on one-use checks, legality checks, poison/undef semantics, or MI flags; incorrect helper implementations can silently change correctness. `MaxPermutations = 16` on rules limits matcher explosion, so complex patterns may be truncated if not tuned.
+- Study notes: the file is organized as a small DSL runtime followed by hundreds of concrete canonicalization/folding rules. For understanding generated behavior, start with `GICombineRule`, `GICombinePatFrag`, builtin apply ops, then inspect top-level groups `all_combines` and `optnone_combines` to see the intended pass composition.

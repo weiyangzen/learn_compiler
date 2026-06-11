@@ -1,0 +1,11 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dcn/dcn_4_1_0_offset.h`
+
+This chunk is a generated-style AMD DCN 4.1.0 register offset header. It contains C preprocessor `#define`s mapping symbolic display-engine register names to numeric offsets, plus paired `*_BASE_IDX` macros. The visible content is data/configuration only: no functions, types, control flow, or field masks.
+
+Important symbols are organized by commented hardware `addressBlock`s. The chunk covers parts of HUBP/HUBPREQ/HUBPRET/CURSOR blocks for instances 1-3, then DPP/CNVC/CM_CUR/DSCL/CM/DPP_TOP blocks for DPP instances 0-3. Examples include surface registers such as `regHUBPREQ2_DCSURF_PRIMARY_SURFACE_ADDRESS`, cursor registers such as `regCURSOR0_3_CURSOR_CONTROL`, scaler registers such as `regDSCL1_SCL_HORZ_FILTER_SCALE_RATIO`, and color-management/gamma registers such as `regCM2_CM_GAMCOR_LUT_DATA`. Most visible `*_BASE_IDX` values are `2`.
+
+The header depends only on the C preprocessor. Its integration role is to provide stable symbolic register offsets for AMDGPU DCN display code, likely used by register access macros/tables elsewhere. The comments give address-block names and base addresses, but the actual compiled interface is the macro names and numeric constants.
+
+Risks are mostly ABI/hardware-description risks: any wrong numeric offset can program or read the wrong MMIO register. The file appears mechanically generated, so manual edits are high risk. The chunk starts and ends mid-file, so include guards, copyright, generation source, and later register definitions are not visible. There are intentional-looking address gaps and out-of-address-order sections, so consumers should not assume contiguous or sorted offsets from this chunk alone.
+
+Study notes: read macro prefixes as hardware-instance namespaces. `HUBP*` handles plane/surface fetch configuration, `HUBPREQ*` covers request, VM, flip, prefetch, timing, and status registers, `HUBPRET*` covers return/read-line/status controls, `CURSOR0_*` covers cursor address/position/DMDATA/3DLUT controls, `DSCL*` covers scaler/filter/sharpening controls, and `CM*`/`CNVC_CFG*` cover color conversion, CSC, gamma, alpha, and HDR-related state.

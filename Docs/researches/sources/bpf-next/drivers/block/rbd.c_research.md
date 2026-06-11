@@ -1,0 +1,14 @@
+# Research: sources/bpf-next/drivers/block/rbd.c
+
+Source group: `group-001067-01978c2285fa`
+Grouped report: `Docs/researches/groups/group-001067-01978c2285fa_research.md`
+
+## `sources/bpf-next/drivers/block/rbd.c`
+- Purpose: Ceph RADOS Block Device driver, mapping Ceph images to Linux block devices with support for format 1/2 metadata, snapshots, layering, exclusive locks, object maps, copy-up, and sysfs-managed map/unmap.
+- Important symbols: `struct rbd_device` is the central runtime object (disk, Ceph client/spec, header/layout, watch/lock state, object map, parent chain, blk-mq tag set). Request execution is split across `struct rbd_img_request` and `struct rbd_obj_request`, with explicit read/write/copyup state machines (`rbd_img_advance()`, `rbd_obj_advance_read()`, `rbd_obj_advance_write()`).
+- Dependencies/configuration: depends heavily on libceph/osd/mon/cls-lock interfaces and `rbd_types.h` constants. Sysfs bus attributes `add`, `remove`, `add_single_major`, `remove_single_major`, and `supported_features` are the visible control plane. Module param `single_major` changes device-numbering strategy.
+- Integration role: initialization sets up slab caches, a global workqueue, optional shared major allocation, and the `rbd` sysfs bus. Mapping flow is `do_rbd_add()` -> parse args/options -> acquire/share Ceph client -> probe image header/layout/features -> optionally acquire exclusive lock/watch/object map -> create blk-mq disk -> publish device and sysfs node.
+- Request-path notes: `rbd_queue_rq()` classifies block ops into read/write/discard/zeroout, `rbd_queue_workfn()` maps file extents to object extents, and object requests are sent as Ceph OSD ops. Layered writes may trigger parent reads plus copy-up; object-map updates are issued before/after destructive writes.
+- Locking/watch notes: exclusive-lock handling is elaborate and distributed across watch callbacks, delayed work, and `lock_rwsem`; `rbd_request_lock()`, `rbd_try_lock()`, `rbd_release_lock()`, and re-registration paths coordinate ownership and failover. `header_rwsem` protects mutable image metadata, while `object_map_lock` protects the in-memory bitpacked object map.
+- Risks: this file is concurrency-dense, with overlapping use of `spinlock`, `mutex`, `rwsem`, completions, workqueues, and per-request pending counters; the copy-up/object-map/lock-owner interactions are the highest-risk logic. Error handling often has to unwind partially initialized watch/lock/parent/object-map state, so resource ordering matters.
+- Study notes: a good reading order is `do_rbd_add()`/`rbd_dev_image_probe()` for setup, `rbd_queue_rq()`/`rbd_queue_workfn()` for I/O entry, then the object/image state machines, and finally the watch/lock code. `rbd_types.h` is required context for object names, notify ops, object-map states, and on-disk header layout.

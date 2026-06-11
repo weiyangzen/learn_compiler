@@ -1,0 +1,104 @@
+## `sources/bpf-next/drivers/net/ethernet/broadcom/bnx2_fw.h`
+- Purpose: static firmware/register metadata for the older `bnx2` driver, specifically per-microengine CPU register layouts used to control on-chip processors.
+- Important symbols: five `static const struct cpu_reg` instances: `cpu_reg_com`, `cpu_reg_cp`, `cpu_reg_rxp`, `cpu_reg_tpat`, `cpu_reg_txp`.
+- Each instance binds the same logical fields (`mode`, `state`, `gpr0`, `evmask`, `pc`, `inst`, `bp`, `spad_base`, `mips_view_base`) to processor-specific register macros such as `BNX2_RXP_CPU_MODE`.
+- Configuration pattern: all processors use `state_value_clear = 0xffffff` and `mips_view_base = 0x8000000`; only the register macro family and scratch base differ.
+- Dependencies: requires `struct cpu_reg` and all `BNX2_*` register macros from surrounding driver headers; this file is data-only.
+- Integration role: likely consumed by common firmware/debug/load code to halt, single-step, inspect, or initialize each embedded CPU uniformly.
+- Risks: hard-coded register tables are brittle against silicon variants; any mismatch between macro definitions and actual block layout would corrupt firmware control/debugging.
+- Study note: this is a good example of the driver normalizing several hardware engines behind one descriptor shape instead of open-coding register access per engine.
+
+## `sources/bpf-next/drivers/net/ethernet/broadcom/bnx2x/Makefile`
+- Purpose: Kbuild manifest for the `bnx2x` Broadcom/QLogic 10GbE driver.
+- Important symbols/configuration:
+  - `obj-$(CONFIG_BNX2X) += bnx2x.o` gates the whole driver on kernel config.
+  - `bnx2x-y := ...` defines the always-built object list: `bnx2x_main.o`, `bnx2x_link.o`, `bnx2x_cmn.o`, `bnx2x_ethtool.o`, `bnx2x_stats.o`, `bnx2x_dcb.o`, `bnx2x_sp.o`, `bnx2x_self_test.o`.
+  - `bnx2x-$(CONFIG_BNX2X_SRIOV) += bnx2x_vfpf.o bnx2x_sriov.o` adds SR-IOV support conditionally.
+- Dependencies: standard kernel Kbuild variable composition; file-level module split implies major subsystems are separated by function.
+- Integration role: shows `bnx2x_cmn.c` is shared core logic, while SR-IOV code is optional and link/stats/DCB/slowpath are separate compilation units.
+- Risks: build-time feature skew matters; code paths behind `CONFIG_BNX2X_SRIOV` must also be protected in headers/C files to avoid unresolved references.
+- Study note: this file is the quickest map of subsystem boundaries for the driver.
+
+## `sources/bpf-next/drivers/net/ethernet/broadcom/bnx2x/bnx2x.h`
+- Purpose: primary internal header for the Everest `bnx2x` driver; it defines driver versioning, MMIO helpers, queue/ring sizing, chip identification, state flags, fastpath/slowpath/core structs, and many public prototypes.
+- Important symbols/configuration:
+  - Versioning: `DRV_MODULE_VERSION` is explicitly frozen, `BNX2X_BC_VER` tracks bootcode compatibility.
+  - Interrupt mode enum: `BNX2X_INT_MODE_MSIX`, `INTX`, `MSI`.
+  - Debug/logging macros: `DP`, `DP_AND`, `BNX2X_ERR`, `BNX2X_DEV_INFO`, with behavior driven by `bp->msg_enable`.
+  - MMIO/shmem helpers: `REG_RD/WR*`, `REG_RD_IND`, DMAE helpers, `SHMEM_RD/WR`, `SHMEM2_RD/WR`, `MF_CFG_RD/WR`.
+  - Queue/ring geometry: many macros for Tx/Rx/CQE/SGE sizes, page chaining, thresholds, and producer/consumer wrapping (`NEXT_TX_IDX`, `NEXT_RX_IDX`, `NEXT_RCQ_IDX`, `NEXT_SGE_IDX`).
+  - Chip taxonomy: `CHIP_NUM_*`, `CHIP_IS_E1/E2/E3/...`, revision helpers, port/mode helpers, and timing/feature-selection macros.
+  - Major structs: `bnx2x_fastpath`, `bnx2x_fp_txdata`, `bnx2x_common`, `bnx2x_port`, `bnx2x_slowpath`, `bnx2x_sp_objs`, `bnx2x_fp_stats`, and the top-level `struct bnx2x`.
+- Dependencies:
+  - Linux core headers for PCI, networking, DMA, PTP, MDIO, timecounters.
+  - Internal protocol/HSI/register headers: `bnx2x_hsi.h`, `bnx2x_reg.h`, `bnx2x_fw_defs.h`, `bnx2x_link.h`, `bnx2x_sp.h`, `bnx2x_dcb.h`, `bnx2x_stats.h`, `bnx2x_vfpf.h`.
+  - Cross-driver offload interface via `../cnic_if.h`.
+- Integration role:
+  - Central ABI between `bnx2x_*` compilation units.
+  - Encodes how software queues/status blocks/CIDs map onto firmware-visible structures and doorbells.
+  - Serves as the driver’s hardware abstraction boundary: chip family checks and ring constants live here rather than in call sites.
+- Risks:
+  - Extremely macro-heavy; many expressions depend on `bp` side effects and chip generation, so reasoning about correctness is non-local.
+  - Ring arithmetic and threshold logic are easy to break with off-by-one errors; many comments describe hardware-specific invariants.
+  - Concurrency/state handling is spread across flags, bitfields, timers, delayed work, and compile-time feature guards.
+  - `struct bnx2x` is very large and mixes hot-path, control-path, firmware, virtualization, DCB, and PTP state, which raises coupling risk.
+- Study notes:
+  - Start with `struct bnx2x`, `struct bnx2x_fastpath`, and the queue/ring macros; most runtime behavior in `bnx2x_cmn.c` is built directly on them.
+  - The CNIC/FCoE/VF-related macros materially change queue counts and CID numbering; they are not optional details.
+  - Many comments document hardware contract assumptions more clearly than the macro names.
+
+## `sources/bpf-next/drivers/net/ethernet/broadcom/bnx2x/bnx2x_cmn.c`
+- Purpose: shared runtime implementation for queue management, NAPI polling, RX/TX datapath, interrupt setup, load/unload sequencing, memory allocation, link reporting, feature changes, and some PM hooks.
+- Important symbols/configuration:
+  - NAPI/queue setup: `bnx2x_add_all_napi*`, `bnx2x_calc_num_queues`, `bnx2x_set_num_queues`, `bnx2x_set_real_num_queues`.
+  - Fastpath movement/resize helpers: `bnx2x_move_fp`, `bnx2x_shrink_eth_fp`, `bnx2x_bz_fp`.
+  - TX completion path: `bnx2x_free_tx_pkt`, `bnx2x_tx_int`.
+  - RX path: `bnx2x_rx_int`, `bnx2x_tpa_start`, `bnx2x_tpa_stop`, `bnx2x_fill_frag_skb`, checksum/hash helpers, GRO/LRO handling.
+  - Interrupt plumbing: `bnx2x_msix_fp_int`, `bnx2x_enable_msix`, `bnx2x_enable_msi`, `bnx2x_setup_irqs`, `bnx2x_free_irq`.
+  - Lifecycle: `bnx2x_nic_load`, `bnx2x_load_cnic`, `bnx2x_nic_unload`, `bnx2x_reload_if_running`.
+  - Configuration changes: `bnx2x_change_mtu`, `bnx2x_fix_features`, `bnx2x_set_features`, `bnx2x_setup_tc`, `bnx2x_change_mac_addr`.
+  - PM: `bnx2x_suspend`, `bnx2x_resume`, exported via `SIMPLE_DEV_PM_OPS`.
+- Dependencies:
+  - Linux networking stack APIs: NAPI, GRO, VLAN helpers, netdev queue APIs, DMA mapping, PM, MSI/MSI-X.
+  - Internal helpers from `bnx2x_cmn.h`, `bnx2x_init.h`, `bnx2x_sp.h`, plus many functions implemented in other driver units.
+  - Heavy reliance on layout/macros from `bnx2x.h`.
+- Integration role:
+  - This is the driver’s operational core: it bridges netdev callbacks, DMA rings, firmware CQEs/doorbells, and higher-level slowpath logic.
+  - Manages both normal Ethernet queues and special CNIC/FCoE queues, including queue-count shrinking when resources are insufficient.
+  - Owns the major load/unload state machine coordinating MCP, IRQs, function start, RSS, filters, and teardown.
+- Risks:
+  - Many error paths with staged cleanup labels; partial initialization bugs are plausible.
+  - RX/TX paths depend on delicate ordering barriers (`rmb`, `wmb`, `smp_mb`) around producer/consumer/shared-memory interaction.
+  - TPA/GRO/LRO handling is complex and stateful; allocation or CQE ordering issues can cascade into data corruption or leaks.
+  - Queue resizing after failed allocations mutates array layout (`bnx2x_move_fp`, `bnx2x_shrink_eth_fp`), which is subtle and easy to misuse.
+  - Feature toggles can trigger full reloads; SR-IOV restrictions explicitly block some runtime changes.
+- Study notes:
+  - Read `bnx2x_nic_load` and `bnx2x_nic_unload` as the top-level control-flow anchors.
+  - For datapath study, follow `bnx2x_poll` -> `bnx2x_tx_int`/`bnx2x_rx_int` -> ring helper functions.
+  - The comments around barriers and ring layout are high-value; they encode hardware assumptions not obvious from the code alone.
+
+## `sources/bpf-next/drivers/net/ethernet/broadcom/bnx2x/bnx2x_cmn.h`
+- Purpose: shared interface header for `bnx2x_cmn.c`; declares cross-file services and provides many inline helpers/macros for ring updates, interrupt acking, queue checks, memory management, and object initialization.
+- Important symbols/configuration:
+  - Allocation/free helpers: `BNX2X_PCI_ALLOC`, `BNX2X_PCI_FALLOC`, `BNX2X_PCI_FREE`, `BNX2X_FREE`.
+  - Lifecycle/API declarations: MCP unload helpers, queue setup, link handling, interrupts, memory allocation, chip cleanup, parity recovery, CNIC, DCBX, power state, feature changes, NAPI-facing helpers.
+  - Critical inlines:
+    - `bnx2x_update_rx_prod` writes Rx/CQE/SGE producers to Ustorm memory with a `wmb`.
+    - `bnx2x_ack_sb`, `bnx2x_ack_int` abstract HC vs IGU interrupt blocks.
+    - `bnx2x_tx_avail`, `bnx2x_tx_queue_has_work`, `bnx2x_has_rx_work` implement hot-path queue state checks.
+    - `bnx2x_reuse_rx_data`, `bnx2x_clear_sge_mask_next_elems`, `bnx2x_init_sge_ring_bit_mask`, `bnx2x_set_next_page_rx_bd` manage ring reuse and page chaining.
+    - `bnx2x_func_start`, `bnx2x_init_bp_objs`, `bnx2x_init_txdata`, `bnx2x_init_vlan_mac_fp_objs` encode slowpath object wiring.
+- Dependencies:
+  - Includes `bnx2x.h` and `bnx2x_sriov.h`, so it sits directly atop the main driver type system.
+  - Uses many firmware/HW macros from included transitive headers.
+- Integration role:
+  - Acts as the glue layer between the common C file and the rest of the driver.
+  - Moves many performance-sensitive operations inline, especially interrupt/ring bookkeeping.
+  - Defines the minimal contract other `bnx2x_*` units must satisfy for common load/unload/datapath code.
+- Risks:
+  - Inline MMIO and barrier usage means bugs here are systemic across the driver.
+  - Some macros/functions assume a surrounding `bp` variable or hot-path invariants, which can obscure call requirements.
+  - Large API surface increases coupling; changing queue semantics or object lifetimes likely ripples broadly.
+- Study notes:
+  - Pair this header with `bnx2x_cmn.c`: most complex functions in the C file rely on the inlines here for correctness.
+  - The best starting points are `bnx2x_update_rx_prod`, `bnx2x_ack_sb`, `bnx2x_tx_avail`, and `bnx2x_func_start`, since they capture core HW/FW interaction patterns.

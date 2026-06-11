@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/clang/include/clang/StaticAnalyzer/Core/PathSensitive/SMTConstraintManager.h
+
+Source group: `group-004816-ec8260c3fce2`
+Grouped report: `Docs/researches/groups/group-004816-ec8260c3fce2_research.md`
+
+## `sources/llvm-project/clang/include/clang/StaticAnalyzer/Core/PathSensitive/SMTConstraintManager.h`
+Purpose: implements a solver-backed `SimpleConstraintManager` using the LLVM SMT API, defaulting to Z3. Important symbols/configuration: `ConstraintSMTType` and its program-state trait, `SMTConstraintManager`, cached satisfiability results keyed by profiled constraints, solver params (`model=true`, `timeout=15000ms`), and `checkNull`/`getSymVal`/`canReasonAbout` overrides. Dependencies: `RangedConstraintManager` for shared concepts, `SMTConv` for AST-to-SMT translation, `BasicValueFactory`, `TargetInfo`, JSON printing support, and solver APIs. Integration role: alternative constraint backend that persists raw SMT expressions per symbol in state and answers feasibility/model queries for symbolic values. Risks: state equality/hash is based on profiled constraint set, so cache validity assumes deterministic expression identity; solver reset/rebuild on queries can be expensive; unsupported symbolic forms are silently skipped in `assumeSymUnsupported`; type support is intentionally incomplete for complex and some FP formats. Study notes: read together with `SMTConv.h`; the key distinction from range solving is that constraints are stored as solver expressions rather than normalized integer ranges.

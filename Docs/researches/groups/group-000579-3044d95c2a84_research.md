@@ -1,0 +1,82 @@
+## `sources/binutils-gdb/opcodes/tic54x-opc.c`
+- Purpose: table-driven opcode and symbol database for TMS320C54X in GNU opcodes. This file is mostly declarative; it defines register names, memory-mapped register aliases, condition/status symbol maps, and the main instruction template tables.
+- Important symbols/configuration:
+  - `tic54x_regs`: standalone AR0-AR7 register aliases not covered by MMR tables.
+  - `tic54x_mmregs`: large symbol map for status/MM registers and peripheral aliases, including chip-specific names noted only in comments.
+  - `tic54x_condition_codes`, `tic54x_cc2_codes`, `tic54x_cc3_codes`: encode condition mnemonics into bit patterns; local `#define`s like `CCEQ`, `CCOV`, `CCTC` make the encoding table readable.
+  - `tic54x_status_bits`, `tic54x_misc_symbols`: special symbolic operands such as `TC`, `OVM`, `ARP`, `DP`, `ASM`, `TS`.
+  - `tic54x_unknown_opcode`: fallback template.
+  - `tic54x_optab`: main opcode table. Fields encode mnemonic, size/operand counts, opcode/mask, operand forms (`OP_*`), flags (`FL_*`, `B_*`), and optional extension encoding.
+  - `tic54x_paroptab`: parallel-instruction templates.
+  - Macros `ZPAR`, `REST`, `XREST` compress repeated zero/default initializer tails.
+- Dependencies:
+  - `opcode/tic54x.h` defines `tic54x_symbol`, `insn_template`, operand kinds, and flag bits.
+  - `dis-asm.h` / `sysdep.h` provide libopcodes environment.
+  - A comment explicitly ties opcode ordering to `gas/config/tc-tic54x.c` hashing/scanning behavior.
+- Integration role:
+  - Central shared metadata for assembler/disassembler matching.
+  - Ordering is semantically significant: identically named opcodes must stay consecutive; `PREFER` and `SRC` comments mark resolution priorities for ambiguous operand patterns.
+  - Includes pseudo-op (`ldx`) and undocumented opcode (`estop`) entries, so the table is not limited to architecturally canonical instructions.
+- Risks:
+  - Chip applicability is mostly documented in comments, not encoded in the visible table entries, so correctness depends on external filtering.
+  - Duplicate mnemonic families (`add`, `ld`, `sub`, etc.) are fragile: reordering can change parse/disassembly behavior.
+  - Alias-heavy symbol tables can hide collisions; e.g. the same numeric register appears under multiple names.
+  - Parallel table assumes “all parallel instructions have at least three operands”; any future exception would require format changes.
+- Study notes:
+  - Read this as a pattern-priority table, not just an opcode list.
+  - Compare entries sharing a mnemonic to see how operand classes and flags disambiguate encodings.
+  - The `FL_EXT` rows are worth tracing first; they use secondary opcode fragments beyond the base mask/match pair.
+
+## `sources/binutils-gdb/opcodes/tic6x-dis.c`
+- Purpose: full TI C6x disassembler implementation for libopcodes, including generated table materialization plus decode/format logic for normal and compact instructions.
+- Important symbols/configuration:
+  - `tic6x_insn_format_table`, `tic6x_ctrl_table`, `tic6x_opcode_table`: built from included generated headers via macros like `FMT`, `CTRL`, `INSN`, `INSNU`.
+  - `tic6x_field_from_fmt`: looks up a field descriptor by `tic6x_insn_field_id`.
+  - `tic6x_field_width`, `tic6x_field_bits`: core bit extraction helpers, including support for fields split across multiple bit ranges.
+  - `tic6x_extract_32`, `tic6x_extract_16`: endian-aware instruction extraction; 16-bit extraction also injects fetch-packet header bits (`sat`, `br`, `dsz`) into compact opcodes.
+  - `tic6x_check_fetch_packet_header`: detects/decodes the 32-byte fetch-packet header format and fills `tic6x_fetch_packet_header`.
+  - `print_insn_tic6x`: main entrypoint. Reads a full 32-byte fetch packet, determines 16 vs 32-bit instruction width, linearly matches against the opcode table, reconstructs predicate text, functional unit suffix, and operands, then prints the final assembly.
+- Dependencies:
+  - `opcode/tic6x.h` provides almost all structural types, enums, flags, and macros.
+  - Included generated files `opcode/tic6x-insn-formats.h`, `opcode/tic6x-control-registers.h`, `opcode/tic6x-opcode-table.h` are essential data sources.
+  - `disassemble.h` provides `disassemble_info` callbacks for memory reads and formatted output.
+  - `libiberty.h` is used for utility macros such as token concatenation/stringification support.
+- Integration role:
+  - This is the architecture-specific `print_insn_*` hook consumed by objdump/gdb/libopcodes.
+  - It resolves VLIW-specific presentation concerns: fetch packets, parallel bars, functional unit suffixes (`.L1`, `.D2X`, etc.), compact-instruction predicates, register-side selection, memory addressing syntax, control-register names, and SPLOOP-derived operand decoding.
+  - It relies on opcode-table metadata rather than hardcoding per-instruction decode rules.
+- Risks:
+  - The decoder is heavily table-contract-driven and uses many `abort()` paths for inconsistencies; malformed metadata or unexpected encodings crash rather than degrade gracefully.
+  - Matching is a linear scan over `tic6x_opcode_table` for every instruction.
+  - Compact/fetch-packet logic is subtle and easy to regress: endian handling, logical vs physical halfword order, previous-instruction `p` bit lookup, and header-derived synthetic bits all interact.
+  - Visible suspicious code: in the 16-bit SPLOOP back-search path, `tic6x_extract_16` is called with `&header` instead of `&search_fp_header`, which would inject header bits from the current packet rather than the searched packet.
+  - Visible suspicious code: the `mem_scaled = false` condition checks `tic6x_coding_mem_offset_noscale` twice, so `tic6x_coding_mem_offset_minus_one_noscale` appears not to be handled distinctly here.
+- Study notes:
+  - Follow `print_insn_tic6x` in phases: packet read, width selection, opcode match, predicate decode, functional-unit resolution, operand reconstruction, print.
+  - The operand decoder is best understood by grouping `coding_method` cases: constants, PC-relative, registers, memory forms, control registers, SPLOOP-derived special cases.
+  - Many printed syntaxes are derived from side/crosspath state accumulated before operand formatting, so the functional-unit section is foundational.
+
+## `sources/binutils-gdb/opcodes/tilegx-dis.c`
+- Purpose: TILE-Gx disassembler entrypoint that decodes one instruction bundle and prints it in bundle syntax.
+- Important symbols/configuration:
+  - `print_insn_tilegx`: only function in the file.
+  - Local `decoded[TILEGX_MAX_INSTRUCTIONS_PER_BUNDLE]` stores per-slot decode results.
+  - `parse_insn_tilegx(bfd_getl64(opbuf), memaddr, decoded)` performs bundle decode.
+  - `padding_mnemonic` chooses whether padding to suppress is `TILEGX_OPC_FNOP` or `TILEGX_OPC_NOP`.
+  - Output format is `{ insn ; insn ; ... }`.
+- Dependencies:
+  - `opcode/tilegx.h` supplies decode structures, mnemonic enums, operand metadata, register names, `parse_insn_tilegx`, and `get_tilegx_spr_name`.
+  - `bfd.h`, `elf/tilegx.h`, `elf-bfd.h`, `disassemble.h` provide BFD/disassembly integration.
+  - Uses `bfd_getl64`, so bundle extraction is explicitly little-endian.
+- Integration role:
+  - Architecture-specific libopcodes formatter for a fixed-size TILE-Gx bundle.
+  - Sets disassembler presentation parameters (`bytes_per_line`, `bytes_per_chunk`, `display_endian`) and converts decoded operands into register, SPR, immediate, or address text.
+  - Suppresses padding nops/fnops to keep bundle output compact, except when an all-padding bundle would otherwise print nothing.
+- Risks:
+  - Hardcodes little-endian display and bundle interpretation.
+  - `abort()` on unknown operand type instead of producing fallback text.
+  - Padding suppression intentionally hides some encoded no-ops, which is cleaner for humans but loses exact slot visibility.
+  - Invalid opcode names fall back to `"<invalid>"`, but decode still depends on external parser correctness.
+- Study notes:
+  - The file is a thin formatting layer; most architectural knowledge lives in `parse_insn_tilegx` and operand/opcode tables outside this file.
+  - The most notable policy choice is padding suppression: unbundleable instructions switch the skipped filler from `fnop` to `nop`, matching bundle semantics described in comments.

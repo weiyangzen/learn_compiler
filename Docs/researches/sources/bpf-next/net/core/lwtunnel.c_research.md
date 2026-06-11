@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/net/core/lwtunnel.c
+
+Source group: `group-004048-0d449f8275ac`
+Grouped report: `Docs/researches/groups/group-004048-0d449f8275ac_research.md`
+
+## `sources/bpf-next/net/core/lwtunnel.c`
+Purpose: generic lightweight tunnel infrastructure: registration of encapsulation ops, state allocation/build/free/compare, netlink serialization, and datapath dispatch for input/output/xmit. Important symbols: `lwtunnel_state_alloc()` allocates state storage; `lwtunnel_encap_add_ops()` / `lwtunnel_encap_del_ops()` maintain the per-encap-type ops table; `lwtunnel_build_state()` and `lwtunnel_valid_encap_type[_attr]()` validate/request modules and delegate state creation; `lwtstate_free()`, `lwtunnel_fill_encap()`, `lwtunnel_get_encap_size()`, and `lwtunnel_cmp_encap()` provide lifecycle and netlink support; `lwtunnel_output()`, `lwtunnel_xmit()`, and `lwtunnel_input()` dispatch into registered ops with recursion guarding. Dependencies/config: relies on RCU-published ops, module refcounts/autoload, rtnetlink attribute parsing, and skb dst/lwtstate presence; `nf_hooks_lwtunnel_enabled` is an exported static key. Integration role: common substrate that protocol-specific LWT modules such as BPF/MPLS/SEG6 plug into. Risks/study notes: many failure paths free the skb directly, so callers must not reuse it after dispatch; module refcount and RCU lookup symmetry are central to safe ops replacement.

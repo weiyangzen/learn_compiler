@@ -1,0 +1,73 @@
+## `sources/binutils-gdb/gdb/valops.c`
+- Purpose: implements GDB value operations beyond arithmetic: lookup of inferior functions, casts, dereference/address/reference formation, assignment, array/string construction, slicing, field/method/member resolution, C++ overload resolution, RTTI/dynamic_cast support, and target-memory coercion for values that originate in GDB storage.
+- Important symbols:
+  - `find_function_in_inferior`, `value_allocate_space_in_inferior`, `allocate_space_in_inferior`: bridge expression evaluation to inferior execution by locating/calling `malloc`.
+  - `value_cast`, `value_cast_pointers`, `value_cast_structs`, `value_cast_to_fixed_point`, `value_reinterpret_cast`, `value_dynamic_cast`: central cast pipeline across scalar, pointer, struct inheritance, fixed-point, complex, and C++ runtime-checked casts.
+  - `value_assign`: writes through `lval_memory`, `lval_register`, internal vars, and computed lvalues; handles bitfields, register conversion hooks, cache invalidation, and observer notifications.
+  - `value_addr`, `value_ref`, `value_ind`, `value_coerce_array`, `value_coerce_function`, `value_coerce_to_target`: implement C/C++ lvalue/address semantics while preserving enclosing type and subobject offsets.
+  - `search_struct_field`, `search_struct_method`, `value_struct_elt`, `value_struct_elt_for_reference`, `value_namespace_elt`: aggregate/member lookup across bases, anonymous fields, namespaces, and member pointers.
+  - `find_overload_match`, `find_oload_champ*`, `typecmp`, `classify_oload_match`: overload resolution engine for source methods, free functions, and extension-language xmethods.
+  - `value_rtti_indirect_type`, `value_full_object`, `value_of_this(_silent)`: RTTI and implicit-`this` support for C++ expression evaluation.
+- Dependencies/configuration:
+  - Heavy dependence on GDB core type/value APIs (`value.h`, `gdbtypes.h`), frame/register APIs, target memory transfer, symbol lookup, C++ ABI helpers (`cp-abi.h`, `cp-support.h`), xmethods/extensions, language hooks, and observer notifications.
+  - Global `overload_resolution` is user-configurable via `set/show overload-resolution` in `INIT_GDB_FILE(valops)`.
+- Integration role:
+  - This is the evaluator-side counterpart to parsers and language frontends: once an expression resolves to values/types/symbols, `valops.c` performs the semantic actions and inferior interactions needed to realize it.
+  - It also preserves debugger metadata important to later printing and dereference steps: enclosing type, embedded offsets, pointed-to offset, laziness, lvalue kind.
+- Risks:
+  - Many paths read inferior memory or invoke inferior code (`malloc`), so evaluation can have side effects and fail on inactive/broken targets.
+  - C++ inheritance and RTTI logic is subtle; ambiguity handling, virtual base offsets, and clobbered vbase pointers are recurring failure points.
+  - `value_assign` deliberately invalidates caches after memory/register writes; bugs here can desynchronize frame/reg state.
+  - Some temporary type allocations are marked FIXME and imply lifetime-management debt for synthesized array/range types.
+- Study notes:
+  - Read `value_cast` and `value_assign` first; they are the main dispatchers.
+  - For C++ lookup, follow `value_struct_elt` -> `search_struct_*` -> `find_overload_match`.
+  - Track `embedded_offset`, `enclosing_type`, and `pointed_to_offset`; they explain how GDB models subobjects and adjusted pointers.
+
+## `sources/binutils-gdb/gdb/valprint.c`
+- Purpose: implements generic value printing and print-option plumbing for GDB, including scalar formatting, array/string traversal, pointer/reference rendering, flags/enums/complex values, radix handling, pretty-printer bypass, truncation, and command registration for `set/show print*`.
+- Important symbols:
+  - `user_print_options` plus `get_user_print_options`, `get_no_prettyformat_print_options`, `get_formatted_print_options`: global/default print policy.
+  - `generic_value_print` and helpers like `generic_val_print_array`, `generic_val_print_string`, `generic_value_print_ptr`, `generic_val_print_ref`, `generic_val_print_enum`, `generic_value_print_complex`: type-code-based fallback printers used by language-specific printers.
+  - `common_val_print`, `common_val_print_checked`, `value_print`: high-level printing entry points with lazy fetch, validity checks, summary mode, max-depth enforcement, pretty-printer dispatch, and exception-to-placeholder conversion.
+  - `valprint_check_validity`, `value_check_printable`, `val_print_optimized_out`, `val_print_unavailable`, `val_print_invalid_address`: availability/optimized-out UX layer.
+  - Formatting primitives: `value_print_scalar_formatted`, `print_longest`, `print_floating`, `print_binary_chars`, `print_octal_chars`, `print_decimal_chars`, `print_hex_chars`, `print_function_pointer_address`.
+  - Collection/string traversal: `value_print_array_elements`, `generic_printstr`, `val_print_string`.
+  - CLI/config glue: `value_print_option_defs`, `make_value_print_options_def_group`, radix setters/showers, `INIT_GDB_FILE(valprint)`.
+- Dependencies/configuration:
+  - Uses language hooks extensively (`current_language->printstr`, `printchar`, `value_print_inner`, `struct_too_deep_ellipsis`, `print_array_index`).
+  - Depends on target/inferior helpers for string reads, function pointer normalization, endian-aware integer extraction, and extension pretty-printers.
+  - Selftest coverage exists for `TYPE_CODE_FLAGS` printing via `test_print_flags`.
+- Integration role:
+  - Central shared printing backend under language-specific printers; it handles common type categories and shared CLI options while languages specialize structs/unions/syntax.
+  - Connects command-layer settings (`set print ...`, `set radix ...`) to runtime rendering behavior.
+- Risks:
+  - Printing may trigger lazy fetches and target memory reads; errors are converted to inline diagnostics, so callers must tolerate partial rendering.
+  - Reference printing has tricky synthetic-reference handling and can force dereference/address materialization depending on options.
+  - Large-array/string formatting paths are performance-sensitive; repeat detection and repeated `from_component_bitsize` calls can be hot.
+  - Some option help text appears slightly mismatched (`object` option text mentions virtual tables), worth verifying elsewhere before assuming intent.
+- Study notes:
+  - Start with `common_val_print` and `generic_value_print`; most behavior fans out from there.
+  - `value_print_array_elements` is the key loop for truncation, repeats, pretty formatting, and recursive printing.
+  - The radix/format stack is split between persistent `output_format` and per-command `format`.
+
+## `sources/binutils-gdb/gdb/valprint.h`
+- Purpose: public interface for GDB value-printing facilities and print-option state.
+- Important symbols/configuration:
+  - `enum val_prettyformat`: tri-state pretty-print policy (`off`, `on`, `use default`).
+  - `struct value_print_options`: complete printing policy surface, including pretty formatting, address/symbol printing, object/vtable behavior, truncation limits, formatting letters, raw/summary modes, reference dereference, array indexes, memory tag reporting, and max depth.
+  - `PRINT_MAX_CHARS_ELEMENTS`, `PRINT_MAX_CHARS_UNLIMITED`, `get_print_max_chars`: define string-length limit semantics relative to element limit.
+  - `generic_val_print_decorations`: language-specific textual decoration bundle for generic printers.
+  - Public APIs expose array/scalar formatting, integer base emitters, function-pointer printing, validity/max-depth checks, generic printing, string emission, and higher-level print command helpers.
+  - `format_data` captures parsed `print` command modifiers, including count/format/size/tag printing and raw mode.
+- Dependencies:
+  - Includes only `cli/cli-option.h` directly, but function signatures depend on core GDB types like `value`, `type`, `ui_file`, `gdbarch`, `language_defn`, and `completion_tracker` from transitive includes.
+- Integration role:
+  - Defines the contract between `valprint.c`, language-specific printers, CLI option parsing, and callers that need consistent rendering behavior.
+  - Serves as the stable shape of print configuration passed through expression evaluation and display pipelines.
+- Risks:
+  - The struct is broad and shared; adding fields changes behavior across many languages/printers.
+  - Some comments reveal legacy overlap (`static_field_print` vs `pascal_static_field_print`), suggesting historical layering rather than a unified option model.
+- Study notes:
+  - Treat `value_print_options` as the authoritative map of user-visible printing behavior.
+  - When tracing output behavior, first find the relevant option field here, then inspect how `valprint.c` consumes it.

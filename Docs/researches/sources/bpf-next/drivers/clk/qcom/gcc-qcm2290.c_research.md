@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/clk/qcom/gcc-qcm2290.c
+
+Source group: `group-001142-4cf99f4d2858`
+Grouped report: `Docs/researches/groups/group-001142-4cf99f4d2858_research.md`
+
+## `sources/bpf-next/drivers/clk/qcom/gcc-qcm2290.c`
+- Purpose: Qualcomm GCC driver for QCM2290. It declares the clock tree, reset lines, and power domains exposed by the SoC’s Global Clock Controller, then binds them to the common `qcom_cc_*` registration path.
+- Important symbols/configuration: multiple PLL roots (`gpll0/1/3/4/5/6/7/8/9/10/11`), several postdiv outputs (`gpll0_out_aux2`, `gpll3_out_main`, `gpll6_out_main`, `gpll8_out_main`, `gpll9_out_main`), parent maps/data tables (`gcc_parent_map_*`, `gcc_parents_*`), many `clk_rcg2` rate generators with explicit `freq_tbl` tables, `clk_branch` gates for consumers, `gdsc` domains for CAMSS/USB/VENUS/VCODEC and MMU TBUs, and `gcc_qcm2290_resets`. The descriptor `gcc_qcm2290_desc` is the integration pivot.
+- Dependencies: Linux common clock framework types (`clk_alpha_pll`, `clk_rcg2`, `clk_branch`, `clk_regmap_div`), Qualcomm common clock helpers from `common.h`, `gdsc.h`, `reset.h`, and DT ABI IDs from `dt-bindings/clock/qcom,gcc-qcm2290.h`.
+- Integration role: this file is effectively the SoC-specific data model for GCC. The large `gcc_qcm2290_clocks[]` array maps DT binding IDs to concrete clock objects; `gcc_qcm2290_probe()` maps the register space, registers DFS-capable RCGs for QUPv3 wrapper clocks, programs only selected PLLs (`gpll10`, `gpll11`, `gpll8`, `gpll9`), then hands off to `qcom_cc_really_probe()`.
+- Risks: heavy dependence on hard-coded register offsets and binding indexes means small mismatches can silently miswire clocks. Some branches use `BRANCH_HALT_SKIP`/`_DELAY` or voted halt modes, which are hardware-sensitive. Several rate tables use fractional divisors encoded through `F(...)`; wrong parent selection or rate-parent propagation could affect peripheral timing. Only a subset of PLLs is explicitly configured in probe, so understanding boot/firmware expectations matters when modifying this driver.
+- Study notes: the file follows a repeated pattern: define parents -> define `freq_tbl` -> define `clk_rcg2` source -> define downstream `clk_branch` gate -> export through the clock array. Good subsystems to study are CAMSS, QUPv3, SDCC, and USB because each shows a full source-to-branch path plus reset/GDSC interactions.

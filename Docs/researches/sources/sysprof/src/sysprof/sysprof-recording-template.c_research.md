@@ -1,0 +1,7 @@
+# Research: sources/sysprof/src/sysprof/sysprof-recording-template.c
+
+Source group: `group-007640-0eb29006387d`
+Grouped report: `Docs/researches/groups/group-007640-0eb29006387d_research.md`
+
+## `sources/sysprof/src/sysprof/sysprof-recording-template.c`
+Purpose: persistent configuration object for recordings plus factory for profilers and document loaders. Important symbols/config: many boolean/string/strv properties capture recording toggles, command/cwd/env, power profile, debug dirs, and stack size; `apply()` translates template state into a configured `SysprofProfiler`, including optional spawnable command, env merging, LD_PRELOAD for memory allocation tracing, power/system/network/dbus/log instruments, and external subprocess captures (`eglinfo`, `glxinfo`, `lsusb`, `lspci`); `new_from_file()`/`save()` serialize with JSON-GLib; `setup_loader()` builds a `SysprofMultiSymbolizer` with bundled/kallsyms/ELF/jitmap and optional debuginfod support. Dependencies: large slice of sysprof capture/runtime API, JSON-GLib, util state-file helper, debuginfod conditional compilation. Integration role: core config and persistence layer shared by greeter, recorder, and document loader setup. Risks/study notes: `finalize()` frees `environ` with `g_free` instead of `g_strfreev`, which looks wrong; `apply()` returns `FALSE` on parse failure despite declared pointer return type, relying on NULL-equivalence; `env` is built but never passed into `spawnable` in visible code, so environment customization may be incomplete unless hidden side effects exist elsewhere.

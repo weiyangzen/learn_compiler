@@ -1,0 +1,118 @@
+## `sources/bpf-next/drivers/accel/habanalabs/common/command_submission.c`
+- Purpose: central command-submission and wait path for Habanalabs. It translates userspace `HL_CS`/`HL_WAIT_CS` ioctls into `hl_cs`/`hl_cs_job` objects, schedules them to hardware queues, tracks completion/fences, handles staged submissions, sync-stream signal/wait flows, multi-CS waits, and interrupt-based waits.
+- Important symbols/configuration:
+  - `HL_CS_FLAGS_TYPE_MASK` enforces mutually exclusive CS type bits.
+  - `enum hl_cs_wait_status` distinguishes busy/completed/fence-gone wait outcomes.
+  - `struct wait_interrupt_data` bundles interrupt-wait registration inputs.
+  - `hl_push_cs_outcome` / `hl_pop_cs_outcome` implement a bounded recent-outcome store so waits can still succeed after a fence slot is recycled.
+  - `hl_gen_sob_mask`, `hl_cs_signal_sob_wraparound_handler`, `cs_ioctl_reserve_signals`, `cs_ioctl_unreserve_signals` are the SOB/sync-stream reservation core.
+  - `hl_fence_*`, `cs_get/cs_put`, `hl_cs_job_put` define the refcount/lifetime model.
+  - `cs_parser`, `hl_complete_job`, `cs_do_release`, `cs_timedout`, `allocate_cs`, `cs_rollback` are the main lifecycle stages.
+  - `cs_ioctl_default`, `cs_ioctl_signal_wait`, `hl_cs_ioctl`, `hl_cs_wait_ioctl`, `hl_multi_cs_wait_ioctl`, `hl_interrupt_wait_ioctl` are the main UAPI entry points.
+- Dependencies:
+  - Heavy reliance on `hdev->asic_funcs`: parsing, queue scheduling, wait/signal CB sizing, collective wait job creation, SOB reset, queue locks, state dump, engine commands, reset paths.
+  - Uses context/fence helpers from `context.c` (`hl_ctx_get_fence`, `hl_ctx_get_fences`, `hl_ctx_put/get`).
+  - Uses driver memory objects (`hl_cb`, `hl_mmap_mem_buf`, `hl_mem_mgr`), kernel workqueues, `copy_from_user`, completions, IDRs, debugfs hooks, and notifier/reset helpers from the device layer.
+- Integration role:
+  - This is the user-facing execution core. `hl_cs_ioctl()` validates flags, optionally performs context restore, builds CS/job graphs, and delegates execution to `hl_hw_queue_schedule_cs`.
+  - Release/completion flows feed back into reset handling (`cs_timedout`, `hl_cs_rollback_all`), debugfs tracking, user wait APIs, and multi-CS/interrupt wakeups.
+  - Staged submissions are modeled as multiple `hl_cs` objects sharing a staged sequence; only the last one gets completion, only the first one gets timeout handling.
+- Risks:
+  - Lifetime management is intricate: CS/job/fence/SOB/encapsulated-signal handles all have independent refs, with special release rules for staged and sync-stream paths.
+  - `allocate_cs()` uses a ring indexed by `max_pending_cs`; staged submissions can deadlock if the ring fills before the final staged CS is inserted, and the code explicitly logs that case.
+  - Multi-CS waiting has subtle races; `mcs_handling_done` exists specifically to avoid reporting completion before the completion side has finished its multi-CS bookkeeping.
+  - Interrupt wait/registration mixes user pointers, CQ counters, timestamp buffers, and multiple lists/locks; re-registration logic is easy to get wrong.
+  - Error paths intentionally downgrade some failures to success-like results, especially wait-on-signal races where the signal may already have completed.
+- Study notes:
+  - Read the file as three layers: object lifetime helpers, CS submission paths, then wait/interrupt APIs.
+  - Track `cs_needs_completion()` and `cs_needs_timeout()` first; much of the staged-submission behavior reduces to those two predicates.
+  - For sync-stream work, follow the SOB handle from reservation, through signal/wait job creation, to `cs_release_sob_reset_handler()` and encapsulated-handle `kref_put()` calls.
+
+## `sources/bpf-next/drivers/accel/habanalabs/common/context.c`
+- Purpose: owns `hl_ctx` lifecycle, per-context fence storage, and encapsulated-signal handle management.
+- Important symbols/configuration:
+  - `encaps_handle_do_release()` and its three wrappers define whether release also drops the reserved SOB and/or the context reference.
+  - `hl_ctx_init()` sets up refcounting, `cs_pending`, outcome-store freelists/hash, ASID/VM state, CB VA pool, encapsulated-signal manager, and timestamp-registration mutex.
+  - `hl_ctx_fini()` tears down pending fences, VM/ASID/debug state, decoder state, and encapsulated-signal leftovers.
+  - `hl_ctx_get_fence_locked()`, `hl_ctx_get_fence()`, `hl_ctx_get_fences()` implement sequence-to-fence lookup over the `cs_pending` ring.
+  - `hl_get_compute_ctx()` returns the single active user compute context, taking a safe ref if it still exists.
+- Dependencies:
+  - Depends on device callbacks `asic_funcs->ctx_init/ctx_fini`.
+  - Uses VM/MMU/CB/ASID helpers, decoder teardown, hardware-block memory tracking, IDR, hash/list primitives, and fence helpers from the CS layer.
+- Integration role:
+  - `command_submission.c` stores every in-flight fence in `ctx->cs_pending` and consults it for waits.
+  - Device reset/debugfs paths use `hl_get_compute_ctx()` to inspect or coordinate with the current compute context.
+  - Encapsulated signal reservations survive long enough to be consumed by later wait/unreserve operations through `ctx->sig_mgr`.
+- Risks:
+  - The code assumes a single active compute context per device/process path; comments explicitly note this is a temporary restriction.
+  - Fence lookup semantics depend on the ring window: too-new sequences return `-EINVAL`, too-old recycled ones return `NULL`, which higher layers must interpret correctly.
+  - `hl_encaps_sig_mgr_fini()` expects rollback to have cleaned the IDR already; non-empty cleanup is treated as abnormal.
+- Study notes:
+  - Treat `cs_pending` plus `outcome_store` as the full wait-history model: live fences in the ring, recent completed results in the bounded outcome cache.
+  - The three encapsulated-signal release wrappers matter because different call sites own different pieces of the handle lifecycle.
+
+## `sources/bpf-next/drivers/accel/habanalabs/common/debugfs.c`
+- Purpose: implements Habanalabs debugfs surface for runtime inspection and low-level control: CS/CB/userptr listings, VM/MMU inspection, raw memory access, power state, I2C/LED control, monitor dumps, state dumps, and optional NVMe direct-I/O debug hooks.
+- Important symbols/configuration:
+  - Show/write pairs like `command_buffers_show`, `command_submission_show`, `vm_show`, `mmu_show`, `userptr_lookup_write`, `mmu_ack_error_value_write`.
+  - Memory access helpers: `hl_access_mem`, `hl_access_dev_mem_by_region`, `hl_access_host_mem`, `device_va_to_pa`.
+  - Config-space access logging: `check_if_cfg_access_and_log()`, `hl_debugfs_cfg_access_history_dump()`.
+  - Optional `CONFIG_HL_HLDIO` nodes expose `dio_ssd2hl`, `dio_stats`, `dio_reset`, `dio_hl2ssd`.
+  - `hl_debugfs_list[]` is the table-driven registration list for the generic seqfile-backed nodes.
+- Dependencies:
+  - Pulls on many subsystems: context lookup, VM/MMU mapping state, CB/CS/job/userptr debug lists maintained elsewhere, CPUCP mailbox commands for I2C/LED, ASIC-specific DMA/monitor dump helpers, PCI power management, and debugfs/sysfs plumbing.
+  - Includes hardware MMU definitions and optional direct-I/O support via `hldio.h`.
+- Integration role:
+  - This file is the operator/driver-debug observability layer. It exposes data structures populated by CS, context, memory-management, and device code, and lets developers inspect live queue, mapping, and register state.
+  - `hl_debugfs_add_*` / `remove_*` helpers are called from the rest of the driver to maintain per-device lists.
+- Risks:
+  - Many nodes permit raw device memory/register access, I2C writes, LED control, power-state changes, and debug DMA reads; these are intentionally dangerous and gated only by debugfs exposure plus some runtime checks.
+  - `hl_access_host_mem()` dereferences host physical memory via `phys_to_virt`; correctness depends on device address translation assumptions and IOMMU mode.
+  - Debugfs reads walk live lists and hashes under mixed locking regimes; the code is careful, but these are observability paths over mutable state.
+  - The DIO debug nodes are partially implemented: SSD-to-device exists, device-to-SSD returns `-EOPNOTSUPP`.
+- Study notes:
+  - Separate the file mentally into three groups: seqfile inspectors, imperative control/debug endpoints, and registration/lifecycle glue.
+  - The config-access history ring is a useful clue for tracking unsafe debugfs register touches in the config BAR.
+
+## `sources/bpf-next/drivers/accel/habanalabs/common/decoder.c`
+- Purpose: minimal decoder-subsystem support for abnormal interrupt handling and per-context decoder shutdown.
+- Important symbols/configuration:
+  - `VCMD_CONTROL_OFFSET`, `VCMD_IRQ_STATUS_OFFSET` and bit masks define the decoder command/interrupt register interface.
+  - `dec_print_abnrm_intr_source()` formats abnormal interrupt causes from status bits.
+  - `dec_abnrm_intr_work()` reads/clears interrupt status, maps bits to notifier events, and escalates TIMEOUT to a device reset.
+  - `hl_dec_init()` allocates one `hl_dec` per `asic_prop.max_dec`, initializes work items, and queries base addresses via `asic_funcs->get_dec_base_addr`.
+  - `hl_dec_ctx_fini()` writes zero to each enabled decoder’s control register when a context is torn down.
+- Dependencies:
+  - Relies on MMIO helpers (`RREG32`, `WREG32`), notifier/reset helpers, and ASIC properties such as `max_dec` and `decoder_enabled_mask`.
+- Integration role:
+  - Hooks the decoder block into the device reset/notifier infrastructure and ensures lingering decoder execution is stopped when a context exits.
+- Risks:
+  - Timeout abnormal interrupts force reset; ENDCMD/BUSERR/ABORT only notify, so correct status classification matters.
+  - `hl_dec_ctx_fini()` is broad: it stops all enabled decoders for the context teardown path, so callers must ensure no valid decoder work should survive that moment.
+- Study notes:
+  - This file is intentionally narrow. The main thing to understand is the interrupt-status-to-reset/notifier mapping.
+
+## `sources/bpf-next/drivers/accel/habanalabs/common/device.c`
+- Purpose: top-level device lifecycle and reset orchestration for the Habanalabs accelerator driver. It owns early/late init, DRM/cdev/debugfs/sysfs exposure, DMA helpers, heartbeat monitoring, process teardown, reset escalation, notifier fanout, and captured error-info bookkeeping.
+- Important symbols/configuration:
+  - `HL_RESET_DELAY_USEC`, `HL_DEVICE_RELEASE_WATCHDOG_TIMEOUT_SEC`, `MEM_SCRUB_DEFAULT_VAL`.
+  - DMA wrappers: `hl_asic_dma_alloc_*`, `hl_asic_dma_map/unmap_sgtable`, `hl_cpu_accessible_dma_pool_*`.
+  - Device-state helpers: `hl_device_status()`, `hl_device_operational()`, `hl_ctrl_device_operational()`.
+  - Lifecycle core: `device_early_init/fini`, `device_late_init/fini`, `hl_device_init`, `hl_device_fini`, `hl_device_reset`, `hl_device_cond_reset`.
+  - Process/release control: `hpriv_release`, `hl_device_release`, `device_kill_open_processes`, watchdog/reset work handlers.
+  - Heartbeat and event plumbing: `hl_device_heartbeat`, `hl_eq_heartbeat_event_handle`, `hl_notifier_event_send_all`.
+  - Error capture: `hl_capture_*`, `hl_handle_*`, `hl_enable_err_info_capture`.
+- Dependencies:
+  - Coordinates nearly every subsystem visible in this subset: CS rollback/waits, context management, decoder, VM/MMU, queues/CQs/EQ, debugfs/sysfs, firmware CPU messaging, PCI/DRM/hwmon, and many `asic_funcs` hooks.
+- Integration role:
+  - This is the orchestration hub. Other files provide subsystem mechanics; `device.c` decides when to initialize them, tear them down, freeze them during reset, expose them to userspace, and notify/reset on failures.
+  - Reset flow explicitly interacts with `command_submission.c` (`hl_cs_rollback_all`, wait abortion), `context.c` (`hl_get_compute_ctx`, kernel ctx init/release), `debugfs.c`, and `decoder.c`.
+- Risks:
+  - Reset flow is highly stateful: `in_reset`, `in_compute_reset`, scheduled hard-reset escalation, reset-on-device-release, watchdog-triggered reset, and firmware-bypass reset can all interact.
+  - Hard reset may kill user processes, wait for teardown, and reschedule itself if refs remain; failure paths can leave the device permanently disabled.
+  - `hl_device_cond_reset()` may postpone reset behind notifier delivery and a release watchdog; code consuming device state must handle the gap between error detection and actual reset.
+  - Initialization intentionally exposes DRM/cdev/debugfs even after some failures (`expose_interfaces_on_err`) so broken devices remain debuggable.
+- Study notes:
+  - Read init/reset/fini as one state machine, not three unrelated functions.
+  - The strongest coupling is between reset and submission: reset blocks new work, rolls back existing CSs, aborts waits, kills processes if needed, then rebuilds kernel context/MMU/queues.
+  - Heartbeat logic is split between PQ/EQ health observation and forced reset escalation; the `eq_heartbeat_received` flag is the key latch.

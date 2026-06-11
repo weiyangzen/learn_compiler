@@ -1,0 +1,91 @@
+## `sources/llvm-project/llvm/include/llvm/IR/InstrTypes.h`
+
+- Purpose: defines higher-level typed instruction families layered on top of `Instruction`: unary/binary ops, casts, compares, call-like instructions, operand bundles, and funclet pads. This is the main “typed IR API” header for constructing and interrogating many LLVM IR instructions.
+- Important symbols:
+  - `FastMathFlagsStorage`: mixin storage for FP-capable instructions.
+  - `UnaryInstruction` / `UnaryOperator` / `FPUnaryOperator`: 1-operand instruction scaffolding, creation helpers, and FP-specific subclassing for `FNeg`.
+  - `BinaryOperator` / `FPBinaryOperator`: 2-operand arithmetic/logical operators with factory helpers for FMF, `nsw`, `nuw`, `exact`, and “derived unary” forms like `CreateNeg`/`CreateNot`.
+  - `PossiblyDisjointInst`: `or` instruction wrapper using `SubclassOptionalData` bit `IsDisjoint`; marks `or` as add-equivalent when inputs do not overlap.
+  - `CastInst`: central cast factory/validation API, including `Create*OrBitCast`, pointer/integer/fp cast helpers, legality checks, no-op checks, and cast-pair elimination queries.
+  - `PossiblyNonNegInst`: typed view for `zext`/`uitofp` instructions that can carry the `nneg` property.
+  - `CmpInst`: shared compare base with the full `Predicate` enum, predicate transforms (`inverse`, `swapped`, ordered/unordered, strict/non-strict), and result-type creation for scalar/vector compares.
+  - `OperandBundleUse`, `OperandBundleDefT`: lightweight vs owning operand-bundle representations.
+  - `CallBase`: common call/invoke/callbr abstraction with operand layout, callee access, argument iteration, calling convention, attributes, memory-effects queries, operand-bundle schema, and cloning helpers.
+  - `FuncletPadInst`: EH funclet-pad base with parent pad and variadic argument handling.
+- Dependencies/configuration:
+  - Depends heavily on `Instruction.h`, `Function.h`, `Attributes.h`, `FMF.h`, `CallingConv.h`, `DerivedTypes.h`, `LLVMContext.h`, `OperandTraits.h`, and `Instruction.def`.
+  - Uses `DECLARE_TRANSPARENT_OPERAND_ACCESSORS` / `DEFINE_TRANSPARENT_OPERAND_ACCESSORS` and `OperandTraits` specializations to optimize operand access and allocate fixed operand counts via intrusive operand markers.
+  - Many non-inline behaviors are only declared with `LLVM_ABI`; semantics visible here are interface-level, not implementation-level.
+- Integration role:
+  - This header is where most LLVM IR transformations interact with typed instruction APIs instead of raw `Instruction`.
+  - `Instruction.def` is included multiple times to auto-generate per-op helpers such as `CreateAdd`, `CreateFNeg`, etc.
+  - `CallBase` is a central integration point between IR, attributes, calling conventions, operand bundles, and memory-effect modeling.
+- Risks:
+  - Many invariants are implicit: `PossiblyDisjointInst` only makes sense for `Or`; `PossiblyNonNegInst` only for `ZExt`/`UIToFP`; `CallBase` assumes a strict operand layout.
+  - Several APIs fall back to callee attributes when direct callsite attributes are absent; consumers must remember the distinction between “present on call” and “implied by callee”.
+  - Operand-bundle access has preconditions (`count < 2` for singleton lookup, valid bundle operand indices, no hung-off operands support).
+  - `mutateFunctionType`/`setCalledFunction` can desynchronize expectations if return types or signatures are mishandled.
+- Study notes:
+  - Read `UnaryOperator`/`BinaryOperator` as typed factories plus flag propagation helpers.
+  - `CmpInst::Predicate` is a key IR normalization surface; many transforms depend on swap/invert/strictness conversions.
+  - `CallBase` is worth studying as a memory layout API: arguments, bundle operands, subclass extras, then callee.
+
+## `sources/llvm-project/llvm/include/llvm/IR/Instruction.def`
+
+- Purpose: single opcode registry for LLVM instructions, consumed through repeated macro inclusion to generate enums, helper methods, and typed creation APIs elsewhere.
+- Important symbols/configuration:
+  - Macro families partition instructions into categories: `TERM`, `UNARY`, `BINARY`, `MEMORY`, `CAST`, `FUNCLETPAD`, `OTHER`.
+  - Default macro forwarding lets includers define only the hooks they need, usually via `HANDLE_INST` or category-specific handlers.
+  - Numeric opcode assignments are explicit and contiguous within categories:
+    - terminators `1..12`
+    - unary `13`
+    - binary `14..31`
+    - memory `32..38`
+    - cast `39..52`
+    - funclet pad `53..54`
+    - other `55..69`
+  - Includes notable opcodes such as `CallBr`, `Freeze`, `PtrToAddr`, and `UserOp1`/`UserOp2`.
+- Dependencies/configuration implications:
+  - No include guard by design; intended for X-macro reuse.
+  - Ordering is semantically important for casts; the file explicitly notes `CastInst::isEliminableCastPair` depends on cast opcode order.
+- Integration role:
+  - `Instruction.h` uses it to build opcode enums and range sentinels like `BinaryOpsBegin`/`End`.
+  - `InstrTypes.h` uses it to synthesize per-op constructor helpers such as `CreateFAdd`, `CreateNSWAdd`, etc.
+  - Any ABI- or bitcode-relevant consumer that relies on stable opcode numbering indirectly depends on this file’s ordering.
+- Risks:
+  - Reordering or renumbering breaks category range checks and any logic keyed to opcode ordering.
+  - Adding new instructions requires careful placement to preserve category boundaries and any ordering-sensitive algorithms.
+- Study notes:
+  - This is the canonical map from opcode number to semantic family.
+  - The explicit comments are valuable signals for stability constraints, especially around casts and terminators.
+
+## `sources/llvm-project/llvm/include/llvm/IR/Instruction.h`
+
+- Purpose: declares the core `Instruction` base class, its insertion/movement semantics in `BasicBlock`, metadata/debug-info interfaces, opcode classification, IR flags, side-effect queries, structural equivalence helpers, and generated opcode enums.
+- Important symbols:
+  - `InsertPosition`: abstraction over insertion points; wraps `BasicBlock` instruction iterators and supports null/end-style construction.
+  - `Instruction`: derives from `User` and intrusive list node, making every instruction both a value user and a basic-block list element.
+  - `succ_iterator` / `const_succ_iterator`: typed successor iteration over terminator operands.
+  - Metadata/debug support: `DbgLoc`, `MetadataIndex`, `Order`, `DebugMarker`, plus APIs for cloning/adopting/dropping debug records and manipulating metadata attachments.
+  - Opcode classification APIs: `isTerminator`, `isUnaryOp`, `isBinaryOp`, `isCast`, `isFuncletPad`, `isSpecialTerminator`, `isShift`, `isBitwiseLogicOp`, etc.
+  - Flag APIs: wrap flags (`nuw`, `nsw`), `exact`, `nneg`, fast-math flags, and umbrella helpers like `copyIRFlags`, `dropPoisonGeneratingAnnotations`, `dropUBImplyingAttrsAndMetadata`.
+  - Motion/lifetime APIs: `removeFromParent`, `eraseFromParent`, `insertBefore/After`, `moveBefore/After`, `moveBeforePreserving`, `comesBefore`, `getInsertionPointAfterDef`.
+  - Semantic queries: memory access, atomic/volatile/synchronizing behavior, throw/side-effect checks, safety-to-remove, equivalence checks.
+  - Generated enums: `TermOps`, `UnaryOps`, `BinaryOps`, `MemoryOps`, `CastOps`, `FuncletPadOps`, `OtherOps`, all sourced from `Instruction.def`.
+- Dependencies/configuration:
+  - Depends on `Value`, `User`, intrusive list support, metadata/debug types, `AtomicOrdering`, and bitfield helpers.
+  - Uses `Value::SubclassData` as a 16-bit packed storage area for subclasses; helper templates centralize bitfield access.
+  - Many behaviors are declaration-only here via `LLVM_ABI`, so this file exposes contract and invariants more than implementation.
+- Integration role:
+  - This is the base contract every concrete IR instruction obeys.
+  - Bridges three major concerns: SSA value semantics (`Value`/`User`), CFG placement (`BasicBlock` list operations), and semantic annotation (metadata, flags, side effects).
+  - The opcode enums and category range checks are the foundation used by `InstrTypes.h` typed wrappers.
+- Risks:
+  - APIs assume insertion/context invariants; several methods are explicitly undefined on unparented instructions.
+  - `SubclassData` is shared low-level storage, so bitfield layout mistakes in subclasses would be subtle and ABI-sensitive.
+  - Debug-info preservation is intertwined with movement APIs; using the wrong move variant risks incorrect debug record placement.
+  - Many predicates are cheap range checks over opcode numbers, so correctness depends on `Instruction.def` category contiguity.
+- Study notes:
+  - Mentally split `Instruction` into four responsibilities: opcode taxonomy, list-node placement, metadata/debug handling, and semantic flags/queries.
+  - The “generated enum from X-macro file” pattern is central: `Instruction.def` drives both numeric identity and many higher-level helpers.
+  - For IR transform work, the highest-signal APIs here are movement methods, flag-copy/drop methods, and equivalence/side-effect predicates.

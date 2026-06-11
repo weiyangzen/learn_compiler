@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/net/ethernet/faraday/ftmac100.c
+
+Source group: `group-002449-d47895d9322a`
+Grouped report: `Docs/researches/groups/group-002449-d47895d9322a_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/faraday/ftmac100.c`
+Purpose: platform Ethernet MAC driver for Faraday FTMAC100, implementing probe/remove, netdev ops, MDIO/MII, NAPI, IRQ handling, DMA descriptor rings, and ethtool hooks. Important symbols: `struct ftmac100`, fixed ring sizes (`RX_QUEUE_ENTRIES=128`, `TX_QUEUE_ENTRIES=16`), single-buffer RX/TX flow, `ftmac100_start_hw()`, `ftmac100_poll()`, `ftmac100_hard_start_xmit()`, and `ftmac100_probe()`. Dependencies/integration: Linux netdev, DMA API, platform bus, `mii_if_info`, and register/descriptor definitions from `ftmac100.h`; it binds via OF compatible `"andestech,atmac100"`. Risks: RX/TX descriptor sideband pointers are stored in `unsigned int` fields (`rxdes3`/`txdes3`), which is pointer-width sensitive; RX drops all multi-segment packets; error handling after `ftmac100_alloc_rx_page()` in RX fast path does not visibly branch on allocation failure; reset timing is hardware-quirk driven and weakly specified. Study notes: receive path is page-backed and converts pages into `skb` frags, small packets are copied linear, interrupts are fully masked during NAPI polling, and MTU > `ETH_DATA_LEN` is supported only by enabling `FTMAC100_MACCR_RX_FTL` rather than true jumbo segmentation.

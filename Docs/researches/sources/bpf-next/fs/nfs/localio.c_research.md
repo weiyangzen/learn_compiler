@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/fs/nfs/localio.c
+
+Source group: `group-003611-96cd19a35b71`
+Grouped report: `Docs/researches/groups/group-003611-96cd19a35b71_research.md`
+
+## `sources/bpf-next/fs/nfs/localio.c`
+Implements NFS LOCALIO, allowing eligible clients to bypass network RPC data transfer and operate on locally opened server filehandles. Key pieces: LOCALIO RPC mini-program (`nfslocalio_program`, `nfs_localio_procedures`), locality probe flow (`nfs_local_probe`, `nfs_local_probe_async`, `nfs_server_uuid_is_local`), local filehandle open (`nfs_local_open_fh`), local read/write execution (`nfs_local_doio`, `nfs_local_do_read/write`), DIO segmentation/alignment handling (`nfs_local_dio`, `nfs_local_iters_setup_dio()`), and local commit/fsync (`nfs_local_commit`). Dependencies span NFS client state, NFSD-side file abstractions (`nfsd_file` via `nfslocalio.h` indirection), workqueues, VFS `read_iter/write_iter/fsync`, and tracing. Integration role: an alternate execution backend beneath page I/O and commit paths, preserving NFS result structures (`nfs_pgio_header`, write verifiers, fattrs) so upper layers stay protocol-shaped. Risks/study notes: locality is gated by AUTH_SYS and runtime `localio_enabled`; misaligned DIO is split into up to 3 iterators and may fall back to buffered I/O; completion can be synchronous or AIO-backed and is bounced to workqueues because RPC completion hooks are not BH-safe; verifier handling is synthetic and tied to server boot timestamps, so error paths reset boot verifier state.

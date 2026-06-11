@@ -1,0 +1,7 @@
+# Research: sources/binutils-gdb/ld/testsuite/ld-z80/dummy2.s
+
+Source group: `group-000507-f31977489f39`
+Grouped report: `Docs/researches/groups/group-000507-f31977489f39_research.md`
+
+## `sources/binutils-gdb/ld/testsuite/ld-z80/dummy2.s`
+Purpose: same as `dummy1.s` without exported `_start`. Integration role is alternate filler object. Minimal.

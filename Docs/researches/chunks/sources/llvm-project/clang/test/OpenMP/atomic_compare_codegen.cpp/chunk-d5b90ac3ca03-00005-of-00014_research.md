@@ -1,0 +1,13 @@
+## `sources/llvm-project/clang/test/OpenMP/atomic_compare_codegen.cpp`
+
+This chunk is a FileCheck-heavy Clang OpenMP codegen test. The visible portion checks LLVM IR emitted for OpenMP atomic compare-style operations across scalar types: signed/unsigned 8-, 16-, 32-, and 64-bit integers plus `float` and `double`.
+
+Important checked symbols include `@cxevd`, `@ucxevd`, `@sxevd`, `@usxevd`, `@ixevd`, `@uixevd`, `@lxevd`, `@ulxevd`, `@llxevd`, `@ullxevd`, `@fxevd`, and `@dxevd`. The local allocas follow a consistent naming scheme: `X` target value, `V` captured/return value, `E` comparison expression, and `D` desired replacement value. The chunk also contains the start of a `SIMD-ONLY0` check for `@foo`, where compare/update logic lowers to ordinary branches, loads, stores, casts, and phis rather than atomic instructions.
+
+The core dependency is LLVM IR checking through `FileCheck` prefixes such as `CHECK` and `SIMD-ONLY0`. Runtime integration is visible through calls to `@__kmpc_flush(ptr @[[GLOB1]])`, expected after stronger OpenMP memory-order cases. ABI/codegen details under test include pointer-sized atomic operations, explicit alignment (`i8` align 1, `i16` align 2, `i32`/`float` align 4, `i64`/`double` align 8), and floating-point `cmpxchg` represented by bitcasting `float` to `i32` and `double` to `i64`.
+
+The test validates mapping from source-level compare semantics to LLVM atomics: signed integer min/max use `atomicrmw min`/`max` plus `icmp slt`/`sgt`; unsigned variants use `umin`/`umax` plus `icmp ult`/`ugt`; floating variants use `fmin`/`fmax` plus ordered `fcmp olt`/`ogt`. Equality-based compare-and-swap uses `cmpxchg`, extracting both the previous value and success bit. Some forms store the old value directly, some select between the expression and old value, and some branch to conditionally store only on failure.
+
+Memory-order coverage is broad: `monotonic`, `acq_rel acquire`, `acquire acquire`, `release monotonic`, and `seq_cst seq_cst` are all checked. This makes the file an integration test for Clang’s OpenMP atomic lowering rules, LLVM atomic instruction selection, OpenMP memory-order handling, and runtime flush insertion.
+
+Risks are mostly brittleness and semantic precision. The checks use dense `CHECK-NEXT` sequences and numbered temporaries, so harmless IR scheduling or naming changes can cause large failures. Floating-point behavior is especially sensitive because ordered comparisons affect NaN semantics. The `SIMD-ONLY0` portion is also important because it checks that the same source constructs lower to scalar control flow in that mode, not to atomics.

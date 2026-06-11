@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/net/ethernet/marvell/octeontx2/af/rvu.c
+
+Source group: `group-002536-3af5a3582ba9`
+Grouped report: `Docs/researches/groups/group-002536-3af5a3582ba9_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/marvell/octeontx2/af/rvu.c`
+- Purpose: main RVU Admin Function PCI driver. It owns AF probe/remove, hardware discovery/reset, resource allocation, PF/VF mailbox transport, SR-IOV enablement, interrupt registration, FLR handling, and top-level integration of NPA/NIX/NPC/CGX/CPT/MCS/PTP subsystems.
+- Important symbols/configuration: `rvu_id_table`, module params `mkex_profile`/`kpu_profile`, resource bitmap helpers (`rvu_alloc_rsrc*`, `rvu_free_rsrc*`), block discovery/setup (`rvu_check_block_implemented`, `rvu_setup_*_hw_resource`), mailbox dispatch (`rvu_process_mbox_msg`, `__rvu_mbox_handler`), MSI-X allocation/mapping, and FLR pipeline (`__rvu_flr_handler`).
+- Core behavior: `rvu_probe()` sequences PCI enablement, region mapping, `ptp_get()`, full block reset, capability detection, block/resource setup, mailbox init, FLR/IRQ/devlink setup, SR-IOV enablement, debugfs init, optional `ptp_start()`, and AF interrupt memory allocation. The mailbox path uses the generated `MBOX_MESSAGES` table to dispatch handlers in many other files. Resource attach/detach logic (`rvu_mbox_handler_attach_resources`, `rvu_detach_rsrcs`) is the main ownership layer for NPA/NIX/SSO/SSOW/TIM/CPT LFs. FLR teardown carefully orders dependent block cleanup.
+- Dependencies/integration: directly integrates `ptp.c`, `rvu_cgx.c`, `rvu_cn10k.c`, NPC/NIX/NPA/CPT/MCS modules, firmware data (`struct rvu_fwdata`), and CN20K-specific alternate mailbox helpers. Driver init registers `cgx_driver`, `ptp_driver`, `mcs_driver`, then `rvu_driver`, so AF intentionally depends on side-driver availability.
+- Risks: initialization/teardown order is critical and dense; any new failure path must preserve the unwind chain. Resource and MSI-X state are partly mirrored in software (`fn_map`, `msix_lfmap`) and hardware, so mismatched updates would leak resources or break VF interrupts. Mailbox handling mixes locked (`TYPE_AFPF`) and unlocked (`TYPE_AFVF`) paths; concurrency reasoning matters around shared structures. `ptp_get()` probe deferral means AF startup can fail on missing PTP driver binding.
+- Study notes: this file is the control-plane hub. Follow call chains from `rvu_probe()`, `rvu_process_mbox_msg()`, and `__rvu_flr_handler()` first; most subsystem behavior hangs off those three paths.

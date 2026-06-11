@@ -1,0 +1,15 @@
+# Research: sources/babeltrace/src/plugins/ctf/common/metadata/ctf-ir.hpp
+
+Source group: `group-000027-c0a9d2f3efe3`
+Grouped report: `Docs/researches/groups/group-000027-c0a9d2f3efe3_research.md`
+
+## `sources/babeltrace/src/plugins/ctf/common/metadata/ctf-ir.hpp`
+- Purpose: defines the common CTF metadata intermediate representation for the `ctf` plugin, spanning field classes, clock/data-stream/event-record/trace classes, selector locations, and adapters to optional libbabeltrace2 objects.
+- Core architecture: `Fc<UserMixinsT>` is the polymorphic base for all field classes, carrying `FcType`, alignment, optional attributes, visitor dispatch, clone support, and a borrowed `bt2::FieldClass`. The hierarchy is explicitly documented and split into fixed-length scalars, varlen integers, strings, blobs, arrays, structs, optionals, and variants.
+- Extensibility mechanism: `UserMixinsT` lets callers inject per-class state/behavior by inheritance. Constructors thread mixin values through the hierarchy, and `DefUserMixins` provides empty defaults. This is a deliberate compile-time customization point, but it requires all mixins used by `clone()` to remain copy-constructible.
+- Type system details: `FcType` values are bitwise-composed trait masks via `internal::FcTypeTraits`; all `isXxx()` queries on `Fc` exploit those bits instead of RTTI. `asXxx()` helpers then `static_cast` after `BT_ASSERT_DBG` checks.
+- Important symbols/configuration: `ByteOrder`, `BitOrder`, `DispBase`, `StrEncoding`, `Scope`, `UIntFieldRole`, `ClkOffset`, `ClkOrigin`, `OptAttrs`, and `defaultBlobMediaType` encode metadata semantics directly in the IR. `FieldLoc` supports absolute and relative paths, including `std::nullopt` path segments for “go to parent structure field”.
+- Compound/container behavior: arrays, structs, optionals, and variants own nested `Fc` objects via `unique_ptr`; variants/options and struct members clone nested field classes in copy constructors. `StructFc` and `VariantFc` provide name lookup by linear scan and keep effective alignment as the max of child alignments and minimum alignment.
+- Integration role: this header is the schema backbone for metadata parsing and decoding. `fcContainsUIntFcWithRole()` recursively traverses field trees using `ConstFcVisitor`, and `DataStreamCls` caches whether packet context contains a `DefClkTs` role, which feeds runtime decoding decisions.
+- Dependency surface: depends on bt2 wrappers (`clock-class.hpp`, `field-class.hpp`, `trace-ir.hpp`), `bt2c::DataLen`, wise-enum macros, assertions, and range-set utilities from `int-range-set.hpp`. It is header-only and template-heavy, so ABI and compile-time cost are significant.
+- Risks/study notes: many invariants are assertion-only (`BT_ASSERT`/`BT_ASSERT_DBG`), so malformed construction may only fail in debug or at specific call sites. Some setters replace owned child field classes without recomputing parent effective alignment or cached role flags, so correctness may rely on objects being treated as mostly immutable after construction. Name/ID lookup maps in `DataStreamCls`/`TraceCls` are populated only through `add...Cls()` helpers.

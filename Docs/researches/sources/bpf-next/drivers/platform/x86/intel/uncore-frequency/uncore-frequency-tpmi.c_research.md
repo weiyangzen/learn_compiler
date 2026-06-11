@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/platform/x86/intel/uncore-frequency/uncore-frequency-tpmi.c
+
+Source group: `group-003088-68fd7b375601`
+Grouped report: `Docs/researches/groups/group-003088-68fd7b375601_research.md`
+
+## `sources/bpf-next/drivers/platform/x86/intel/uncore-frequency/uncore-frequency-tpmi.c`
+Purpose: TPMI-backed Intel uncore frequency driver that exposes per-cluster and optional package-root uncore controls through the shared uncore-frequency core instead of MSR 0x620/0x621. Important symbols: `tpmi_uncore_struct`, `tpmi_uncore_power_domain_info`, `tpmi_uncore_cluster_info`, `uncore_probe()`, `uncore_read()/uncore_write()`, MMIO bitfields for control/status and efficiency-latency control, plus `set_domain_id()`/`set_cdie_id()` for topology mapping. Dependencies/integration: binds auxiliary device `"intel_vsec.tpmi-uncore"`, consumes TPMI helpers (`tpmi_get_feature_status()`, `tpmi_get_resource_count()`, `tpmi_get_resource_at_index()`, `tpmi_get_platform_data()`), exports entries via `uncore_freq_common_init()` and `uncore_freq_add_entry()`, and relies on topology helpers and `tpmi_power_domains.h` agent/domain conventions. Risks/study notes: root-domain reads aggregate min/max across all clusters and root writes fan out to all clusters; write-blocked firmware state is enforced, but non-root writes are additionally constrained by cached package min/max ratios; domain ID assignment uses global static partition state guarded by `domain_lock`, so package/partition interactions are worth tracing if multiple OOB partitions coexist.

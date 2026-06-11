@@ -1,0 +1,102 @@
+## `sources/llvm-project/clang/test/CodeGen/AArch64/sve-intrinsics/acle_sve_cvt.c`
+- Purpose: exhaustive Clang CodeGen regression test for SVE ACLE `svcvt*` conversions between signed/unsigned integer vectors and `f16/f32/f64`, plus float-width-to-float-width conversions.
+- Important symbols/config:
+  - `MODE_ATTR` expands to `__arm_streaming` under `__ARM_FEATURE_SME`, so the same wrappers are validated for SVE and SME streaming mode parsing/codegen.
+  - `SVE_ACLE_FUNC` switches between normal and overloaded ACLE spellings via `SVE_OVERLOADED_FORMS`.
+  - `RUN:` lines cover C and C++, overloaded and non-overloaded forms, `+sve` and assembly-only acceptance under `+sme`.
+- Dependencies:
+  - `#include <arm_sve.h>` for ACLE vector types/intrinsics.
+  - LLVM IR intrinsics such as `llvm.aarch64.sve.fcvtzs*`, `fcvtzu*`, `scvtf*`, `ucvtf*`, `fcvt*`, and `convert.from.svbool`.
+- Integration role:
+  - Verifies Clang lowers each ACLE wrapper to the expected SVE IR intrinsic and applies predicate-shape narrowing correctly (`svbool_t` becomes `nxv8i1`, `nxv4i1`, or `nxv2i1` depending on element width).
+  - Confirms `_z/_m/_x` policy semantics:
+    - `_z`: inactive lanes get `zeroinitializer`
+    - `_m`: inactive lanes preserve the explicit `inactive` operand
+    - `_x`: inactive lanes are `undef`
+- Risks:
+  - The file is auto-generated and very large, so check drift or accidental omission is hard to notice manually.
+  - `_x` expectations intentionally encode undefined inactive lanes; misunderstanding that policy would cause false “bugs”.
+  - Several conversions use specialized intrinsic names (`i32f16`, `f16i64`, etc.) instead of the more regular `nxv*` naming, so backend naming changes can break many checks.
+- Study notes:
+  - Good reference for how SVE predicate width tracks destination lane count, not source vector width.
+  - Shows that Clang tests both symbol spelling and ABI/mangling stability, not just IR opcode choice.
+
+## `sources/llvm-project/clang/test/CodeGen/AArch64/sve-intrinsics/acle_sve_cvtnt.c`
+- Purpose: targeted CodeGen test for `svcvtnt_bf16_f32_{x,m}`, the narrowing convert from `f32` to `bf16`.
+- Important symbols/config:
+  - Requires `+bf16` in addition to `+sve`; all `RUN:` lines use `-fclang-abi-compat=latest`.
+  - Uses the same `MODE_ATTR` and `SVE_ACLE_FUNC` pattern as other SVE tests.
+- Dependencies:
+  - `arm_sve.h`
+  - LLVM intrinsic `llvm.aarch64.sve.fcvtnt.bf16f32.v2`
+  - Predicate conversion through `llvm.aarch64.sve.convert.from.svbool.nxv4i1`
+- Integration role:
+  - Confirms Clang routes both `_x` and `_m` front-end spellings to the `fcvtnt` intrinsic with the existing `even` `svbfloat16_t` accumulator passed through.
+  - Also validates C++ mangled entry points and overloaded-form spellings.
+- Risks:
+  - Coverage is intentionally narrow: only `bf16 <- f32`, only `_x` and `_m`, and only one intrinsic family.
+  - `_x` and `_m` lower identically here, so this test would not catch a front-end semantic distinction if one were expected elsewhere.
+- Study notes:
+  - `fcvtnt` differs from ordinary `cvt` tests because it merges into an existing `svbfloat16_t` result rather than starting from zero/undef/inactive-policy material.
+
+## `sources/llvm-project/clang/test/CodeGen/AArch64/sve-intrinsics/acle_sve_div.c`
+- Purpose: CodeGen coverage for `svdiv` and `svdiv_n` across signed/unsigned integers and floating-point element types, with `_z/_m/_x` policies.
+- Important symbols/config:
+  - Same shared test harness macros as the other files.
+  - Includes vector-vector and vector-scalar (`_n_`) forms.
+- Dependencies:
+  - `arm_sve.h`
+  - IR intrinsics `llvm.aarch64.sve.sdiv*`, `udiv*`, `fdiv*`, plus `.u` suffixed variants for `_x` forms.
+  - Scalar forms rely on explicit broadcast in IR via `insertelement` + `shufflevector`.
+- Integration role:
+  - Validates that `_z` zeroes inactive lanes before division via `select`, `_m` uses the original vector directly, and `_x` lowers to the “unpredicated-inactive” `.u` intrinsic variants.
+  - Confirms scalar ACLE helpers become vector splats before intrinsic invocation.
+- Risks:
+  - Division-by-zero behavior is not functionally exercised; this is structural IR testing only.
+  - `_x` path differences are subtle and backend-name sensitive (`sdiv.u`, `udiv.u`, `fdiv.u`), so renames would break checks broadly.
+  - No immediate tests for narrower integer widths here; coverage is focused on 32/64-bit ints and `f16/f32/f64`.
+- Study notes:
+  - `_z` integer and float forms show the same masking pattern: predicate conversion, lane select, then intrinsic call.
+  - Useful example of how ACLE scalar overloads are represented in LLVM IR without special scalar intrinsics.
+
+## `sources/llvm-project/clang/test/CodeGen/AArch64/sve-intrinsics/acle_sve_divr.c`
+- Purpose: CodeGen regression test for reverse-division intrinsics `svdivr` and `svdivr_n`, again across signed/unsigned integer and floating-point types and `_z/_m/_x` variants.
+- Important symbols/config:
+  - Same compile matrix and macro harness as `acle_sve_div.c`.
+  - Reverse semantics are encoded by operand order in the expected IR.
+- Dependencies:
+  - `arm_sve.h`
+  - IR intrinsics `llvm.aarch64.sve.sdivr*`, `udivr*`, `fdivr*` for ordinary predicated forms.
+  - `_x` cases reuse `.u` division intrinsics with operands swapped instead of dedicated `*divr.u` names.
+- Integration role:
+  - Ensures Clang preserves reverse-division semantics:
+    - direct `svdivr*` intrinsics for `_z/_m`
+    - swapped operands to `.u` intrinsics for `_x`
+  - Scalar reverse forms similarly splat the scalar and place it on the numerator side.
+- Risks:
+  - The `_x` lowering is easy to regress because it depends on operand reversal rather than just intrinsic-family selection.
+  - Like `div.c`, this is structural only; it does not validate runtime arithmetic edge cases.
+- Study notes:
+  - Best file here for understanding how Clang models “reverse” ACLE operations when LLVM has mixed intrinsic support between policy variants.
+  - Comparing this file against `acle_sve_div.c` highlights exactly which expectations change: intrinsic name, operand order, or both.
+
+## `sources/llvm-project/clang/test/CodeGen/AArch64/sve-intrinsics/acle_sve_dot.c`
+- Purpose: CodeGen test for SVE dot-product intrinsics `svdot`, scalar-splat forms `svdot_n`, and lane-indexed forms `svdot_lane`.
+- Important symbols/config:
+  - Covers signed and unsigned accumulators:
+    - `s32/u32` accumulate from `i8`/`u8`
+    - `s64/u64` accumulate from `i16`/`u16`
+  - Lane tests use fixed immediates embedded in the expected intrinsic call.
+- Dependencies:
+  - `arm_sve.h`
+  - IR intrinsics `llvm.aarch64.sve.sdot*`, `udot*`, including `.lane` variants.
+  - Scalar `_n` forms again rely on explicit splat generation.
+- Integration role:
+  - Confirms Clang maps ACLE dot-product spellings to the correct signed/unsigned intrinsic family and accumulator width.
+  - Verifies immediate lane arguments are passed as compile-time constants in the IR.
+- Risks:
+  - Lane-index coverage is spot-check based, not exhaustive; out-of-range diagnostic behavior is not visible here.
+  - Dot-product semantics depend heavily on element packing width, so a type mismatch in headers or builtin definitions would be serious but may only surface in a subset of these checks.
+- Study notes:
+  - This file is compact but useful for seeing three common ACLE lowering patterns side by side: direct vector intrinsic, scalar broadcast form, and immediate-lane form.
+  - The accumulator-first calling convention is consistent across all tested variants.

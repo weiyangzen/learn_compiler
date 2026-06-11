@@ -1,0 +1,93 @@
+## `sources/lttng-modules/src/lttng-abi.c`
+- Purpose: kernel-facing ABI shim for LTTng control operations. It exposes `/proc/lttng` ioctls, creates anon-inode-backed fds for sessions, channels, metadata streams, event notifiers, counters, and per-stream ring-buffer access.
+- Important symbols/config:
+  - `lttng_ioctl()` is the top-level control entrypoint for session creation, version queries, tracepoint/syscall lists, quiescence, calibration, and event-notifier group creation.
+  - File-op tables partition behavior by object type: `lttng_session_fops`, `lttng_channel_fops`, `lttng_metadata_fops`, `lttng_event_session_fops`, `lttng_event_session_enabler_fops`, `lttng_event_notifier_*_fops`, `lttng_counter_fops`.
+  - Kernel-version split: `proc_ops` vs `file_operations` for `/proc/lttng`.
+  - Feature gates: `CONFIG_COMPAT`, `CONFIG_HAVE_SYSCALL_TRACEPOINTS`, `CONFIG_LTTNG_EXPERIMENTAL_COUNTER`.
+- Dependencies:
+  - Heavy coupling to LTTng core/session/event APIs (`lttng_session_create`, `lttng_event_*`, `lttng_kernel_counter_*`, `lttng_metadata_output_channel`).
+  - Ring buffer integration through `lib_ring_buffer_*` and transport-specific ops from channel/event-notifier backends.
+  - User ABI structs from `lttng/abi.h` and compatibility structs from `lttng/abi-old.h`.
+- Integration role:
+  - This is the object lifecycle hub: it translates user ABI requests into internal session/channel/event/counter objects and binds them to fd semantics.
+  - It also adapts raw ring-buffer ioctls for metadata and data streams, adding LTTng-specific pre/post behavior such as metadata flushing, coherence reporting, and stream statistics getters.
+  - Old/new ABI coexistence is handled inline by command translation and struct conversion helpers.
+- Risks:
+  - Large user-input surface: many `copy_from_user`, length fields, variable-sized trailing payloads, and pointer-chasing paths. Safety depends on strict length checks like `len <= PAGE_SIZE`, enum validation, and padding validation.
+  - Lifetime/refcount complexity is high: most create paths pair `anon_inode_getfile`, `lttng_file_ref_get/put`, `fput`, `fd_install`, and session/global locking. Error-path imbalance would leak references or prematurely free owner objects.
+  - Some paths intentionally tolerate no failure after object creation; those invariants matter for teardown.
+  - Feature support is uneven: several instrumentation types or operations explicitly return `-EINVAL`, `-ENOSYS`, or `WARN_ON_ONCE`.
+- Study notes:
+  - Read by object family: top-level control fd, session fd, channel fd, metadata stream fd, counter fd, notifier group fd.
+  - The event creation trio is split by destination: recorder enablers, counter enablers, and notifier enablers/events.
+  - Counter key parsing is notable ABI code: only one dimension is accepted, tokenized string/event-name keys are supported, integer keys are rejected here.
+
+## `sources/lttng-modules/src/lttng-bytecode-interpreter.c`
+- Purpose: executes LTTng filter/capture bytecode at event runtime, producing either accept/reject decisions or capture outputs.
+- Important symbols/config:
+  - `lttng_bytecode_interpret()` is the main VM; it uses either a switch loop or computed-goto dispatch depending on `INTERPRETER_USE_SWITCH`.
+  - String helpers: `get_char()`, `parse_char()`, `stack_strcmp()`, `stack_star_glob_match()`.
+  - Dynamic access helpers: `context_get_index()`, `dynamic_get_index()`, `dynamic_load_field()`, `lttng_bytecode_interpret_format_output()`.
+  - Entry wrappers: `lttng_bytecode_interpret_error()` and `lttng_kernel_interpret_event_filter()`.
+- Dependencies:
+  - Runtime metadata/types from `lttng-bytecode.h` and `events-internal.h`.
+  - String globbing via `strutils_star_glob_match_char_cb`.
+  - User-memory reads rely on `lttng_access_ok`, `__copy_from_user_inatomic`, and `lttng_copy_from_user_check_nofault`.
+- Integration role:
+  - Consumes bytecode already validated/specialized elsewhere and runs it against event payload/context stack data plus probe context.
+  - Bridges from VM register state to filter result enums or structured capture output.
+  - Supports root/context/payload traversal plus dynamic field loading for composed types.
+- Risks:
+  - Many floating-point/double-related opcodes are hard-disabled with `BUG_ON(1)` or `-EINVAL`; correctness depends on earlier validation/specialization preventing those opcodes from reaching runtime.
+  - Nested struct/variant handling is intentionally incomplete; several paths reject them at runtime.
+  - User-string access is fault-tolerant by treating invalid access as end-of-string/zero, which is safe but can silently alter matching behavior.
+  - Specialized fast-path loads like `BYTECODE_OP_LOAD_FIELD_S16/U32/...` bypass generic checks and assume prior specialization chose a safe form.
+- Study notes:
+  - The interpreter is stack-machine based, but it caches top registers in `ax`/`bx` for speed.
+  - Generic traversal uses `REG_PTR` plus `LOAD_ROOT_*` / `LOAD_OBJECT`; specialization shrinks many operations into fixed fast paths.
+  - For understanding runtime behavior, compare this file directly with `lttng-bytecode-specialize.c` and `lttng-bytecode-validator.c`.
+
+## `sources/lttng-modules/src/lttng-bytecode-specialize.c`
+- Purpose: rewrites validated generic bytecode into a more concrete, event-specific form by resolving payload/context symbol lookups and replacing generic loads/comparators with specialized opcodes and side-data.
+- Important symbols/config:
+  - `lttng_bytecode_specialize()` is the pass driver.
+  - Runtime side-data management: `bytecode_reserve_data()` and `bytecode_push_data()`.
+  - Specialization helpers: `specialize_load_field()`, `specialize_get_index()`, `specialize_context_lookup()`, `specialize_payload_lookup()`, `specialize_load_object()`.
+- Dependencies:
+  - Needs event schema metadata (`lttng_kernel_event_desc`, field/type descriptors, context tables) from `events-internal.h`.
+  - Uses `bytecode_runtime->data` as an auxiliary area for resolved `bytecode_get_index_data`.
+- Integration role:
+  - Sits between validation and interpretation: generic ops like `GET_SYMBOL` become `GET_INDEX_U16`, and generic `LOAD_FIELD` may become fixed-width loads when byte order and user-memory constraints allow it.
+  - Encodes resolved field metadata into `runtime->data` so the interpreter can execute without name lookups.
+- Risks:
+  - App-context root traversal is not implemented; nested structs/variants are also rejected.
+  - Arrays/sequences only specialize for bytewise integer element types; string-vs-nonstring encoding changes object modeling.
+  - The pass mutates opcode stream in place and grows side-data dynamically; offset/allocation correctness is critical.
+  - Double support is still rejected, so numeric specialization is effectively integer-only here.
+- Study notes:
+  - `specialize_load_object()` defines the type-model contract consumed later by the interpreter.
+  - Payload lookup computes stack offsets manually from event field layout conventions visible here; this is important for ABI/runtime coupling.
+  - The distinction between “root lookup” and “nested indexing” is central: symbol resolution happens first, then `GET_INDEX_*` specializes further traversal.
+
+## `sources/lttng-modules/src/lttng-bytecode-validator.c`
+- Purpose: validates raw bytecode before specialization/runtime use, checking structural bounds, control-flow soundness, stack typing, and rejecting unsupported or already-specialized instructions from user input.
+- Important symbols/config:
+  - Merge-point machinery: `mp_node`, `mp_table`, `merge_point_add_check()`, `merge_points_compare()`.
+  - Core passes: `lttng_bytecode_validate_load()` and `lttng_bytecode_validate()`.
+  - Validation helpers: `bytecode_validate_overflow()`, `validate_instruction_context()`, `validate_instruction_all_contexts()`, `validate_load()`, `exec_insn()`.
+- Dependencies:
+  - Uses `vstack` type-flow state and bytecode opcode/operand structs from `lttng-bytecode.h`.
+  - Hashing via `jhash_1word` for merge-point buckets.
+- Integration role:
+  - First defensive barrier for user-supplied bytecode.
+  - `validate_load()` specifically ensures callers do not inject already-specialized load instructions.
+  - Full validation simulates stack effects and branch joins so later specialization/interpreter code can assume sane control flow and operand classes.
+- Risks:
+  - Unsupported feature surface is broad: floating point, specialized loads from input, loops, and several advanced ops are rejected.
+  - Dynamic typing is allowed in some paths as `REG_TYPE_UNKNOWN`; later passes must refine it correctly.
+  - Branch merge consistency is essential: differing stack shapes/types at a join are hard errors.
+- Study notes:
+  - `bytecode_validate_overflow()` is the low-level size/bounds gate; `exec_insn()` is the abstract execution model; `validate_instruction_context()` enforces type rules at each PC.
+  - Control flow is intentionally acyclic: logical `AND`/`OR` record forward merge points, and backward jumps are rejected.
+  - This file explains why the interpreter can safely assume many opcodes never appear at runtime.

@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/nbif/nbif_6_3_1_sh_mask.h`
+
+**Purpose:** Generated AMDGPU register bitfield header for NBIF 6.3.1. This chunk defines C preprocessor `*_SHIFT` and `*_MASK` constants for NBIF/PCIe configuration-space registers, not register addresses or access logic.
+
+**Important symbols/configuration:** The file starts with an include guard `_nbif_6_3_1_SH_MASK_HEADER`. Visible address blocks include `nbif_bif_cfg_dev0_rc_bifcfgdecp`, `nbif_bif_cfg_dev0_epf0_bifcfgdecp`, and the beginning of `nbif_bif_cfg_dev0_epf0_vf0_bifcfgdecp`. Major register families covered include `IRQ_BRIDGE_CNTL`, PF0 PCI config fields such as vendor/device IDs, command/status, class/header/BAR/ROM registers, PCIe capability/link/device control/status registers, MSI/MSI-X, vendor-specific extended capabilities, VC, AER, resizable BAR, power budget, DPA, secondary PCIe, lane equalization, ACS, PASID, LTR, ARI, SR-IOV, DLF, 16GT/32GT link fields, and margining lane controls. The VF0 section mirrors a subset of PF0 PCI/PCIe/MSI/MSI-X/AER-related definitions.
+
+**Dependencies:** This header has no visible includes and exposes only macros. Consumers must provide register read/write helpers and likely pair these masks with address/offset definitions from other generated ASIC headers, which are not present in this chunk.
+
+**Integration role:** It is low-level hardware ABI metadata for AMD DRM code. Driver code can use these constants to extract or program NBIF PCIe configuration fields with expressions like `(value & FIELD_MASK) >> FIELD_SHIFT` or by composing masked values for writes.
+
+**Risks:** These constants encode hardware layout directly, so off-by-one shifts or stale generated data would cause incorrect PCIe/NBIF programming. Several fields are control/status/error related, so callers must know access semantics such as reserved bits, write-one-to-clear status, and capability-dependent writes; this header does not enforce any of that. Macros use `L`-suffixed constants, so type width expectations should be handled carefully in mixed 32/64-bit expressions. The chunk ends mid-definition at `BIF_CFG_DEV0_EPF0_VF0_PCIE_UNCORR_ERR_STATUS__UNEXP_CPL_STATUS_MASK`, so the visible source is incomplete.
+
+**Study notes:** Treat this as declarative register-schema data, not logic. The naming pattern is `REGISTER__FIELD__SHIFT` and `REGISTER__FIELD_MASK`; fields named `*_MASK` produce doubled names such as `...__DLP_ERR_MASK_MASK`. The PF0 and VF0 sections are useful for comparing physical-function versus virtual-function PCIe capability exposure, especially around SR-IOV, MSI/MSI-X, AER, BAR sizing, ACS/PASID/ARI, and high-speed link training fields.

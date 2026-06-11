@@ -1,0 +1,15 @@
+# Research: sources/llvm-project/llvm/lib/Target/AArch64/AArch64SchedNeoverseN2.td
+
+Source group: `group-006415-4dcfeff8f0e3`
+Grouped report: `Docs/researches/groups/group-006415-4dcfeff8f0e3_research.md`
+
+## `sources/llvm-project/llvm/lib/Target/AArch64/AArch64SchedNeoverseN2.td`
+- Purpose: full Neoverse N2 scheduling model, broader than N1 because it covers scalar AArch64, ASIMD/FP, pointer authentication, MTE/tag ops, crypto, BF16, and extensive SVE/SVE2-style instruction scheduling.
+- Important configuration: `NeoverseN2Model` sets `IssueWidth=5`, `MicroOpBufferSize=160`, `LoadLatency=4`, `MispredictPenalty=10`, `LoopMicroOpBufferSize=16`, `CompleteModel=1`. `UnsupportedFeatures` excludes SME and specific newer features (`HasSVE2p1`, `HasSVEB16B16`, `HasPAuthLR`, `HasCPA`, `HasCSSC`, `HasMOPS`, `HasMOPS_GO`).
+- Resource model: 13 issue pipelines are modeled explicitly: branch, integer single-cycle, two multicycle integer pipes, two-store/load address resources plus a third load pipe, store-data, two FP/ASIMD pipes, and a dedicated flags unit `N2UnitFlg`. Groups `N2UnitV`, `N2UnitM`, `N2UnitL`, `N2UnitI` are heavily reused by write classes.
+- Key symbols: large `N2Write_*` families encode latency/µop/resource shapes across 0,1,2,...27 µop cases; predicate-controlled variants (`N2Write_0or1c_1I`, `N2Write_Arith`, `N2Write_Logical`, `N2Write_Extr`) make costs input-dependent; forwarding classes are extensive, including scalar/ASIMD (`N2Wr_FMA`, `N2Wr_VMA`) and SVE/BF16-specific chains (`N2Wr_Z*`, `N2Rd_Z*`, `N2Wr_VBFDOT`, `N2Wr_ZBFMMA`).
+- Dependencies: same LLVM/AArch64 scheduling infrastructure as N1, plus more subtarget predicates such as `NeoverseZeroMove`, `NeoverseNoLSL`, `IsReg3ZeroPred`, and large opcode namespaces for PAC/MTE/SVE/BF16/crypto instructions.
+- Integration role: this file is effectively the performance database for N2-specific scheduling decisions. Generic `Write*` aliases handle common ops, while large `InstRW` regex tables provide exact mappings for features that diverge from older cores, especially SVE gathers/scatters, PAC, tag operations, and iterative FP divide/sqrt behavior.
+- Coverage notes: unlike N1, the file models pointer authentication instructions, memory tagging operations, BF16 scalar/vector ops, and a very large SVE section spanning predicates, integer, FP, loads/stores, miscellaneous, and crypto instructions.
+- Risks: regex-heavy opcode classification is high-maintenance; the large surface area increases risk of unmodeled new mnemonics; some comments document architectural assumptions such as iterative FP divide/sqrt blocking the pipeline, so hardware-errata or future revisions would require careful audit; unsupported-feature filtering is nontrivial because the file still models many advanced vector features.
+- Study notes: read it in layers: model/resources first, then predicate-controlled write variants, then forwarding definitions, then scalar/ASIMD, and finally SVE. `N2UnitFlg` is a notable difference from N1/N3 because flag-setting ALU ops consume a dedicated resource in many mappings.

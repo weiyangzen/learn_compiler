@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/pci/probe.c
+
+Source group: `group-002962-5ecf038d877d`
+Grouped report: `Docs/researches/groups/group-002962-5ecf038d877d_research.md`
+
+## `sources/bpf-next/drivers/pci/probe.c`
+- Purpose: core PCI enumeration/setup path for Linux PCI buses and devices. It sizes BARs, reads bridge windows, creates root/child `struct pci_bus` objects, scans devices/functions/bridges, registers host bridges, initializes PCIe capabilities, and wires devices into the generic device model.
+- Important symbols: `pci_read_bases()`, `__pci_read_base()`, `pci_read_bridge_*()` decode BARs and bridge apertures; `pci_register_host_bridge()`, `pci_create_root_bus()`, `pci_scan_root_bus_bridge()` build root buses; `pci_scan_child_bus_extend()` and `pci_scan_bridge_extend()` implement two-pass bridge scanning and subordinate bus assignment; `pci_setup_device()` populates `struct pci_dev`; `pci_device_add()` performs later capability/configuration work; global `pci_root_buses` and per-domain bus-number resources track discovered topology.
+- Configuration and policy: honors `CONFIG_PCI_DOMAINS_GENERIC`, `CONFIG_PCI_IOV`, `CONFIG_PCIEASPM`, `CONFIG_PCI_IDE`, `CONFIG_PCI_QUIRKS`; respects firmware/platform policies through ACPI/OF helpers, `pcibios_*` weak hooks, `pci_preserve_config()`, MSI-domain lookup, and bus flags like `PCI_BUS_FLAGS_NO_EXTCFG` / `PCI_BUS_FLAGS_NO_MSI`. PCIe tuning behavior depends on global `pcie_bus_config`.
+- Dependencies: heavy integration with PCI config-space accessors, resource management, runtime PM, MSI/IRQ domains, OF/ACPI, AER/DPC/ATS/PASID/DOE/Resizable BAR init helpers, and architecture-specific `pcibios_*` callbacks.
+- Integration role: this file is the central handoff between firmware-discovered topology and the runtime Linux PCI model. Other PCI subsystems depend on the bus/device objects, BAR resources, capability state, and bus-number windows established here.
+- Risks: many paths trust hardware/firmware-reported config-space fields and then apply repair heuristics; bridge rescanning and bus-number assignment are delicate; BAR sizing temporarily disables decode and must avoid logging in that window; mixed 32/64-bit resource handling can leave `IORESOURCE_UNSET` placeholders; capability/config tuning can be topology-sensitive, especially with hotplug, SR-IOV, virtualization, and broken bridges.
+- Study notes: follow the lifecycle in order: host bridge registration -> root bus creation -> child bus scan -> `pci_setup_device()` -> `pci_device_add()` -> capability init. The two-pass bridge scan and the distinction between raw BAR probing vs. resource-address translation (`pcibios_bus_to_resource`) are key concepts.

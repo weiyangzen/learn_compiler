@@ -1,0 +1,183 @@
+## `sources/llvm-project/llvm/lib/CodeGen/ReachingDefAnalysis.cpp`
+- Purpose: implements machine-level reaching-definition analysis for physical register units and stack-slot-like frame indices, plus legacy/new-pass-manager wrappers and a printer pass.
+- Important symbols:
+  - `ReachingDefAnalysis::run`, `ReachingDefInfo::run/init/traverse/reset/releaseMemory`.
+  - Block processing pipeline: `enterBasicBlock`, `processDefs`, `leaveBasicBlock`, `reprocessBasicBlock`, `processBasicBlock`.
+  - Query APIs: `getReachingDef`, `getReachingLocalMIDef`, `getGlobalReachingDefs`, `getGlobalUses`, `getLiveOuts`, `getUniqueReachingMIDef`, `getClearance`.
+  - transform-safety helpers: `isSafeToMove{Forwards,Backwards}`, `isSafeToRemove`, `collectKilledOperands`, `isSafeToDefRegAt`.
+- Configuration/behavior:
+  - Requires `NoVRegs` machine-property; analysis works on physical regs (`TRI->regunits`) and stack slots encoded via `Register::index2StackSlot`.
+  - Entry live-ins are modeled as synthetic defs using `FunctionLiveInMarker`; unknown/default state uses `ReachingDefDefaultVal`.
+  - Loop handling is two-phase via `LoopTraversal`; loop blocks may be reprocessed once more predecessor info is known.
+  - Out-of-block defs are stored relative to block end, while in-block processing uses instruction indices from block start (`CurInstr`).
+- Dependencies:
+  - `TargetRegisterInfo`, `TargetInstrInfo`, `TargetSubtargetInfo`, `LiveRegUnits`, `MachineFrameInfo`, `LoopTraversal`, and internal storage types like `MBBReachingDefs`.
+  - Uses target hooks `isStoreToStackSlot` / `isStackSlotCopy` to treat frame-index defs.
+- Integration role:
+  - Supports downstream codegen reasoning about dataflow, dead-def chains, motion safety, liveness across CFG edges, and stack-slot def/use tracing.
+  - Printer pass exposes analysis results for debugging.
+- Risks:
+  - Many queries are block-local or CFG-recursive approximations over reg-unit overlap; subtle target aliasing or stack-slot modeling gaps can change answers.
+  - `getInstFromId` linearly scans the block; repeated use can be expensive.
+  - `isSafeToMove` is intentionally conservative around side effects and any register mention in crossed instructions.
+  - Analysis is only as accurate as target stack-slot classification and `liveins/liveouts`.
+- Study notes:
+  - The core abstraction is “latest reaching def per reg unit” rather than classic bitset gen/kill sets.
+  - Negative reaching-def ids represent incoming defs from predecessors; nonnegative ids are local instruction indices.
+  - Read `getGlobalUses` and `getLiveOuts` together to understand inter-block propagation.
+
+## `sources/llvm-project/llvm/lib/CodeGen/RegAllocBase.cpp`
+- Purpose: common driver for LiveInterval-based register allocators; owns the allocation loop, queue seeding, failure handling, and post-spill cleanup.
+- Important symbols:
+  - `init`, `seedLiveRegs`, `allocatePhysRegs`, `postOptimization`, `cleanupFailedVReg`, `enqueue`, `getErrorAssignment`.
+  - Global knob: `VerifyRegAlloc` wired to `RegAllocBase::VerifyEnabled`.
+- Configuration/behavior:
+  - `seedLiveRegs` enqueues every nonempty virtual register interval.
+  - `allocatePhysRegs` repeatedly dequeues, invalidates `LiveRegMatrix` queries, calls subclass `selectOrSplit`, assigns chosen physregs, and enqueues split children.
+  - `AvailablePhysReg == ~0u` signals hard allocation failure; code diagnoses but keeps compilation going via `cleanupFailedVReg`.
+- Dependencies:
+  - `VirtRegMap`, `LiveIntervals`, `LiveRegMatrix`, `MachineRegisterInfo`, `Spiller`, `RegisterClassInfo`, LLVM diagnostics/timers/stats.
+- Integration role:
+  - Shared skeleton used by `RABasic` and `RAGreedy`; subclasses only provide queue policy, spilling strategy, and `selectOrSplit`.
+  - Centralizes error recovery so allocators can preserve valid MIR even after failure.
+- Risks:
+  - Failure cleanup intentionally degrades correctness metadata by forcing uses `undef`; this is survivability logic, not optimization-quality logic.
+  - Queueing assumes subclasses tolerate intervals becoming empty or changed after spilling/splitting.
+- Study notes:
+  - The main extension seam is `selectOrSplit`; most allocator behavior differences sit above this file.
+  - `postOptimization` also removes deferred dead remat instructions collected during spilling.
+
+## `sources/llvm-project/llvm/lib/CodeGen/RegAllocBase.h`
+- Purpose: declares the abstract register-allocation base class and its extension points.
+- Important symbols:
+  - Core state: `TRI`, `MRI`, `VRM`, `LIS`, `Matrix`, `RegClassInfo`.
+  - Hooks: `spiller()`, `enqueueImpl`, `dequeue`, `selectOrSplit`, `aboutToRemoveInterval`.
+  - Driver APIs: `init`, `allocatePhysRegs`, `postOptimization`, `cleanupFailedVReg`, `enqueue`, `getErrorAssignment`.
+  - State helpers: `DeadRemats`, `FailedVRegs`, `shouldAllocateRegister`.
+- Configuration/behavior:
+  - Optional `RegAllocFilterFunc` lets callers skip allocating selected virtual registers.
+  - `DeadRemats` postpones deletion of dead rematerialized defs until allocation completes, preserving remat expressions for siblings.
+- Dependencies:
+  - `MachineRegisterInfo`, `RegisterClassInfo`, `RegAllocCommon.h`, small set containers.
+- Integration role:
+  - Encodes the contract between allocator frontends and the shared allocator loop.
+  - Used by legacy machine-function passes implementing concrete allocators.
+- Risks:
+  - The header makes `selectOrSplit` responsible for forward progress; broken subclasses can loop or thrash.
+  - `shouldAllocateRegister` filtering must remain consistent with downstream MIR rewriting expectations.
+- Study notes:
+  - This file is the conceptual map for the allocator architecture; read it before the concrete allocators.
+
+## `sources/llvm-project/llvm/lib/CodeGen/RegAllocBasic.cpp`
+- Purpose: minimal spill-weight-priority allocator built on `RegAllocBase`; spills aggressively and serves as a baseline/simple allocator.
+- Important symbols:
+  - Pass registration: `basicRegAlloc`, `RABasic::ID`, `INITIALIZE_PASS_*`.
+  - `spillInterferences`, `selectOrSplit`, `runOnMachineFunction`.
+  - `LiveRangeEdit::Delegate` hooks: `LRE_CanEraseVirtReg`, `LRE_WillShrinkVirtReg`.
+- Configuration/behavior:
+  - Depends on many standard codegen analyses: `LiveIntervals`, `LiveRegMatrix`, `VirtRegMap`, `MachineLoopInfo`, `MBFI`, dominators, live stacks, PSI, etc.
+  - `selectOrSplit` tries free regs first, then spillable virtual-register interferences with lower/equal weight, otherwise spills the current interval.
+  - Interferences are gathered per reg unit via `Matrix->query`; duplicates are skipped when actually spilling.
+- Dependencies:
+  - `AllocationOrder`, `VirtRegAuxInfo` for spill weights/hints, inline spiller creation, `LiveRangeEdit`, `LiveIntervalUnion`.
+- Integration role:
+  - Concrete legacy register allocator selectable via registry name `"basic"`.
+  - Exercises the generic allocator framework without the greedy allocator’s advanced heuristics.
+- Risks:
+  - Extremely simple policy can cause poor code quality and many spills.
+  - `spillInterferences` bails if any interference is heavier or unspillable, so behavior is sensitive to spill weights.
+  - No sophisticated recoloring or region splitting; compile-time is predictable but allocation quality is weak.
+- Study notes:
+  - Good reference implementation for how `RegAllocBase` is meant to be subclassed.
+  - `runOnMachineFunction` is short and shows the standard setup order: init analyses, compute weights, create spiller, allocate, post-optimize.
+
+## `sources/llvm-project/llvm/lib/CodeGen/RegAllocBasic.h`
+- Purpose: declares the simple `RABasic` allocator and its queue policy.
+- Important symbols:
+  - `CompSpillWeight`: priority-queue comparator on `(weight, reg)` for deterministic ordering.
+  - `RABasic` members: `MF`, `SpillerInstance`, `Queue`, `UsableRegs`.
+  - Overrides: `enqueueImpl`, `dequeue`, `selectOrSplit`, `runOnMachineFunction`, `spiller`, `releaseMemory`.
+- Configuration/behavior:
+  - Requires `NoPHIs`; clears `IsSSA`.
+  - Uses a `std::priority_queue` of `LiveInterval*`, prioritizing heavier spill weights first.
+- Dependencies:
+  - `RegAllocBase`, `LiveRangeEdit`, `MachineFunctionPass`, `Spiller`.
+- Integration role:
+  - Thin adapter that plugs basic heuristics into the shared allocator driver.
+- Risks:
+  - `UsableRegs` is declared scratch state here but not used in visible code, so it may be historical or used elsewhere in omitted implementation evolution.
+- Study notes:
+  - The header reinforces that `RABasic` is intentionally a benchmark/baseline allocator, not a production-quality one.
+
+## `sources/llvm-project/llvm/lib/CodeGen/RegAllocEvictionAdvisor.cpp`
+- Purpose: implements advisor selection/plumbing for register-allocation eviction policy and the default eviction-cost logic used by greedy allocation.
+- Important symbols:
+  - CLI controls: `Mode` (`default`/`release`/`development`), `EnableLocalReassignment`, `EvictInterferenceCutoff`.
+  - Provider/analysis classes: `DefaultEvictionAdvisorProvider`, `DefaultEvictionAdvisorAnalysisLegacy`, `RegAllocEvictionAdvisorAnalysis`.
+  - Core advisor methods: `isUrgentEviction`, `DefaultEvictionAdvisor::shouldEvict`, `canEvictHintInterference`, `canEvictInterferenceBasedOnCost`, `tryFindEvictionCandidate`.
+- Configuration/behavior:
+  - Provider selection is lazy and mode-driven; development/release can fall back to default if unavailable.
+  - Eviction uses a compound `EvictionCost` with broken-hint penalties and max interfering spill weight.
+  - `EvictInterferenceCutoff` is a compile-time guardrail: too many interferences make a register unevictable.
+  - Local one-MBB ranges are treated specially; when only searching for cheaper choices, evicting another local range is avoided unless local reassignment is enabled or possible.
+- Dependencies:
+  - `RAGreedy`, `AllocationOrder`, `LiveRegMatrix`, `MachineBlockFrequencyInfo`, `MachineLoopInfo`, `VirtRegMap`, `RegisterClassInfo`, target machine/context.
+- Integration role:
+  - Decouples greedy RA eviction heuristics from allocator core, enabling alternate trained/precompiled advisors without changing the allocator algorithm surface.
+- Risks:
+  - Heuristics are deliberately conservative around cascade numbers, fixed registers, and spill products; changing any one factor can destabilize convergence.
+  - Cutoff-based bailouts trade allocation quality for compile-time control.
+- Study notes:
+  - `canEvictInterferenceBasedOnCost` is the main policy function to study; it combines liveness, hint preservation, cascade anti-loop logic, and local/global heuristics.
+
+## `sources/llvm-project/llvm/lib/CodeGen/RegAllocFast.cpp`
+- Purpose: fast, per-basic-block register allocator intended for fast/debug-oriented codegen, with explicit spill/reload insertion and local physical-register state tracking.
+- Important symbols:
+  - Pass registration: `fastRegAlloc`, `RegAllocFast`, `RegAllocFastPass`.
+  - Helper `InstrPosIndexes` for intra-block dominance ordering with sparse index reassignment for inserted instructions.
+  - Main engine `RegAllocFastImpl` with methods like `allocateBasicBlock`, `allocateInstruction`, `allocVirtReg`, `defineVirtReg`, `useVirtReg`, `spill`, `reload`, `reloadAtBegin`, `calcSpillCost`, `displacePhysReg`.
+- Configuration/behavior:
+  - CLI flag `rafast-ignore-missing-defs` suppresses a start-block assertion around unexpected reloads.
+  - Optional `RegAllocFilterFunc`; optional `ClearVirtRegs`.
+  - Operates bottom-up within each block, maintaining `LiveVirtRegs`, `RegUnitStates`, `UsedInInstr`, debug-value maps, and per-vreg spill slots.
+  - Handles tied defs, early clobbers, regmasks, bundles, inlineasm_br spill ordering, and debug-value rewriting.
+- Dependencies:
+  - `MachineFrameInfo`, `MachineInstrBuilder`, `RegisterClassInfo`, target spill/load hooks, debug-value helpers, `MachineRegisterInfo`, target opcode knowledge.
+- Integration role:
+  - Alternative allocator selectable as `"fast"`; converts virtuals to physicals without global live-interval machinery.
+  - New-PM pass wrapper preserves CFG analyses and optionally leaves vregs intact if configured.
+- Risks:
+  - Block-local algorithm necessarily approximates cross-block liveness via `mayLiveIn`/`mayLiveOut`; quality is lower than interval-based allocators.
+  - Heavy mutation of MIR operands and debug info makes correctness sensitive to operand reordering and bundle semantics.
+  - Uses heuristic limits (`Limit = 8`, copy-chain length 3, etc.) that cap analysis precision.
+- Study notes:
+  - Best entry points are `allocateBasicBlock` and `allocateInstruction`.
+  - `InstrPosIndexes` exists to avoid full renumbering after inserted spills/reloads; it matters for self-loop liveness heuristics and dangling debug-value survival tests.
+
+## `sources/llvm-project/llvm/lib/CodeGen/RegAllocGreedy.cpp`
+- Purpose: production-oriented greedy register allocator with prioritized queueing, eviction advisors, splitting, spilling, last-chance recoloring, hint repair, and remark/stat reporting.
+- Important symbols:
+  - Pass shell: `RAGreedyLegacy`, `RAGreedyPass`, `RequiredAnalyses`, `run`.
+  - Queue policy: `enqueue`, `dequeue`, `DefaultPriorityAdvisor::getPriority`.
+  - Allocation core: `tryAssign`, `tryEvict`, `selectOrSplitImpl`, `selectOrSplit`.
+  - Splitting: `trySplit`, `tryRegionSplit`, `tryBlockSplit`, `tryInstructionSplit`, `tryLocalSplit`, `splitAroundRegion`.
+  - Recoloring: `tryLastChanceRecoloring`, `mayRecolorAllInterferences`, `tryRecoloringCandidates`, `tryHintRecoloring`, `tryHintsRecoloring`.
+  - Cost/stats: `initializeCSRCost`, `calcSpillCost`, `computeStats`, `reportStats`.
+- Configuration/behavior:
+  - Many CLI knobs tune spill mode, recoloring depth/interference limits, CSR first-use costs, region-growth budget, priority ordering, local assignment direction, and hint-splitting threshold.
+  - Uses `LiveRangeStage` state machine (`RS_New`..`RS_Done`) to control retry/split/spill progression and avoid infinite splitting.
+  - Supports both legacy and new PM, plus pluggable eviction and priority advisors.
+  - CSR-first-use cost can cause pre-splitting or spilling instead of using a callee-saved register the first time.
+- Dependencies:
+  - Broad integration with `LiveIntervals`, `LiveRegMatrix`, `SlotIndexes`, `VirtRegMap`, `SplitAnalysis`, `SplitEditor`, `InterferenceCache`, `SpillPlacement`, loop/dominator/block-frequency analyses, optimization remarks, advisors, spiller, debug-variable tracking.
+- Integration role:
+  - Main optimized-build allocator for LLVM backends; orchestrates most advanced RA heuristics visible in this subset.
+  - Connects allocation decisions to downstream diagnostics and optimization remarks about spills/reloads/copies.
+- Risks:
+  - High algorithmic complexity; many heuristics interact through cascade numbers, stage transitions, advisor decisions, and split/recolor cutoffs.
+  - Recoloring/search cutoffs can turn hard failures into diagnostics about depth/interference exhaustion.
+  - Splitting correctness relies on consistent `SplitAnalysis`/`SplitEditor`/`LiveDebugVariables` synchronization.
+- Study notes:
+  - Read in layers: `run` setup, `DefaultPriorityAdvisor`, `selectOrSplitImpl`, then splitting and recoloring helpers.
+  - The allocator’s structure is “assign if possible, evict if cheap, defer once, split, spill, recolor as last resort.”
+

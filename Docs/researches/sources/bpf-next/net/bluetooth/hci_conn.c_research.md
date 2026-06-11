@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/net/bluetooth/hci_conn.c
+
+Source group: `group-004031-b2fce453845f`
+Grouped report: `Docs/researches/groups/group-004031-b2fce453845f_research.md`
+
+## `sources/bpf-next/net/bluetooth/hci_conn.c`
+- Purpose: per-connection state machine for BlueZ HCI links across ACL, LE, SCO/eSCO, CIS/BIS/PA. It owns creation, handle assignment, connect/disconnect flows, cleanup, security upgrades, link parenting, and per-connection TX timestamp/completion tracking.
+- Important symbols: `struct sco_param` and the `*_cvsd` / `*_msbc` tables drive SCO/eSCO retry profiles; `__hci_conn_add`, `hci_conn_add_unset`, `hci_conn_del`, `hci_conn_cleanup`, `hci_conn_failed`, and `hci_conn_set_handle` define core lifecycle; `hci_setup_sync`, `hci_enhanced_setup_sync`, `hci_sco_setup` handle synchronous audio setup; `hci_bind_cis`, `hci_connect_cis`, `hci_bind_bis`, `hci_connect_bis`, `hci_le_create_cis_pending`, `hci_le_remove_cig`, `hci_le_terminate_big`, `hci_le_big_terminate` cover ISO topology management; `hci_conn_security`, `hci_conn_auth`, `hci_conn_encrypt`, `hci_conn_check_link_mode` implement BR/EDR security escalation.
+- Dependencies: heavy on `hci_core.h` device primitives and command queueing (`hci_cmd_sync_queue`, `hci_cmd_sync_run_once`, `hci_cmd_sync_dequeue`), mgmt notifications (`mgmt_connect_failed`, `mgmt_new_conn_param`), SMP/IRK resolution, L2CAP/SCO/ISO upper layers, and controller feature probes like `lmp_*_capable`.
+- Integration role: this is the bridge between controller-facing HCI command/event sequences and higher Bluetooth subsystems. It also ties connection objects into sysfs/debugfs, auto-connect parameter lists, and the device-wide connection hash used by TX scheduling in `hci_core.c`.
+- Risks: concurrency is central. Many paths require `hdev->lock`, use RCU list mutation, or rely on refcount validity checks before async work runs. The LE explicit-connect cleanup and ISO BIG/CIG teardown paths are easy race points because they move objects between pending lists and delayed work/command callbacks. Handle management is split between real handles and “unset” handles allocated from `unset_handle_ida`, so cleanup correctness matters.
+- Study notes: pay attention to address rewriting via IRKs, because several connect paths intentionally replace an identity address with an RPA and later map back during failure cleanup. Also note that ISO cleanup logic is topology-aware: BIS cleanup may terminate advertising/BIG state only when the last related connection disappears.

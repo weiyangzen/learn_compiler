@@ -1,0 +1,273 @@
+## `sources/bpf-next/drivers/platform/mellanox/mlxbf-bootctl.c`
+- Purpose: BlueField/Mellanox platform driver exposing firmware boot/reset/manufacturing controls through sysfs plus a binary `bootfifo` log stream. It bridges Linux to ATF/SiP services via SMCCC and to RShim FIFO/log MMIO registers.
+- Important symbols:
+  - `mlxbf_bootctl_smc()` is the core ATF call wrapper used by most sysfs handlers.
+  - `boot_names[]`, `mlxbf_bootctl_reset_action_to_val()`, `mlxbf_bootctl_action_to_string()` translate textual boot actions for `reset_action` and `second_reset_action`.
+  - Lifecycle / secure boot reporting is implemented in `lifecycle_state_show()` and `secure_boot_fuse_state_show()`.
+  - Manufacturing EEPROM access is split across typed sysfs handlers: `oob_mac`, `opn`, `sku`, `modl`, `sn`, `uuid`, `rev`, plus `mfg_lock`.
+  - RShim logging path uses `mlxbf_rsh_log_sem_lock()`, `rsh_log_store()`, and MMIO scratch buffer registers; boot FIFO read path is `mlxbf_bootctl_bootfifo_read()`.
+- Dependencies/configuration:
+  - ACPI match: `MLNXBF04`.
+  - Depends on ARM SMCCC, sysfs, ACPI, platform MMIO resources, and constants from `mlxbf-bootctl.h`.
+  - Uses 4 MMIO resources in probe: bootfifo data/count, semaphore, scratch buffer region.
+- Integration role:
+  - Publishes many device attributes through `mlxbf_bootctl_groups` and one binary sysfs file `bootfifo`.
+  - Probe validates ATF service UUID, maps MMIO, and proactively resets boot mode to `MLXBF_BOOTCTL_EMMC` to undo watchdog-triggered swap state.
+- Risks:
+  - Several MMIO pointers and driver state are file-global, so the implementation is effectively single-instance.
+  - Some store handlers (`os_up_store()`, `mfg_lock_store()`) do not check `res.a0`; they report success even if firmware rejected the operation.
+  - Raw string manufacturing writes use fixed-size `u64` arrays and `memcpy`; newline handling is caller-dependent.
+  - `rsh_log_store()` silently truncates when scratch space is exhausted.
+- Study notes:
+  - Good file to study for Linux sysfs-to-firmware bridging patterns and mixed SMC/MMIO control planes.
+  - The manufacturing object layout is encoded by enum ordering rather than a schema object, so header/file consistency matters.
+
+## `sources/bpf-next/drivers/platform/mellanox/mlxbf-bootctl.h`
+- Purpose: Shared ABI-style header defining BlueField boot control SiP/SMC function IDs, reset action values, fuse query selectors, and large-ICM limits.
+- Important symbols:
+  - SMC IDs: `MLXBF_BOOTCTL_SET/GET_*`, `MLXBF_BOOTCTL_FW_RESET`, `MLXBF_BOOTCTL_{SET,GET,LOCK}_MFG_INFO`, `MLNX_HANDLE_{SET,GET}_ICM_INFO`, `MLNX_HANDLE_OS_UP`, `MLNX_HANDLE_GET_RTC_LOW_BATT`.
+  - Service discovery/versioning: `MLXBF_BOOTCTL_SIP_SVC_*`, `MLXBF_BOOTCTL_SVC_VERSION_{MAJOR,MINOR}`.
+  - Boot mode values: `MLXBF_BOOTCTL_EXTERNAL`, `MLXBF_BOOTCTL_EMMC`, `MLNX_BOOTCTL_SWAP_EMMC`, `MLXBF_BOOTCTL_EMMC_LEGACY`, `MLXBF_BOOTCTL_NONE`.
+  - Large ICM constraints: `MLXBF_LARGE_ICMC_SIZE_{MIN,MAX,GRANULARITY}`.
+- Dependencies/configuration:
+  - Pure macro header; consumed directly by `mlxbf-bootctl.c`.
+- Integration role:
+  - Defines the firmware ABI contract that sysfs handlers depend on.
+- Risks:
+  - ABI drift here would break runtime semantics without compiler help.
+  - Naming is slightly inconsistent (`MLNX_*` vs `MLXBF_*`), which makes grepping/error review easier to miss.
+- Study notes:
+  - Treat as firmware-interface documentation embedded in code; comments explain reset-action persistence and secure-boot/fuse query semantics.
+
+## `sources/bpf-next/drivers/platform/mellanox/mlxbf-pmc.c`
+- Purpose: BlueField Performance Monitoring Counter driver exposing many SoC block counters/registers via hwmon/sysfs, with optional secure-register access through SiP SMC calls.
+- Important symbols:
+  - Global context `static struct mlxbf_pmc_context *pmc;` holds block inventory, event-set selection, secure-access mode, and sysfs groups.
+  - `mlxbf_pmc_{secure_read,secure_write,read,write}` abstract direct MMIO vs firmware-mediated register access.
+  - Event lookup is entirely table-driven through large `mlxbf_pmc_events` arrays and `mlxbf_pmc_event_list()`.
+  - Counter programming/reading paths:
+    - generic perfmon: `mlxbf_pmc_program_counter()`, `mlxbf_pmc_read_counter()`, `mlxbf_pmc_read_event()`
+    - L3 cache special-case: `mlxbf_pmc_program_l3_counter()`, `mlxbf_pmc_read_l3_counter()`, `mlxbf_pmc_read_l3_event()`
+    - CRSPACE special-case: `mlxbf_pmc_program_crspace_counter()`, `mlxbf_pmc_clear_crspace_counter()`, `mlxbf_pmc_read_crspace_*()`
+  - Sysfs plumbing is generated per block by `mlxbf_pmc_create_groups()`, `mlxbf_pmc_init_perftype_counter()`, and `mlxbf_pmc_init_perftype_reg()`.
+- Dependencies/configuration:
+  - ACPI HIDs select event-set generation: `MLNXBFD0`/`1`/`2` map to BF1/BF2/BF3.
+  - Block topology and per-block metadata come from firmware properties: `block_num`, `block_name`, per-block `u64[4]` descriptors, plus optional `tile_num`, `apt_enable`, `llt_enable`, `mss_enable`, `sec_reg_block`.
+  - Service UUID/version are validated before using secure SMC register access.
+- Integration role:
+  - Registers as hwmon device `"bfperf"` with one sysfs subgroup per PMC block; groups are named from `block_name[]`.
+  - Filters blocks dynamically based on tile count and enable bitmaps before mapping/registering them.
+- Risks:
+  - `pmc` is global, so multi-device support is not really modeled.
+  - Block classification relies on substring matching order (`strstr()`); naming changes in firmware properties can silently alter behavior.
+  - `mlxbf_pmc_event_list_show()` appends with `strcat()` into the sysfs buffer and truncates at `PAGE_SIZE`; long event lists are only partially visible.
+  - Access policy differences between secure and direct modes can change failure behavior (`-EACCES`/`-EINVAL` via SMC vs bus faults avoided by range checks).
+- Study notes:
+  - This file is mostly a metadata-driven sysfs generator around a few hardware programming patterns.
+  - The event tables are the visible hardware taxonomy; useful starting point for understanding BlueField PMC block naming.
+
+## `sources/bpf-next/drivers/platform/mellanox/mlxbf-tmfifo-regs.h`
+- Purpose: Register/bitfield definitions for the BlueField TmFifo transport hardware, including legacy and BF3 register layouts.
+- Important symbols:
+  - Legacy offsets: `MLXBF_TMFIFO_{TX,RX}_{DATA,STS,CTL}`.
+  - Field masks/shifts for count, low/high watermarks, and max entries on both TX and RX control/status registers.
+  - BF3-specific split-resource offsets: `MLXBF_TMFIFO_{RX,TX}_{DATA,STS,CTL}_BF3`.
+- Dependencies/configuration:
+  - Uses `GENMASK_ULL` and standard kernel types/bits headers.
+- Integration role:
+  - Included by `mlxbf-tmfifo.c` to abstract hardware layout differences between BlueField generations.
+- Risks:
+  - Pure macro header: correctness depends on exact hardware register specification.
+  - Legacy and BF3 offsets share names but map into different resources; caller must choose correctly.
+- Study notes:
+  - The `_MASK`, `_SHIFT`, `_RESET_VAL` naming pattern is autogenerated-style and useful for auditing register semantics quickly.
+
+## `sources/bpf-next/drivers/platform/mellanox/mlxbf-tmfifo.c`
+- Purpose: BlueField TmFifo transport driver implementing two paravirtual devices over shared FIFO hardware: a virtio console and a virtio network interface.
+- Important symbols:
+  - Core objects:
+    - `struct mlxbf_tmfifo` owns MMIO, IRQs, work/timer, vdevs, shared FIFO state.
+    - `struct mlxbf_tmfifo_vdev` wraps a `virtio_device` plus per-device vrings/config.
+    - `struct mlxbf_tmfifo_vring` tracks in-flight descriptor-chain progress across packetized FIFO transfers.
+  - Virtio integration:
+    - config ops in `mlxbf_tmfifo_virtio_config_ops`
+    - vring lifecycle: `mlxbf_tmfifo_alloc_vrings()`, `mlxbf_tmfifo_virtio_find_vqs()`, `mlxbf_tmfifo_virtio_del_vqs()`
+    - vdev lifecycle: `mlxbf_tmfifo_create_vdev()`, `mlxbf_tmfifo_delete_vdev()`
+  - FIFO transport:
+    - packet framing via `struct mlxbf_tmfifo_msg_hdr`
+    - main Rx/Tx engines: `mlxbf_tmfifo_rxtx()`, `mlxbf_tmfifo_rxtx_one_desc()`, `mlxbf_tmfifo_rxtx_header()`, `mlxbf_tmfifo_rxtx_word()`
+    - console buffering path: `mlxbf_tmfifo_console_output()` and `mlxbf_tmfifo_console_tx()`
+    - watchdog-like recovery: `mlxbf_tmfifo_check_tx_timeout()`
+- Dependencies/configuration:
+  - ACPI match: `MLNXBF01`; ACPI UID `1` selects BF3 register placement.
+  - Depends on virtio core, virtio console/net headers, DMA-coherent memory, EFI variable access for MAC (`RshimMacAddr`), and IRQ-driven plus timer-driven servicing.
+  - Two MMIO resources are mapped; four IRQs are requested.
+- Integration role:
+  - Exposes transport-backed virtio devices to upper Linux subsystems without a PCI bus.
+  - Shares one physical FIFO between console and networking, with explicit TX reservation (`MLXBF_TMFIFO_RESERVE_RATIO`) to avoid console starvation.
+- Risks:
+  - Concurrency is nontrivial: workqueue, timer, IRQs, mutex, and per-direction spinlocks interact around shared FIFO state.
+  - Descriptor walking assumes well-formed virtio rings; malformed guest state can trigger warnings or packet drops.
+  - Recovery for timed-out TX packets pads zeros into FIFO, explicitly tolerating corruption to regain stream alignment.
+  - Several operations use `phys_to_virt()` on descriptor addresses; this is appropriate for the expected setup but tightly couples to vring memory assumptions.
+- Study notes:
+  - This is a useful example of a custom transport implementing a virtio frontend/backend boundary inside one kernel driver.
+  - The code is stream-oriented in hardware but packet-oriented in virtio, so header/padding logic is the key abstraction layer.
+
+## `sources/bpf-next/drivers/platform/mellanox/mlxreg-dpu.c`
+- Purpose: Nvidia DPU platform driver that instantiates register-access and hotplug child devices for a DPU-attached FPGA/CPLD management plane reached over I2C/regmap.
+- Important symbols:
+  - Register map definitions cover FPGA version/PN, reset causes, power-good, health, aggregation, and general-purpose control/status.
+  - Platform data tables:
+    - `mlxreg_dpu_io_data[]` for generic sysfs-accessible registers
+    - `mlxreg_dpu_power_events_items_data[]` and `mlxreg_dpu_health_events_items_data[]` for hotplug/health items
+    - `mlxreg_dpu_default_hotplug_data` binds items to aggregation register layout.
+  - `mlxreg_dpu_config_init()` validates DPU type from `MLXREG_DPU_REG_CONFIG3_OFFSET`, copies hotplug data, then registers `"mlxreg-io"` and `"mlxreg-hotplug"` child platform devices.
+- Dependencies/configuration:
+  - Uses `regmap` over I2C with 16-bit register addresses / 8-bit values.
+  - Depends on generic Mellanox helper drivers `mlxreg-io` and `mlxreg-hotplug`.
+  - Currently only recognizes `MLXREG_DPU_BF3`.
+- Integration role:
+  - Works as an orchestration layer: create top-level I2C client, build regmap, then hand platform data to reusable subdrivers.
+- Risks:
+  - Hardware support is explicitly single-type; unknown `CONFIG3` value returns `-ENODEV`.
+  - Hotplug data is deep-copied and then mutated by subdrivers, so structure-layout compatibility with `mlxreg-hotplug` matters.
+  - Probe depends on platform data having a filled `hpdev.brdinfo`; no fallback discovery.
+- Study notes:
+  - The file is mostly declarative hardware description plus child-driver composition, not standalone register logic.
+
+## `sources/bpf-next/drivers/platform/mellanox/mlxreg-hotplug.c`
+- Purpose: Generic Mellanox regmap-driven hotplug manager that watches aggregation/status/event/mask registers, exports status via hwmon/sysfs, emits uevents, and creates/destroys underlying I2C or platform devices.
+- Important symbols:
+  - `struct mlxreg_hotplug_priv_data` stores regmap, platform hotplug description, IRQ/workqueue state, and generated hwmon attributes.
+  - Device lifecycle helpers: `mlxreg_hotplug_device_create()` / `mlxreg_hotplug_device_destroy()`.
+  - Attribute generation: `mlxreg_hotplug_attr_init()` builds read-only sysfs sensors from `mlxreg_core_item` / `mlxreg_core_data`.
+  - Event processing:
+    - normal topology groups: `mlxreg_hotplug_work_helper()`
+    - health groups: `mlxreg_hotplug_health_work_helper()`
+    - top-level aggregator walker: `mlxreg_hotplug_work_handler()`
+  - IRQ setup/teardown: `mlxreg_hotplug_set_irq()` and `mlxreg_hotplug_unset_irq()`.
+- Dependencies/configuration:
+  - Consumes `struct mlxreg_core_hotplug_platform_data` from parent platform devices.
+  - Depends on `regmap`, hwmon, i2c core, and optional notifier callbacks in `mlxreg_core_data`.
+- Integration role:
+  - Core reusable infrastructure used by platform-specific drivers like `mlxreg-dpu.c`, `mlxreg-lc.c`, and `nvsw-sn2201.c`.
+  - Bridges hardware interrupt bits to dynamic child-device population.
+- Risks:
+  - The “not asserted” retry logic is intentionally complex; missed or bouncing signals can be hard to reason about.
+  - Event handling masks/unmasks registers aggressively; regmap failures can leave interrupts disabled.
+  - Device creation paths combine uevents, I2C adapter lookup, child device registration, and optional user callbacks, so partial-failure cleanup is important.
+- Study notes:
+  - The key abstraction is that `mlxreg_core_item` encodes one interrupt/status group and `mlxreg_core_data` encodes each bit-driven child or sensor inside that group.
+  - `item->inversed` flips attach/detach semantics for presence-low signals.
+
+## `sources/bpf-next/drivers/platform/mellanox/mlxreg-io.c`
+- Purpose: Generic regmap-backed sysfs register-access driver for Mellanox platform devices, exported as an hwmon device.
+- Important symbols:
+  - `mlxreg_io_get_reg()` is the core decoder/encoder for four attribute shapes:
+    - active-low/single-bit controls (`bit == 0`)
+    - raw full-register reads (`mask == 0`, `bit` full-width)
+    - masked bitfields (`mask != 0`, `bit` is start position)
+    - multi-register read-only values (`regnum > 1`)
+  - Sysfs handlers: `mlxreg_io_attr_show()` and `mlxreg_io_attr_store()`.
+  - `mlxreg_io_attr_init()` generates one hwmon attribute per `mlxreg_core_data` entry.
+- Dependencies/configuration:
+  - Consumes `struct mlxreg_core_platform_data` with `regmap`, attribute descriptions, and count.
+  - Uses hwmon sysfs as the publication mechanism rather than bespoke sysfs groups.
+- Integration role:
+  - Reusable child driver instantiated by platform-specific orchestrators such as `mlxreg-dpu.c`, `mlxreg-lc.c`, and `nvsw-sn2201.c`.
+- Risks:
+  - Bitfield encoding rules are compact but subtle; mistakes in platform data can invert logic or write the wrong bits.
+  - Multi-register attributes are read-only in practice here; store path always writes only `data->reg`.
+  - User writes are only length-checked against `MLXREG_IO_ATT_SIZE`, not against per-field numeric range.
+- Study notes:
+  - This driver is a thin interpreter for `mlxreg_core_data`; most board-specific behavior lives in platform-data tables, not code branches.
+
+## `sources/bpf-next/drivers/platform/mellanox/mlxreg-lc.c`
+- Purpose: Nvidia line-card platform driver that creates a line-card-local regmap/I2C hierarchy, LEDs, generic register access, and auxiliary/main-power I2C devices, while reacting to hotplug notifications from a parent chassis controller.
+- Important symbols:
+  - `struct mlxreg_lc` holds child platform devices, mux configuration, static auxiliary/main device lists, parent regmap, and a small state machine.
+  - State bits: `MLXREG_LC_{INITIALIZED,POWERED,SYNCED}` with combined `MLXREG_LC_CONFIGURED`.
+  - Topology/config setup:
+    - mux defaults in `mlxreg_lc_mux_data`
+    - IO/LED platform tables in `mlxreg_lc_regs_io` and `mlxreg_lc_led`
+    - device lists in `mlxreg_lc_aux_pwr_brdinfo` and `mlxreg_lc_main_pwr_brdinfo`
+  - Runtime control:
+    - `mlxreg_lc_power_on_off()` toggles parent power bit
+    - `mlxreg_lc_enable_disable()` toggles parent enable/reset bit
+    - `mlxreg_lc_event_handler()` reacts to hotplug notifier events like `LC_SYNCED`, `LC_POWERED`, `LC_READY`, `LC_THERMAL`
+    - `mlxreg_lc_completion_notify()` finalizes channel adapters after mux creation
+- Dependencies/configuration:
+  - Uses 16-bit-address regmap over an I2C client representing the line card.
+  - Consumes parent hotplug platform data through `data->hpdev.brdinfo->platform_data` to access parent regmap.
+  - Currently only supports `MLXREG_LC_SN4800_C16`.
+- Integration role:
+  - Child of the generic hotplug framework: parent detects line-card presence and spawns this driver as a platform device.
+  - In turn, this driver spawns `"i2c-mux-mlxcpld"`, `"mlxreg-io"`, and `"leds-mlxreg"` children and populates downstream I2C devices.
+- Risks:
+  - Initialization ordering is delicate: mux completion callback must populate adapters before static device creation.
+  - State transitions depend on asynchronous hotplug notifier callbacks plus parent register reads; misordered events could cause duplicate power/device actions.
+  - `mlxreg_lc_config_init()` reads `MLXREG_LC_REG_CONFIG_OFFSET` twice rather than LSB/MSB offsets, which is worth extra scrutiny when validating type detection.
+- Study notes:
+  - This file is effectively a mid-layer board manager combining chassis-control callbacks with local bus population.
+  - The notifier-based state machine is the central concept to understand before tracing device creation.
+
+## `sources/bpf-next/drivers/platform/mellanox/nvsw-sn2201.c`
+- Purpose: Nvidia SN2201 platform driver that brings up the board’s LPC/I2C/CPLD hierarchy, registers generic IO/LED/watchdog/hotplug subdrivers, and creates static plus hotplugged I2C devices.
+- Important symbols:
+  - Large register map for board control/status, PSU/fan/ASIC events, resets, LEDs, and watchdog.
+  - Resource setup:
+    - LPC I/O resource `nvsw_sn2201_lpc_io_resources`
+    - IRQ resources for hotplug and I2C controller (`nvsw_sn2201_cpld_res`, `nvsw_sn2201_lpc_res`)
+  - Platform data tables:
+    - hotplug items in `nvsw_sn2201_items[]` and busbar variant `nvsw_sn2201_busbar_items[]`
+    - static I2C device inventory in `nvsw_sn2201_static_brdinfo[]` and busbar variant
+    - child-driver data for IO, LEDs, watchdog, hotplug, and I2C controller
+  - Two-phase bring-up:
+    - `nvsw_sn2201_config_pre_init()` registers `"i2c_mlxcpld"`
+    - `nvsw_sn2201_i2c_completion_notify()` creates mux/CPLD devices, regmap, and board subdrivers
+- Dependencies/configuration:
+  - ACPI match: `NVSN2201`.
+  - Uses DMI SKU check (`HI168`) to switch between normal and “external power / busbar” inventories.
+  - Relies on generic child drivers: `"mlxreg-io"`, `"leds-mlxreg"`, `"mlx-wdt"`, `"mlxreg-hotplug"`, `"i2c_mlxcpld"`.
+- Integration role:
+  - Top-level board orchestrator; most functional behavior is delegated into reusable subdrivers once the CPLD regmap and bus topology exist.
+- Risks:
+  - Multi-stage initialization has many cleanup edges: controller, mux, dummy CPLD client, regmap defaults, subdrivers, static devices.
+  - Static device arrays are assigned directly rather than deep-copied, so mutation assumptions matter.
+  - Adapter lifetime handling is subtle: some paths `i2c_get_adapter()` then later `i2c_put_adapter()` in destroy paths; review is warranted when changing ownership rules.
+- Study notes:
+  - Useful example of a platform driver that bootstraps its own management bus before instantiating board functionality.
+  - The busbar vs non-busbar split is data-driven; core control flow is shared.
+
+## `sources/bpf-next/drivers/platform/mips/Kconfig`
+- Purpose: Kconfig menu for MIPS platform-specific drivers.
+- Important symbols/configuration:
+  - Top-level menu: `MIPS_PLATFORM_DEVICES`, default `y`, depends on `MIPS`.
+  - Child options:
+    - `CPU_HWMON` for Loongson-3 CPU temperature monitoring, selects `HWMON`
+    - `RS780E_ACPI` for Loongson RS780E PCH ACPI controller
+    - `LS2K_RESET` for Loongson-2K1000 reset controller
+- Dependencies/configuration:
+  - Most options depend on `MACH_LOONGSON64`; some allow `COMPILE_TEST`.
+- Integration role:
+  - Controls whether objects in `drivers/platform/mips/Makefile` are built.
+- Risks:
+  - None in code flow; only build-time feature gating.
+- Study notes:
+  - This subtree is minimal and strictly Loongson-focused in the visible prompt.
+
+## `sources/bpf-next/drivers/platform/mips/Makefile`
+- Purpose: Build rules for the MIPS platform driver subtree.
+- Important symbols/configuration:
+  - `obj-$(CONFIG_CPU_HWMON) += cpu_hwmon.o`
+  - `obj-$(CONFIG_RS780E_ACPI) += rs780e-acpi.o`
+  - `obj-$(CONFIG_LS2K_RESET) += ls2k-reset.o`
+- Dependencies/configuration:
+  - Directly mirrors the Kconfig symbols in the sibling `Kconfig`.
+- Integration role:
+  - Wires selected MIPS platform drivers into the kernel build.
+- Risks:
+  - None beyond standard Kbuild symbol/object mapping.
+- Study notes:
+  - Simple manifest-style file; useful only as confirmation of object names and config linkage.

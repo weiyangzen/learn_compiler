@@ -1,0 +1,205 @@
+## `sources/llvm-project/llvm/include/llvm/Frontend/OpenMP/ConstructDecompositionT.h`
+- Purpose: template utility that decomposes a compound/composite OpenMP directive plus its clauses into leaf directives, materializing spec-implied clauses and returning per-leaf clause lists.
+- Important symbols:
+  - `ConstructDecompositionT<ClauseType, HelperType>` is the main engine; constructor populates `output` and `errors`.
+  - `ErrorCode` captures decomposition failures: no eligible leaf, no privatizing leaf for `allocate`, invalid `if` directive-name modifier, reduction modifier not applied.
+  - `leafs` stores internal `(Directive, clause-list)` state; `implicit` owns synthesized clauses with stable addresses.
+  - `syms` maps object IDs to original clauses mentioning them; `mapBases` tracks base objects seen in `map` clauses.
+  - `HelperType` contract is critical: `getBaseObject` and `getLoopIterVar` drive map/reduction/linear behavior.
+- Dependencies:
+  - LLVM OpenMP metadata/helpers from `OMP.h`, especially `getLeafConstructsOrSelf`, `isAllowedClauseForDirective`, `isPrivatizingClause`.
+  - Clause model from `ClauseT.h`; extensive use of TOMP clause/object wrapper types and trait-based visitation.
+  - STL/LLVM containers are chosen for pointer stability and small-buffer efficiency.
+- Integration role:
+  - Central policy layer between parsed clause AST-like objects and later consumers that need leaf-level semantics.
+  - Encodes OpenMP 5.2 decomposition rules inline in clause-specific `applyClause` overloads.
+  - Supports both original and synthesized clauses, so downstream code can treat decomposition output as semantically expanded input.
+- Risks:
+  - Behavior is heavily spec-coupled and version-sensitive; missing updates for new directives/clauses can silently misapply clauses.
+  - `syms` keys only on `IdTy`; aliasing/base-object subtleties depend entirely on `HelperType`.
+  - `linear` mutates `inputClauses` during processing, so ordering assumptions matter.
+  - Some comments mark uncertainty (`// XXX is this ok?`) around target reduction map-base handling.
+- Study notes:
+  - Read `split()` first: leaf discovery, symbol indexing, early `linear`, general clause pass, late `allocate`.
+  - The default clause rule is “apply to unique allowing leaf”; clause overloads override this with spec-specific routing.
+  - `firstprivate`, `lastprivate`, `linear`, and `reduction` are the most semantically rich paths and worth tracing end-to-end.
+
+## `sources/llvm-project/llvm/include/llvm/Frontend/OpenMP/DirectiveNameParser.h`
+- Purpose: incremental parser for OpenMP directive names based on the directive spellings generated from OpenMP metadata.
+- Important symbols:
+  - `DirectiveNameParser::State` is a trie node with `Value` and token transitions.
+  - `initial()` returns the root state; `consume()` advances one token and tolerates `nullptr` current state.
+  - `tokenize(StringRef)` splits a directive spelling into tokens for parser construction/use.
+- Dependencies:
+  - Uses `OMP.h` for `Directive` enum values.
+  - Uses `StringMap<State>` as trie edges and `SmallVector<StringRef>` for token output.
+- Integration role:
+  - Lets callers parse directive names token-by-token rather than matching raw full strings.
+  - Explicitly limited to names listed in generated OpenMP metadata; not a general Fortran end-directive recognizer unless listed.
+- Risks:
+  - `State::isValid()` assumes `Transition` exists; implementation must initialize it consistently.
+  - Tokenization policy defines parse behavior; any mismatch with source-language lexing will surface here.
+  - Since validity is metadata-driven, new spellings must land in `OMP.td`/generated data before the parser can accept them.
+- Study notes:
+  - Conceptually this is a static trie over directive spellings.
+  - The constructor’s `SourceLanguage` parameter implies language-filtered insertion of names.
+
+## `sources/llvm-project/llvm/include/llvm/Frontend/OpenMP/OMP.h`
+- Purpose: public core header for generated OpenMP enums plus helper declarations for directive/construct classification and a few clause semantics.
+- Important symbols:
+  - Includes `OMP.h.inc`, which is the generated source of `Directive`, `Clause`, and related metadata APIs.
+  - Declares construct helpers: `getLeafConstructs`, `getLeafConstructsOrSelf`, `getLeafOrCompositeConstructs`, `getCompoundConstruct`, `isLeafConstruct`, `isCompositeConstruct`, `isCombinedConstruct`.
+  - Inline clause helpers:
+    - `canHaveIterator(Clause)`.
+    - `isPrivatizingClause(Clause, Version)`.
+    - `isDataSharingAttributeClause(Clause, Version)`.
+  - Other public APIs: `getOpenMPVersions`, `isPrivatizingConstruct`, `prettifyFunctionName`, `deconstructOpenMPKernelName`.
+- Dependencies:
+  - Generated OpenMP metadata from `OMP.h.inc`.
+  - LLVM support types (`ArrayRef`, `SmallVector`, `StringRef`).
+- Integration role:
+  - Common semantic entry point used by parsers, decomposition logic, runtime/codegen helpers, and diagnostics.
+  - Encapsulates version-aware clause classification in cheap constexpr helpers.
+- Risks:
+  - Inline helpers hardcode version thresholds for a few clauses; they must track spec evolution and generated metadata.
+  - Consumers may assume these helpers are exhaustive, but some semantics still live elsewhere (`ConstructDecompositionT`, generated tables).
+- Study notes:
+  - This file is mostly API surface; the real directive/clause inventory comes from generated `OMP.h.inc` and source `OMP.td`.
+  - `FallbackVersion = 52` signals 5.2 as the default semantic baseline.
+
+## `sources/llvm-project/llvm/include/llvm/Frontend/OpenMP/OMP.td`
+- Purpose: TableGen source of truth for OpenMP language metadata: clause spellings, directive spellings, allowed/required/exclusive clauses, version gating, language gating, leaf decomposition, and category/association metadata.
+- Important symbols/configuration:
+  - `def OpenMP : DirectiveLanguage` configures namespace/prefixes and generation behavior.
+  - Clause definitions specify spellings and frontend bindings (`clangClass`, `flangClass`), plus flags like `isImplicit`, `isValueOptional`, `isValueList`, default enum values.
+  - Enum-valued clauses encode allowed values via `EnumVal` plus `allowedClauseValues`.
+  - Directive definitions specify:
+    - spelling variants and version ranges,
+    - clause legality (`allowedClauses`, `allowedOnceClauses`, `requiredClauses`, `allowedExclusiveClauses`),
+    - `association`, `category`, and `languages`,
+    - `leafConstructs` for compound directives.
+- Dependencies:
+  - Includes `DirectiveBase.td`; generated outputs feed `OMP.h.inc`, likely parser tables, legality tables, and name lookup support.
+- Integration role:
+  - Primary metadata contract for all higher-level OpenMP frontend code in this subset.
+  - Compound directives listed here directly drive `getLeafConstructsOrSelf`, which `ConstructDecompositionT` consumes.
+  - Language filtering here explains C/Fortran divergence in accepted spellings and constructs.
+- Risks:
+  - Large manual metadata surface; subtle errors in allowed-clause sets or version ranges will propagate widely.
+  - Comments show a few known debt items/TODOs and compatibility hacks, e.g. `reverse_offload` gated to version `99`.
+  - Frontend semantic code can drift from this metadata if special cases are re-encoded elsewhere.
+- Study notes:
+  - Read this as declarative schema, not algorithmic code.
+  - For any directive/clause question, this file is the first place to verify spelling, version, language, and leaf structure.
+
+## `sources/llvm-project/llvm/include/llvm/Frontend/OpenMP/OMPAssume.h`
+- Purpose: lightweight helper layer for OpenMP `assume` / `begin assumes` clause recognition and option listing.
+- Important symbols:
+  - `AssumptionClauseMappingInfo` describes an assume-clause prefix plus whether it accepts directive lists or expressions.
+  - `AssumptionClauseMappings[]` is generated via `OMPKinds.def` macros.
+  - `getAllAssumeClauseOptions()` builds a quoted comma-separated list of known identifiers for diagnostics/help text.
+- Dependencies:
+  - Relies on `OMPKinds.def` as generated metadata source.
+  - Uses `StringLiteral`/`std::string`.
+- Integration role:
+  - Probably feeds parser/diagnostic code that validates assume clauses and reports available options.
+  - Keeps assume-specific metadata separate from the much larger general directive/clause tables.
+- Risks:
+  - String-concatenation output format is fixed and simplistic; any caller expecting localization/structured output must wrap it.
+  - All semantics depend on macro data in `OMPKinds.def`; drift there changes behavior here automatically.
+- Study notes:
+  - This is metadata projection, not parser logic.
+  - The `StartsWith` field suggests prefix-style matching for clauses whose names are families rather than exact tokens.
+
+## `sources/llvm-project/llvm/include/llvm/Frontend/OpenMP/OMPConstants.h`
+- Purpose: shared constants and enums used across OpenMP frontend/runtime/device code, especially runtime ABI-aligned identifiers and bit flags.
+- Important symbols/configuration:
+  - Macro-generated enums from `OMPKinds.def`: `InternalControlVar`, `ICVInitValue`, `RuntimeFunction`, `DefaultKind`, `IdentFlag`.
+  - ABI/version constants:
+    - `OMP_KERNEL_ARG_VERSION = 4`
+    - `OMP_KERNEL_ARG_MIN_VERSION_WITH_DYN_PTR = 3`
+  - `OMPScheduleType` mirrors runtime `sched_type`, including algorithm bases and modifier bitmasks.
+  - `OpenMPOffloadMappingFlags` defines target mapping ABI bits, including high bits for `OMP_MAP_MEMBER_OF`.
+  - Other shared enums: `OMPDynGroupprivateFallbackType`, reserved device IDs, `AddressSpace`, `OMPInteropType`, `OMPAtomicCompareOp`, `RTLDependInfoFields`, `RTLDependenceKindTy`, `WorksharingLoopType`.
+  - Includes `OMPDeviceConstants.h` at the end.
+- Dependencies:
+  - Uses `BitmaskEnum.h` and generated `OMP.h`/`OMPKinds.def` metadata.
+  - Values must stay synchronized with runtime headers like `kmp.h` and `interop.h`.
+- Integration role:
+  - ABI vocabulary shared between frontend lowering, device codegen, plugins, and runtime.
+  - Provides canonical flag values for offloading descriptors and schedule encodings.
+- Risks:
+  - Synchronization comments indicate real coupling risk with runtime headers; value drift would be ABI-breaking.
+  - Some enums mix semantic categories and bitmask usage in one type; callers must treat them carefully.
+  - Typo/comment quality (`constans`, `defintion`, `algorithims`) is harmless but hints this file is maintained manually.
+- Study notes:
+  - Separate the macro-generated enum block from the hand-authored ABI constants block.
+  - `OpenMPOffloadMappingFlags` is especially important for understanding host/device mapping descriptors.
+
+## `sources/llvm-project/llvm/include/llvm/Frontend/OpenMP/OMPContext.h`
+- Purpose: APIs and data structures for OpenMP context traits used by `declare variant` and `metadirective` matching.
+- Important symbols:
+  - Macro-generated enums from `OMPKinds.def`: `TraitSet`, `TraitSelector`, `TraitProperty`.
+  - String/lookup APIs: `getOpenMPContextTraitSetKind`, `...SelectorKind`, `...PropertyKind`, name/listing helpers, and trait-validation helpers.
+  - `VariantMatchInfo` stores required traits, ISA raw strings, construct nesting order, and optional trait scores.
+  - `OMPContext` stores active traits for a source location plus construct nesting order; constructor takes device-compilation and target triple context.
+  - Matching APIs:
+    - `isVariantApplicableInContext`
+    - `getBestVariantMatchForContext`
+  - `DenseMapInfo<omp::TraitProperty>` specialization supports dense maps keyed by trait properties.
+- Dependencies:
+  - Uses `OMPConstants.h`, `APInt`, `BitVector`, `DenseMap`, and `Triple`.
+  - Trait inventories/names are generated from `OMPKinds.def`.
+- Integration role:
+  - Semantic backbone for OpenMP context-based dispatch/selection.
+  - Encodes both presence-based matching and score-based ranking of variants.
+  - Explicitly preserves ordered construct nesting via `ConstructTraits`, not just set membership.
+- Risks:
+  - Trait matching has both enum-based and raw-string ISA-based paths; ISA correctness depends on target-specific `matchesISATrait`.
+  - Ordered construct traits imply callers must add traits in exact nesting order.
+  - `DeviceOrImplementationSetOnly` adds a partial-evaluation mode that can be misused if callers expect full applicability.
+- Study notes:
+  - `VariantMatchInfo::addTrait` is the key mutation path; watch the special handling for `device_isa___ANY` and `target_device_isa___ANY`.
+  - This header defines the model; actual matching policy lives in out-of-line implementations.
+
+## `sources/llvm-project/llvm/include/llvm/Frontend/OpenMP/OMPDeviceConstants.h`
+- Purpose: tiny shared header for OpenMP target execution mode flags used across host/device code.
+- Important symbols:
+  - `enum OMPTgtExecModeFlags : unsigned char`
+    - `OMP_TGT_EXEC_MODE_BARE`
+    - `OMP_TGT_EXEC_MODE_GENERIC`
+    - `OMP_TGT_EXEC_MODE_SPMD`
+    - `OMP_TGT_EXEC_MODE_GENERIC_SPMD`
+    - `OMP_TGT_EXEC_MODE_SPMD_NO_LOOP`
+- Dependencies:
+  - None beyond standard language constructs.
+- Integration role:
+  - Defines compact execution-mode ABI values for kernels/runtime cooperation.
+  - Included indirectly by `OMPConstants.h`, so it becomes part of the broader OpenMP constants surface.
+- Risks:
+  - Bit encodings are ABI-relevant; even small changes are breaking.
+  - `SPMD_NO_LOOP` is composed from bits rather than standalone enumeration sequence, so numeric assumptions should be avoided.
+- Study notes:
+  - This file is intentionally minimal and likely shared widely to avoid duplication.
+
+## `sources/llvm-project/llvm/include/llvm/Frontend/OpenMP/OMPGridValues.h`
+- Purpose: target-specific GPU grid/layout constants shared by clang, libomptarget plugins, and device RTLs.
+- Important symbols/configuration:
+  - `struct GV` packages slot size, warp size, team defaults, shared-buffer size, and workgroup size limits, with helpers `warpSlotSize()` and `maxWarpNumber()`.
+  - Constant instances:
+    - `AMDGPUGridValues64`
+    - `AMDGPUGridValues32`
+    - `NVPTXGridValues`
+    - `SPIRVGridValues`
+  - `getAMDGPUGridValues<wavesize>()` is a compile-time selector with `static_assert` on `32` or `64`.
+- Dependencies:
+  - No external dependencies beyond standard C++.
+- Integration role:
+  - Single shared definition point for values that must match across frontend codegen assumptions and runtime/device implementation.
+  - Header comments document concrete use from clang, CUDA/HSA plugins, and device RTL builds.
+- Risks:
+  - These are cross-component tuning/ABI assumptions; mismatches between producer and consumer can cause incorrect launch geometry or shared-memory layout issues.
+  - `SPIRVGridValues` currently reuses AMD-like defaults; portability assumptions may need revisiting for real targets.
+- Study notes:
+  - The main conceptual split is “static architecture defaults” vs “per-compilation target selection.”
+  - `GV_Slot_Size`, `GV_Warp_Size`, and workgroup-size defaults are the highest-impact fields for runtime/codegen coordination.

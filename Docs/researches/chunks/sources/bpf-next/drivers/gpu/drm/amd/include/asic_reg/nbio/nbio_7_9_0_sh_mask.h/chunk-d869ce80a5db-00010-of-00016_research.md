@@ -1,0 +1,15 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_7_9_0_sh_mask.h`
+
+This chunk is a generated-style AMDGPU register bitfield header for NBIO 7.9.0. It defines C preprocessor constants for register field shifts and masks, used by driver code to compose, extract, and update hardware register values without hard-coded bit arithmetic.
+
+Important symbols are grouped by register comment names. Visible groups include NB/NBIO configuration (`NB_REVID`, `NB_BUS_NUM_CNTL`, `NB_MMIOBASE`, DRAM/TOM registers), interrupt/status routing (`SW_NMI_CNTL`, `SW_SMI_CNTL`, `SW_SCI_CNTL`, `SW_GIC_SPI_CNTL`, `APML_SW_STATUS`), PCIe/VDM controls (`PCIE_VDM_NODE0_CTRL4`, `PCIE_VDM_CNTL2/3`), crossbar stall controls for ports 0-5, PSP/SMU MMIO base controls, trap request/response machinery, southbridge PCI bridge fields, MCA SMN interrupt fields, and RAS parity/error status registers.
+
+The file has no functions or runtime logic. Its “configuration” is encoded entirely as `#define` constants such as `FOO__BAR__SHIFT` and `FOO__BAR_MASK`. Many fields are full-width `0xFFFFFFFFL`; others encode packed subfields, for example `TRAP_REQUEST3` contains VC, block level, chain, IO, password/pass-through, and unit ID fields. Repeated trap blocks `TRAP0` through `TRAP15` share the same layout: enable/control, address low/high, command, and corresponding masks.
+
+Dependencies are implicit: consumers must include this header alongside the matching NBIO register address header for this ASIC generation. The constants depend on the C preprocessor and integer literal semantics; masks use `L` suffixes and are intended for 32-bit register operations.
+
+Integration role is ABI/binary-tooling-relevant because these values describe the hardware register ABI. Any incorrect shift or mask changes the actual bits written to GPU/NBIO hardware. The file likely feeds AMDGPU low-level MMIO, RAS, PCIe, SMU/PSP, interrupt, and diagnostic paths.
+
+Risks: the chunk starts and ends mid-file, so surrounding include guards, generated metadata, address definitions, and later parity groups are not visible. Repetitive generated names make copy/paste or generator drift hard to audit manually. Several status/log registers expose one macro per bit, increasing the chance that consumers should prefer register-wide masks when handling whole bitmaps. Lock and enable fields such as `PSP_MMIO_LOCK`, `SMU_MMIO_LOCK`, trap controls, and parity injection controls are sensitive because wrong writes may affect firmware access, diagnostics, or error injection.
+
+Study notes: read these macros as a hardware bitfield map, not hand-authored driver logic. Patterns matter: `*_SHIFT` gives the right shift count; `*_MASK` gives the already-positioned mask. For updates, callers usually clear with the mask, shift the new value by `SHIFT`, then mask it before OR-ing. Pay special attention to omitted numbering in visible groups, such as device remap skipping `PBr9` and parity groups jumping from `GRP7` to `GRP10`; do not assume contiguous register availability from this partial chunk.

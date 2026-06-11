@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en/tc_ct.c
+
+Source group: `group-002557-d7776eca0a1a`
+Grouped report: `Docs/researches/groups/group-002557-d7776eca0a1a_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en/tc_ct.c`
+Purpose: core mlx5 TC conntrack offload engine, translating flower `ct` matches/actions plus netfilter flow-table callbacks into mlx5 flow tables, register writes, NAT modify-header actions, and restore metadata. Key symbols: `mlx5_tc_ct_priv`, per-zone `mlx5_ct_ft`, per-flow `mlx5_ct_entry`, tuple/counter structs, CT state bit macros, label/zone mappings, `mlx5_tc_ct_match_add()`, `mlx5_tc_ct_flow_offload()`, `mlx5e_tc_ct_restore_flow()`. Dependencies/integration: heavy use of netfilter conntrack/flow offload APIs, mlx5 flow steering/tables/chains/post-act/mapping/mod-hdr helpers, debugfs, and rhashtables; it sits between TC rule parsing and hardware CT/NAT tables, with “pre_ct” tables optimizing nonzero chains and `nf_flow_table_offload_add_cb()` feeding established flows into hardware. Risks/study notes: support is intentionally narrow (IPv4/IPv6, TCP/UDP/GRE, restricted mangle offsets, limited `ct_state` bits), and correctness depends on subtle refcount/lock/workqueue lifetimes (`ht_lock`, `control_lock`, ordered WQ, async delete path) plus rollback on partial rule updates; the ASCII diagram near `__mlx5_tc_ct_flow_offload()` is the best entry point for understanding pipeline shape.

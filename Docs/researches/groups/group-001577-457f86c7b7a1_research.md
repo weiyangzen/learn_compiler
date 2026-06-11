@@ -1,0 +1,95 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/soc_v1_0_enum.h`
+- Purpose: tiny SoC-facing enum header defining memory type encodings and shared-memory alignment modes, likely for register fields or firmware/HW interface structs.
+- Important symbols:
+  - `MTYPE`: `NC`, `RW`, `UC`, plus a reserved value, all with explicit 32-bit hex encodings.
+  - `SH_MEM_ALIGNMENT_MODE`: `DWORD` vs `UNALIGNED`.
+- Dependencies: none beyond a C compiler; no local includes, so callers must already have the surrounding type environment they need.
+- Integration role: acts as a canonical source for field values used elsewhere in AMD GPU driver code when programming MMIO packets, memory attributes, or shared-memory descriptors.
+- Risks:
+  - `typedef enum ...` exposes raw integer ABI values; changing numeric constants would silently break hardware/firmware expectations.
+  - Reserved values are named but undocumented here, so misuse is easy.
+- Study notes: this file is purely value-definition surface area; the interesting follow-up is where these enums are written into bitfields or packet headers.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/include/soc_v1_0_ih_clientid.h`
+- Purpose: declares interrupt-handler client IDs for SoC v1.0 and an external lookup table for names.
+- Important symbols:
+  - `extern const char *soc_v1_0_ih_clientid_name[];`: string table defined elsewhere.
+  - `enum soc_v1_0_ih_clientid`: sparse numeric IDs for blocks like `IH`, `ATHUB`, `BIF`, `RLC`, `GFX`, `VCN`, `VMC`, `DF`, `LSDMA`, `MP0`, `MP1`.
+  - `SOC_V1_0_IH_CLIENTID_MAX`: sentinel/count-style terminator, not a real client ID.
+- Dependencies: consumers depend on a matching definition of `soc_v1_0_ih_clientid_name[]`; this header alone does not guarantee array size or completeness.
+- Integration role: provides the decode table for interrupt source attribution in logging, debug, and interrupt dispatch paths.
+- Risks:
+  - Enum values are sparse; code must not assume dense indexing unless the external name array is built to match holes.
+  - `..._MAX` may be misread as highest valid ID rather than sentinel.
+  - `SOC_V1_0_IH_CLIENTID_nHT = 0X1c` is functionally fine but stylistically inconsistent.
+- Study notes: useful to pair with IRQ decode/reporting code to see whether IDs are used as direct array indexes or via switch statements.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/include/umsch_mm_4_0_api_def.h`
+- Purpose: defines the command/logging ABI between the driver and the multimedia micro-scheduler (`UMSCH`) for MM engines such as `VCN` and `VPE`.
+- Important symbols/configuration:
+  - ABI framing: `UMSCH_API_VERSION`, `API_FRAME_SIZE_IN_DWORDS = 64`, `API_NUMBER_OF_COMMAND_MAX = 32`, `#pragma pack(push, 4)`.
+  - Command classification: `UMSCH_API_TYPE`, `UMSCH_API_OPCODE`.
+  - Logging ABI: `UMSCH_LOG_ENTRY_HEADER`, `UMSCH_LOG_ENTRY_DATA`, operation/state enums, `UMSCH_LOG_BUFFER`.
+  - Scheduling knobs: `UMSCH_AMD_PRIORITY_LEVEL`, `UMSCH_ENGINE_TYPE`, `UMSCH_AFFINITY`, `VM_HUB_TYPE`, VMID constants.
+  - Fixed-size command payload unions: `UMSCHAPI__SET_HW_RESOURCES`, `...SET_SCHEDULING_CONFIG`, `...ADD_QUEUE`, `...REMOVE_QUEUE`, `...SUSPEND`, `...RESUME`, `...RESET`, `...SET_LOGGING_BUFFER`, `...UPDATE_AFFINITY`, `...CHANGE_CONTEXT_PRIORITY_LEVEL`, `...QUERY_UMSCH_STATUS`.
+  - Completion protocol: `UMSCH_API_STATUS` embeds completion fence address/value into commands.
+- Dependencies:
+  - Assumes fixed-width integer types, `bool`, and `static_assert` availability from surrounding kernel headers.
+  - Relies on compiler handling of packed structs and bitfields matching the intended wire layout.
+- Integration role:
+  - This is a binary contract header, not normal in-memory-only C modeling.
+  - Driver code likely fills one 64-dword frame per command and submits it on a ring for firmware/scheduler consumption.
+  - The `max_dwords_in_api[]` union member makes each command serializable as a raw fixed-length dword array.
+- Risks:
+  - ABI fragility: packing, bitfield ordering, and `bool` size all matter.
+  - Only `UMSCHAPI__SET_HW_RESOURCES` has a size `static_assert`; other unions rely on manual discipline.
+  - `entries[1]` in `UMSCH_LOG_BUFFER` is the old trailing-array idiom and requires careful allocation math.
+  - Several fields are reserved or comment-defined rather than type-safe, so producer/consumer drift is possible.
+- Study notes:
+  - Read the file as a protocol spec: header `type/opcode/dwsize` identifies the frame, then engine/context/fence fields drive execution.
+  - `ADD_QUEUE` and `SET_HW_RESOURCES` are the central setup commands; the rest are lifecycle or diagnostics controls.
+  - Affinity and engine masks show this scheduler is explicitly multi-engine, not a generic queue manager.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/include/v10_structs.h`
+- Purpose: hardware/firmware layout definitions for GFX10-era MQDs and preemption metadata. These structs model exact register-image blobs rather than abstract software objects.
+- Important symbols/configuration:
+  - `struct v10_gfx_mqd`: 512-dword graphics MQD image with explicit offset comments; only some fields are named, most are preserved `reserved_*` slots to keep register offsets stable.
+  - `struct v10_sdma_mqd`: SDMA queue descriptor with RB/IB pointers, doorbell, CSA, preempt, mid-command state, plus driver-tracked `sdma_engine_id`/`sdma_queue_id`.
+  - `struct v10_compute_mqd`: compute HQD/MQD state including program resources, thread management, queue pointers, EOP/context-save state, IQ timer packet shadow, and doorbell IDs.
+  - `struct v10_ce_ib_state`, `struct v10_de_ib_state`, `struct v10_gfx_meta_data`: preemption/context-switch metadata; comments call out alignment expectations and total size (`4K Bytes`).
+- Dependencies:
+  - Only `uint32_t` and ordinary C struct layout.
+  - Heavy dependence on compiler preserving declaration order and natural 32-bit packing.
+- Integration role:
+  - These structs are almost certainly written to GPU-visible memory, read back from hardware, or used to snapshot/restore queue state.
+  - Offset comments make them suitable for low-level firmware, context-switch, and debug tooling coordination.
+- Risks:
+  - Layout correctness is everything; inserting, reordering, or retyping fields would break the ABI immediately.
+  - No compile-time size/offset assertions are present in this header.
+  - Many fields are undocumented here, so misuse requires external register/spec knowledge.
+  - `v10_gfx_meta_data` alignment requirements are only comments, so callers must enforce them.
+- Study notes:
+  - Treat named fields as register mirrors grouped by function: queue control, pointers, tracing, counters, save/restore.
+  - The many reserved slots imply this file is generated or mechanically derived from a hardware register map.
+  - `gfx_mqd` and `compute_mqd` are separate because graphics and compute queues expose different context state.
+
+## `sources/bpf-next/drivers/gpu/drm/amd/include/v11_structs.h`
+- Purpose: GFX11-era successor to the v10 layout header, again defining exact MQD/register-image structs for graphics, SDMA, and compute queues.
+- Important symbols/configuration:
+  - `struct v11_gfx_mqd`: still 512 dwords, but adds/changes fields such as `shadow_base_*`, `gds_bkup_base_*`, `fw_work_area_base_*`, checksums, control buffer address, and final `fence_address_*`.
+  - `struct v11_sdma_mqd`: richer than v10, adding scheduler/preempt/debug-related fields (`sched_cntl`, `rb_preempt`, extra midcmd data, debug regs) while keeping trailing engine/queue IDs.
+  - `struct v11_compute_mqd`: substantially evolved compute descriptor with dispatch packet/scratch pointers, `compute_req_ctrl`, `compute_pgm_rsrc3`, more SE thread-management registers, control-buffer/draw-ring fields, fence address, and a large `gws_*` register block at the end.
+- Dependencies:
+  - Same low-level dependency profile as v10: fixed-width 32-bit fields and exact declaration order.
+  - Comments provide authoritative offsets; consumers likely trust those offsets more than C reflection.
+- Integration role:
+  - Encodes the newer generation’s queue/context-save ABI for driver-firmware-hardware interaction.
+  - New control-buffer and GWS fields suggest tighter integration with firmware-managed queue control and synchronization on this generation.
+- Risks:
+  - Same ABI brittleness as v10, with even more opportunity for silent breakage due to the larger number of live fields.
+  - Some offset comments in `v11_sdma_mqd` are visibly inconsistent around `reserved_71` onward, which is a documentation risk if humans rely on comments over declaration order.
+  - No explicit static assertions on total struct size or key offsets.
+- Study notes:
+  - Best read comparatively against v10: same broad MQD concept, but v11 exposes more firmware-managed state and synchronization resources.
+  - The end-of-struct `gws_0_val`..`gws_63_val` block is a notable generational addition and likely relevant to wave/global synchronization state.
+  - The combination of named live fields plus long reserved spans strongly suggests these headers are ABI maps first and maintainable C models second.

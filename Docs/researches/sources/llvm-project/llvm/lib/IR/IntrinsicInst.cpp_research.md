@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/llvm/lib/IR/IntrinsicInst.cpp
+
+Source group: `group-006350-d34136246859`
+Grouped report: `Docs/researches/groups/group-006350-d34136246859_research.md`
+
+## `sources/llvm-project/llvm/lib/IR/IntrinsicInst.cpp`
+- Purpose: wrapper logic for intrinsic call instructions, especially debug intrinsics, constrained FP intrinsics, VP/vector-predicated intrinsics, profiling intrinsics, GC/statepoint helpers, and convergence-control intrinsics.
+- Important symbols/configuration: `IntrinsicInst::mayLowerToFunctionCall` marks ObjC/runtime intrinsics that are not guaranteed to remain intrinsic-only; `DbgVariableIntrinsic`/`RawLocationWrapper` abstract variable-location operands across `ValueAsMetadata`, `DIArgList`, or empty metadata; `DbgAssignIntrinsic` exposes assign ID, address, kill-address, and value mutation helpers; constrained FP accessors decode rounding/exception metadata from trailing operands; VP helpers map intrinsic IDs to mask/VL/pointer/data positions and to non-VP equivalents via `VPIntrinsics.def`.
+- Dependencies: relies on metadata-heavy APIs (`DebugInfoMetadata`, `MetadataAsValue`, `DIArgList`, `DIExpression`, `DIAssignID`), `PatternMatch`, `Statepoint`, module intrinsic declaration lookup, and generated intrinsic registries such as `VPIntrinsics.def`.
+- Integration role: this file is the typed façade over generic `CallInst`/`IntrinsicInst`, making optimization and lowering passes able to inspect or rewrite intrinsic arguments semantically instead of by raw operand number. The VP utilities are especially important for mapping predicated IR to ordinary opcodes/intrinsics and for reconstructing declarations with correct overload types.
+- Risks: debug intrinsic mutation has mixed metadata/value representations and special handling for `dbg.assign` address vs location operands; mistakes can corrupt debug info rather than program semantics. Constrained FP and VP APIs assume specific trailing metadata/operand layouts. GC relocation helpers assume statepoint structure or landingpad predecessor shape and assert on broken invariants.
+- Study notes: read in three chunks: debug-info operand wrappers first, constrained FP/VP operand decoding second, then the smaller profiling/GC/convergence helpers. Pay attention to how metadata operands are converted back to semantic enums/predicates and how generated `VPIntrinsics.def` drives positional logic without hardcoding every intrinsic manually.

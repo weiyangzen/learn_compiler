@@ -1,0 +1,25 @@
+## `sources/binutils-gdb/gas/testsuite/gas/i386/avx512f_vl.s`
+
+- **Purpose:** GAS i386 testsuite input covering 32-bit AT&T-syntax encodings for AVX-512F plus AVX-512VL forms. This chunk is a large catalog of accepted instruction spellings rather than program logic; `_start:` is just an anchor for emitting code.
+- **Important symbols/configuration:** Only visible symbol is `_start`. The file is `.text` only. The dominant “configuration” is encoded in operand syntax:
+  - Masked destinations like `{%k7}` and zero-masking `{%k7}{z}`
+  - VL-width variants using `%xmm*` and `%ymm*` only, matching AVX512VL
+  - Memory broadcast forms like `(%eax){1to2}`, `{1to4}`, `{1to8}`
+  - Boundary displacement cases annotated `Disp8`, e.g. `2032/2048`, `4064/4096`, `-2048/-2064`, which exercise compressed displacement encoding thresholds
+  - Immediate-controlled forms using both hex and decimal immediates, e.g. `$0xab`, `$123`
+  - 32-bit addressing modes, including scaled indexed forms and gather/scatter vector-index addressing
+- **Dependencies:** Depends on GAS’s i386 front end recognizing AVX-512 register classes (`%k*`, `%xmm*`, `%ymm*`), EVEX masking/zeroing/broadcast syntax, and 32-bit addressing restrictions. Practical test usefulness also depends on companion testsuite expectation files or harness logic, but those are not visible here.
+- **Integration role:** This is a parser/encoder regression corpus for binutils `gas/testsuite/gas/i386`. It stresses many instruction families visible in the chunk:
+  - FP arithmetic and compare ops: `vadd*`, `vsub*`, `vmul*`, `vdiv*`, `vmax*`, `vmin*`, `vsqrt*`, `vrcp14*`, `vrsqrt14*`
+  - Conversions: `vcvt*`, `vcvtt*`, `vpmov*`
+  - Blend/compress/expand/permutation/shuffle: `vblendm*`, `vcompress*`, `vexpand*`, `vperm*`, `vshuf*`, `vpunpck*`
+  - Integer ALU/logic/tests: `vpadd*`, `vpsub*`, `vpand*`, `vpor*`, `vpxor*`, `vptestm*`, `vpcmp*`
+  - FMA families: `vfmadd*`, `vfmsub*`, `vfnmadd*`, `vfnmsub*`, including `132/213/231` encodings and addsub variants
+  - Gather/scatter: `vgather*`, `vpgather*`, `vscatter*`, `vpscatter*`
+- **Risks / what this chunk is good at catching:**  
+  - Off-by-one bugs in EVEX disp8 scaling for different element sizes and vector widths  
+  - Incorrect acceptance/rejection of mask/broadcast combinations  
+  - Mis-encoding of immediate forms and lane-width-specific mnemonics  
+  - Parser bugs around 32-bit addressing with vector-indexed gather/scatter operands  
+  - The chunk is only a partial view, so any conclusions about overall coverage or expected failures are incomplete.
+- **Study notes:** Read this as a matrix, not line-by-line logic. Each mnemonic is exercised across register vs memory inputs, mask vs mask+zero, broadcast vs non-broadcast, XMM vs YMM VL widths, and disp8 boundary addresses. The repetition is intentional: it documents which operand combinations GAS is expected to encode for AVX512F/VL in 32-bit mode.

@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/fs/f2fs/file.c
+
+Source group: `group-003579-0c47a0521be8`
+Grouped report: `Docs/researches/groups/group-003579-0c47a0521be8_research.md`
+
+## `sources/bpf-next/fs/f2fs/file.c`
+- Purpose: primary regular-file implementation for F2FS. It owns mmap fault/write handling, fsync, llseek `SEEK_DATA/SEEK_HOLE`, truncate/fallocate/range transforms, direct vs buffered I/O selection, many ioctls, and the exported `f2fs_file_operations` / `f2fs_file_inode_operations`.
+- Important symbols: `f2fs_vm_page_mkwrite()` validates mmap writes against checkpoint/compression/pinned-file state and allocates/validates blocks; `f2fs_do_sync_file()` is the core fsync path with checkpoint-vs-roll-forward decisions via `need_do_checkpoint()`; `f2fs_truncate*()`, `f2fs_punch_hole()`, `f2fs_zero_range()`, `f2fs_insert_range()`, `f2fs_collapse_range()` implement extent/block surgery; `f2fs_should_use_dio()`, `f2fs_dio_{read,write}_iter()`, `f2fs_file_{read,write}_iter()` decide and execute DIO/buffered I/O; `__f2fs_ioctl()` dispatches a large F2FS-specific ioctl ABI surface.
+- Configuration and feature gates: many paths are conditional on `CONFIG_F2FS_FS_COMPRESSION`, `CONFIG_F2FS_FS_POSIX_ACL`, `CONFIG_COMPAT`, fscrypt, fsverity, project quota, zoned block devices, and checkpoint state. Behavior also depends on mount/runtime knobs such as `FASTBOOT`, `fsync_mode`, `active_logs`, `COMPRESS_CACHE`, and GC/pinning state.
+- Dependencies: heavily coupled to F2FS internals in `f2fs.h`, `node.h`, `segment.h`, `gc.h`, `xattr.h`, `acl.h`, `iostat.h`, plus iomap, fscrypt, fsverity, quota, and VFS/mm helpers. Many operations rely on helpers that mutate dnodes, extent caches, inode flags, and checkpoint bookkeeping.
+- Integration role: this is the VFS-facing bridge from userspace syscalls to F2FS storage semantics. It coordinates inode locks, GC RW semaphores, checkpoint/writeback ordering, block allocation, and filesystem accounting so higher-level file operations remain crash-recoverable.
+- Risks: code is concurrency-heavy and stateful. Common hazard areas are lock ordering (`inode_lock`, `i_gc_rwsem`, `filemap_invalidate_lock`, `lock_op`), partial success with rollback (`__exchange_data_block()`), feature interactions (compression + pinning + atomic write + mmap + DIO), and ABI complexity in ioctls. Several paths intentionally mark `SBI_NEED_FSCK` or degrade to buffered I/O rather than hard-fail.
+- Study notes: follow the major write paths separately: buffered write, DIO write, mmap write-fault, fsync, and fallocate. The inode flags (`FI_*`) are the control plane; understanding when they are set/cleared is key to reading the file.

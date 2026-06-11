@@ -1,0 +1,13 @@
+## `sources/llvm-project/llvm/test/MC/AMDGPU/gfx9_asm_vop3.s`
+
+This chunk is a generated-looking LLVM MC assembly regression test for AMDGPU GFX9 VOP3 `e64` compare instructions, focused on `v_cmpx_*` forms. Each assembly line is paired with a `// CHECK:` line that asserts the printed instruction text and exact 8-byte machine encoding.
+
+Important visible instruction families include integer compares such as `v_cmpx_lt_{i,u}{16,32,64}_e64`, `v_cmpx_ne_{i,u}{16,32,64}_e64`, `v_cmpx_t_{i,u}{16,32,64}_e64`, and floating compares such as `v_cmpx_neq_f{16,32,64}_e64`, `v_cmpx_nge_*`, `v_cmpx_ngt_*`, `v_cmpx_nle_*`, `v_cmpx_nlg_*`, `v_cmpx_nlt_*`, `v_cmpx_o_*`, and `v_cmpx_tru_*`. The tests cover destination operands including `exec`, `flat_scratch`, `vcc`, SGPR pairs like `s[10:11]` and `s[100:101]`, and trap temporaries like `ttmp[14:15]`. Source operands exercise VGPRs, VGPR pairs for 64-bit forms, SGPRs, special scalar registers, inline constants (`-1`, `0`, `0.5`, `-4.0`), condition-code pseudo sources (`src_execz`, `src_vccz`, `src_scc`), and `src_lds_direct`.
+
+The chunk also validates VOP3 source modifiers for floating-point forms: unary negation (`-v1`, `-v[1:2]`), absolute value (`|v2|`, `|v[2:3]|`), combined absolute modifiers, and `clamp`. The encoding checks show those modifiers changing high/control bytes while preserving operand selectors, so this section is ABI/binary-tooling-relevant for assembler encoding stability.
+
+Dependencies are implicit in the test format: the file is intended for LLVM’s MC test infrastructure and FileCheck-style `CHECK` directives, although the actual `RUN:` lines are outside this chunk. Its integration role is to pin AMDGPU assembler parsing, operand encoding, register alias handling, inline constant encoding, and VOP3 modifier bit placement for GFX9.
+
+Risks: the file is highly repetitive and likely generated, so hand edits are error-prone. Exact byte encodings are brittle by design; any TableGen, operand parser, or register numbering change can cause broad failures. This chunk is only positive coverage: it proves accepted forms encode as expected, but does not show rejection tests for invalid operand combinations. The excerpt also begins and ends mid-file, so file-level setup and final test scope are not visible.
+
+Study notes: compare the same operand pattern across opcode families to learn which encoding bytes are opcode-specific versus operand-specific. For example, destination register changes affect the leading byte, scalar source aliases map to compact selector values, and VGPR high numbers such as `v255`/`v[254:255]` exercise boundary encodings.

@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/llvm/include/llvm/Target/Target.td
+
+Source group: `group-006240-c93aa2299af8`
+Grouped report: `Docs/researches/groups/group-006240-c93aa2299af8_research.md`
+
+## `sources/llvm-project/llvm/include/llvm/Target/Target.td`
+- Purpose: the central target-independent TableGen schema for LLVM backends. It defines the core data model for registers, register classes, instructions, predicates, pseudo-instructions, asm parser/writer metadata, processors/subtarget features, and then includes GlobalISel, SelectionDAG, calling convention, scheduling, and other target subsystems.
+- Important symbols/configuration: major class families include hardware-mode support (`HwMode`, `HwModeSelect`, `ValueTypeByHwMode`, `RegInfoByHwMode`), register modeling (`Register`, `SubRegIndex`, `RegisterClass`, `RegisterTuples`, `RegisterCategory`), instruction modeling (`InstructionEncoding`, `Instruction`, `CompressPat`, `PseudoInstExpansion`), predicate/feature modeling (`Predicate`, `Requires`, `SubtargetFeature`), operand modeling (`Operand`, `RegisterOperand`, `TypedOperand`, `PredicateOperand`, `OptionalDefOperand`), assembler support (`AsmParser`, `AsmParserVariant`, `AsmWriter`, `InstAlias`, `MnemonicAlias`, `TokenAlias`), and target-global containers (`InstrInfo`, `Target`, `Processor`, `ProcessorModel`, `InstrMapping`).
+- Dependencies: includes `llvm/IR/Intrinsics.td`, scheduling predicates/schedules, calling-conv DSL, SelectionDAG DSL, GlobalISel register-bank/target/compat files, perf counters, and macro fusion. Most other backend `.td` files build on this one.
+- Integration role: this is the schema every target backend instantiates. TableGen backends consume these records to generate `TargetInstrInfo`, `TargetRegisterInfo`, asm matcher/printer tables, subtarget info, pseudo expansion support, GlobalISel support, and more.
+- Risks: many fields are inferred or defaulted, including instruction memory/side-effect properties when `InstrInfo.guessInstructionProperties = true`; incorrect omission can silently change generated metadata. There are numerous string-based hooks (`DecoderMethod`, `PostEncoderMethod`, asm converters, parser hooks) and assertion-based structural invariants (`SubRegs`/`SubRegIndices`, mode/object length matching).
+- Study notes: for repository study, treat this file as the root schema and read it top-down by subsystem. The large `StandardPseudoInstruction` block is especially important because those opcodes are shared contracts across many passes, including GlobalISel and MIR.

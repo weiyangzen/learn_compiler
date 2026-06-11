@@ -1,0 +1,13 @@
+# Research: sources/llvm-project/clang/lib/Headers/avx512bwintrin.h
+
+Source group: `group-004926-4565ab85011a`
+Grouped report: `Docs/researches/groups/group-004926-4565ab85011a_research.md`
+
+## `sources/llvm-project/clang/lib/Headers/avx512bwintrin.h`
+- Purpose: header-only AVX-512BW intrinsic surface for byte/word lanes and 32/64-bit mask registers. It exposes user-facing Intel-style APIs while binding them to Clang/GCC-style builtins and vector operations.
+- Important configuration: hard-gated behind `__IMMINTRIN_H`; defines `__mmask32` and `__mmask64`; uses `__DEFAULT_FN_ATTRS512` / `__DEFAULT_FN_ATTRS` with `__target__("avx512bw")`, and adds `constexpr` in C++11+ where possible.
+- Important symbols: mask ALU/test helpers (`_knot_mask32/64`, `_kand*`, `_kor*`, `_kxor*`, `_ktest*`, `_kortest*`, `_kadd*`, shifts, mask load/store/convert); compare-mask macros for `epi8/epu8/epi16/epu16`; large families of arithmetic, saturating arithmetic, min/max, pack/unpack, shuffle, shift, permute, conversion, masked load/store, broadcast, blend, and movemask-style intrinsics on `__m512i`.
+- Dependencies visible in-file: extensive reliance on target builtins such as `__builtin_ia32_*`, generic elementwise builtins like `__builtin_elementwise_abs/max/min/add_sat/sub_sat`, and preexisting vector types/helpers such as `__m512i`, `__m256i`, `__m128i`, `_mm512_setzero_si512`, `_mm512_and_epi32`, `_mm256_setzero_si256`, `_mm256_undefined_si256`, `_mm512_set1_epi8/epi16`.
+- Integration role: this is the compiler-facing ABI shim between portable intrinsic spellings and AVX-512BW codegen. Most functions are thin wrappers; many masked variants are implemented via `__builtin_ia32_selectb_512` / `selectw_512`, so frontend semantic lowering is centralized in builtins rather than handwritten logic.
+- Risks: macro forms with immediates (`_mm512_shufflehi_epi16`, `_mm512_alignr_epi8`, `_mm512_dbsad_epu8`, mask shifts) provide little type checking; semantics depend on correct lane width and signedness casts (`__v64qs` vs `__v64qu`, etc.); pointer-based helpers use casts and packed/may-alias structs, so misuse can still create alignment/aliasing surprises in user code; many operations silently depend on other intrinsic headers for helper definitions.
+- Study notes: the file follows repeatable patterns useful for learning Clang intrinsic headers: base op, then `_mask_` and `_maskz_` wrappers using select builtins; compare intrinsics are mostly macros over a generic compare builtin plus `_MM_CMPINT_*`; some operations are pure vector syntax or `__builtin_shufflevector`, showing when Clang can avoid a target-specific builtin.

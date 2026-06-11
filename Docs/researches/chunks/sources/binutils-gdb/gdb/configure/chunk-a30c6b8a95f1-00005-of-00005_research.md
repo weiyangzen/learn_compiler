@@ -1,0 +1,15 @@
+## `sources/binutils-gdb/gdb/configure`
+
+- Purpose: This chunk is the tail end of GDB’s generated `configure` script. It finalizes libtool C++ linker/compiler settings, emits `config.status` behavior for a few tagged outputs, runs `config.status`, and then recursively configures subdirectories.
+
+- Important symbols/configuration: The `lt_*_CXX` assignments populate libtool’s C++ tag state, including `CC`, `with_gcc`, `wl`, `pic_flag`, `link_static_flag`, `archive_cmds`, `module_cmds`, `allow_undefined_flag`, `no_undefined_flag`, `hardcode_*`, `compiler_lib_search_dirs`, and dependency object lists like `predep_objects`/`postdep_objects`. These are the concrete per-compiler/per-linker settings that later drive shared library and module link behavior.
+
+- Important control flow: The `case` on config tags handles `"depdir":C` via `mkinstalldirs`, `"default-1":C` by iterating `CONFIG_FILES`, and `"nm.h":L` by touching `stamp-nmh`. The `"default-1":C` path has special logic for `*/Makefile.in` under PO directories: it derives `top_srcdir`, builds `POTFILES`, resolves `ALL_LINGUAS`, computes `POFILES`/`GMOFILES`/`CATALOGS`, and synthesizes a localized `Makefile` from `Makefile.in`, `POTFILES`, `Makevars`, and optional `Rules-*` fragments.
+
+- Dependencies: Visible external tools are standard shell utilities and Autotools helpers: `$SHELL`, `sed`, `cat`, `rm`, `pwd`, `$ac_aux_dir/mkinstalldirs`, `config.status`, and subordinate `configure`/`configure.gnu` scripts. The PO path also depends on gettext-style inputs like `POTFILES.in`, `LINGUAS`, `Makevars`, and `Rules-*`.
+
+- Integration role: This is the handoff point from configure-time detection to generated build artifacts. It closes/reopens `config.log` around `config.status` for DOS compatibility, then builds `ac_sub_configure_args` by filtering inherited arguments, prepends `--prefix` and `--disable-option-checking`, and recurses through `$subdirs` with the adjusted `--cache-file` and `--srcdir`. It is effectively the bridge between top-level configuration and per-subdirectory configuration.
+
+- Risks: This is generated Autoconf/libtool shell, so manual edits here are fragile and likely overwritten by regenerating from `configure.ac`/m4 sources. The `eval`-based subconfigure invocation and shell quoting are portability-sensitive. The `desiredlang` prefix match (`"$presentlang"*`) can intentionally treat variants as fallbacks, but that behavior is easy to misread. Subdir argument filtering is conservative, so behavior depends heavily on how earlier configure stages constructed `ac_configure_args`, `prefix`, `cache_file`, and `subdirs`.
+
+- Study notes: If behavior here matters, the real source of truth is upstream `configure.ac` plus libtool/autoconf macros that emitted the `lt_*_CXX` variables and `config.status` cases. For build/link analysis, track where `archive_cmds`, `hardcode_libdir_flag_spec`, and `allow_undefined_flag` are consumed in generated libtool scripts. For i18n/build generation, the PO-directory `Makefile` synthesis is the key path worth comparing against `po/Makefile.in.in`-style conventions.

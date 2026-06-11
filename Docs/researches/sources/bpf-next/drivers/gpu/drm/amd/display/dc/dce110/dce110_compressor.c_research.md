@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/gpu/drm/amd/display/dc/dce110/dce110_compressor.c
+
+Source group: `group-001392-ec595458a84a`
+Grouped report: `Docs/researches/groups/group-001392-ec595458a84a_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/amd/display/dc/dce110/dce110_compressor.c`
+Purpose: implements the DCE110 framebuffer-compression (FBC) compressor object, including power-up, enable/disable, invalidation trigger setup, compressed-surface address/pitch programming, and hardware-status queries. Important symbols are the per-CRTC `reg_offsets` table, `reset_lb_on_vblank`, `wait_for_fbc_state_changed`, `dce110_compressor_enable_fbc`, `dce110_compressor_disable_fbc`, `dce110_compressor_program_compressed_surface_address_and_pitch`, and the create/construct/destroy path. Dependencies include low-level register headers for DCE11 and GMC 8.2, raw `dm_read_reg/dm_write_reg` helpers, logger/debug helpers, and the abstract `compressor` interface. Integration role: hardware-specific implementation behind `compressor_funcs` for FBC-capable DCE110 pipelines. Risks/study notes: the code mixes hardware state and software bookkeeping (`attached_inst`, `is_enabled`), so desynchronization is possible after failures; enable/disable relies on status polling and some hardware workarounds (toggle `FBC_GRPH_COMP_EN`, reset LB on vblank); compression-ratio handling is effectively hardcoded to `1:1` in pitch programming; and several public LPT declarations exist in the header but are not implemented here.

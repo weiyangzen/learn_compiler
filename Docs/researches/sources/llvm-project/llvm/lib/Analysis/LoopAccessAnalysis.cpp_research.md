@@ -1,0 +1,14 @@
+# Research: sources/llvm-project/llvm/lib/Analysis/LoopAccessAnalysis.cpp
+
+Source group: `group-006256-4d32e8966c86`
+Grouped report: `Docs/researches/groups/group-006256-4d32e8966c86_research.md`
+
+## `sources/llvm-project/llvm/lib/Analysis/LoopAccessAnalysis.cpp`
+- Purpose: core implementation of loop memory-dependence and runtime-disambiguation analysis used by vectorization and related loop transforms.
+- Important configuration: many hidden `cl::opt`s steer behavior, including `force-vector-width`, `force-vector-interleave`, `runtime-memory-check-threshold`, `memory-check-merge-threshold`, `enable-mem-access-versioning`, `store-to-load-forwarding-conflict-detection`, `max-forked-scev-depth`, `laa-speculate-unit-stride`, and `hoist-runtime-checks`. `VectorizerParams` exposes the public knobs.
+- Important symbols: `replaceSymbolicStrideSCEV`, `getStartAndEndForAccess`, `RuntimePointerChecking` and `RuntimeCheckingPtrGroup`, `AccessAnalysis`, `getPtrStride`, `getPointersDiff`, `MemoryDepChecker`, and `LoopAccessInfo`. These cover symbolic stride specialization, pointer bound derivation, runtime check construction, dependence classification, and top-level loop analysis.
+- Dependencies: deeply tied to `ScalarEvolution`/`PredicatedScalarEvolution`, `AliasAnalysis`/`AliasSetTracker`, `LoopInfo`, `DominatorTree`, `AssumptionCache`, `MemoryLocation`, `VectorUtils`, and IR metadata such as alias scopes and loop metadata. It also uses SCEV pattern matching heavily.
+- Integration role: `LoopAccessInfo::analyzeLoop` scans loads/stores, rejects unsupported memory/convergent cases, collects symbolic strides, builds dependence sets, tries runtime pointer checks, optionally retries after unsafe dependence results, and emits optimization remarks. `LoopAccessInfoManager` caches per-loop results and invalidates when runtime-check/SCEV-sensitive state exists.
+- Key algorithm notes: the code distinguishes invariant, affine AddRec, forked/select/phi-derived pointers; computes access intervals with `getStartAndEndForAccess`; groups pointers by alias/dependence partitions to reduce runtime checks; and classifies dependences into `NoDep`, `Unknown`, `IndirectUnsafe`, `InvariantUnsafe`, forward/backward variants, plus store-load-forwarding hazards.
+- Risks: this file is assumption-heavy. Soundness depends on no-wrap reasoning (`isNoWrap`), dereferenceability/assume handling, loop guards, address-space equality, and conservative fallback when SCEV cannot prove enough. Heuristics like forked-SCEV depth, pointer grouping, stride versioning, and forwarding-conflict detection affect profitability and can change behavior materially.
+- Study notes: read in this order: `LoopAccessInfo::analyzeLoop` for the high-level pipeline, `AccessAnalysis` for runtime-check eligibility/grouping, `MemoryDepChecker::isDependent` for dependence classification, then the helper routines for SCEV interval/bounds reasoning.

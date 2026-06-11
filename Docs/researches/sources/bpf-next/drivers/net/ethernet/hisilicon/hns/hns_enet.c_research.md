@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/net/ethernet/hisilicon/hns/hns_enet.c
+
+Source group: `group-002463-ea012a1f58c4`
+Grouped report: `Docs/researches/groups/group-002463-ea012a1f58c4_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/hisilicon/hns/hns_enet.c`
+This is the main legacy HNS netdev driver: TX descriptor filling for v1/v2, TSO splitting, RX assembly/reuse/checksum handling, NAPI poll loops, IRQ setup, open/stop/reset/reinit flows, MTU changes, feature negotiation, multicast/promisc updates, loopback support, and platform-device probe/remove. Important symbols include `fill_desc*()` / `fill_v2_desc_hw()` for descriptor ABI, `hns_nic_net_xmit_hw()` for transmit submission, `hns_nic_poll_rx_skb()` and `hns_nic_alloc_rx_buffers()` for receive recycling, `hns_nic_common_poll()` and `hns_irq_handle()` for NAPI/IRQ glue, plus `hns_nic_dev_probe()` for device instantiation. It depends heavily on the abstract HNAE handle/ops model, per-ring hardware registers, PHY APIs, ethtool hooks, and version-specific AE behavior; it is the integration layer that turns AE/DSAF resources into a Linux `net_device`. Main risks/study points: concurrency is nontrivial (IRQ/NAPI/workqueue/timer/reset-state bits), TX/RX paths embed hardware-descriptor assumptions directly, MTU change and “clear fetched desc” recovery are hardware-workaround-heavy, and many recovery paths log errors but keep going to preserve device availability.

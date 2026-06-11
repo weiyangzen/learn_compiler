@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/clang/test/CXX/drs/cwg19xx.cpp
+
+Source group: `group-005093-e257626da25f`
+Grouped report: `Docs/researches/groups/group-005093-e257626da25f_research.md`
+
+## `sources/llvm-project/clang/test/CXX/drs/cwg19xx.cpp`
+Purpose: broad `-verify` regression file for CWG 1900-1991, spanning friend lookup, deleted ctor overload resolution, `using`-declarations into namespaces, same-name member conflicts, dependent friend declarations, static assertions in anonymous unions, inherited constructors, enum parsing in type-specifiers, RTTI constant expressions, lambda default construction/assignment, redeclaration normalization of parameter types, and more. Important symbols include `cwg1902::B`, `cwg1959::a/b/c`, `cwg1966`’s malformed enum declarations, `cwg1891`’s lambda trait/constructor checks, and `cwg1898`’s function redefinition normalization matrix. Dependencies are verify annotations, C++11+ features, and local `std::type_info`; integration role is a catch-all semantic conformance suite covering parsing, overload resolution, access control, RTTI/constexpr, and inherited constructor behavior across standards. Risks/study notes: many namespaces are marked `FIXME`, `partial`, or `no`, so this file records both intended behavior and acknowledged implementation gaps; it is a likely hotspot when changing name lookup, friend handling, or inherited-constructor logic.

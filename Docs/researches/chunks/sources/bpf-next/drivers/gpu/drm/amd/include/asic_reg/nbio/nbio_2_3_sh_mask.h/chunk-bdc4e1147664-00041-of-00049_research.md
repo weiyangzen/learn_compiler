@@ -1,0 +1,15 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_2_3_sh_mask.h`
+
+This chunk is a generated-style AMDGPU NBIO register bitfield header. It contains `#define` constants for register field shifts and masks, used by C code to pack, extract, or test hardware register fields without hard-coded bit arithmetic. The visible content is entirely preprocessor metadata: no functions, structs, or executable logic.
+
+Important symbol groups include repeated PCIe TPH steering table fields for `BIF_CFG_DEV0_EPF3_1_PCIE_TPH_ST_TABLE_23` through `_63`, each exposing `TPH_ST_LOWER_ENTRY` at shift `0x0` with mask `0x00FFL` and `TPH_ST_UPPER_ENTRY` at shift `0x8` with mask `0xFF00L`. The chunk then enters NBIO BIF config decode address blocks for SR-IOV virtual functions under `nbio_nbif0_bif_cfg_dev0_epf0_vf{0,1,2,3}_bifcfgdecp`.
+
+For `VF0`, `VF1`, and `VF2`, the visible register definitions are nearly identical and cover standard PCI/PCIe configuration space fields: vendor/device IDs, command/status, revision/class/header/BIST, BARs, subsystem IDs, ROM base, capability pointers, interrupt fields, PCIe capability/control/status, MSI/MSI-X, vendor-specific enhanced capabilities, Advanced Error Reporting, ATS, and ARI. `VF3` begins the same pattern but is cut off during `BIF_CFG_DEV0_EPF0_VF3_1_DEVICE_CAP`.
+
+Integration-wise, this header is likely included by AMDGPU NBIO or SR-IOV register access code alongside companion address headers. The `__SHIFT` and `_MASK` macros form ABI-relevant hardware contracts: callers depend on exact bit positions for PCIe link configuration, MSI/MSI-X setup, AER diagnostics, ATS/ARI enablement, FLR, payload sizing, and virtual function PCI config emulation or programming.
+
+Dependencies are implicit: consumers need the matching register address definitions and register read/write helpers elsewhere. This file itself depends only on the C preprocessor. The naming convention encodes device/function/virtual-function identity, so code can select a VF-specific register namespace without runtime field layout discovery.
+
+Risks are mostly correctness and maintainability risks from generated hardware metadata. A single wrong mask or shift can silently corrupt PCIe configuration behavior, interrupt delivery, error reporting, or SR-IOV isolation. The repeated VF blocks invite copy-generation mistakes; reviewers should compare against hardware register specs or generated source data rather than hand-editing. The `L` suffix also means these constants are typed as long constants, so callers should still use fixed-width register types carefully when composing 32-bit values.
+
+Study notes: read these macros as bitfield descriptors, not policy. For any register, apply `(value & MASK) >> SHIFT` to decode and `(field << SHIFT) & MASK` to encode. The visible VF blocks are structurally repeated, so understanding `VF0` explains most of `VF1` and `VF2`; the main task is mapping which higher-level AMDGPU path selects the correct VF register instance.

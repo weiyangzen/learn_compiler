@@ -1,0 +1,15 @@
+## `sources/llvm-project/llvm/test/MC/AMDGPU/gfx10_asm_vop1.s`
+
+This chunk is part of an LLVM MC assembler test for AMDGPU GFX10 VOP1 instructions. It is a dense table of assembly inputs paired with `// GFX10:` or `// GFX10-ERR:` expectations, validating both accepted encodings and rejected operands for `llvm-mc`/FileCheck-style tests.
+
+Important instruction families visible here include `v_bfrev_b32`, `v_ffbh_u32`, `v_ffbl_b32`, `v_ffbh_i32`, `v_frexp_*`, `v_fract_f64`, `v_clrexcp`, `v_movreld_b32`, `v_movrels_b32`, `v_movrelsd_b32`, half conversion ops such as `v_cvt_f16_u16`, `v_cvt_u16_f16`, and half math ops such as `v_rcp_f16`, `v_sqrt_f16`, `v_rsq_f16`, `v_log_f16`, `v_exp_f16`. Each instruction is tested across forms like implicit/e32, explicit `_e32`, `_e64`, `_sdwa`, and `_dpp` where applicable.
+
+The main “configuration” is encoded in the check prefixes: successful lines use `GFX10`, while negative diagnostics use `GFX10-ERR`. Expected binary encodings are byte arrays in comments. These comments are the real oracle for the test: they verify opcode selection, operand encoding, modifier bits, literal emission, and default operand normalization.
+
+Dependencies are implicit LLVM test infrastructure: the file is meant to be consumed by AMDGPU MC tests, likely with `llvm-mc` and `FileCheck` invocations defined outside this chunk. Visible syntax depends on AMDGPU assembler features: VGPR/SGPR operands, scalar aliases like `vcc_lo`, `exec_hi`, `m0`, inline immediates, 32-bit literals, register pairs such as `v[1:2]`, source modifiers like `-v1` and `|v1|`, clamp, output modifiers `mul:2`, `mul:4`, `div:2`, SDWA selectors, and DPP controls.
+
+Integration role: this file protects the AMDGPU assembler/disassembler encoding contract for GFX10 VOP1 instructions. It checks valid operand classes, modifier lowering, SDWA/DPP encodings, literal handling, register boundary cases like `v255` and `v[254:255]`, and expected diagnostic behavior for invalid `v_movrels*` scalar/immediate sources.
+
+Risks and edge cases are concentrated around defaults and operand-class validation. Several tests intentionally omit fields and expect canonical defaults, for example DPP missing `row_mask` or `bank_mask`, SDWA missing `dst_sel`, `dst_unused`, or `src0_sel`, and `bound_ctrl:0` printing as `bound_ctrl:1` in expected output. The `v_movrels*` family is especially sensitive: E32/E64 reject scalar or immediate sources, and SDWA emits the stricter “source operand must be a VGPR” diagnostic. Any parser, printer, or encoding-table change could break these exact diagnostics or byte encodings.
+
+Study notes: read this as generated or table-driven coverage rather than hand-authored algorithmic code. The recurring pattern is: test min/max registers, VGPR vs SGPR sources, special registers, inline constants, literal constants, then E64 modifiers, SDWA lane selectors, and DPP permutations/masks. For ABI or binary-tooling work, the byte arrays are the key data: they document exact little-endian instruction encodings for GFX10 VOP1 variants and modifier bits.

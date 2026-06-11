@@ -1,0 +1,237 @@
+## `sources/binutils-gdb/binutils/configure.ac`
+
+- Purpose: top-level Autoconf input for the `binutils/` subdirectory. It establishes host/target/build detection, feature tests, optional library support, and target-driven build decisions for tools like `objdump`, `dlltool`, `windres`, and related utilities.
+- Important configuration:
+  - Initializes package/version from `../bfd/version.m4` via `AC_INIT([binutils], [BFD_VERSION])`.
+  - Enables toolchain probes and portability knobs: `AC_CANONICAL_TARGET`, `AC_PROG_CC`, `LT_INIT`, `ACX_LARGEFILE`, `AC_C_BIGENDIAN`, `AC_PROG_YACC`, `AM_PROG_LEX`.
+  - Defines user-facing defaults compiled into tools:
+    - `DEFAULT_AR_DETERMINISTIC`
+    - `DEFAULT_STRINGS_ALL`
+    - `DEFAULT_F_FOR_IFUNC_SYMBOLS`
+    - `DEFAULT_FOR_FOLLOW_LINKS`
+    - `DEFAULT_FOR_COLORED_DISASSEMBLY`
+  - Optional components/features:
+    - `AC_DEBUGINFOD`
+    - `GCC_ENABLE([libctf], ...)` and `ENABLE_LIBCTF`
+    - `AM_ZLIB`, `AC_ZSTD`
+    - `--with-msgpack` with `PKG_CHECK_MODULES([MSGPACK], ...)`
+  - Host/target-derived defines:
+    - `TARGET`
+    - `TARGET_PREPENDS_UNDERSCORE`
+    - `EXECUTABLE_SUFFIX`
+    - `HAVE_EXECUTABLE_SUFFIX`
+- Dependencies and probes:
+  - Pulls logic from `../bfd/development.sh`, `../bfd/configure.host`, `../bfd/config.bfd`, and local `configure.tgt`.
+  - Uses BFD/GCC/autotools helper macros such as `BFD_CC_FOR_BUILD`, `BFD_BINARY_FOPEN`, `AM_BINUTILS_WARNINGS`, `AM_ICONV`.
+  - Performs many libc/header/function capability checks that affect downstream code paths in C sources.
+- Integration role:
+  - Produces `config.h` and substitutions consumed throughout binutils C sources.
+  - Determines whether PE/Windows-specific tools are built and which `DLLTOOL_*` / `OBJDUMP_*` preprocessor flags are injected.
+  - Selects objdump private vector objects (`od-elf32_avr`, `od-xcoff`, `od-pe`, `od-macho`) based on configured targets.
+- Risks:
+  - A large amount of behavior is target-pattern driven in shell `case` statements; adding a new target requires touching multiple branches.
+  - Many C files depend on generated defines here; configuration drift can silently change default CLI semantics.
+  - The `msgpack` detection accepts either `msgpack-c` or legacy `msgpack`, so packaging differences matter.
+- Study notes:
+  - Read this alongside generated `config.h` consumers, especially code using `TARGET_PREPENDS_UNDERSCORE`, `DEFAULT_AR_DETERMINISTIC`, and `DLLTOOL_*` macros.
+  - The PE/dlltool build path is configured here, not inside `dlltool.c` alone.
+
+## `sources/binutils-gdb/binutils/cxxfilt.c`
+
+- Purpose: standalone `c++filt`/`cxxfilt` frontend for libiberty demangling. It demangles command-line names or scans stdin, preserving non-symbol text.
+- Important symbols:
+  - `flags`: defaults to `DMGL_PARAMS | DMGL_ANSI | DMGL_VERBOSE`; toggled by options.
+  - `strip_underscore`: initialized from `TARGET_PREPENDS_UNDERSCORE`, so configure-time target defaults affect runtime behavior.
+  - `long_options[]`: supports style selection, recursion-limit toggles, parameter suppression, type demangling, help/version.
+  - `demangle_it()`: strips leading `.`, `$`, and optionally `_`, then calls `cplus_demangle`.
+  - `standard_symbol_characters()`: returns `"_$."` for stdin tokenization.
+- Dependencies:
+  - BFD/libiberty/binutils headers: `bfd.h`, `libiberty.h`, `demangle.h`, `bucomm.h`, `safe-ctype.h`, `getopt.h`.
+  - Uses shared globals/utilities such as `program_name`, `print_version`, `fatal`, `expandargv`.
+- Integration role:
+  - Thin CLI layer over libiberty’s demangler engines and style registry.
+  - Built name may vary by host; `configure.ac` selects `cxxfilt` on DOS-like hosts.
+- Risks:
+  - Input scanning uses a fixed local buffer `mbuffer[32767]`; overlong tokens are truncated at the scan layer.
+  - Only certain demangling styles define a symbol alphabet for stdin streaming; unsupported styles trigger `fatal("Internal error...")`.
+  - Usage text contains a visible typo in the recurse-limit line (`]-r|--no-recurse-limit]`), so help output is slightly malformed.
+- Study notes:
+  - Compare option handling with libiberty demangler flags to understand exact output changes.
+  - The leading-underscore policy is target-configured, not purely user-selected.
+
+## `sources/binutils-gdb/binutils/debug.c`
+
+- Purpose: implementation of a generic in-memory debug information model plus a writer interface. It records compilation units, files, types, functions, variables, blocks, and line tables, then serializes them through callback hooks.
+- Important symbols/data model:
+  - Central state: `struct debug_handle` stores current unit/file/function/block, line-write state, class-id bookkeeping, and recursion guards.
+  - Namespace/object model:
+    - `struct debug_namespace`, `struct debug_name`
+    - object kinds: types, tags, variables, functions, integer/float/typed constants
+  - Type model:
+    - `struct debug_type_s` tagged by `enum debug_type_kind`
+    - supports indirect, named, tagged, pointer/reference, function/method, arrays/ranges/sets, struct/class/union/enum, const/volatile
+  - Recording API implementations:
+    - `debug_set_filename`, `debug_start_source`
+    - `debug_record_function`, `debug_record_parameter`, `debug_start_block`, `debug_end_block`, `debug_record_line`
+    - `debug_record_variable`, `debug_record_*_const`
+    - many `debug_make_*` constructors for types and members
+  - Serialization path:
+    - `debug_write()` walks compilation units and calls a `debug_write_fns` vtable
+    - helpers: `debug_write_name`, `debug_write_type`, `debug_write_class_type`, `debug_write_function`, `debug_write_block`, `debug_write_linenos`
+  - Type comparison/dedup:
+    - `debug_set_class_id`, `debug_type_samep`, `debug_class_type_samep`
+    - used to assign stable IDs to structurally identical class/struct definitions during a single write.
+- Dependencies:
+  - Uses BFD allocation (`bfd_xalloc`) as the memory arena.
+  - Uses `filename_cmp` from `filenames.h`, diagnostics from `bucomm.h`, and type declarations from `debug.h`.
+- Integration role:
+  - Acts as the internal interchange format between debug info readers and format-specific writers.
+  - Writer callbacks make it format-agnostic; the core code only manages structure, ordering, and recursion handling.
+- Risks:
+  - Memory lifetime is tied to the BFD allocator; there is no fine-grained free path.
+  - Several features are explicitly unimplemented and return errors: common blocks and labels.
+  - Some comments note known semantic uncertainty, especially namespace/tag scoping rules and nested functions.
+  - `debug_record_line` stores fixed-size chunks of 10 entries per node; simple but potentially space-inefficient.
+  - Equality logic is structural and recursive; correctness depends on recursion guards and can be subtle around aliases/tags/typedefs.
+- Study notes:
+  - The writer contract in `debug.h` is essential to understand `debug_write_type()` stack discipline.
+  - `debug_get_real_type()` is the key unwrapping function for indirect/named/tagged types.
+  - If studying ABI/debug emission behavior, focus on class IDs, field/base/method serialization order, and line emission relative to block/function boundaries.
+
+## `sources/binutils-gdb/binutils/debug.h`
+
+- Purpose: public interface for the generic debug information system implemented in `debug.c`.
+- Important symbols:
+  - Core enums:
+    - `enum debug_type_kind`
+    - `enum debug_var_kind`
+    - `enum debug_parm_kind`
+    - `enum debug_visibility`
+  - Opaque handle typedefs:
+    - `debug_type`, `debug_field`, `debug_baseclass`, `debug_method`, `debug_method_variant`
+  - `struct debug_write_fns`: large callback vtable describing the writer-side stack protocol for types, declarations, functions, blocks, and line info.
+  - Exported constructors and recorders:
+    - `debug_init`, `debug_set_filename`, `debug_record_function`, `debug_record_variable`, etc.
+    - `debug_make_*` family for all supported type and member forms.
+    - query helpers like `debug_get_type_kind`, `debug_get_type_name`, `debug_get_fields`.
+- Dependencies:
+  - Relies on BFD scalar types like `bfd_vma` and `bfd_signed_vma`.
+  - Assumes `bool` and `size_t` are available through prior includes in consumers.
+- Integration role:
+  - Defines the ABI between debug producers and debug writers inside binutils.
+  - Encodes a stack-based writer protocol: many callbacks assume types were previously pushed in a specific order.
+- Risks:
+  - The callback contract is strict and stateful; a writer implementation that pops/pushes inconsistently will mis-serialize data.
+  - Some comments admit incomplete semantics, especially function parameter typing and method/domain availability.
+  - Opaque pointers hide structure layout, so consumers must use the accessor/constructor API correctly.
+- Study notes:
+  - Read the callback comments carefully; they are effectively the spec for implementing a backend writer.
+  - This header is the right map for understanding the much denser `debug.c` implementation.
+
+## `sources/binutils-gdb/binutils/demanguse.c`
+
+- Purpose: shared helper to print the list of supported demangling styles in a wrapped, human-readable format.
+- Important symbols:
+  - `display_demangler_styles(FILE *stream, const char *msg)`: prints `msg` and all `libiberty_demanglers[*].demangling_style_name` entries, wrapping near 75 columns and aligning continuation lines using leading spaces from `msg`.
+- Dependencies:
+  - `demangle.h` for `libiberty_demanglers`.
+  - Standard `stdio.h`/`string.h`.
+  - Declared by `demanguse.h`.
+- Integration role:
+  - Small reusable UI helper for multiple binutils frontends that expose `--format` or style-list help text.
+- Risks:
+  - Formatting width is hardcoded and simplistic; long style names or messages could wrap awkwardly.
+- Study notes:
+  - This is presentation-only; actual demangling behavior remains in libiberty.
+
+## `sources/binutils-gdb/binutils/demanguse.h`
+
+- Purpose: C/C++ compatible declaration for the demangler-style display helper.
+- Important symbols:
+  - `display_demangler_styles(FILE *, const char *);`
+  - `extern "C"` guards for C++ consumers.
+- Dependencies:
+  - Implicitly depends on `FILE` being defined by prior includes in includers; this header itself does not include `<stdio.h>`.
+- Integration role:
+  - Lightweight shared interface for CLI/help code.
+- Risks:
+  - Consumers must include a header defining `FILE` first, or compilation can fail depending on include order.
+- Study notes:
+  - Minimal header; the notable detail is the lack of direct standard-header includes.
+
+## `sources/binutils-gdb/binutils/dep-in.sed`
+
+- Purpose: sed script that rewrites dependency output into a normalized makefile fragment format.
+- Important transformations:
+  - Joins backslash-continued lines into one logical line.
+  - Rewrites directory placeholders:
+    - `@INCDIR@` -> `$(INCDIR)`
+    - `@BFDDIR@` -> `$(BFDDIR)`
+    - `@TOPDIR@/include` -> `$(INCDIR)`
+    - `@TOPDIR@/bfd` -> `$(BFDDIR)`
+    - strips `@SRCDIR@/` and `@OBJDIR@/`
+  - Drops ` ../intl/libintl.h` dependencies.
+  - Normalizes whitespace, prefixes first token with `A`, then converts spaces into ` \` newline `B` sequences, and appends a trailing continuation.
+- Integration role:
+  - Part of build dependency generation plumbing; likely post-processes compiler-emitted depfiles into a project-specific include format.
+- Risks:
+  - The script is heavily format-dependent; changes in upstream depfile syntax or placeholder conventions could break it.
+  - The `A`/`B` marker strategy is opaque without the surrounding make logic.
+- Study notes:
+  - Best read together with the make rules that invoke it; on its own, it clearly normalizes dependency paths but not the final consumer semantics.
+
+## `sources/binutils-gdb/binutils/dlltool.c`
+
+- Purpose: main implementation of `dlltool`, which builds PE/COFF export files, import libraries, delay-import libraries, and can inspect import libraries to recover their associated DLL names.
+- Important symbols/configuration:
+  - Global mode/config variables:
+    - output names: `exp_name`, `imp_name`, `delayimp_name`, `def_file`, `output_def`
+    - behavior toggles: `export_all_symbols`, `do_default_excludes`, `deterministic`, `add_indirect`, `killat`, `add_stdcall_alias`, `create_compat_implib`, `create_for_pep`, `use_nul_prefixed_import_tables`
+    - tool paths: `as_name`, `as_flags`, temporary-prefix handling
+  - Build-time defaults from `configure.ac`:
+    - `DEFAULT_AR_DETERMINISTIC`
+    - machine-specific `DLLTOOL_DEFAULT_*` macros
+    - `HAVE_EXECUTABLE_SUFFIX`
+  - PE import/export model state:
+    - imports: `ifunctype`, `iheadtype`, `import_list`
+    - exports: `export_type`, `d_exports`, `d_exports_lexically`, ordinal/hint counters
+    - exclude lists: `struct string_list`
+  - Architecture table:
+    - `struct mac mtable[]` maps machine names to assembler syntax, BFD target/arch, jump-table bytes, delay-load support, and alignment details.
+  - Key workflows:
+    - DEF parsing callbacks: `def_exports`, `def_import`, `def_library`, `def_section`, etc.
+    - Object/archive scanning: `scan_drectve_symbols`, `scan_all_symbols`, `scan_obj_file`
+    - Export normalization: `process_duplicates`, `fill_ordinals`, `mangle_defs`
+    - File generation:
+      - `.exp`: `gen_exp_file`
+      - `.def`: `gen_def_file`
+      - import `.lib`: `gen_lib_file`, `make_one_lib_file`, `make_head`, `make_tail`
+      - delay import library: `make_delay_head`, `make_delay_tail`
+      - `.idata` assembly emission: `generate_idata_ofile`
+    - External tool execution: `run`, `assemble_file`, `deduce_name`
+    - Import-library identification: `identify_dll_for_implib` and helpers
+- Dependencies:
+  - Heavy use of BFD for object/archive IO, symbol tables, relocations, and archive writing.
+  - Uses libiberty utilities (`xmalloc`, `xstrdup`, `concat`, `pexecute`, `pwait`, `dyn_string`, demangling).
+  - Depends on yacc parser globals/functions (`yyin`, `yyparse`, `yyerror`, `linenumber`) defined elsewhere.
+  - Includes target-specific COFF headers when relevant.
+- Integration role:
+  - Bridges DEF syntax, object file metadata (`.drectve`, symbol tables), and concrete PE/COFF import/export binary structures.
+  - Generates artifacts consumed by assemblers, linkers, Windows loaders, and toolchains expecting GNU- or MS-style import libraries.
+  - Uses configure-provided target macros to select machine defaults and compile in per-arch support.
+- Risks:
+  - Large global-state design makes behavior mode-dependent and difficult to reason about locally.
+  - Many code paths are architecture-specific; correctness depends on `mtable` entries, reloc kinds, alignments, and section naming.
+  - File generation mixes textual assembly emission and direct BFD object construction, increasing maintenance complexity.
+  - DEF/import/export parsing behavior is permissive and has legacy compatibility branches; edge cases can be subtle.
+  - Import-library identification uses heuristics over section names/flags/content, so false positives/negatives are possible on unusual libraries.
+  - Some visible code appears bug-prone on inspection:
+    - `nfunc()` assigns `bp->its_name` into `an` instead of `bn`, which looks like a comparator bug affecting lexical export sorting when `bp->its_name` is set.
+    - `inform()` returns early on `!verbose` without `va_end(args)`, which is a varargs hygiene issue.
+- Study notes:
+  - The machine table is the quickest way to understand supported targets and how import stubs differ across them.
+  - Separate the three data flows mentally:
+    - DEF/object scanning populates logical import/export lists.
+    - `mangle_defs()` normalizes ordinals/hints/order.
+    - generators emit either assembly text or BFD-built objects/archives.
+  - For ABI/binary-tooling study, focus on `.idata$2/$4/$5/$6/$7`, export table emission in `.edata`, and relocation encoding differences for PE32 vs PE32+.

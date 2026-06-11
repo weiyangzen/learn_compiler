@@ -1,0 +1,78 @@
+## `sources/llvm-project/llvm/lib/Target/AArch64/AArch64FalkorHWPFFix.cpp`
+- Purpose: implements a Falkor-only workaround for hardware prefetcher tag collisions in two phases. The early `FunctionPass` marks likely streaming/strided IR loads, and the late `MachineFunctionPass` rewrites colliding machine loads by copying the base register to a scratch GPR so the load’s encoded tag changes.
+- Important symbols:
+  - `FalkorMarkStridedAccesses` / `FalkorMarkStridedAccessesLegacy`: scans innermost `Loop`s, uses `ScalarEvolution` to recognize affine `SCEVAddRecExpr` pointer evolution, and attaches `FALKOR_STRIDED_ACCESS_MD`.
+  - `FalkorHWPFFix`: no-vreg machine pass over innermost `MachineLoop`s.
+  - `LoadInfo`, `getLoadInfo()`, `getTag()`, `makeTag()`: classify many AArch64 load opcodes, extract destination/base/offset encoding pieces, and compute the hardware-prefetch tag.
+  - `TagMap`: `DenseMap<unsigned, SmallVector<MachineInstr *>>` keyed by computed tag.
+  - Statistics/debugging: `NumStridedLoadsMarked`, `NumCollisionsAvoided`, `NumCollisionsNotAvoided`, `FixCounter`.
+- Dependencies and configuration:
+  - Hard-gated on `AArch64Subtarget::Falkor`.
+  - Early pass requires `TargetPassConfig`, `LoopInfoWrapperPass`, `ScalarEvolutionWrapperPass`; preserves dominators/loop info/SCEV.
+  - Late pass requires `MachineLoopInfoWrapperPass`, `MachineFunctionProperties().setNoVRegs()`, `LiveRegUnits`, `MachineRegisterInfo`, `TargetRegisterInfo`, `AArch64InstrInfo`.
+  - Relies on `TII->isStridedAccess(MI)` during the machine phase, so the metadata-to-machine-instruction link is external to this file.
+- Integration role:
+  - `createFalkorMarkStridedAccessesPass()` runs before instruction selection to annotate IR.
+  - `createFalkorHWPFFixPass()` runs after opcode selection/finalization, preserving CFG while inserting `ORRXrs` register-copy instructions and optionally a copy-back for pre/post-indexed loads.
+- Risks:
+  - `getLoadInfo()` is a large manual opcode whitelist; newly added/changed load opcodes will silently bypass the workaround until listed here.
+  - Loads with `SP/WSP` base, symbol/global/CPI offsets, or tags that still collide after scratch substitution are skipped.
+  - Fixing depends on finding a free non-reserved `GPR64`; register pressure can leave collisions unresolved.
+  - Pre/post-index handling mutates tied operands and assumes exact operand layouts from the opcode tables.
+- Study notes:
+  - Read this as “metadata producer” plus “late machine rewriter”.
+  - The key invariant is that only strided loads are worth protecting, but collisions are checked against all loads in the loop.
+  - The inserted “MOV” is actually `ORRXrs Xd, XZR, Xn, #0`, chosen as a register copy in finalized machine code.
+
+## `sources/llvm-project/llvm/lib/Target/AArch64/AArch64FastISel.cpp`
+- Purpose: target-specific FastISel implementation for AArch64. It provides a fast, mostly O0-oriented lowering path from LLVM IR to machine instructions, with frequent bailouts to SelectionDAG when cases are unsupported or too complex.
+- Important symbols:
+  - `AArch64FastISel`: main class deriving from `FastISel`.
+  - Nested `Address`: models FastISel memory operands with base kind (`RegBase`/`FrameIndexBase`), offset reg, shift/extend mode, immediate offset, and optional `GlobalValue`.
+  - Core selection entrypoints: `fastSelectInstruction`, `fastLowerArguments`, `fastLowerCall`, `fastLowerIntrinsicCall`.
+  - Addressing helpers: `computeAddress`, `computeCallAddress`, `simplifyAddress`, `addLoadStoreOperands`.
+  - Instruction emitters: `emitAddSub*`, `emitLogicalOp*`, `emitLoad`, `emitStore`, `emitIntExt`, shift helpers, compare/branch helpers.
+  - Optimization helpers: `isIntExtFree`, `isMulPowOf2`, `optimizeIntExtLoad`, `foldXALUIntrinsic`, `optimizeSelect`.
+- Dependencies and configuration:
+  - Uses AArch64 target metadata heavily: `AArch64Subtarget`, `AArch64RegisterInfo`, `AArch64CallingConvention`, `AArch64FunctionInfo`, `AArch64AddressingModes`, generated `AArch64GenFastISel.inc`.
+  - Depends on generic CodeGen infrastructure: `FastISel`, `FunctionLoweringInfo`, `MachineInstrBuilder`, `MachineMemOperand`, `CCState`, `LibcallLoweringInfo`.
+  - Many target gates are explicit: no SME state in `createFastISel`, numerous bailouts for ILP32, varargs, unsupported address spaces, big-endian vector cases, Windows Arm64EC, special calling-convention features, authenticated indirect branches, some atomics, and large-model ELF calls.
+- Integration role:
+  - `AArch64::createFastISel(...)` returns this selector when the function/subtarget is compatible.
+  - Fast path covers integer/fp arithmetic, loads/stores, branches, compares, selects, calls/returns, small memcpy lowering, many scalar intrinsics, and some overflow/cmpxchg lowering.
+  - When it cannot guarantee correctness or lacks coverage, it intentionally returns `false` so the generic/SelectionDAG pipeline takes over.
+- Risks:
+  - The file is table-heavy and hand-encoded; opcode selection, reg-class constraints, and addressing-mode legality are easy places for drift bugs.
+  - Address folding is subtle: `computeAddress` and `simplifyAddress` mix IR pattern matching with AArch64 encoding restrictions, so regressions can appear as missed folds or wrong offsets.
+  - Load/extend coalescing (`selectLoad`, `selectIntExt`, `optimizeIntExtLoad`) mutates/deletes already emitted code; that path is correctness-sensitive.
+  - Call lowering is intentionally narrow; unsupported ABI details often fail late unless guarded carefully.
+  - Several comments note duplicated logic or FIXME coverage gaps, especially around globals, large code model, custom args, and memmove/memcpy behavior.
+- Study notes:
+  - Best reading order: `fastSelectInstruction` dispatch, then `Address`/`computeAddress`, then `emitLoad`/`emitStore`, then arithmetic emitters, then call/intrinsic lowering.
+  - A recurring pattern is “try to fold IR structure into one AArch64 instruction; otherwise materialize/registerize and fall back”.
+  - `foldXALUIntrinsic` and overflow intrinsic lowering are good examples of FastISel exploiting condition flags to avoid extra compares.
+
+## `sources/llvm-project/llvm/lib/Target/AArch64/AArch64Features.td`
+- Purpose: declarative TableGen description of AArch64 architectural extensions, microarchitecture/codegen feature flags, and named architecture levels (`v8.x`, `v9.x`) used by the backend and target parser.
+- Important symbols/configuration:
+  - `class Extension`: wraps `SubtargetFeature` with Arm-specific metadata such as `ArchExtKindSpelling`, `ArchFeatureName`, `UserVisibleName`, and optional alias.
+  - `class ExtensionWithMArch`: same idea, but enabled as a user-facing `-march`/`-mcpu`/target-attribute modifier by default.
+  - `class Architecture64`: defines named architecture levels plus `DefaultExts` distinct from implied backend features.
+  - Large families of `def Feature*` records encode FEAT_* mappings, descriptions, and dependency edges via `Implies`.
+  - `def HasV*_Ops` records compose architecture generations and default extension sets with `!listconcat` / `!listremove`.
+- Dependencies and integration role:
+  - Feeds LLVM TableGen generation for subtarget feature bits and Arm target-parser extension metadata.
+  - Encodes both architectural capabilities (`FeatureSVE`, `FeatureLSE`, `FeatureMTE`, etc.) and backend heuristics/tuning flags (`FeatureFuseAddress`, `FeatureStrictAlign`, `FeatureAvoidLDAPUR`, register reservation flags, SLS hardening flags).
+  - User-visible command-line/attribute spellings are centralized here, including aliases for backward compatibility.
+- Notable design points:
+  - “Implied features” and `DefaultExts` are intentionally different; architecture levels can imply backend behavior while separately defining which extensions are on by default for parsing/attributes.
+  - Some features are special-case backend controls rather than true ISA toggles, e.g. `FeaturePerfMon`, `FeatureAll`, `FeatureExperimentalZeroingPseudos`, mitigation flags, scheduler/fusion hints.
+  - Several extension aliases are shorthand bundles, e.g. `FeatureAliasSVE2AES`, `FeatureAliasSVE2SM4`, `FeatureAliasSVE2SHA3`.
+- Risks:
+  - Misunderstanding `Implies` versus `DefaultExts` can produce incorrect architecture presets.
+  - Alias/backward-compatibility fields (`UserVisibleAlias`, overridden `UserVisibleName`) make naming semantics nontrivial.
+  - This file mixes ISA modeling with tuning knobs, so consumers must not assume every `SubtargetFeature` corresponds 1:1 with an architectural FEAT bit.
+- Study notes:
+  - Read top-down: helper classes, per-version extension blocks, “Other Features”, then `Architecture64` definitions.
+  - For any specific architecture level, inspect both its `implied_features` list and its `DefaultExts`; both matter, but for different consumers.
+  - The comments around `FeatureCrypto`, `FeatureMTE`, `FeaturePerfMon`, and `FeatureAll` highlight the main semantic exceptions.

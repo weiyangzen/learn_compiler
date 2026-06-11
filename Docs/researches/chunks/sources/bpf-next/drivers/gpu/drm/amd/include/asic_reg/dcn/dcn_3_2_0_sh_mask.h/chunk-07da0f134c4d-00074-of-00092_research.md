@@ -1,0 +1,11 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dcn/dcn_3_2_0_sh_mask.h`
+
+This chunk is a generated-style AMD DCN 3.2 register field mask/shift header. It defines C preprocessor constants for 16-bit PHY register fields, mostly under `C20_PHY_CR3_RAWLANEAON*`, covering per-lane RX/TX calibration, adaptation, override, signal-detect, DCC, PLL, and SRAM recovery controls.
+
+Important symbols are all `#define` pairs of the form `REGISTER__FIELD__SHIFT` and `REGISTER__FIELD_MASK`. The visible chunk starts mid-definition from lane AON0 RX calibration bank data, continues through AON1, and begins AON2 before truncation. Repeated register families include RX DCC bank registers (`*_DIG_RX_DCC_*_BANK_[0-3]`), RX IQ calibration (`*_DIG_RX_IQ_CAL*`), RX adaptation banks (`ATT`, `VGA`, `CTLE`, `DFE_TAP1..5`, `ADPT_IQ`, `ADAPT_DONE`), TX DCC/MPLL calibration (`TX_MPLLA_*`, `TX_MPLLB_*`), startup/continuous algorithm skip controls, fast flags, lane mode overrides, and PMA/RX/TX input-output override registers.
+
+Dependencies are implicit: this header has no functions or includes visible in the chunk, and depends on downstream driver code using these constants with register read/modify/write helpers. The `L` suffix on masks makes them long integer constants, suitable for bitwise operations in C macros. The repeated `RESERVED_*` masks indicate callers must preserve or avoid writing undocumented bits unless hardware documentation says otherwise.
+
+Integration role is ABI/binary-tooling-relevant because these constants encode the hardware register layout used by the AMDGPU DRM driver for DCN 3.2 ASIC programming. Any mismatch in shift or mask values can cause incorrect MMIO/register programming, broken display PHY bring-up, failed link training, calibration hangs, or subtle signal-integrity issues.
+
+Risks: the file is highly repetitive and likely generated, so manual edits are error-prone. Bank and lane suffixes are easy to confuse (`RAWLANEAON0`, `1`, `2`; bank `0..3`; MPLLA vs MPLLB; full vs half rate). The chunk begins and ends mid-file, so include guards, address definitions, generator metadata, and complete AON2 coverage are not visible. Study this alongside the matching register address header and the driver call sites that consume these masks.

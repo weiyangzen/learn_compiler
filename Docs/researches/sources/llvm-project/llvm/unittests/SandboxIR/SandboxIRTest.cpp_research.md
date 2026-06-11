@@ -1,0 +1,16 @@
+# Research: sources/llvm-project/llvm/unittests/SandboxIR/SandboxIRTest.cpp
+
+Source group: `group-007255-5667b00b19d4`
+Grouped report: `Docs/researches/groups/group-007255-5667b00b19d4_research.md`
+
+## `sources/llvm-project/llvm/unittests/SandboxIR/SandboxIRTest.cpp`
+
+Purpose: broad conformance test suite for the SandboxIR wrapper layer over LLVM IR. Nearly every visible test checks that SandboxIR objects preserve LLVM semantics, expose matching query/mutation APIs, support builder-style creation, and sometimes constant-fold on creation.
+
+Important symbols/configuration: `SandboxIRTest::parseIR` and `getBasicBlockByName` are the shared harness. `sandboxir::Context` is central: it interns/wraps LLVM values and types (`getValue`, `getType`), creates top-level wrappers (`createFunction`, `createModule`), supports transactional undo (`save`/`revert`), and emits callbacks (`registerCreateInstrCallback`, `registerEraseInstrCallback`, `registerMoveInstrCallback`, `registerSetUseCallback`). The file exercises a very large surface area: class hierarchy/`isa` behavior; constants (`ConstantInt/FP`, aggregate/data constants, poison/undef/null, `ConstantExpr`, `BlockAddress`, `DSOLocalEquivalent`, `ConstantTokenNone`, pointer auth); globals (`GlobalValue/Object/Variable/Alias/IFunc`); SSA/use APIs (`Use`, RUOW/RAUW/RUWIf, duplicate uses); CFG objects (`Module`, `Function`, `BasicBlock`, branches, switch, invoke, callbr, EH pads/returns); instruction builders and mutators across loads/stores, calls, GEP, casts, PHI, comparisons, atomics, allocas, vector/aggregate ops, flags, and unreachable. Many create-paths are tested in three insertion modes: iterator, “before”, and block-end insertion.
+
+Dependencies/integration role: depends on LLVM core IR classes, asm parsing, `DataLayout`, attribute APIs, atomics, EH instructions, and gtest/gmock. Integration-wise, this file documents SandboxIR’s intended contract: it is a thin but mutable mirror of LLVM IR, preserving LLVM results for getters/setters, reusing uniqued wrappers for constants, and sometimes performing IR folding when builders receive constant operands. The tests also show that SandboxIR spans both analysis-friendly traversal (`users`, iterators, successor ranges) and transform-friendly mutation APIs.
+
+Risks: coverage breadth makes this file brittle to any LLVM API churn, opcode renaming, metadata/debug-print changes, or small semantic differences in folding/builders. Some checks are debug-only (`dumpOS`, death tests), so behavior diverges by build mode. A few tests are effectively specification by mirroring LLVM behavior exactly; if SandboxIR intentionally diverges later, many assertions will fail noisily. There is also a likely typo-level fragility in name-based lookups and duplicated create-path assertions, so maintenance cost is high.
+
+Study notes: treat this file as the de facto API map for SandboxIR. The highest-value sections for understanding the subsystem are `Use`/RUAW tests for SSA mutation semantics, `InstructionCallbacks`/`SetUseCallbacks` for context-level observability and rollback, the creation tests for each instruction family to learn builder signatures, and the constant/global wrapper tests to see where SandboxIR is merely forwarding LLVM state versus enforcing uniquing or folding.

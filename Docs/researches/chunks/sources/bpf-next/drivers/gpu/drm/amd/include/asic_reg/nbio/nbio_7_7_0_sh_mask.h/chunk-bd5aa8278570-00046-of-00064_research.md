@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_7_7_0_sh_mask.h`
+
+This chunk is a generated-style AMD NBIO/PCIe register bitfield header. It defines `#define` constants for register field shifts and masks, not executable logic. The visible portion covers the tail of `BIFP4_1` PCIe link-control/TX/flow-control fields, a large `addressBlock: nbio_pcie1_bifp5_pciedir_p`, and the beginning of `addressBlock: nbio_pcie1_pciedir`.
+
+Important symbol pattern: every hardware field has a `__SHIFT` and usually a matching `_MASK`, e.g. `BIFP5_PCIE_LC_SPEED_CNTL__LC_GEN5_EN_STRAP__SHIFT` plus `..._MASK`. Consumers can extract or set fields with mask/shift arithmetic against MMIO register values. The `BIFP5` block includes PCIe port control, requester ID, RX/TX controls, link training state, link width/speed controls, equalization coefficient controls for 8/16/32 GT/s, L1 PM substates, hot-plug/private status, performance counters, credit accounting, replay/ACK behavior, and error injection/status fields.
+
+Dependencies are implicit: this file is meant to be included by AMDGPU/NBIO register access code alongside address-definition headers that provide register offsets. It supplies only bit layouts; it does not define register addresses, accessors, types, or synchronization.
+
+Integration role is hardware ABI documentation for the driver. The constants must match the ASIC register spec exactly because higher-level code likely uses them in read-modify-write operations for PCIe link setup, power management, ASPM/L1SS behavior, link retraining, equalization, hot-plug, AER/error handling, and debug counters.
+
+Risks are mostly correctness and hardware-safety risks. A wrong mask or shift can silently write the wrong hardware bits, affecting PCIe link stability, power states, error reporting, or training behavior. Many fields are status/control adjacent, so code must know whether a bit is writable, sticky, write-1-clear, strap-derived, or read-only from the hardware spec; that cannot be determined from this header alone. The repeated naming across `BIFP4_1`, `BIFP5`, and `BIF1` also makes copy/paste mistakes easy.
+
+Study notes: treat this as a register map fragment. Learn the naming convention first: `BLOCK_REGISTER__FIELD_SHIFT` and `BLOCK_REGISTER__FIELD_MASK`. Compare related registers by function: `LC_SPEED_CNTL*` for negotiated/current speed and speed changes, `LC_LINK_WIDTH_CNTL` for lane width/reconfiguration, `LC_CNTL*` for LTSSM/link policy, `TX_*`/`RX_*` for transaction-layer behavior, and `FC_*`/`CREDITS_*` for PCIe flow control. This chunk alone does not show how these constants are used.

@@ -1,0 +1,181 @@
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_tc.c`
+- Purpose: main TC flower offload implementation for mlx5 NIC and eswitch paths. It translates cls_flower matches/actions into mlx5 flow specs, flow tables, modify-header programs, counters, tunnel metadata, hairpin forwarding, slow-path rules, and post-action chains.
+- Important symbols/configuration:
+  - `struct mlx5e_tc_table`: per-netdev TC state for NIC mode: root/miss flow tables, chains, post-actions, hashtable of flows, hairpin table, CT/mapping/debugfs/action-stats handles.
+  - `mlx5e_tc_attr_to_reg_mappings[]`: hard-coded register field packing for mapped object IDs, vport metadata, tunnel IDs, CT restore/state/mark/labels, packet color. Many helpers depend on exact offsets/widths.
+  - Flow lifecycle: `mlx5e_alloc_flow()`, `mlx5e_tc_add_flow()`, `mlx5e_tc_del_flow()`, `mlx5e_flow_get()/put()`.
+  - Rule programming split by namespace: NIC via `mlx5e_add_offloaded_nic_rule()` / `mlx5e_del_offloaded_nic_rule()`, FDB via `mlx5e_tc_offload_fdb_rules()` / `mlx5e_tc_unoffload_fdb_rules()`.
+  - Parser/action core: `parse_cls_flower()`, `parse_tc_actions()`, `actions_prepare_mod_hdr_actions()`, `post_process_attr()`.
+  - Runtime metadata restore: `mlx5e_tc_update_skb()`, `mlx5e_tc_update_skb_nic()`, tunnel restore helpers.
+- Dependencies:
+  - Kernel TC/flower APIs: `flow_cls_offload`, `flow_rule`, `flow_action`, dissector keys.
+  - mlx5 subsystems: eswitch, chains, CT (`en/tc_ct.h`), tunnel parse/encap, post-act/post-meter, sample, modify-header, counters, mapping, lag/devcom, debugfs, geneve option tracking.
+  - Uses firmware-facing layout macros heavily: `MLX5_SET/GET`, `MLX5_ADDR_OF`, flow table/action structs.
+- Integration role:
+  - Entry points exposed upward include `mlx5e_configure_flower()`, `mlx5e_delete_flower()`, `mlx5e_stats_flower()`, `mlx5e_tc_nic_init()/cleanup()`, `mlx5e_tc_esw_init()/cleanup()`, and block callback `mlx5e_setup_tc_block_cb()`.
+  - Bridges software TC semantics to hardware-specific domains: NIC RX tables, FDB/eswitch tables, restore rules, action-miss mappings, internal ports, multipath peer duplication.
+  - Also participates in RX completion metadata restoration, so offloaded packets can resume software TC/CT/tunnel handling correctly.
+- Risks:
+  - Very high statefulness: refcounts, RCU freeing, peer-flow duplication, unready-flow retry lists, hairpin completion waits, and post-act attr chains all need exact teardown ordering.
+  - Register packing is brittle; a wrong `moffset/mlen/soffset` breaks CT/tunnel/chain restore silently.
+  - Error paths are wide and cross subsystem boundaries; leaks or double-drops are plausible around mod-hdr attach, counters, extra split attrs, hairpin entries, tunnel mappings, and slow-path offload.
+  - Capability-gated behavior is scattered (`ignore_flow_level`, loopback regs, flex parser bits, tunnel/ICMP support, split rules), so feature regressions can be device-specific.
+- Study notes:
+  - Read in layers: flow object model, match parsing, action parsing, offload insertion, teardown, then RX restore path.
+  - Track the distinction between `flow->attr` (final attr), extra post-act attrs in `flow->attrs`, and branch attrs (`branch_true/false`).
+  - `chain/prio/dest_chain`, `slow path`, `split_count`, and tunnel mapping are central to understanding FDB behavior.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_tc.h`
+- Purpose: public/internal header for mlx5 TC offload types, constants, feature gates, and exported helpers.
+- Important symbols/configuration:
+  - Size macros: `NIC_FLOW_ATTR_SZ`, `ESW_FLOW_ATTR_SZ`, `ns_to_attr_sz(ns)`.
+  - Core state structs: `mlx5e_tc_update_priv`, `mlx5_nic_flow_attr`, `mlx5_flow_attr`, `mlx5_rx_tun_attr`, tunnel mapping key structs.
+  - Flag definitions: `MLX5_ATTR_FLAG_*` and `mlx5e_tc_attr_flags_skip()`.
+  - Tunnel ID bit layout: `TUNNEL_INFO_BITS`, `ENC_OPTS_BITS`, `TUNNEL_ID_MASK`.
+  - TC flag bit namespace: `MLX5_TC_FLAG(INGRESS|EGRESS|NIC_OFFLOAD|ESW_OFFLOAD|FT_OFFLOAD)`.
+  - Register mapping interface: `enum mlx5e_tc_attr_to_reg`, `struct mlx5e_tc_attr_to_reg_mapping`, `MLX5_REG_MAPPING_*` macros.
+- Dependencies:
+  - Pulls in `en.h`, `eswitch.h`, CT/tunnel/internal-port/meter headers, and Linux TC headers.
+  - Most declarations are enabled only under `CONFIG_MLX5_ESWITCH` and/or `CONFIG_MLX5_CLS_ACT`.
+- Integration role:
+  - Defines the contract used by `en_tc.c` plus other mlx5 modules that need TC attach/detach, tunnel restore, action-miss mapping, offloaded NIC rule insertion, or block callbacks.
+  - Provides stubs when features are disabled, so callers can compile without complex ifdefs.
+- Risks:
+  - `struct mlx5_flow_attr` is a packed hub for many subsystems; changes here ripple widely.
+  - Flex-array union at the end means callers must respect namespace-specific sizing via `mlx5_alloc_flow_attr()` / `ns_to_attr_sz()`.
+  - Compile-time feature guards materially change available behavior and exported semantics.
+- Study notes:
+  - Start with `mlx5_flow_attr`; it explains most fields manipulated in `en_tc.c`.
+  - The register mapping enum/macros are key for understanding restore metadata handling.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_tx.c`
+- Purpose: fast-path TX datapath for Ethernet/IPOIB SQs. Builds WQEs, handles inline headers, checksum/TSO offload, DMA mapping, MPWQE aggregation, PTP timestamp metadata, and TX completion cleanup.
+- Important symbols/configuration:
+  - Header sizing/inlining: `mlx5e_calc_min_inline()`, `mlx5e_tx_get_gso_ihs()`, `mlx5e_sq_calc_wqe_attr()`.
+  - DMA/WQE build: `mlx5e_txwqe_build_dsegs()`, `mlx5e_txwqe_build_eseg()`, `mlx5e_sq_xmit_wqe()`.
+  - MPWQE path: `mlx5e_tx_skb_supports_mpwqe()`, session start/add/complete helpers, `mlx5e_sq_xmit_mpwqe()`.
+  - Main transmit entry: `mlx5e_xmit()`.
+  - Completion-side cleanup: `mlx5e_poll_tx_cq()` consumes CQEs, unmaps DMA, frees skbs, updates BQL.
+- Dependencies:
+  - Network stack SKB/GSO/VLAN helpers, DMA API, mlx5 WQE layout/types, acceleration modules (IPsec, PSP, TLS, MACsec, PTP metadata).
+  - IPOIB-specific path under `CONFIG_MLX5_CORE_IPOIB`.
+- Integration role:
+  - Sits between ndo start_xmit and mlx5 SQ doorbells.
+  - Encodes packets into device-native SEND/LSO/MPWQE descriptors and ties software queue accounting to CQ completion processing.
+- Risks:
+  - Performance-sensitive code intentionally uses `unsafe_memcpy`; correctness depends on earlier inline-size calculation.
+  - TX error handling must keep DMA FIFO, skb FIFO, `pc/cc`, and WQE info synchronized; bugs here can leak mappings or corrupt completions.
+  - MPWQE and PTP metadata introduce alternate bookkeeping paths that must remain consistent with normal WQE completion logic.
+- Study notes:
+  - Follow one non-GSO packet through `mlx5e_xmit()` first, then TSO, then MPWQE.
+  - The trio `mlx5e_tx_attr`, `mlx5e_tx_wqe_attr`, `mlx5e_tx_wqe_info` is the core software model around the hardware descriptor format.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/en_txrx.c`
+- Purpose: NAPI poll orchestration for mlx5 Ethernet channels, covering TX CQs, RX CQs, XDP/XSK queues, ICOSQs, DIM, and IRQ rearming.
+- Important symbols/configuration:
+  - `mlx5e_napi_poll()`: central budgeted poll loop.
+  - DIM hooks: `mlx5e_handle_tx_dim()`, `mlx5e_handle_rx_dim()`.
+  - AF_XDP handling: `mlx5e_napi_xsk_post()`.
+  - IRQ forcing helper: `mlx5e_trigger_irq()`.
+  - CQ event handlers: `mlx5e_completion_event()`, `mlx5e_cq_error_event()`.
+- Dependencies:
+  - NAPI, XDP/XSK support, kTLS RX resync path, per-channel queue arrays, CQ arming helpers, DIM library.
+- Integration role:
+  - This is the runtime scheduler for queue service on an mlx5 channel: it polls completions, refills RX, services async ICOSQ work, and rearms interrupt-driven operation.
+  - Ties channel CPU affinity changes to polling behavior and wakeup/force-IRQ heuristics.
+- Risks:
+  - Ordering matters: CQ polling, XSK need_wakeup toggles, refill, and CQ arming are interdependent.
+  - Mixed queue sets (`sq[]`, optional QoS SQs, XSK/XDP queues, async ICOSQ) make starvation or missed wakeups plausible if logic changes.
+  - `budget == 0` path intentionally does minimal work and is easy to break if extra operations are inserted.
+- Study notes:
+  - Read `mlx5e_napi_poll()` as staged phases: TX cleanup, optional XDP/XSK, RX, ICOSQ, refill, completion/arming.
+  - The `busy` vs `work_done` interplay determines NAPI completion and is the critical control flow.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/eq.c`
+- Purpose: core event queue management for mlx5. Creates/destroys async and completion EQs, binds them to IRQs, dispatches CQ completion events and async events, and exposes generic EQ APIs to other mlx5 consumers.
+- Important symbols/configuration:
+  - `struct mlx5_eq_table`: owns async EQs, completion EQ xarrays, notifier heads, IRQ table, optional `cpu_rmap`.
+  - Poll budget/constants: `MLX5_EQ_POLLING_BUDGET`, EQ owner/state definitions.
+  - Completion path: `mlx5_eq_comp_int()`, `mlx5_eq_add_cq()/del_cq()`, `mlx5_comp_eqn_get()`.
+  - Async path: `mlx5_eq_async_int()`, `create_async_eqs()`, `gather_async_events_mask()`, notifier registration helpers.
+  - Generic lifecycle: `mlx5_eq_table_init/create/destroy/cleanup()`, `mlx5_eq_enable()/disable()`, `mlx5_eq_create_generic()/destroy_generic()`.
+- Dependencies:
+  - IRQ infrastructure, devlink params for EQ sizes, radix tree/xarray, notifier chains, PCI IRQ vectors, mlx5 command interface (`CREATE_EQ`/`DESTROY_EQ`), optional RFS CPU rmap.
+  - Consumed by Ethernet CQ handling and other mlx5 subsystems.
+- Integration role:
+  - Provides the interrupt/event backbone under CQ polling, command events, page requests, general device notifications, and per-vector completion routing.
+  - Couples driver-visible CQs to EQ entries via `mlx5_eq_cq_get()` and notifier callbacks.
+- Risks:
+  - Low-level command/IRQ/resource management; failures can strand interrupts or event delivery.
+  - Concurrency is subtle: RCU lookup for CQs, spinlocks for async EQ recovery, xarray/mutex protection for completion EQ creation.
+  - Behavior varies for PF vs SF, Ethernet-disabled mode, and capability bits that shape async masks and vector counts.
+- Study notes:
+  - Separate “async EQs” from “completion EQs”; they have different ownership, IRQ sharing, and dispatch style.
+  - `create_map_eq()` is the hardware-facing center: buffer allocation, PAS setup, command submission, EQ number/IRQ wiring.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/esw/Makefile`
+- Purpose: build configuration for the `esw` subtree.
+- Important symbols/configuration:
+  - `subdir-ccflags-y += -I$(src)/..` adds the parent mlx5 core directory to this subdirectory’s include path.
+- Dependencies:
+  - Kbuild variable mechanism; assumes headers in the parent directory are directly included by `esw/*`.
+- Integration role:
+  - Enables local source files in `esw/` and descendants to include shared core headers without relative include churn.
+- Risks:
+  - Broad include-path injection can mask include hygiene issues or make local header resolution less explicit.
+- Study notes:
+  - No logic here; its significance is purely in how the `esw` ACL/flow files compile.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/esw/acl/egress_lgcy.c`
+- Purpose: legacy egress ACL setup for eswitch vports, mainly enforcing VST VLAN behavior with an allow rule plus fallback drop rule.
+- Important symbols/configuration:
+  - `esw_acl_egress_lgcy_setup()`: main constructor.
+  - Group/rule helpers: `esw_acl_egress_lgcy_groups_create/destroy()`, `esw_acl_egress_lgcy_rules_destroy()`.
+  - Uses optional `drop_counter` when `MLX5_CAP_ESW_EGRESS_ACL(..., flow_counter)` is available.
+  - Table size is fixed to 2 entries: allowed VLAN match, then drop-all.
+- Dependencies:
+  - Common ACL helpers from `helper.h`, eswitch/vport state, flow table/rule APIs, VLAN steering capability `esw_vst_mode_is_steering()`.
+- Integration role:
+  - One egress ACL flavor for vports when legacy mode is used; programs per-vport egress filtering and accounting.
+- Risks:
+  - Cleanup is destructive and reused on partial failures, so vport state fields must stay coherent.
+  - Behavior changes if hardware lacks flow-counter support or if VLAN/QoS settings are cleared mid-reconfigure.
+- Study notes:
+  - Compare with `egress_ofld.c`: this file is stricter, centered on “allow selected VLAN else drop”.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/esw/acl/egress_ofld.c`
+- Purpose: default/offloads-mode egress ACL management, including optional priority-tag pop, forward-to-vport rules for bonded vports, and bounce-rule cleanup.
+- Important symbols/configuration:
+  - `esw_acl_egress_ofld_setup()/cleanup()`: main lifecycle.
+  - Forwarding helpers: `esw_acl_egress_ofld_fwd2vport_create/destroy()`.
+  - Bounce-rule storage via xarray: `esw_acl_egress_ofld_bounce_rule_destroy()`, `..._bounce_rules_destroy()`.
+  - Bonding integration: `mlx5_esw_acl_egress_vport_bond()` / `..._unbond()`.
+  - `esw_acl_egress_needed()` limits setup to VF/SF vports.
+- Dependencies:
+  - Common ACL helpers, eswitch capability checks (`prio_tag_required`, `mlx5_esw_acl_egress_fwd2vport_supported()`), vport objects, flow-rule APIs.
+- Integration role:
+  - Implements the egress ACL flavor used for offloaded eswitch operation and vport bonding/forwarding scenarios.
+  - Allows passive bonded vports to forward all egress traffic into an active vport through ACL programming.
+- Risks:
+  - Forward-to-vport state must be recreated consistently across bond transitions; stale rules would misroute traffic.
+  - Multiple optional groups/rules mean teardown order matters, especially with xarray-backed bounce rules.
+- Study notes:
+  - The logic is capability-driven: one path for prio-tag popping, another for vport forwarding, and they can coexist.
+
+## `sources/bpf-next/drivers/net/ethernet/mellanox/mlx5/core/esw/acl/helper.c`
+- Purpose: shared helper layer for eswitch ACL table, VLAN rule, and flow-group creation/destruction.
+- Important symbols/configuration:
+  - `esw_acl_table_create()`: allocates ingress/egress vport ACL tables in the correct namespace.
+  - Egress VLAN rule/group helpers: `esw_egress_acl_vlan_create()`, `esw_acl_egress_vlan_destroy()`, `esw_acl_egress_vlan_grp_create/destroy()`.
+  - Table cleanup helpers: `esw_acl_egress_table_destroy()`, `esw_acl_ingress_table_destroy()`, `esw_acl_ingress_allow_rule_destroy()`.
+- Dependencies:
+  - Eswitch namespace discovery (`mlx5_get_flow_vport_namespace()`), capability checks for ingress/egress ACL support, flow table/group/rule APIs.
+  - Uses vport identity and flags like `MLX5_FLOW_TABLE_OTHER_VPORT`.
+- Integration role:
+  - Provides the reusable primitives consumed by both legacy and offloads egress ACL implementations.
+  - Centralizes the exact match criteria for VLAN-tag ACL entries.
+- Risks:
+  - Namespace or capability mismatches surface here first; callers rely on these helpers to fail cleanly.
+  - The VLAN rule creator hardcodes outer-header CVLAN/VID matching, so semantic changes to VLAN policy need updates here.
+- Study notes:
+  - This file is the best starting point for the ACL subtree because it defines the shared table/group/rule idioms used by both egress implementations.

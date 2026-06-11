@@ -1,0 +1,13 @@
+# Research: sources/llvm-project/llvm/lib/Passes/PassBuilderPipelines.cpp
+
+Source group: `group-006374-328eb8cc4c6e`
+Grouped report: `Docs/researches/groups/group-006374-328eb8cc4c6e_research.md`
+
+## `sources/llvm-project/llvm/lib/Passes/PassBuilderPipelines.cpp`
+- Purpose: central implementation of LLVM new-pass-manager pipeline construction. It wires default per-function, per-module, ThinLTO, FullLTO, FatLTO, and `O0`/`O1`/`O2`/`O3` optimization pipelines, plus default AA construction.
+- Important symbols/configuration: many hidden `cl::opt` toggles shape pipeline contents at runtime, including `EnableModuleInliner`, `EnableMergeFunctions`, `EnableLoopInterchange`, `EnableUnrollAndJam`, `EnableHotColdSplit`, `RunNewGVN`, `AttributorRun`, `UseInlineAdvisor`, and PGO/context-profile controls. `PipelineTuningOptions` copies global flags into per-builder defaults. `isLTOPreLink`/`isThinLTOPostLink` helpers drive phase-specific scheduling.
+- Core builders: `buildFunctionSimplificationPipeline`, `buildModuleSimplificationPipeline`, `buildModuleOptimizationPipeline`, `buildInlinerPipeline`, `buildModuleInlinerPipeline`, `buildPerModuleDefaultPipeline`, `buildThinLTODefaultPipeline`, `buildLTODefaultPipeline`, and `buildO0DefaultPipeline`. Callback invokers like `invokePeepholeEPCallbacks` expose extension points for frontends/plugins.
+- Dependencies: depends on almost every major IR transform family, PGO/sample-profile/memprof/context-profile passes, coroutine passes, OpenMP IPO, alias analyses, and `TargetMachine` hooks. It also relies on external command-line opts declared elsewhere such as `UseCtxProfile` and `EnableMemProfContextDisambiguation`.
+- Integration role: this is the policy layer between pass definitions and actual optimization execution. `PassRegistry.def` exposes names; this file decides default ordering, phase gating, and pass combinations used by `opt`, Clang, and LTO flows.
+- Risks: pass ordering is fragile and explicitly historical in places; many comments note questionable placement. Hidden flags can materially alter behavior. Phase-specific PGO/LTO exceptions are easy to regress. Some analyses are deliberately invalidated/re-required, so preservation mistakes can cause subtle miscompiles or compile-time regressions.
+- Study notes: follow one end-to-end path first, e.g. `buildPerModuleDefaultPipeline(O2, None)` or `buildThinLTODefaultPipeline`. Track where simplification ends and optimization begins, then compare `O1` vs higher levels, and non-LTO vs ThinLTO/FullLTO differences. The callback sites are the main plugin/frontend customization seams.

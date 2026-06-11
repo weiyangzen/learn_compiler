@@ -1,0 +1,215 @@
+## `sources/llvm-project/clang/lib/ASTMatchers/ASTMatchFinder.cpp`
+- Purpose: core execution engine for Clang AST matchers. It drives `RecursiveASTVisitor` traversal, runs registered matchers, supports child/descendant/ancestor queries, and dispatches `MatchCallback`s with bound nodes.
+- Important symbols:
+  - `MatchChildASTVisitor`: subtree visitor used by `has`, `hasDescendant`, and related recursive matchers, with depth control and optional early exit depending on `BindKind`.
+  - `MatchASTVisitor`: top-level visitor implementing `ASTMatchFinder`; owns matcher dispatch, memoization cache, traversal-state flags, typedef/ObjC alias tables, and callback timing.
+  - `MatchKey` / `MemoizedMatchResult`: cache key/value for recursive matcher memoization. Key includes matcher id, node, bound nodes, traversal kind, and match type.
+  - `CurMatchData` / `TraceReporter`: crash/debug support for “currently matching” state, including bound-node dumps.
+- Dependencies/configuration:
+  - Depends on Clang AST traversal/runtime types (`ASTContext`, `RecursiveASTVisitor`, `DynTypedNode`, `TraversalKind`) and LLVM containers/timing (`DenseMap`, `StringMap`, `TimeRecord`).
+  - Memoization is capped by `MaxMemoizationEntries = 10000`; cache is cleared wholesale when exceeded.
+  - Profiling is gated by `MatchFinderOptions::CheckProfiling`.
+- Integration role:
+  - `MatchFinder::addMatcher*` populates matcher tables; `matchAST()` constructs `MatchASTVisitor`, traverses the TU, and calls `onStartOfTranslationUnit` / `onEndOfTranslationUnit`.
+  - Recursive queries (`matchesChildOf`, `matchesDescendantOf`, `matchesAncestorOf`) are implemented here, not in individual matcher definitions.
+  - Handles special traversal cases for lambdas, rewritten operators, range-for, ctor initializers, template instantiations, and “ignore unless spelled in source” behavior.
+- Risks:
+  - Cache keys depend on `BoundNodesTreeBuilder::isComparable()` and node memoization identity; non-identity nodes fall back to uncached matching.
+  - Cache eviction is coarse: once size exceeds threshold, everything is dropped.
+  - Traversal semantics are subtle; multiple flags (`TraversingASTNodeNotSpelledInSource`, `...NotAsIs`, `...ChildrenNotSpelledInSource`) affect whether a matcher is even allowed to run.
+  - `typeHasMatchingAlias` and base-class matching intentionally use primary templates in some dependent cases; comment notes this is not fully correct.
+- Study notes:
+  - Read `matchWithFilter()` and `getFilterForKind()` first to understand fast-path dispatch.
+  - Then trace `DynTypedMatcher::matches()` from `ASTMatchersInternal.cpp` to see how traversal-kind scopes and ignored-node rewriting interact with this visitor.
+  - Ancestor matching is breadth-first after the unique-parent chain; that order matters for which nodes end up bound.
+
+## `sources/llvm-project/clang/lib/ASTMatchers/ASTMatchersInternal.cpp`
+- Purpose: base matcher-runtime implementation. It defines dynamic matcher composition, binding, traversal-kind wrapping, name matching helpers, regex construction, and the global matcher objects exported by the AST matcher DSL.
+- Important symbols:
+  - `DynTypedMatcher`: type-erased matcher wrapper with `constructVariadic`, `withTraversalKind`, `matches`, `matchesNoKindCheck`, `tryBind`, and conversion helpers.
+  - `BoundNodesTreeBuilder::visitMatches` / `addMatch`: aggregates alternate binding sets.
+  - `VariadicMatcher<Func>`, `IdDynMatcher`, `TrueMatcherImpl`, `DynTraversalMatcherImpl`: core dynamic matcher implementations.
+  - Variadic operator functions: `allOfVariadicOperator`, `anyOfVariadicOperator`, `eachOfVariadicOperator`, `optionallyVariadicOperator`, `notUnaryOperator`.
+  - `HasNameMatcher` plus `PatternSet`: optimized qualified-name matching, including inline/anonymous namespace skipping.
+- Dependencies:
+  - Uses Clang AST traits, parent-map traversal, pretty-printing, lexer/token spelling, and LLVM regex/error utilities.
+  - `ASTMatchFinder::isTraversalIgnoringImplicitNodes()` is defined here against `ParentMapContext` traversal kind.
+- Integration role:
+  - Supplies the runtime semantics used by `ASTMatchFinder.cpp`; notably `DynTypedMatcher::matches()` enforces traversal-state gates and clears bindings on failure.
+  - Publishes a very large set of matcher singleton objects (`decl`, `stmt`, `cxxRecordDecl`, `has`, `hasDescendant`, `unless`, `mapAnyOf`, etc.) consumed by static and dynamic matcher APIs.
+  - `getExpansionLocOfMacro` and `createAndVerifyRegex` support higher-level matchers that inspect macros and regex-based names/selectors.
+- Risks:
+  - Binding cleanup on failed matches is essential; incorrect reuse of a `BoundNodesTreeBuilder` would leak bindings across branches.
+  - `HasNameMatcher::matchesNode` asserts fast and slow implementations agree; changes here can silently perturb name semantics if the assert coverage is insufficient in release builds.
+  - `notUnaryOperator` intentionally discards inner bindings; this is correct but easy to misread when debugging missing binds.
+- Study notes:
+  - The most important control point is `DynTypedMatcher::matches()`: it rewrites the node with `traverseIgnored()`, applies traversal-kind scope, and only then delegates to the matcher implementation.
+  - The long tail of exported matcher globals is mostly registration surface; the algorithmic parts are concentrated near the top of the file.
+
+## `sources/llvm-project/clang/lib/ASTMatchers/CMakeLists.txt`
+- Purpose: builds the core `clangASTMatchers` library.
+- Important configuration:
+  - Adds subdirectory `Dynamic`, so dynamic matcher support is built as a sibling component.
+  - `LLVM_LINK_COMPONENTS`: `FrontendOpenMP`, `Support`.
+  - `add_clang_library(clangASTMatchers ...)` compiles `ASTMatchFinder.cpp`, `ASTMatchersInternal.cpp`, `LowLevelHelpers.cpp`.
+  - Links against `clangAST`, `clangBasic`, `clangLex`.
+  - Declares generated/config deps: `omp_gen`, `ClangDriverOptions`.
+- Integration role:
+  - This is the build root for the matcher runtime used by Clang tooling and any consumer of AST matcher APIs.
+- Risks/study notes:
+  - OpenMP is a hard build-time dependency even though only some matcher paths need it.
+  - `Dynamic` is separated into its own library, so static matcher code should not depend upward on dynamic parser/registry code.
+
+## `sources/llvm-project/clang/lib/ASTMatchers/Dynamic/CMakeLists.txt`
+- Purpose: builds the dynamic matcher library `clangDynamicASTMatchers`.
+- Important configuration:
+  - Sources: `Diagnostics.cpp`, `Marshallers.cpp`, `Parser.cpp`, `Registry.cpp`, `VariantValue.cpp`.
+  - Links against `clangAST`, `clangASTMatchers`, `clangBasic`.
+  - Uses `LLVM_LINK_COMPONENTS` `FrontendOpenMP` and `Support`.
+  - Depends on `omp_gen` and `ClangDriverOptions`.
+- Integration role:
+  - This layer sits on top of `clangASTMatchers` and provides runtime parsing, registry lookup, and dynamic matcher value handling.
+- Risks/study notes:
+  - Because it links the core matcher library, dependency direction matters: dynamic parsing depends on matcher runtime definitions, not vice versa.
+
+## `sources/llvm-project/clang/lib/ASTMatchers/Dynamic/Diagnostics.cpp`
+- Purpose: collects and formats parser/registry diagnostics for dynamic matcher expressions.
+- Important symbols:
+  - `Diagnostics::pushContextFrame`, `addError`: accumulate nested context plus concrete error messages.
+  - `Diagnostics::Context`: RAII frame for matcher construction or argument parsing.
+  - `Diagnostics::OverloadContext`: groups overload-attempt diagnostics and can merge or discard them.
+  - Formatting helpers: `contextTypeToFormatString`, `errorTypeToFormatString`, `formatErrorString`, `printToStream`, `printToStreamFull`.
+- Dependencies:
+  - Depends only on the dynamic diagnostics interfaces and LLVM stream/twine formatting.
+- Integration role:
+  - Used by parser, marshallers, and registry to produce both compact and full contextual error reports.
+  - `OverloadContext` is central to “try multiple matcher overloads, but only surface one merged failure”.
+- Risks:
+  - Format strings use `$0`, `$1` placeholders manually; mismatched argument counts degrade to `<Argument_Not_Provided>`.
+  - Overload merging keeps the first error as destination and appends candidate messages; ordering therefore affects output readability.
+- Study notes:
+  - `toString()` is terse; `toStringFull()` includes the full context stack and is better for understanding nested matcher build failures.
+
+## `sources/llvm-project/clang/lib/ASTMatchers/Dynamic/Marshallers.cpp`
+- Purpose: implements dynamic argument conversion helpers that are declared in `Marshallers.h`, mainly enum/string validation and suggestion logic.
+- Important symbols:
+  - Local `getBestGuess(...)`: edit-distance based typo suggestion, with optional prefix dropping.
+  - `ArgTypeTraits<attr::Kind>::getBestGuess`, `ArgTypeTraits<CastKind>::getBestGuess`, `ArgTypeTraits<OpenMPClauseKind>::getBestGuess`, `ArgTypeTraits<UnaryExprOrTypeTrait>::getBestGuess`.
+  - Regex helpers: `RegexMap`, `getRegexFlag`, `getCloseRegexMatch`, `ArgTypeTraits<llvm::Regex::RegexFlags>::getFlags/getBestGuess`.
+- Dependencies:
+  - Pulls legal enum spellings from generated tables: `AttrList.inc`, `OperationKinds.def`, `OMP.inc`, `TokenKinds.def`.
+  - Uses LLVM `Regex` and string utilities.
+- Integration role:
+  - Feeds registry/parser diagnostics with “unknown enum value” suggestions instead of only hard failures.
+- Risks:
+  - Suggestion behavior is heuristic; a nearby but semantically wrong enum name may still be offered.
+  - Regex flag parsing treats `|`-separated strings as OR-combinations; malformed whitespace is tolerated via `trim()`.
+- Study notes:
+  - This file is diagnostic-quality logic, not matcher semantics. It matters mainly when debugging dynamic matcher UX.
+
+## `sources/llvm-project/clang/lib/ASTMatchers/Dynamic/Marshallers.h`
+- Purpose: generic marshalling framework that turns strongly typed matcher factory functions into a uniform runtime `MatcherDescriptor` API for the dynamic registry.
+- Important symbols:
+  - `ArgTypeTraits<T>` specializations: runtime type checking/extraction from `VariantValue` for strings, booleans, numbers, matchers, enum-like strings, regex flags, OpenMP clauses, etc.
+  - `MatcherDescriptor`: abstract interface for constructing matchers, introspecting args, return kinds, overload viability, variadicity, and builder behavior.
+  - Descriptor implementations:
+    - `FixedArgCountMatcherDescriptor`
+    - `VariadicFuncMatcherDescriptor`
+    - `DynCastAllOfMatcherDescriptor`
+    - `OverloadedMatcherDescriptor`
+    - `RegexMatcherDescriptor`
+    - `VariadicOperatorMatcherDescriptor`
+    - `MapAnyOfMatcherDescriptor`
+    - `MapAnyOfBuilderDescriptor`
+  - Marshaller helpers/macros: `matcherMarshall0/1/2`, `variadicMatcherDescriptor`, `makeMatcherAutoMarshall(...)`.
+- Dependencies:
+  - Heavily tied to `ASTNodeKind`, `DynTypedMatcher`, `VariantValue`, `Diagnostics`, and the static matcher DSL types from `ASTMatchersInternal.h`.
+- Integration role:
+  - This is the glue between compile-time matcher APIs and the runtime registry in `Registry.cpp`.
+  - Overload resolution, completion typing, and builder matchers (`mapAnyOf`) depend on the metadata exposed here.
+- Risks:
+  - Uses `reinterpret_cast<void (*)()>` to store heterogeneous matcher factory pointers and recast them inside marshallers; correctness relies on matching the chosen marshaller template to the original function signature.
+  - `CHECK_ARG_TYPE` and friends are macro-based; expanding coverage beyond current arities means more template/macro complexity.
+  - Completion specificity semantics are embedded in descriptor logic; changing them affects IDE/code-completion behavior, not just parsing.
+- Study notes:
+  - `makeMatcherAutoMarshall(...)` overloads are the main “registration compiler”: they infer descriptor type from a static matcher object/function shape.
+  - `MapAnyOfBuilderDescriptor` is a notable special case: it first builds a matcher constructor from node-kind arguments, then later constructs actual matcher expressions.
+
+## `sources/llvm-project/clang/lib/ASTMatchers/Dynamic/Parser.cpp`
+- Purpose: recursive-descent parser and tokenizer for dynamic matcher expressions, including code completion support.
+- Important symbols:
+  - `Parser::TokenInfo`: token model, including `TK_CodeCompletion` and chained-call identifiers `bind` / `with`.
+  - `Parser::CodeTokenizer`: tokenizes identifiers, numbers, strings, punctuation, comments, and completion offsets while tracking line/column.
+  - `parseExpressionImpl`, `parseIdentifierPrefixImpl`, `parseMatcherExpressionImpl`, `parseMatcherBuilder`, `parseBindID`: main parsing routines.
+  - `Parser::Sema` and `RegistrySema`: semantic interface and default registry-backed implementation.
+- Dependencies:
+  - Uses `Registry` for matcher lookup/building, `Diagnostics` for errors, `VariantValue` for literal/matcher results, and Clang char-info helpers.
+- Integration role:
+  - Front end for runtime matcher strings. It resolves named values, matcher calls, `.bind("id")`, builder matchers with `.with(...)`, and completion candidates based on current argument context.
+  - `parseMatcherExpression()` ensures the final expression is a single typed matcher, not just any variant value.
+- Risks:
+  - Number tokenization is permissive and tries to infer float vs integer from syntax; malformed literals become tokenizer errors before parse stage.
+  - Newlines are significant enough to produce explicit parser diagnostics but are also skipped in many contexts; this can make edge cases subtle.
+  - `.with(...)` is only valid for builder matchers; elsewhere it yields a registry diagnostic.
+- Study notes:
+  - `ContextStack` drives completion typing: each nested matcher call records current constructor plus argument index.
+  - The parser intentionally continues after some lookup failures to keep completion suggestions available.
+
+## `sources/llvm-project/clang/lib/ASTMatchers/Dynamic/Registry.cpp`
+- Purpose: static registry of all dynamic matcher constructors plus completion/type-query services.
+- Important symbols:
+  - `RegistryMaps`: owns `StringMap<std::unique_ptr<const MatcherDescriptor>>`.
+  - Registration macros: `REGISTER_MATCHER`, `REGISTER_MATCHER_OVERLOAD`, `REGISTER_OVERLOADED_2`, `REGISTER_REGEX_MATCHER`.
+  - Public API: `lookupMatcherCtor`, `constructMatcher`, `constructBoundMatcher`, `getAcceptedCompletionTypes`, `getMatcherCompletions`, `buildMatcherCtor`, `nodeMatcherType`, `isBuilderMatcher`.
+- Dependencies:
+  - Built on top of `Marshallers.h`, matcher globals from `ASTMatchers.h`, and LLVM `ManagedStatic`.
+- Integration role:
+  - Central dynamic-dispatch table mapping matcher names to runtime constructors.
+  - Completion engine walks the registry and asks each descriptor whether it is convertible to currently accepted types, then synthesizes signatures/snippets.
+- Risks:
+  - Registry population is manual and macro-heavy; missing registrations create runtime-only gaps even when static matcher APIs exist.
+  - Completion output quality depends on descriptor metadata, especially specificity and arg-kind reporting.
+  - Static initialization via `ManagedStatic<RegistryMaps>` is convenient but means the full registry is built lazily/globally.
+- Study notes:
+  - The giant constructor list is the authoritative dynamic matcher surface for this subtree.
+  - `mapAnyOf` is registered as a builder, not a normal matcher, which explains its special parse path.
+
+## `sources/llvm-project/clang/lib/ASTMatchers/Dynamic/VariantValue.cpp`
+- Purpose: runtime polymorphic value layer for literals, node kinds, and matchers used by the dynamic parser/registry.
+- Important symbols:
+  - `ArgKind`: describes accepted argument categories and matcher/node kinds; `isConvertibleTo` encodes specificity.
+  - `VariantMatcher` payload hierarchy:
+    - `SinglePayload`
+    - `PolymorphicPayload`
+    - `VariadicOpPayload`
+  - `VariantValue`: tagged union for `bool`, `double`, `unsigned`, `string`, `ASTNodeKind`, `VariantMatcher`.
+- Dependencies:
+  - Uses `DynTypedMatcher`, `ASTNodeKind`, LLVM `Twine`, and `std::optional`.
+- Integration role:
+  - Parser produces `VariantValue`s for literals and intermediate matcher expressions.
+  - Registry/marshallers consume them for overload resolution, arg checking, and matcher construction.
+  - `VariantMatcher` is the bridge from overloaded/polymorphic runtime expressions to a concrete `DynTypedMatcher`.
+- Risks:
+  - `VariantValue` uses manual heap allocation for `std::string`, `ASTNodeKind`, and `VariantMatcher`; copy/reset logic is explicit and easy to break if extended.
+  - `VariantValue::isConvertibleTo(ArgKind::AK_Node)` visibly calls `getMatcher()` after checking `isNodeKind()`, which is suspicious in the shown code and worth validating against the header/API contract.
+  - `PolymorphicPayload::getTypedMatcher()` prefers exact matches; ambiguous non-exact conversions remain unresolved.
+- Study notes:
+  - Specificity scores come from inheritance distance (`100 - Distance`) for matcher/node kinds; these feed completion ranking and overload selection behavior.
+  - `VariadicOpPayload` keeps the operator unevaluated until a concrete target matcher kind is requested.
+
+## `sources/llvm-project/clang/lib/ASTMatchers/LowLevelHelpers.cpp`
+- Purpose: small helper for pairing call/constructor arguments with parameter types.
+- Important symbols:
+  - `getCallee(const CXXConstructExpr&)`, `getCallee(const CallExpr&)`
+  - `matchEachArgumentWithParamTypeImpl`
+  - Public wrappers `matchEachArgumentWithParamType(const CallExpr&, ...)` and overload for `CXXConstructExpr`.
+- Dependencies:
+  - Uses Clang AST call/constructor/decl/type nodes and `llvm::function_ref`.
+- Integration role:
+  - Shared low-level utility likely consumed by matchers that need argument/parameter correlation.
+  - Handles direct callees, function pointers, member function pointers, variadics, and overloaded member operators.
+- Risks:
+  - Explicitly skips the first argument of overloaded non-explicit-object member operator calls because it is the implicit object argument; that semantic exception is easy to miss.
+  - If callee type info is incomplete or not a `FunctionProtoType`, helper falls back to `FunctionDecl` parameter types, otherwise silently skips unmatched args.
+- Study notes:
+  - This file is narrow but important for matchers like “argument with parameter type”; the core subtlety is accurate parameter recovery across call forms.

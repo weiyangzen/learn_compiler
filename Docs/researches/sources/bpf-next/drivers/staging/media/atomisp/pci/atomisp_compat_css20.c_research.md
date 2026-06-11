@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/staging/media/atomisp/pci/atomisp_compat_css20.c
+
+Source group: `group-003321-51352c6fb9de`
+Grouped report: `Docs/researches/groups/group-003321-51352c6fb9de_research.md`
+
+## `sources/bpf-next/drivers/staging/media/atomisp/pci/atomisp_compat_css20.c`
+- Purpose: main compatibility/shim layer between AtomISP driver state and Intel CSS 2.0 firmware APIs. It owns MMIO access hooks, CSS init/fw load, pipe/stream creation, frame/stat buffer allocation, ISP parameter application, event dequeueing, and many small configuration adapters.
+- Important symbols/configuration: `mmio_lock` serializes all register access because of documented ISP2400 hang risk; `atomisp_css2_hw_{store,load}_{8,16,32}` and bulk `store/load` populate `ia_css_env.hw_access_env`; `__create_pipe/__create_stream` and matching destroy helpers implement CSS object lifecycle; `__configure_*` helpers derive preview/capture/video downscaling and DVS envelope settings; `atomisp_css_get_dvs_grid_info()` hides ABI differences behind `IA_CSS_DVS_STAT_GRID_INFO_SUPPORTED`.
+- Dependencies: heavy coupling to CSS firmware APIs (`ia_css_*`, `sh_css_*`), HMM buffer mapping (`hmm_vmap/vunmap`), MMU setup (`sh_mmu_mrfld`, `bo_device.mmu`), and core driver objects from `atomisp_internal.h` / `atomisp_sub_device`.
+- Integration role: this is the execution core used by V4L2 file ops and ioctl paths. Streaming startup/shutdown in `atomisp_ioctl.c`, VB2 buffer queueing in `atomisp_fops.c`, and subdev format/crop changes in `atomisp_subdev.c` all eventually program `stream_env`, CSS pipes, and firmware parameters through this file.
+- Risks: many paths depend on global mutable driver state (`atomisp_dev`, `asd->params`, linked lists) and CSS API ordering constraints; several code comments document firmware/API limitations and workarounds; `__get_frame_info()` tears down and recreates streams just to query info; statistics/user-copy paths are fragile and error-heavy; several modes silently skip configuration if current run mode or dimensions do not match expectations.
+- Study notes: track `struct atomisp_stream_env` first, then follow lifecycle in order: init defaults -> configure `stream_config/pipe_configs` -> `atomisp_create_pipes_stream()` -> `atomisp_css_start()` -> event handling in `atomisp_css_isr_thread()` -> teardown in `atomisp_css_stop()`. The preview/video/capture PP-input helpers explain most resolution behavior.

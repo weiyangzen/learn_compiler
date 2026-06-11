@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/scsi/bfa/bfa_ioc.c
+
+Source group: `group-003185-fcc76dcd0b97`
+Grouped report: `Docs/researches/groups/group-003185-fcc76dcd0b97_research.md`
+
+## `sources/bpf-next/drivers/scsi/bfa/bfa_ioc.c`
+- Purpose: central IOC/firmware control plane. It manages firmware boot/download, IOC enable/disable/failure recovery, mailbox transport, heartbeat monitoring, SMEM/flash access, and several service modules bundled into the same file (`ablk`, `sfp`, `flash`, `diag`, `phy`, `dconf`, `fru`).
+- Important symbols/configuration: top-level IOC FSM (`bfa_ioc_sm_*`) and per-function/firmware FSM (`bfa_iocpf_sm_*`); timers like `BFA_IOC_TOV`, `BFA_IOC_HB_TOV`; firmware version helpers (`bfa_ioc_fwver_get/cmp`, `bfa_ioc_flash_fwver_cmp`); mailbox APIs (`bfa_ioc_mbox_send/queue/isr`); low-level SMEM helpers (`bfa_ioc_smem_read/clr`) and raw flash readers.
+- Dependencies: this file is the hub for PCI BAR register access, firmware image chunks (`bfa_cb_image_get_chunk`), ASIC-specific hwif methods set by `bfa_ioc_set_*_hwif`, timer infrastructure, driver callbacks, and a large set of mailbox message schemas from `bfi*.h`.
+- Integration role: nearly every higher layer depends on IOC state and mailbox dispatch. The later submodules reuse the same IOC notify queue and mailbox registration framework, so IOC failure/disable is the common cancellation path for flash/SFP/diag/PHY/FRU operations.
+- Risks: `ioc_sm_table` and `iocpf_sm_table` are also consumed as if sentinel-terminated, but the shown arrays have no terminator. `bfa_ioc_adapter_is_disabled()` appears to check `bfa_ioc_get_cur_ioc_fwstate()` twice instead of checking the alternate IOC’s state, which weakens the “both IOCs disabled” test. Several outbound request builders use unusual endianness conversions (`be32_to_cpu` while populating transmit fields such as `tv_sec` and flash request fields), worth validating against struct definitions. In `bfa_phy_write_send()`, the visible copy direction looks reversed: it writes converted data back into `phy->ubuf` instead of filling the DMA buffer.
+- Study notes: read this in layers: `bfa_ioc_attach/pci_init/enable` for setup, then the two FSMs, then mailbox/heartbeat, then firmware version/download logic. The bundled service modules are mostly thin mailbox clients that follow the same pattern: validate IOC state, mark operation busy, build a mailbox request, finish in an interrupt callback, and abort on IOC disable/failure.

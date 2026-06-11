@@ -1,0 +1,13 @@
+# Research: sources/llvm-project/llvm/include/llvm/IR/IRBuilder.h
+
+Source group: `group-006202-a969819e07ba`
+Grouped report: `Docs/researches/groups/group-006202-a969819e07ba_research.md`
+
+## `sources/llvm-project/llvm/include/llvm/IR/IRBuilder.h`
+- Purpose: provides `IRBuilderBase` and templated `IRBuilder`, LLVM’s main convenience API for constructing IR instructions, constants, intrinsics, globals, terminators, memory ops, casts, comparisons, and metadata-bearing instructions at a current insertion point.
+- Important symbols/configuration: `IRBuilderDefaultInserter`, `IRBuilderCallbackInserter`, `FMFSource`, RAII guards (`InsertPointGuard`, `FastMathFlagGuard`, `OperandBundlesGuard`), insertion-point save/restore, default copied metadata, current `DebugLoc`, default FP math tag/flags, constrained-FP mode (`IsFPConstrained`, exception behavior, rounding), and default operand bundles.
+- Visible API patterns: almost every creator tries folder-based simplification first (`Folder.Fold*`), otherwise allocates an instruction, sets metadata/flags, and inserts it. The visible slice covers global string creation, integer/type helpers, memory intrinsics, reduction intrinsics, statepoint/GC helpers, arithmetic/logical ops, constrained/unconstrained FP ops, allocas/loads/stores/atomics/GEPs, casts, compares, calls/invokes/callbr, vector/aggregate ops, assumes, and pointer/vector utility builders.
+- Dependencies: depends heavily on the LLVM IR type/instruction hierarchy (`BasicBlock`, `Function`, `Instruction`, `Constants`, `Intrinsics`, `DataLayout`, `OperandBundleDef`, `DebugLoc`, `AtomicOrdering`, etc.) plus an `IRBuilderFolder` implementation and optional custom inserter. C API interop is exposed via `DEFINE_SIMPLE_CONVERSION_FUNCTIONS`.
+- Integration role: this is the standard construction layer used by frontends, optimization passes, instrumentation, and lowering utilities. It centralizes insertion-point control, constant folding, metadata propagation, fast-math policy, and constrained-FP attribute emission.
+- Risks: builder state is sticky. Wrong insertion point, stale `DebugLoc`, copied metadata, default operand bundles, or constrained-FP settings can silently affect many later instructions. Many helpers assume `BB` is set because they query `BB->getDataLayout()`. Folded results may be `Constant`s rather than `Instruction`s, so users must not assume mutability/insertion.
+- Study notes: read this file as a policy layer, not just a factory. The key abstractions are “folder decides if IR can collapse to a value,” “inserter decides where/how instructions are placed,” and “builder state decorates all future instructions.” The overload set is large, but the repeated creation pattern is consistent.

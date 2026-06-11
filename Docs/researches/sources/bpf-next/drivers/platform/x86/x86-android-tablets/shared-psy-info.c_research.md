@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/platform/x86/x86-android-tablets/shared-psy-info.c
+
+Source group: `group-003094-779efab20b91`
+Grouped report: `Docs/researches/groups/group-003094-779efab20b91_research.md`
+
+## `sources/bpf-next/drivers/platform/x86/x86-android-tablets/shared-psy-info.c`
+Purpose: centralizes reusable charger/fuel-gauge/battery software-node definitions and shared platform data for the x86 Android tablet drivers. Important symbols: supplier name arrays (`tusb1211_chg_det_psy`, `bq24190_psy`, `bq25890_psy`), fuel-gauge supply nodes (`fg_bq24190_supply_node`, `fg_bq25890_supply_node`), generic battery nodes (`generic_lipo_4v2_battery_node`, `generic_lipo_hv_4v35_battery_node`), `bq24190_pdata`, `bq24190_modules`, and generic `int3496_pdevs`. Dependencies: property/firmware-node APIs, regulator init data, bq24190 charger platform data, and GPIO-chip software nodes from `x86-android-tablets.h`. Integration role: other board files reference these exported nodes rather than duplicating battery chemistry tables, vbus regulator consumer wiring, or helper module lists. Risks: chemistry/OCV tables are generic approximations, so reused calibration may be imperfect on some hardware; `bq24190_pdata` and platform-device wiring assume the Intel INT3496 USB-ID handling model. Study notes: this file is pure support data; the battery OCV tables and `int3496_reference_props` are the pieces most worth tracing into consumers.

@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/tools/perf/pmu-events/arch/arm64/nvidia/t410/misc.json
+
+Source group: `group-004451-e858edde4d52`
+Grouped report: `Docs/researches/groups/group-004451-e858edde4d52_research.md`
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/arm64/nvidia/t410/misc.json`
+Defines NVIDIA T410 arm64 PMU events that do not fit cleaner thematic buckets: architectural trace/debug signals (`SW_INCR`, `TRB_WRAP`, `TRCEXTOUT*`, `CTI_TRIGOUT*`) plus many vendor event codes for flushes, prefetch generation/usefulness, translation-cache behavior, SMT/TMS transitions, interrupt latency, and cache-way/GPT activity. Important symbols are raw `EventCode`/`EventName` pairs and a few implied relationships in descriptions, such as `FLUSH - BR_MIS_PRED` approximating CT flushes, `PFT_SENT` not equaling useful plus dropped, and occupancy-style counters like `L2_TQ_OUTSTANDING` or `TXREQ_LIMIT_COUNT_CYCLES` needing division by `CPU_CYCLES`. Dependency-wise this file relies on perf’s PMU event JSON loader and on other standard events named in descriptions (`BR_MIS_PRED`, `CPU_CYCLES`, L1/L2/L3 prefetch/cache events). Integration role is vendor augmentation of the arm64 PMU database for `perf list`/metric composition on T410 systems. Main risks are interpretation errors from descriptive-only relationships, inclusive/subset overlaps across prefetch events, and hardware-specific naming that is not portable. Study notes: group these by subsystem when reading them, especially flush, prefetch, translation/TLB, TMS/SMT, and cache source attribution.

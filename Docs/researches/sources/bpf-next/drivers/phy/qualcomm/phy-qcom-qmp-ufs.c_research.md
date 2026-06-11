@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/phy/qualcomm/phy-qcom-qmp-ufs.c
+
+Source group: `group-002984-cbe50afbc1c0`
+Grouped report: `Docs/researches/groups/group-002984-cbe50afbc1c0_research.md`
+
+## `sources/bpf-next/drivers/phy/qualcomm/phy-qcom-qmp-ufs.c`
+- Purpose: platform PHY driver for Qualcomm QMP UFS PHYs across many SoCs, mostly implemented as large data tables plus a small common control path for power, reset, calibration, and DT parsing.
+- Important symbols/configuration: `enum qphy_reg_layout` abstracts per-generation PCS offsets; `ufsphy_v2/v3/v4/v5/v6_regs_layout` select those offsets. `struct qmp_phy_cfg_tbls` groups `serdes/tx/rx/pcs` init sequences, and `struct qmp_phy_cfg` adds lane count, register layout, regulators, and optional HS overlays. `tbls_hs_b` and `tbls_hs_overlay[NUM_OVERLAY]` provide Series-B and gear-specific deltas on top of the base programming.
+- Control flow: `qmp_ufs_init_registers()` applies base tables, then one gear overlay from `qmp_ufs_get_gear_overlay()`, then the HS-B overlay when `mode == PHY_MODE_UFS_HS_B`. `qmp_ufs_power_on()` enables regulators/clocks and releases powerdown. `qmp_ufs_phy_calibrate()` asserts/deasserts reset, writes tables, clears SW reset if present, starts SerDes, and polls `PCS_READY`.
+- Dependencies: Linux PHY/clk/regulator/reset/platform frameworks, `ufs/unipro.h` for `UFS_HS_G*`, and shared helpers from `phy-qcom-qmp-common.h` such as `qmp_configure()` and `qmp_configure_lane()`. The many included `pcs-ufs-*` and `qserdes-*` headers provide raw register offsets used by the tables.
+- Integration role: `qmp_ufs_probe()` selects a `qmp_phy_cfg` from the OF match table, supports both legacy child-node bindings and flat single-resource layouts, registers three fixed-rate symbol clocks (`rx_symbol_0`, `rx_symbol_1`, `tx_symbol_0`), creates the PHY, and registers as `qcom-qmp-ufs-phy`.
+- Risks: correctness is highly table-driven, so a wrong compatible-to-config or config-to-register-layout pairing would be hard to detect in review. Overlay application is not cumulative; only one gear overlay is chosen, so sparse overlay tables rely on the base tables already being sufficient. Reset handling is asymmetric in visible code: `qmp_ufs_phy_init()` only fetches `"ufsphy"` reset for `no_pcs_sw_reset` configs, while `qmp_ufs_phy_calibrate()` always uses `qmp->ufs_reset`; that behavior depends on reset API semantics not shown here.
+- Study notes: start with `struct qmp_phy_cfg`, then trace `set_mode()` into `qmp_ufs_get_gear_overlay()`. The main architectural split is between per-SoC register tables and a shared bring-up sequence.

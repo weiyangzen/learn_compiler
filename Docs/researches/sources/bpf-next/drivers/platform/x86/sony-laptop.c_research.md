@@ -1,0 +1,14 @@
+# Research: sources/bpf-next/drivers/platform/x86/sony-laptop.c
+
+Source group: `group-003092-ca4cf6561089`
+Grouped report: `Docs/researches/groups/group-003092-ca4cf6561089_research.md`
+
+## `sources/bpf-next/drivers/platform/x86/sony-laptop.c`
+- Purpose: combined Sony VAIO platform driver for two ACPI devices, SNC (`SNY5001`) and SPIC (`SNY6001`), exposing hotkeys, backlight, rfkill, thermal/battery/USB controls, touchpad, panel ID, smart-connect, fan, and optional `sonypi` compatibility.
+- Important symbols/configuration: module params `debug`, `no_spic`, `compat`, `mask`, `camera`, `kbd_backlight`, `kbd_backlight_timeout`, and optional `minor`; shared pseudo-platform device via `sony_pf_add()`/`sony_pf_remove()` centralizes sysfs exposure even though SNC/SPIC probe independently.
+- Input/event path: `sony_laptop_setup_input()` creates a key device plus jogdial device; `sony_laptop_report_input_event()` maps SonyPI/SNC events through `sony_laptop_input_index[]` and `sony_laptop_input_keycode_map[]`, queues synthetic key releases through a `kfifo` + timer, and is reused by both SNC ACPI notifications and SPIC IRQ decoding.
+- SNC integration role: ACPI wrappers `__call_snc_method()`, `sony_nc_buffer_call()`, `sony_nc_int_call()` abstract zero/one-arg SNC methods; `sony_nc_handles_setup()` caches `SN00` capability handles, then `sony_nc_function_setup()` dispatches per-handle feature setup for rfkill, keyboard backlight, battery care, thermal, lid resume, gfx switch, USB charge, etc.; notifications arrive in `sony_nc_notify()` and may emit netlink events plus input events.
+- Backlight/rfkill/features: vendor backlight is registered only when ACPI video selects vendor mode; there are legacy `GBRT/SBRT` and “new generation” handle-based brightness paths; rfkill state is represented as up to four devices (`WIFI`, `BLUETOOTH`, `WWAN`, `WIMAX`) derived from `SN06` capability buffers and updated on killswitch notifications.
+- SPIC integration role: parses `_PRS` resources into IO/IRQ lists, requests one viable pair, programs `_SRS`, services hardware interrupts in `sony_pic_irq()`, and decodes them using model-specific tables (`type1_events`, `type2_events`, `type3_events`) chosen by `sony_pic_detect_device_type()` from Intel southbridge PCI IDs.
+- Compatibility/ABI notes: `CONFIG_SONYPI_COMPAT` adds misc device `/dev/sonypi`, custom ioctls, async/event FIFO, and EC-backed battery/fan/temp reads, so this file still preserves legacy user ABI in addition to sysfs/input/rfkill/backlight interfaces.
+- Risks/study notes: heavy reliance on undocumented ACPI handles and magic bitfields; many features are singleton globals (`kbdbl_ctl`, `bcare_ctl`, `gfxs_ctl`, etc.), so multi-device assumptions are weak by design; cleanup paths are complex and partly duplicated; several store paths silently translate values/bitmasks and deserve careful audit before modification.

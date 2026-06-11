@@ -1,0 +1,7 @@
+# Research: sources/babeltrace/tests/utils/python/vendor/pytest-7.4.3/_pytest/config/__init__.py
+
+Source group: `group-000057-7e81079a0fa6`
+Grouped report: `Docs/researches/groups/group-000057-7e81079a0fa6_research.md`
+
+## `sources/babeltrace/tests/utils/python/vendor/pytest-7.4.3/_pytest/config/__init__.py`
+This is the main configuration and plugin-loading subsystem for pytest. Major pieces are top-level entrypoints (`main`, `console_main`, `_prepareconfig`), plugin constants (`essential_plugins`, `default_plugins`, `builtin_plugins`), `PytestPluginManager` for builtin/plugin/conftest lifecycle and assertion-rewrite marking, and `Config` for argument parsing, ini resolution, warning handling, hook proxies, and session-wide state such as `rootpath`, `inipath`, `stash`, and parsed options. Dependencies span pluggy, argparse, path/import utilities, config discovery, warning types, and the assertion import hook; integration role is foundational because nearly every other plugin hangs off `Config` and `pluginmanager`. Risks include order-sensitive bootstrap behavior, conftest import failure handling, plugin autoload side effects, strict/non-strict config validation differences, and subtle argument source selection (`ARGS`, `INCOVATION_DIR`, `TESTPATHS`). Study notes: follow `main -> _prepareconfig -> get_config -> Config.parse/_preparse`, then `PytestPluginManager.import_plugin/_set_initial_conftests`.

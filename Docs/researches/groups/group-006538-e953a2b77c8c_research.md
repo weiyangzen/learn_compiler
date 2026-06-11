@@ -1,0 +1,62 @@
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsMTInstrInfo.td`
+Defines MIPS MT ASE instruction metadata in TableGen: encoding classes (`DMT_ENC`, `MFTR_ENC`, `MTTR_ENC`), operand/asm description classes, concrete instructions gated by `ASE_MT`, and asm pseudos/aliases for `mft*`/`mtt*` forms. It depends on shared MIPS TableGen fragments such as `COP0_MFMC0_MT`, register operands like `GPR32Opnd`/`COP0Opnd`, and `NotInMicroMips`; integration-wise this feeds assembler/disassembler/codegen tables, while the visible risk is that microMIPS is explicitly unsupported here and many pseudos have empty patterns, so correctness relies on later alias/pseudo expansion rather than direct instruction selection.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsMachineFunction.cpp`
+Implements `MipsFunctionInfo` runtime state for `MachineFunction`, mainly global base register materialization, EH/ISR spill-slot creation, call-site pointer metadata, and a reusable spill slot for `f64` move expansion. The key integration point is `initGlobalBaseReg`, which emits ABI-specific `$gp` setup sequences using `BuildMI` and subtarget/ABI queries; study this together with frame lowering and ISel post-processing, because the code is dense with O32/N32/N64, PIC/non-PIC, and Mips16/microMIPS branches, and it also exposes a hidden `mips-fix-global-base-reg` flag that is not consumed in the visible code.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsMachineFunction.h`
+Declares `MipsFunctionInfo`, the per-function MIPS backend state carrier used by lowering, frame layout, and post-ISel helpers. Important fields are `GlobalBaseReg`, EH/ISR frame indices, `MoveF64ViaSpillFI`, `SaveS2`, and `StubsNeeded`; integration risk is that several scalar members and FI arrays have no in-class initializer in the visible header, so safe use depends on callers setting them before reads or on constructor/default-type behavior outside what is obvious here.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsModuleISelDAGToDAG.cpp`
+Provides a tiny `MachineFunctionPass` that resets the active `MipsTargetMachine` subtarget per function before DAG instruction selection. Its only real dependency is `TargetPassConfig` plus preservation of `StackProtector`; integration-wise it exists to keep per-function subtarget selection coherent, and the main study note is that `runOnMachineFunction` always returns `false`, so it is intentionally a state-refresh pass rather than a mutating transform.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsMulMulBugPass.cpp`
+Implements a late `MachineFunctionPass` for the VR4300 consecutive-multiply hardware bug by inserting `NOP` between a first FP multiply (`FMUL_*`) and a following multiply/branch/call. It requires `NoVRegs`, uses `MipsInstrInfo` plus opcode classifiers `isFirstMul`/`isSecondMulOrBranch`, and integrates as a post-RA hazard workaround; the main risk is its deliberately narrow pattern matching, which only treats FP multiply as the triggering first instruction and assumes a nop is sufficient across all affected scheduling contexts.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsOptimizePICCall.cpp`
+Optimizes PIC indirect calls by tracking dominated GOT-loaded function addresses in a scoped dominator-tree walk, optionally reusing a prior virtual register, deleting `$gp` operands on repeated calls, and canonicalizing call targets through `$t9`/`$t9_64`. Important symbols are `ScopedHT`, `isCallViaRegister`, `eraseGPOpnd`, `setCallTargetReg`, and hidden knobs `mips-load-target-from-got` / `mips-erase-gp-opnd`; the sharp edges are heavy dependence on exact call/load operand layouts, `llvm_unreachable` if `$gp` is missing when expected, and value identity keyed only by `Value`/`PseudoSourceValue`.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsOptionRecord.h`
+Defines the abstract `MipsOptionRecord` interface and one concrete ELF record builder, `MipsRegInfoRecord`, for `.Mips.options`-style register-usage metadata emission. It depends on `MipsELFStreamer`, `MCContext`, and `MCRegisterInfo` register classes cached in the constructor; integration role is MC/ELF emission rather than codegen proper, and the visible study point is that emission logic is deferred to unseen `.cpp` code while this header establishes the ABI-relevant data members (`ri_gprmask`, `ri_cprmask`, `ri_gp_value`).
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsOs16.cpp`
+Implements a module pass that tags functions as `mips16` or `nomips16` based on a simple floating-point usage scan or a user-supplied `mips32-function-mask`. Key helpers are `needsFPFromSig` and `needsFP`; integration-wise this is an IR-level attribute-setting pass that influences later subtarget/codegen selection, while visible risks are that `modified` is never set true despite attribute mutation and `needsFP` blindly dereferences `getCalledFunction()` for direct-call detection, which is unsafe for indirect calls.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsPfmCounters.td`
+Minimal TableGen declaration of hardware performance counters, binding `CpuCyclesPfmCounter` as the default cycle counter for MIPS. It plugs into LLVM’s generic `PfmCounter`/`ProcPfmCounters` infrastructure; there is little local logic, so the main study note is that current visible support is only a default cycles counter, not a richer event catalog.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsPostLegalizerCombiner.cpp`
+Wraps the generated GlobalISel post-legalizer combiner for MIPS, constructing `CombinerInfo`, wiring in `GISelValueTracking`, optional `MachineDominatorTree`, and `MipsLegalizerInfo`, then running the generated `MipsGenPostLegalizeGICombiner.inc` rules. Integration is standard GlobalISel pass-pipeline glue; risks are mostly outside this file in generated rules, but this layer is where opt-level gating, `hasFailedISel` short-circuiting, and command-line rule parsing are enforced.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsPreLegalizerCombiner.cpp`
+Implements a small hand-written GlobalISel pre-legalizer combiner that only handles `G_MEMCPY_INLINE` and extending-load combines, with explicit refusal for non-power-of-two or unsupported unaligned loads. It depends on `CombinerHelper`, `GISelValueTracking`, and `MipsLegalizerInfo`; integration-wise it is intentionally conservative, and the main study note is that optimization is largely disabled here (`EnableOpt` false) in favor of correctness before legalization.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsRegisterBankInfo.cpp`
+Contains the substantive MIPS GlobalISel register-bank selection logic: static bank/value mappings, contextual typing of ambiguous generic ops (`G_LOAD`, `G_STORE`, `G_PHI`, `G_SELECT`, merge/unmerge, implicit-def), and custom application logic that narrows `s64` to `s32` pairs and combines away legalization artifacts. Key symbols are `TypeInfoForMF`, `AmbiguousRegDefUseContainer`, `getInstrMapping`, `applyMappingImpl`, and `CustomMappingID`; integration is central to MIPS GlobalISel correctness, and risks are high because the algorithm recursively infers bank type from neighboring uses/defs, keeps a static per-function cache keyed by function name, and manually cleans state when instructions are destroyed.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsRegisterBankInfo.h`
+Declares the MIPS register-bank selector API and the internal ambiguity-analysis machinery used by the `.cpp` implementation. The most important study items are the `InstType` lattice (`Integer`, `FloatingPoint`, `Ambiguous`, `AmbiguousWithMergeOrUnmerge`) and the helper classes for traversing copy chains and caching inferred types; this header makes clear that custom narrowing/splitting is a designed part of bank selection rather than a later legalization accident.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsRegisterBanks.td`
+Defines the two logical GlobalISel register banks: `GPRBRegBank` for `GPR32`/`GPR64` and `FPRBRegBank` for `FGR64`/`AFGR64`/`MSA128D`. Its role is foundational for generated `MipsGenRegisterBank.inc` data; the notable constraint is that bank modeling is intentionally coarse, so the richer behavior lives in custom C++ mapping code.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsRegisterInfo.cpp`
+Implements target register information: PIC call register choice, pointer register class, register-pressure limits, callee-saved masks per ABI/FP mode/interrupt mode, reserved-register computation, frame-index elimination entrypoint, frame-register selection, and dynamic stack realignment eligibility. Dependencies include `MipsSubtarget`, `MipsTargetMachine`, `MipsFunctionInfo`, and generated register tables; integration is broad across RA/frame lowering/ABI lowering, and the main risks are the many ABI-mode branches plus policy-sensitive reservations such as GP, FP/S7, MSA control regs, DSP regs, and special Mips16 handling.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsRegisterInfo.h`
+Declares the abstract MIPS `TargetRegisterInfo` specialization, including hooks every concrete register-info class must provide (`intRegClass`, `eliminateFI`) and the public frame/register APIs consumed by the rest of the backend. It is a thin interface layer, but it is important because it separates shared MIPS policy from subtarget-specific frame-index elimination mechanics.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsRegisterInfo.td`
+This is the core TableGen register-file specification: subregister indices, physical register definitions, DWARF mappings, register classes, special-purpose/unallocatable classes, asm operand parser classes, register operands, and hwmode-selected pointer classes. It feeds generated register info, asm parsing, debug/unwind metadata, and class constraints; the main study areas are aliasing/subreg structure (`AFPR`, `ACCReg`, `MSA`), ABI-sensitive alt-orders for odd FP regs, and the large number of singleton/special classes that later C++ code assumes.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsSEFrameLowering.cpp`
+Implements MIPS32/64 prologue/epilogue emission plus a substantial `ExpandPseudo` helper for accumulator and FP pair pseudos, EH-return spills, ISR-specific save/restore logic, stack realignment, CFI emission, callee-save spilling, and scavenger-slot setup. It depends tightly on `MipsFunctionInfo`, `MipsRegisterInfo`, `MipsSEInstrInfo`, ABI queries, and subtarget features; integration role is central frame lowering, and the main risks are numerous ABI/endianness/ISA corner cases, fatal-error guardrails for unsupported interrupt modes, and subtle shared spill-slot use for `BuildPairF64`/`ExtractElementF64` fallback expansion.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsSEFrameLowering.h`
+Declares the SE frame-lowering subclass interface for prologue/epilogue emission, frame-index reference computation, callee-save spilling, reserved call-frame policy, and interrupt helper stubs. It is straightforward, but it marks where SE-specific frame behavior diverges from generic `MipsFrameLowering`.
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsSEISelDAGToDAG.cpp`
+This is the heavy SE DAG selector implementation: address-mode matching helpers, DSP/MSA-specific selection, large immediate synthesis, vector-splat synthesis for MSA, intrinsic lowering (`cfcmsa`, `ctcmsa`, `ldr/str`), `_mcount` ABI fixups, post-ISel global-base-reg initialization, and a peephole that rewrites zero-producing adds to use physical zero registers. It depends on `MipsMachineFunction`, `MipsAnalyzeImmediate`, register info, SelectionDAG, and ABI/subtarget feature checks; integration-wise it bridges generic DAG nodes to MIPS machine ops, and the main risks are the volume of ISA/ABI-specific special cases plus comments that already note simplifications (for example inline-asm `R` handling and SP-implicit hacks for later FP pseudo expansion).
+
+## `sources/llvm-project/llvm/lib/Target/Mips/MipsSEISelDAGToDAG.h`
+Declares the SE-specific DAG selector surface: address selectors, vector-splat matchers, custom node selectors, post-ISel processing, inline-asm memory constraint lowering, and profiling-call ABI emission. It is the map to the large `.cpp` implementation; for study, it clearly shows that SE selection extends the generic MIPS selector mostly through custom addressing and post-selection fixup hooks rather than wholesale replacement.

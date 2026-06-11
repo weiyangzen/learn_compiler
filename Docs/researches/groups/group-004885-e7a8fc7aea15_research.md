@@ -1,0 +1,117 @@
+## `sources/llvm-project/clang/lib/CodeGen/CGPointerAuthInfo.h`
+- Purpose: tiny value object for carrying pointer-authentication metadata through Clang CodeGen. It models whether a pointer is unsigned/signed/authenticated/stripped, which key is used, whether the pointer is an Objective-C ISA pointer, whether null pointers participate, and an optional LLVM discriminator value.
+- Important symbols:
+  - `CGPointerAuthInfo`: stores `PointerAuthenticationMode`, `IsIsaPointer`, `AuthenticatesNullValues`, `Key`, `llvm::Value *Discriminator`.
+  - `isSigned()`, `shouldStrip()`, `shouldSign()`, `shouldAuth()`: encode the operational meaning of `PointerAuthenticationMode`.
+  - `operator bool()`: treats “has auth info” as “is signed”.
+  - `getKey()` / `getDiscriminator()`: guarded by `assert(isSigned())`.
+- Dependencies/configuration:
+  - Depends on `clang/Basic/LangOptions.h` for `PointerAuthenticationMode`.
+  - Depends on LLVM IR types/values because discriminators are carried as `llvm::Value *`.
+  - Constructor asserts discriminator type is integer or pointer, so callers must normalize IR operands before construction.
+- Integration role: this is a lightweight contract object likely passed between higher-level CodeGen routines that decide when to sign, strip, or authenticate pointers before emitting LLVM IR.
+- Risks:
+  - `operator==` / `!=` compare only `Key`, `Discriminator`, and `AuthenticationMode`; they ignore `IsIsaPointer` and `AuthenticatesNullValues`. If equality is used for caching or deduplication, semantically different auth policies may compare equal.
+  - Bitfield widths are tight (`AuthenticationMode : 2`, `Key : 2`), so enum/range expansion elsewhere would require this class to be updated.
+  - `Discriminator` is a raw pointer with no ownership or lifetime guarantees.
+- Study notes:
+  - Track where `PointerAuthenticationMode` values are created to see how `Strip`, `SignAndStrip`, and `SignAndAuth` map to emitted intrinsics.
+  - Audit every equality use site because of the omitted flags.
+
+## `sources/llvm-project/clang/lib/CodeGen/CGRecordLayout.h`
+- Purpose: public CodeGen-side representation of lowered record layout, including LLVM struct types, field-to-index mappings, base-subobject mappings, and bitfield access metadata.
+- Important symbols:
+  - `CGBitFieldInfo`: describes how to access one AST bitfield from lowered storage. Core fields are `Offset`, `Size`, `IsSigned`, `StorageSize`, `StorageOffset`, plus AAPCS-specific volatile alternatives `VolatileOffset`, `VolatileStorageSize`, `VolatileStorageOffset`.
+  - `CGBitFieldInfo::MakeInfo(...)`: static helper still used externally per comment.
+  - `CGRecordLayout`: owns `CompleteObjectType`, `BaseSubobjectType`, `FieldInfo`, `BitFields`, `NonVirtualBases`, `CompleteObjectVirtualBases`, and zero-initializability flags.
+  - Query APIs: `getLLVMFieldNo`, `getBitFieldInfo`, `getNonVirtualBaseLLVMFieldNo`, `getVirtualBaseIndex`, `isZeroInitializable`, `isZeroInitializableAsBase`.
+- Dependencies/configuration:
+  - Uses AST types such as `FieldDecl`, `CXXRecordDecl`, `CharUnits`.
+  - Uses LLVM `StructType` and `DenseMap`.
+  - Canonical declaration normalization is built into field lookup APIs.
+- Integration role: this is the central handoff object from record-layout lowering to the rest of CodeGen. Other emission paths can ask “which LLVM field contains this source field/base/bitfield?” without recomputing layout logic.
+- Risks:
+  - `getLLVMFieldNo` is documented for non-bitfields; bitfields are stored separately and require `getBitFieldInfo`, so callers must choose the right API.
+  - `getBitFieldInfo` asserts that the decl is a bitfield and present in the map; missing population in the builder is a hard failure.
+  - Zero-initializability is split between complete-object and base-subobject views, so consumers must select the correct flavor.
+- Study notes:
+  - Pair this header with `CGRecordLayoutBuilder.cpp`; the header is mostly storage/query surface, while the builder defines the ABI-sensitive rules.
+  - The volatile bitfield fields are specifically for AAPCS behavior, not generic bitfield lowering.
+
+## `sources/llvm-project/clang/lib/CodeGen/CGRecordLayoutBuilder.cpp`
+- Purpose: implements AST-record-layout to LLVM-record-layout lowering, including nontrivial ABI rules for unions, bitfields, bases, virtual bases, padding, packing, and zero-initializability.
+- Important symbols and flow:
+  - `CGRecordLowering`: builder state machine used by `CodeGenTypes::ComputeRecordLayout`.
+  - `MemberInfo`: internal sorted item representing storage-bearing members (`Field`, `Base`, `VBase`, `VFPtr`, `VBPtr`) or synthetic storage/padding.
+  - `lower(bool NVBaseType)`: orchestrates the pipeline: collect members, clip bitfield storage, add capstone, determine packedness, insert padding, compute zero-init, fill output maps, compute AAPCS volatile bitfield alternatives.
+  - `accumulateBitFields(...)`: major ABI-sensitive routine with two paths:
+    - Microsoft/ms_struct path uses discrete storage units by formal type.
+    - SysV/Itanium-style path builds “access units” with heuristics around register size, alignment, barriers, tail padding, and `FineGrainedBitfieldAccesses`.
+  - `computeVolatileBitfields()`: rewrites volatile access parameters for AAPCS when `AAPCSBitfieldWidth` is enabled and safe.
+  - `calculateTailClippingOffset(...)` / `checkBitfieldClipping(...)`: enforce that bitfield storage does not overlap later storage or unusable tail padding.
+  - `determinePacked()` / `insertPadding()` / `fillOutputFields()`: finalize LLVM field list and source-to-LLVM mappings.
+  - `CodeGenTypes::ComputeRecordLayout(...)`: constructs complete and possibly base-subobject `llvm::StructType`s, transfers builder maps into `CGRecordLayout`, and runs debug-only consistency checks against `ASTRecordLayout`.
+- Dependencies/configuration:
+  - Depends heavily on `ASTRecordLayout`, `ASTContext`, `DataLayout`, `CodeGenOptions`, ABI helpers, and C++ inheritance metadata.
+  - Target/ABI switches materially affect behavior:
+    - Microsoft ABI or `ms_struct` changes bitfield coalescing.
+    - AAPCS + `AAPCSBitfieldWidth` changes volatile access containers.
+    - Big-endian targets reverse bit offsets.
+    - `FineGrainedBitfieldAccesses` prevents access-unit merging.
+    - Overlapping virtual-base behavior is disabled for Microsoft ABI.
+- Integration role:
+  - This file is the source of truth for how Clang CodeGen maps source record layout decisions into LLVM struct bodies plus side maps used later for field emission.
+  - `CGRecordLayout` instances built here are consumed throughout CodeGen for field GEPs, base access, zero initialization, and bitfield load/store synthesis.
+- Risks:
+  - Bitfield logic is dense and ABI-dependent; subtle errors can create IR that mismatches AST offsets, race-semantics requirements, or tail-padding rules.
+  - `computeVolatileBitfields()` contains conservative bailout logic; missing one overlap case would miscompile volatile accesses, but over-bailing loses ABI-specific optimization.
+  - Nearly-empty virtual base storage and vtor-disp handling are easy regression points because storage ownership depends on recursive inheritance inspection.
+  - `CGBitFieldInfo::MakeInfo` is marked vestigial but still used externally, so duplicate bitfield rules remain in two places.
+- Study notes:
+  - The debug assertions near the end of `ComputeRecordLayout` are valuable for understanding intended invariants: LLVM type size must match AST size, and field/bitfield offsets must be representable in the chosen storage.
+  - The comments in `accumulateBitFields` are effectively the design spec for Clang’s non-Microsoft bitfield access-unit strategy.
+
+## `sources/llvm-project/clang/lib/CodeGen/CGStmt.cpp`
+- Purpose: main statement-to-LLVM-IR emitter for Clang CodeGen. It handles statement dispatch, CFG construction, debug locations, profiling/likelihood metadata, cleanup-aware control flow, inline asm lowering, captured statements, and convergence-token support.
+- Important symbols and subsystems:
+  - Top-level dispatch:
+    - `EmitStmt` routes by `StmtClass`, short-circuiting “simple” statements via `EmitSimpleStmt`.
+    - `EmitStopPoint` emits debug locations.
+  - CFG/control flow:
+    - `EmitBlock`, `EmitBranch`, `EmitBlockAfterUses`, `SimplifyForwardingBlocks`.
+    - Label machinery: `getJumpDestForLabel`, `EmitLabel`, `EmitLabelStmt`, lexical rescoping for cleanup-aware gotos.
+    - Loop/switch state is tracked with stacks like `BreakContinueStack`, `LoopStack`, `ConvergenceTokenStack`.
+  - Structured statements:
+    - `EmitIfStmt`, `EmitWhileStmt`, `EmitDoStmt`, `EmitForStmt`, `EmitCXXForRangeStmt`, `EmitSwitchStmt`.
+    - Constant-folding shortcuts avoid emitting dead branches/switch arms when safe.
+    - Likelihood/profile handling combines explicit attributes with PGO counts and loop metadata.
+    - `checkIfLoopMustProgress` and `hasEmptyLoopBody` manage `mustprogress` assumptions.
+  - Returns and cleanup-aware exits:
+    - `EmitReturnStmt`, `EmitReturnOfRValue`, `SaveRetExprRAII`.
+    - NRVO, indirect returns, references, aggregates, Swift async musttail special case.
+  - Deferred execution:
+    - `EmitDeferStmt` plus `EmitDeferredStatement` cleanup object; notable for preserving/restoring `NormalCleanupDest` to avoid nested-cleanup corruption.
+  - Inline assembly:
+    - Constraint parsing/validation: `GetOutputAndInputConstraints`.
+    - Lowering helpers: `HandleOutputConstraints`, `HandleInputConstraints`, `HandleLabels`, `HandleClobbers`, `HandleMSStyleAsmBlob`, `EmitAsmStmt`, `EmitAsmStores`, `UpdateAsmCallInst`.
+    - Supports GCC asm, MS asm, `asm goto`, clobbers, target-specific type adjustment, source-location metadata, and HIPStdPar fallback.
+  - Captured statements:
+    - `InitCapturedStruct`, `EmitCapturedStmt`, `GenerateCapturedStmtArgument`, `GenerateCapturedStmtFunction`.
+    - Builds outlined helper functions and marshals captured variables/VLA sizes/`this`.
+  - Convergence:
+    - `getConvergenceToken`, `getOrEmitConvergenceEntryToken`, `emitConvergenceLoopToken`, `addConvergenceControlToken`.
+- Dependencies/configuration:
+  - Strongly coupled to `CodeGenFunction`, `CodeGenModule`, `CGDebugInfo`, `CodeGenPGO`, OpenMP/OpenACC runtimes, target hooks, LLVM IRBuilder/instructions/metadata.
+  - Behavior is gated by many language/codegen options visible here: OpenMP/OpenMPSimd, C++ assumptions, optimization level, PGO, MC/DC coverage, finite-loops policy, EH async, HIPStdPar, stack-clash protector, convergence-token emission.
+- Integration role:
+  - This file is a central execution engine for CodeGen. It translates AST statement semantics into LLVM basic blocks and instructions while preserving debug, profile, EH cleanup, and target-specific invariants.
+  - Many helper APIs assume consistent state from this file, especially insertion point validity, cleanup stacks, switch/loop stacks, and source-atom tracking.
+- Risks:
+  - Control-flow emission is stateful; missing `EnsureInsertPoint`, wrong cleanup scope handling, or stale stack state can silently corrupt later codegen.
+  - Constant-folding optimizations for `if`/`switch` are guarded by label/decl checks; any omission there risks skipping required scope or label semantics.
+  - Inline asm lowering is high risk because constraint parsing, type adjustment, tied operands, and clobbers all interact with target hooks and ABI details.
+  - `EmitDeferredStatement` documents a subtle cleanup-slot hazard; changes around cleanup emission can easily reintroduce misbranching bugs.
+  - Loop/switch profiling and likelihood metadata are accumulated incrementally; count mismatches are asserted late and can be hard to debug.
+- Study notes:
+  - Read this as several subsystems rather than one function dump: statement dispatch, loop/switch CFG, return paths, asm lowering, captured statements.
+  - The long comments around `_Defer`, bit-by-bit switch folding, and loop condition stepping explain not just implementation but debugger/profile constraints that shape the CFG.

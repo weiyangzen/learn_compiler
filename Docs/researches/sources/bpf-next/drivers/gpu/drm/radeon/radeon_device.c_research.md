@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/gpu/drm/radeon/radeon_device.c
+
+Source group: `group-001789-86fc15e1991e`
+Grouped report: `Docs/researches/groups/group-001789-86fc15e1991e_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/radeon/radeon_device.c`
+- Purpose: Core device lifecycle and low-level resource management for the Radeon DRM driver: probe-time setup, suspend/resume, reset recovery, memory aperture placement, ATOM/COMBIOS BIOS plumbing, writeback, scratch regs, doorbells, and PX/switcheroo handling.
+- Important symbols/configuration: `radeon_family_name[]`; PX quirk table `radeon_px_quirk_list`; helpers like `radeon_program_register_sequence()`, `radeon_surface_init()`, `radeon_scratch_*()`, `radeon_doorbell_*()`, `radeon_wb_*()`, `radeon_vram_location()`, `radeon_gtt_location()`, `radeon_card_posted()`, `radeon_boot_test_post_card()`, `radeon_atombios_init()/fini()`, `radeon_device_init()/fini()`, `radeon_suspend_kms()/resume_kms()`, `radeon_gpu_reset()`. Module params consumed here include `radeon_no_wb`, `radeon_vram_limit`, `radeon_gart_size`, `radeon_agpmode`, `radeon_vm_size`, `radeon_vm_block_size`, `radeon_testing`, and `radeon_benchmarking`.
+- Dependencies: Heavy use of DRM core, PCI/PM runtime, VGA switcheroo, MMIO access macros (`RREG32`, `WREG32`), BO/GEM helpers, AGP/GART, HPD, DPM/PM, fence/ring code, and ATOM/COMBIOS interpreter hooks. `radeon_device.h` only exports `radeon_device_is_virtual()`, but this file is the practical device orchestration center.
+- Integration role: This is the glue between PCI probe and all Radeon submodules. It initializes ASIC function tables, MMIO/doorbell BARs, switcheroo integration, VRAM/GTT layout, runtime PM eligibility, then invokes higher-level `radeon_init()`. Suspend/resume and GPU reset paths re-enter display, PM, ring-test, and BIOS state restoration flows.
+- Risks: Many paths are family-gated and side-effect-heavy; small changes can break only specific ASIC generations. Resource unwind is nontrivial, especially around MMIO/doorbell mapping and runtime PM. `radeon_gpu_reset()` intentionally replays saved ring contents; reset failures can leave `needs_reset` set for retry. VRAM/GTT limiting logic silently reduces usable memory.
+- Study notes: Read this as the control-plane map for the driver. Track where `rdev->flags`, `rdev->family`, `mc.mc_mask`, `wb.enabled/use_event`, and `switch_power_state` are set, because later files assume these invariants.

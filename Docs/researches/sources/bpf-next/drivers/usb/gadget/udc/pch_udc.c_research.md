@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/usb/gadget/udc/pch_udc.c
+
+Source group: `group-003428-dd65599b731b`
+Grouped report: `Docs/researches/groups/group-003428-dd65599b731b_research.md`
+
+## `sources/bpf-next/drivers/usb/gadget/udc/pch_udc.c`
+- Purpose: PCI-based USB gadget UDC driver for Intel/ROHM PCH-class controllers (EG20T, Quark X1000, ML7213/ML7831). It bridges controller registers, DMA descriptors, endpoint state, VBUS sensing, and the Linux `usb_gadget`/`usb_ep` APIs.
+- Important symbols/configuration: dense register map and bitfield macros (`UDC_*`), endpoint index helpers (`UDC_EPIN_IDX`, `UDC_EPOUT_IDX`), DMA descriptor types (`pch_udc_data_dma_desc`, `pch_udc_stp_dma_desc`), core device state (`pch_udc_dev`, `pch_udc_ep`, `pch_udc_request`), speed override module param `speed_fs`, and gadget op tables `pch_udc_ops` / `pch_udc_ep_ops`.
+- Dependencies: PCI core, MMIO helpers, Linux USB gadget framework, DMA pools/mapping, GPIO descriptor API for optional VBUS detect, workqueues, IRQ API. Platform quirks are injected through PCI `driver_data` callbacks.
+- Integration role: owns full controller lifecycle from `pch_udc_probe()` through `usb_add_gadget_udc()`, interrupt dispatch (`pch_udc_isr()`), ep0 control flow, data endpoint queuing, DMA chain construction, VBUS-triggered connect/disconnect, and gadget-driver callbacks (`setup`, `disconnect`, `suspend`).
+- Data/control flow highlights: ep0 OUT receives setup into a setup DMA descriptor, `pch_udc_svc_control_out()` copies into `dev->setup_data`, calls gadget `setup()`, then arms IN or OUT data/status handling. Non-control endpoints are request-queued, mapped for DMA, converted into descriptor chains, and completed from endpoint IRQ status via `pch_udc_svc_data_in/out()`.
+- Risks: cleanup looks inconsistent. `init_dma_pools()` allocates `ep0out->td_data` from `data_requests`, but `pch_udc_remove()` frees it through `stp_requests`; that is a visible pool mismatch. `pch_udc_remove()` also destroys `data_requests` before later endpoint-descriptor cleanup, which is suspicious. `pch_udc_pcd_queue()` rejects requests with `!usbreq->buf`, which can reject legal ZLP submissions with `length == 0`. Several paths mix spinlock dropping with gadget callbacks and long polling/delay loops, so ordering bugs or latency spikes are a key audit area.
+- Study notes: start with `pch_udc_probe()`, `pch_udc_pcd_init()`, `init_dma_pools()`, then the IRQ path `pch_udc_isr()` and ep0 handlers. Track endpoint numbering carefully: hardware CSR indices, logical USB endpoint numbers, and `ep[]` array indices are different layers.

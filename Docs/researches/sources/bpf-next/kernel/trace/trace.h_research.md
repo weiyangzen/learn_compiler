@@ -1,0 +1,11 @@
+# Research: sources/bpf-next/kernel/trace/trace.h
+
+Source group: `group-003947-b6be74a3e82c`
+Grouped report: `Docs/researches/groups/group-003947-b6be74a3e82c_research.md`
+
+## `sources/bpf-next/kernel/trace/trace.h`
+- Purpose: central internal header for the tracing subsystem. It defines core data structures (`trace_array`, `array_buffer`, `trace_array_cpu`, `tracer`, trigger/filter types), trace entry type IDs, and a large amount of inline control logic used across trace, ftrace, event, snapshot, and ring-buffer code.
+- Important symbols/configuration: `enum trace_type` defines on-buffer record kinds; `trace_assign_type()` is the compile-time/runtime type verifier for ring-buffer entries; `struct trace_array` is the top-level tracing instance with per-instance flags, buffers, event lists, PID filters, ftrace hooks, snapshot state, and tracefs dentries. Many APIs are `#ifdef`-gated by `CONFIG_FUNCTION_TRACER`, `CONFIG_FUNCTION_GRAPH_TRACER`, `CONFIG_EVENT_TRACING`, `CONFIG_TRACER_SNAPSHOT`, `CONFIG_DYNAMIC_FTRACE`, and similar options.
+- Dependencies: heavy coupling to kernel tracing infrastructure: ring buffer, trace events, tracepoints, ftrace, function graph tracer, perf, eventfs/tracefs, PID-list filtering, RCU, workqueues, and architecture-specific syscall/ftrace headers. It includes `trace_entries.h` twice with different macro definitions to generate entry structs and later event declarations.
+- Integration role: acts as the internal contract between trace core and specialized implementations. Buffer reservation/commit helpers (`trace_buffer_lock_reserve`, `trace_buffer_unlock_commit*`, trigger discard/commit helpers), event-trigger plumbing, parser helpers, name validation, snapshot hooks, and function-graph helpers are all exposed here for other `kernel/trace/*` units.
+- Risks and study notes: layout and behavior are highly config-dependent, so generated entry ABI and helper availability change across builds. Many helpers assume exact locking/preemption context (`event_mutex`, `max_lock`, IRQ-disabled sections, per-CPU temp buffers). The event-trigger discard path is performance-sensitive and easy to misuse. `sanitize_event_name()` increments the pointer in the loop condition before replacement, so verify call sites if first-character sanitization ever matters.

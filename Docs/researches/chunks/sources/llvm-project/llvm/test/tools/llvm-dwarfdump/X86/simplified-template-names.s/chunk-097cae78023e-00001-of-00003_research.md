@@ -1,0 +1,17 @@
+## `sources/llvm-project/llvm/test/tools/llvm-dwarfdump/X86/simplified-template-names.s`
+
+This is an LLVM lit regression test for `llvm-dwarfdump --verify` on an x86_64 object assembled from hand-checked Clang-generated assembly. The test pipeline assembles this `.s` with `llvm-mc`, pipes the object into `llvm-dwarfdump --verify`, and checks only that verification reports `No errors.`
+
+The file is generated from `cross-project-tests/debuginfo-tests/clang_llvm_roundtrip/Inputs/simplified_template_names.cpp` using Clang with `-g`, C++20, `-gsimple-template-names=mangled`, and `-debug-forward-template-params`. The visible assembly contains many template instantiations with Itanium C++ ABI mangled names, intended to stress DWARF handling of simplified template names and forwarded template parameters.
+
+Important visible symbols include `main`, `_Zli5_suffy`, many weak COMDAT template instantiations such as `_Z2f1IJiEEvv`, `_Z2f3...`, `_ZN2t6...`, and namespace/member-function cases like `_ZN2t83memEv`, `_ZN18complex_type_units2f1Ev`, and `_ZN18ptr_to_member_test4testEv`. The cases cover primitive template args, packs, pointers/references, arrays, function types, enum values, anonymous/local types, operator-like names, template-template parameters, atomic/vector/volatile/const-qualified types, pointer-to-member types, and calling-convention-flavored function types.
+
+The DWARF payload is embedded directly in `.debug_abbrev` and `.debug_info` sections. Visible abbreviations include standard tags such as `DW_TAG_compile_unit`, `DW_TAG_subprogram`, `DW_TAG_template_type_parameter`, `DW_TAG_template_value_parameter`, `DW_TAG_array_type`, `DW_TAG_ptr_to_member_type`, plus GNU extensions like `DW_TAG_GNU_template_template_param`, `DW_TAG_GNU_template_parameter_pack`, `DW_AT_GNU_template_name`, and `DW_AT_GNU_vector`. This makes the file ABI/debug-info-tooling relevant rather than runtime-behavior relevant.
+
+Dependencies are LLVM test tools: `llvm-mc`, `llvm-dwarfdump`, and `FileCheck`. The regeneration comment depends on a Clang build in `PATH`, `LLVM_SRC_ROOT`, and `llvm/utils/update_test_body.py`. The embedded `.file` records reference system include paths and MD5s from the generation environment, but the test itself assembles the checked-in assembly.
+
+Integration role: this sits under `llvm/test/tools/llvm-dwarfdump/X86`, so it protects `llvm-dwarfdump` verifier behavior for DWARF emitted from complex C++ template naming scenarios on x86_64 ELF. Because the assertion is broad (`No errors.`), the test mainly guards verifier acceptability of the encoded DWARF, not exact pretty-print output.
+
+Risks: the file is generated and very large; manual edits can easily desynchronize code labels, address tables, range lists, string offsets, abbreviation references, or DIE references. The check is intentionally coarse, so malformed semantic changes that still verify may not be caught here. The visible chunk ends mid-`.debug_info`, so later DIEs, string tables, line tables, address/range lists, and final section layout are not visible in this chunk.
+
+Study notes: read this as a DWARF verifier corpus, not as handwritten program logic. The executable instructions are mostly trivial function bodies used to anchor debug DIEs and address ranges. The useful learning path is to correlate mangled template cases in symbol names with the emitted DWARF abbreviations and DIE attributes, especially template parameter packs, value parameters, local/anonymous types, and GNU template-name extensions.

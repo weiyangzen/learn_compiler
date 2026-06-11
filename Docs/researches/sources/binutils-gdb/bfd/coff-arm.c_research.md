@@ -1,0 +1,14 @@
+# Research: sources/binutils-gdb/bfd/coff-arm.c
+
+Source group: `group-000089-65b269c14d32`
+Grouped report: `Docs/researches/groups/group-000089-65b269c14d32_research.md`
+
+## `sources/binutils-gdb/bfd/coff-arm.c`
+- Purpose: ARM COFF backend for BFD. It defines ARM/Thumb relocation howtos, ARM-specific link-time relocation handling, ARM/Thumb interworking glue generation, private flag merging, and final target vectors via `coffcode.h`.
+- Important symbols/configuration: `aoutarm_std_reloc_howto[]` is the central relocation table, split by `ARM_WINCE`; `coff_arm_relocate_section()` is the custom linker relocation driver; `coff_arm_link_hash_table` carries global linker state for glue sections; `APCS_*`, `INTERWORK_*`, and `SET_*` macros encode ARM ABI/private-flag policy; `ARM2THUMB_GLUE_SECTION_NAME` / `THUMB2ARM_GLUE_SECTION_NAME` and related entry-name macros define stub naming/layout.
+- Dependencies: heavy use of generic BFD/COFF infrastructure from `bfd.h`, `libbfd.h`, `coff/internal.h`, `libcoff.h`, `coffcode.h`; ARM-specific headers `coff/arm.h`, `cpu-arm.h`, and local declarations in `coff-arm.h`; optional PE handling behind `COFF_WITH_PE`.
+- Integration role: plugs ARM behavior into generic COFF by defining `coff_bfd_reloc_type_lookup`, `coff_relocate_section`, `coff_bfd_merge_private_bfd_data`, `coff_final_link_postscript`, etc. It also exposes interworking helpers consumed by the linker/emulation layer (`bfd_arm_get_bfd_for_interworking`, `bfd_arm_process_before_allocation`, `bfd_arm_allocate_interworking_sections`).
+- Relocation details: `coff_arm_reloc()` handles partial-inplace addend adjustment; `aoutarm_fix_pcrel_26()` rewrites 26-bit ARM branch encodings and converts them to `ARM_26D`; `coff_thumb_pcrel_common()` handles Thumb branch encodings for 9/12/23-bit forms, with endian-specific packing for `ARM_THUMB23`.
+- Interworking/stubs: the file synthesizes ARM->Thumb and Thumb->ARM veneers, records stub symbols before allocation, allocates glue sections later, and patches call sites during final link. `support_old_code` selects a larger Thumb->ARM sequence compatible with non-interworking-aware ARM code.
+- Risks: many `abort()` paths on unexpected relocation sizes/forms; explicit FIXME/TODO comments note duplicated generic-linker logic, missing dedicated DONE relocations for Thumb PCREL, no trampoline generation for out-of-range branches, and possible storage leak when reading relocs before allocation.
+- Study notes: focus on three phases separately: relocation lookup (`coff_arm_rtype_to_howto`), per-section relocation/link-time stub insertion (`coff_arm_relocate_section`), and ABI/private-flag consistency (`coff_arm_merge_private_bfd_data`, `_bfd_coff_arm_set_private_flags`). The file is highly compile-time-configured by `ARM_WINCE`, `COFF_WITH_PE`, and `COFF_IMAGE_WITH_PE`.

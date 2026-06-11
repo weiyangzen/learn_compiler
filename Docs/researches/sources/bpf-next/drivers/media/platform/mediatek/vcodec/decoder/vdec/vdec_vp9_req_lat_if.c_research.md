@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/media/platform/mediatek/vcodec/decoder/vdec/vdec_vp9_req_lat_if.c
+
+Source group: `group-002190-b1e9a0ec6931`
+Grouped report: `Docs/researches/groups/group-002190-b1e9a0ec6931_research.md`
+
+## `sources/bpf-next/drivers/media/platform/mediatek/vcodec/decoder/vdec/vdec_vp9_req_lat_if.c`
+- Purpose: stateless VP9 decoder backend for MediaTek’s request API path, supporting both pure single-core decode and split LAT/Core pipelines. It owns the VP9 ABI-facing structs copied into shared VSI memory, working-buffer sizing, frame-context/probability maintenance, and per-frame setup/update logic.
+- Important symbols/configuration: `vdec_vp9_slice_instance` is the central per-context state; `vdec_vp9_slice_vsi` is the firmware/shared-memory contract; `vdec_vp9_slice_pfc` carries per-frame context from LAT to CORE. Buffer constants (`VP9_TILE_BUF_SIZE`, `VP9_PROB_BUF_SIZE`, `VP9_COUNTS_BUF_SIZE`) and resolution tiers drive allocation. `dirty[4]` plus `frame_ctx[4]` track VP9 frame contexts.
+- Dependencies: V4L2 stateless VP9 controls/types (`v4l2_ctrl_vp9_frame`, `v4l2_vp9_frame_context`, `v4l2_vp9_frame_symbol_counts`), MediaTek decoder/VPU/message-queue helpers, DMA-contig vb2 helpers, firmware DM-address mapping, and IRQ wait helpers.
+- Integration role: `vdec_vp9_slice_lat_if` exports the decoder ops used by `vdec_if_init()`. `decode()` dispatches to `vdec_vp9_slice_single_decode()` or `vdec_vp9_slice_lat_decode()` based on hardware arch; LAT output is queued into `vdec_msg_queue`, and `vdec_vp9_slice_core_decode()` consumes it asynchronously for CORE hardware.
+- Risks: this file is ABI-sensitive. Many structs are firmware wire formats, so field order/size/padding changes would break decoding. Tile parsing trusts bitstream header sizes and hand-parses tile lengths; malformed sizes can trigger `-EINVAL`. Counts/probability mapping is subtle and easy to regress because it bridges old firmware layouts to newer kernel VP9 helper layouts. Flush/buffer-lifetime comments imply race sensitivity between LAT/Core when reallocating working buffers.
+- Study notes: follow the control flow `setup_* -> vpu_dec_start/core -> vsi_from_remote -> update_*`. The VP9 adaptation path is split between firmware-produced `prob/counts` buffers and kernel-side `v4l2_vp9_adapt_*()` helpers. The default frame context is global and mutex-protected across instances.

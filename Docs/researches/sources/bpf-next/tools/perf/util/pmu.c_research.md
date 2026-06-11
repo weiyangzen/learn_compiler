@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/tools/perf/util/pmu.c
+
+Source group: `group-004558-5dc18739747e`
+Grouped report: `Docs/researches/groups/group-004558-5dc18739747e_research.md`
+
+## `sources/bpf-next/tools/perf/util/pmu.c`
+Core PMU implementation for perf: it discovers PMUs from sysfs, loads `format/`, `events/`, `caps/`, merges sysfs aliases with generated JSON event tables, and turns parsed event terms into `perf_event_attr` bitfields. Important paths are PMU lifetime (`perf_pmu__init`, `perf_pmu__lookup`, `perf_pmu__delete`), alias handling (`perf_pmu__new_alias`, `pmu_aliases_parse`, `perf_pmu__check_alias`), and encoding (`perf_pmu__format_pack`, `perf_pmu__config_terms`, `perf_pmu__for_each_event`). Dependencies are heavy: sysfs helpers, parse-events lexer/parser, JSON event tables, hwmon/drm/tool/tracepoint PMU specializations, regex matching for uncore IDs, and event-support probing via `is_event_supported()`. Integration-wise this is the central bridge between kernel-exported PMU metadata and user-visible `perf list` / parser behavior. Visible risks: `setlocale()` use in `parse_double()` is process-global, `read_alias_info()` never sets `info_loaded`, some sysfs readers assume non-empty files (`sret - 1`), and alias creation has a few early-return paths that deserve leak/error-path scrutiny; study it by following `perf_pmu__lookup` -> `perf_pmu__new_alias` -> `perf_pmu__check_alias` -> `perf_pmu__config`.

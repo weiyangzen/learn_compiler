@@ -1,0 +1,89 @@
+## `sources/bpf-next/drivers/scsi/lpfc/lpfc_bsg.c`
+- Purpose: implements the lpfc FC-BSG control plane for userspace and transport callers: remote CT/ELS passthrough, unsolicited CT event delivery, vendor mailbox passthrough, loopback diagnostics, RAS FW-log access, trunk/CGN info, and timeout/abort handling.
+- Important symbols:
+  - `struct lpfc_bsg_event`, `event_data`: per-registration event queues for unsolicited CT traffic, with `kref`, waitqueue, and `events_to_get/events_to_see` lists.
+  - `struct bsg_job_data`: per-job context tagged by `TYPE_EVT/TYPE_IOCB/TYPE_MBOX`; central to async completion and timeout coordination.
+  - `lpfc_alloc_bsg_buffers`, `lpfc_free_bsg_buffers`, `lpfc_bsg_copy_data`: DMA/BPL allocation and SG copy helpers used by CT/ELS/mailbox paths.
+  - `lpfc_bsg_request`, `lpfc_bsg_hst_vendor`, `lpfc_bsg_timeout`: top-level dispatch and timeout entry points.
+  - `phba->mbox_ext_buf_ctx`: state machine for multi-buffer `MBX_SLI4_CONFIG` passthrough sessions.
+- Configuration and protocol details:
+  - Uses fixed `BSG_MBOX_SIZE`/4K-style mailbox payload handling and custom vendor command IDs from `lpfc_bsg.h`.
+  - Special loopback CT values: `SLI_CT_ELX_LOOPBACK`, `ELX_LOOPBACK_XRI_SETUP`, `ELX_LOOPBACK_DATA`.
+  - Non-embedded READ_OBJECT handling is hard-coded via `rd_obj_scheme[]` and `HBD_CNT` thresholds.
+  - Diagnostic mode behavior diverges sharply between SLI3 and SLI4/interface-type-2 hardware.
+- Dependencies visible here:
+  - Linux BSG/SG/DMA/list/waitqueue APIs and FC transport structs (`bsg_job`, `fc_bsg_request/reply`).
+  - Broad use of lpfc internal services declared elsewhere: IOCB issue/prep/release, mailbox issue/wait, node lookup/refcount, link reset, queue drain, ring posted-buffer management, RAS helpers, congestion helpers, and debug logging.
+  - Synchronization depends on `phba->ct_ev_lock` and `phba->hbalock`.
+- Integration role:
+  - Bridges userspace management tooling into lpfc firmware/transport operations.
+  - Hooks unsolicited CT receive path via `lpfc_bsg_ct_unsol_event` and CT abort cleanup via `lpfc_bsg_ct_unsol_abort`.
+  - Exposes mailbox passthrough with extra session semantics for non-embedded SLI_CONFIG commands, including staged external-buffer exchange.
+  - Supplies operational introspection paths (`GET_DFC_REV`, forced link speed, RAS config/log reads, trunk info, congestion buffer reads).
+- Risks and sharp edges:
+  - Heavy async race surface: completions, timeout handler, and abort path all mutate `job->dd_data`/`dd_data->set_job`; correctness depends on lock discipline and “abort window” flags.
+  - Extensive manual lifetime management across DMA buffers, IOCBQs, mailbox objects, nodelist refs, and event refs; error unwinds are long and easy to regress.
+  - Mailbox external-buffer protocol is stateful and fragile: tag/sequence mismatches force `-EPIPE` and session reset.
+  - Endianness/byteswap handling is subtle for SLI4 non-embedded mailbox payloads (`lpfc_sli_pcimem_bcopy` on selected regions only).
+  - Several routines assume bounded single-buffer copies from larger circular/list-backed data sources, especially FW-log and event payload paths.
+- Study notes:
+  - Read this file as four subsystems: CT/ELS passthrough, unsolicited-event registry, diag loopback, mailbox passthrough.
+  - The timeout model is important: most “success” paths return before completion and rely on callback-driven `bsg_job_done`.
+  - The SLI_CONFIG external-buffer session code is effectively a mini protocol layered on BSG; trace `state`, `mbxTag`, `seqNum`, and `numBuf` together.
+
+## `sources/bpf-next/drivers/scsi/lpfc/lpfc_bsg.h`
+- Purpose: shared kernel/userspace ABI for lpfc vendor BSG commands and for SLI_CONFIG mailbox payload layout used by passthrough tooling.
+- Important symbols:
+  - Vendor command IDs such as `LPFC_BSG_VENDOR_MBOX`, `LPFC_BSG_VENDOR_DIAG_MODE`, `LPFC_BSG_VENDOR_RAS_*`, `LPFC_BSG_VENDOR_GET_TRUNK_INFO`, `LPFC_BSG_VENDOR_GET_CGNBUF_INFO`.
+  - Request/reply structs for CT event registration, mgmt response, diag mode/test, FW log, RAS config, forced link speed, trunk info, and congestion info.
+  - `struct dfc_mbox_req`: mailbox passthrough header with `mbOffset`, in/out ext-word lengths, and multi-buffer session fields `extMboxTag/extSeqNum`.
+  - `bsg_bf_get/set` macros and SLI_CONFIG layout structs (`lpfc_sli_config_hdr`, `lpfc_sli_config_emb0_subsys`, `lpfc_sli_config_emb1_subsys`).
+- Configuration/protocol details:
+  - Fixes mailbox payload size at `BSG_MBOX_SIZE == 4096`.
+  - Documents the SLI_CONFIG restriction used by the implementation:
+    - `EMB=0` plus MSEs, without HBD-carrying subcommands.
+    - `EMB=1` for subcommands that may carry HBDs.
+  - Encodes supported subsystem/opcode constants for COMN/FCOE non-embedded mailbox commands.
+- Dependencies and integration:
+  - Consumed directly by `lpfc_bsg.c` and intended for matching userspace tooling.
+  - Duplicates bitfield accessor definitions from hardware headers because the user-visible ABI cannot include kernel-only internals.
+- Risks:
+  - ABI correctness depends on exact field layout and endian interpretation; there are no explicit packing annotations here, so compatibility assumes normal 32-bit field layout.
+  - The duplicated bitfield definitions must stay in sync with kernel hardware headers.
+  - Multi-buffer session semantics are implicit in `extMboxTag/extSeqNum`; misuse at userspace level will break mailbox sessions.
+- Study notes:
+  - Treat this header as the contract surface for the entire BSG implementation.
+  - The `emb0` vs `emb1` split is the key to understanding why `lpfc_bsg.c` has separate MSE/HBD paths.
+
+## `sources/bpf-next/drivers/scsi/lpfc/lpfc_compat.h`
+- Purpose: endianness-aware helpers for copying to and from lpfc “SLIM” I/O memory.
+- Important symbols:
+  - `lpfc_memcpy_to_slim`
+  - `lpfc_memcpy_from_slim`
+- Configuration details:
+  - On big-endian builds, both helpers operate in 32-bit steps with `writel`/`readl` and explicit flush reads.
+  - On little-endian builds, writes use `__iowrite32_copy`; reads use `memcpy_fromio`.
+- Dependencies and integration:
+  - Depends on Linux I/O memory primitives and `asm/byteorder.h`.
+  - Intended as a portability shim for hardware memory access sites elsewhere in lpfc.
+- Risks:
+  - Helpers only process `bytes / sizeof(uint32_t)` on write; callers must supply word-aligned lengths or lose tail bytes.
+  - Big-endian behavior assumes SLIM contents are little-endian longwords and that 32-bit access granularity is correct for all call sites.
+- Study notes:
+  - Small file, but important for understanding how legacy lpfc code hides host-endian differences around MMIO buffer access.
+
+## `sources/bpf-next/drivers/scsi/lpfc/lpfc_crtn.h`
+- Purpose: central prototype/header hub for lpfc internal routines; in this subset it mainly shows what `lpfc_bsg.c` is allowed to call and what BSG entry points it exports.
+- Important symbols relevant to this work item:
+  - Exported BSG-facing entry points: `lpfc_bsg_request`, `lpfc_bsg_timeout`, `lpfc_bsg_ct_unsol_event`, `lpfc_bsg_ct_unsol_abort`.
+  - Core dependencies used by `lpfc_bsg.c`: mailbox issue/wait APIs, IOCB issue/prep/release APIs, node lookup/refcount helpers, DMA buffer alloc/free helpers, buffer-posting helpers, link/reset helpers, RAS helpers, congestion helpers, and diagnostic mailbox dump helpers.
+  - `lpfc_idiag_mbxacc_dump_bsg_mbox` and related helpers indicate explicit diagnostic instrumentation around mailbox passthrough.
+- Integration role:
+  - Reveals that BSG code is deeply coupled to most lpfc subsystems: discovery, mailbox, IOCB transport, SLI3/SLI4 resource management, RAS, congestion, and NVMe-related infrastructure.
+  - Serves as the compile-time seam between `lpfc_bsg.c` and the rest of the driver.
+- Risks:
+  - Very broad, monolithic declaration surface increases coupling and makes refactoring difficult.
+  - Multiple subsystems expose low-level primitives directly, so misuse in BSG code can bypass higher-level invariants.
+  - Duplicate/near-duplicate declarations exist (`lpfc_selective_reset` appears more than once), which is a maintenance smell.
+- Study notes:
+  - For BSG research, use this header as a dependency map: trace helpers from `lpfc_bsg.c` back to the subsystem families declared here rather than treating BSG as standalone logic.

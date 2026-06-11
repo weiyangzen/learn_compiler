@@ -1,0 +1,13 @@
+# Research: sources/llvm-project/clang/include/clang/AST/DeclOpenMP.h
+
+Source group: `group-004768-727553122221`
+Grouped report: `Docs/researches/groups/group-004768-727553122221_research.md`
+
+## `sources/llvm-project/clang/include/clang/AST/DeclOpenMP.h`
+
+- Purpose: AST declaration model for OpenMP declarative directives and helper pseudo-decls, including `threadprivate`, `groupprivate`, `declare reduction`, `declare mapper`, captured expressions, `requires`, and `allocate`.
+- Important symbols/configuration: `OMPDeclarativeDirective<U>` is the reusable storage mixin for directive decls; it owns an `OMPChildren *Data` block carrying clause arrays and child expressions, with `createDirective`/`createEmptyDirective` helpers computing the variable-sized allocation. `OMPThreadPrivateDecl`, `OMPGroupPrivateDecl`, and `OMPAllocateDecl` expose captured variable-expression lists from `Data->getChildren()`. `OMPDeclareReductionDecl` is a `ValueDecl`+`DeclContext` carrying combiner/initializer expressions plus pseudo-vars (`In`, `Out`, `Priv`, `Orig`) and an `InitializerKind` bitfield. `OMPDeclareMapperDecl` is also `ValueDecl`+`DeclContext`, with mapper variable name/ref, clauses, and previous-in-scope chaining. `OMPCapturedExprDecl` wraps a captured expression as an implicit `VarDecl`. `OMPRequiresDecl` is clause-only.
+- Dependencies: tightly coupled to `OMPChildren` storage machinery from the broader OpenMP AST, plus `Decl`, `DeclContext`, `Expr`, `OMPClause`, `Type`, `ExternalASTSource` lazy decl pointers, LLVM array/trailing-object support, and serialization hooks.
+- Integration role: these nodes bridge pragma parsing and semantic representation for declarations that are not ordinary C/C++ declarations but still need scope participation, serialization, template-instantiation support, and AST traversal. The `PrevDeclInScope` links in reduction/mapper decls are specifically for same-scope redeclaration/template behavior.
+- Risks: storage is layout-sensitive because clause arrays and child expressions are packed behind the object via `OMPChildren`; any mismatch between declared child/clause counts and actual initialization would break traversal. Several nodes reinterpret raw child storage as `Expr **`, so invariants are positional rather than type-safe. `DeclContext` dual inheritance on reduction/mapper decls means callers must use the custom cast helpers correctly.
+- Study notes: understand `OMPDeclarativeDirective<U>` first; most concrete classes are thin wrappers over `OMPChildren`. Then focus on why `OMPDeclareReductionDecl` and `OMPDeclareMapperDecl` need both declaration identity and local-scope chaining.

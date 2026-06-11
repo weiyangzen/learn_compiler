@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/include/linux/mlx5/driver.h
+
+Source group: `group-003785-dbb7fdc68081`
+Grouped report: `Docs/researches/groups/group-003785-dbb7fdc68081_research.md`
+
+## `sources/bpf-next/include/linux/mlx5/driver.h`
+- Purpose: central internal header for the mlx5 core driver. It defines the device object model, command interface state, health/page allocation/SR-IOV/LAG/RoCE support structures, register IDs, and a large set of exported core helpers.
+- Important symbols/configuration: `struct mlx5_core_dev` is the top-level device state; `struct mlx5_priv` holds subsystem-private runtime state; `struct mlx5_cmd` and `struct mlx5_cmd_work_ent` model firmware command transport; `struct mlx5_core_health` covers health polling/reporting; `struct mlx5_core_sriov`, `struct mlx5_core_roce`, `struct mlx5e_resources`, `struct mlx5_rl_table`, and `struct mlx5_uars_page` cover major feature areas. Config-gated members and helpers exist for `CONFIG_MLX5_SF`, `CONFIG_MLX5_SF_MANAGER`, `CONFIG_MLX5_FPGA`, `CONFIG_MLX5_MACSEC`, and `CONFIG_PCIE_TPH`.
+- Dependencies: pulls in broad kernel infrastructure (`pci`, IRQs, workqueues, semaphores, xarray, notifier chains, devlink, auxiliary bus, debugfs-related types) plus mlx5-specific headers such as `device.h`, `doorbell.h`, and `eq.h`.
+- Integration role: this is the shared contract used by higher-level mlx5 subsystems, including event queues, flow steering, eswitch, LAG, MACsec, RoCE, devlink health, and command execution. The many exported prototypes make it the main glue header across the mlx5 tree.
+- Risks: very high coupling and config-dependent layout; many fields require strict lock/order discipline (`alloc_lock`, `token_lock`, `pci_status_mutex`, `intf_state_mutex`, notifier chains, multiple semaphores). Inline helpers encode hardware-facing arithmetic and bit slicing (`mkey`, fragmented buffers, port/gid calculations), so off-by-one or capability misuse would be easy. Some functionality degrades to stubs or `-EOPNOTSUPP` under config switches, which callers must handle.
+- Study notes: trace code outward from `mlx5_core_dev` into `caps`, `cmd`, and `priv`. Separate capability-gated behavior from unconditional state. The inline helpers around firmware revision reads, fragmented WQE addressing, RoCE state, eswitch manager detection, and multi-port detection are worth learning because they express common policy decisions reused by many callers.

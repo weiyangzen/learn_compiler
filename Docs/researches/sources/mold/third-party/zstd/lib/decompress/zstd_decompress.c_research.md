@@ -1,0 +1,12 @@
+# Research: sources/mold/third-party/zstd/lib/decompress/zstd_decompress.c
+
+Source group: `group-007440-7f9be2283ffe`
+Grouped report: `Docs/researches/groups/group-007440-7f9be2283ffe_research.md`
+
+## `sources/mold/third-party/zstd/lib/decompress/zstd_decompress.c`
+- Purpose: main Zstandard frame/decompression entrypoint. It owns `ZSTD_DCtx` lifecycle, frame/skippable-frame parsing, dictionary selection/loading, one-shot decompression (`ZSTD_decompress*`), and streaming state machine (`ZSTD_decompressStream`, `ZSTD_decompressContinue`).
+- Important configuration/macros: `ZSTD_HEAPMODE` chooses heap vs stack context in `ZSTD_decompress()`. `ZSTD_LEGACY_SUPPORT` gates old-format decoding paths. `ZSTD_MAXWINDOWSIZE_DEFAULT` sets default accepted frame window. `ZSTD_NO_FORWARD_PROGRESS_MAX` bounds stalled streaming loops.
+- Important symbols: DDict hashset helpers (`ZSTD_DDictHashSet_*`) implement multi-dictionary lookup by frame `dictID`; context init/reset/free functions (`ZSTD_initDCtx_internal`, `ZSTD_DCtx_reset`, `ZSTD_freeDCtx`); header and size helpers (`ZSTD_getFrameHeader_advanced`, `ZSTD_findFrameSizeInfo`, `ZSTD_decompressBound`, `ZSTD_decompressionMargin`); dictionary APIs (`ZSTD_DCtx_loadDictionary_*`, `ZSTD_DCtx_refDDict`, `ZSTD_DCtx_setParameter`).
+- Dependencies/integration: depends on common memory/error/bit utilities, XXH64 for checksum, FSE/HUF tables, `zstd_ddict.h` for digested dictionaries, and delegates compressed block payload decoding to `ZSTD_decompressBlock_internal()` in `zstd_decompress_block.c`. Public APIs here orchestrate the lower-level block decoder and expose compatibility wrappers (`ZSTD_DStream`, deprecated-style init/reset behavior).
+- Risks/edge cases: many size/overflow checks protect frame/block/header math, but correctness depends on careful stage transitions and continuity tracking. Multi-DDict mode mutates referenced dictionary choice from frame headers and is unsupported for static contexts. Streaming has subtle hostage-byte / no-forward-progress logic, stable-output-buffer enforcement, and different behavior for raw blocks vs compressed blocks.
+- Study notes: trace the flow `ZSTD_decompressStream()` -> `zdss_loadHeader/read/load/flush` -> `ZSTD_decompressContinue()` -> `ZSTD_decompressBlock_internal()`. Also note two parallel notions of state: `streamStage` for buffered stream API and `stage`/`expected` for bufferless block-by-block streaming.

@@ -1,0 +1,12 @@
+# Research: sources/binutils-gdb/bfd/ecoff.c
+
+Source group: `group-000096-b858d8fd6761`
+Grouped report: `Docs/researches/groups/group-000096-b858d8fd6761_research.md`
+
+## `sources/binutils-gdb/bfd/ecoff.c`
+- Purpose: main generic ECOFF BFD implementation for object I/O, symbol/debug-table loading, relocation canonicalization, archive map handling, and ECOFF-specific linking/final-write paths.
+- Important symbols/configuration: `_bfd_ecoff_mkobject` and `_bfd_ecoff_mkobject_hook` allocate `ecoff_tdata`; `ecoff_get_magic` and `_bfd_ecoff_set_arch_mach_hook` map BFD arch/mach to ECOFF magics; `ecoff_sec_to_styp_flags` and `_bfd_ecoff_styp_to_sec_flags` translate section names/flags; `ecoff_slurp_symbolic_header`, `_bfd_ecoff_slurp_symbolic_info`, and `_bfd_ecoff_slurp_symbol_table` load `HDRR`/FDR/local+external symbols; `_bfd_ecoff_write_object_contents` emits headers, relocs, and debug payload; `_bfd_ecoff_slurp_armap` and `_bfd_ecoff_write_armap` implement ECOFF archive indexes; `_bfd_ecoff_bfd_final_link` is the ECOFF final-link driver.
+- Dependencies: heavily driven by `ecoff_backend(abfd)` and its `debug_swap`, relocation, archive, and header hooks; depends on COFF/ECOFF structs from `coff/internal.h`, `coff/sym.h`, `coff/ecoff.h`, `libecoff.h`; uses `bfd_ecoff_debug_*` helpers from `ecofflink.c`; pulls in a.out stab constants for constructor-set handling.
+- Integration role: this is the format bridge between generic BFD APIs and ECOFF backends for MIPS/Alpha, including symbol canonicalization for tools like `nm`, nearest-line queries for debuggers, objcopy/strip private-data copying, and linker/archive symbol ingestion.
+- Risks: many raw offset/count computations are hand-rolled and only partly guarded; some failure cases still `abort()` on unexpected arch/section state; section layout logic is OS-specific (`.rdata` in text, `.lib`, demand-paged alignment); `first_data` in `ecoff_compute_section_file_positions` appears hard to trust because the alignment branch is gated by `! first_data` while `first_data` starts `true`; debug-copy logic intentionally overpreserves local debug info when locals survive.
+- Study notes: ECOFF `f_nsyms` stores symbolic-header size, not symbol count; local symbols are FDR-relative and external symbols are global-table based; constructor relocs are synthesized through `SEC_CONSTRUCTOR`; GP value/masks are first-class ECOFF metadata; archive lookup uses a closed-hash armap whose byte order is encoded in the archive member name.

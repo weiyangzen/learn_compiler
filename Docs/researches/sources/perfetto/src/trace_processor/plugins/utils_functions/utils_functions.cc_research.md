@@ -1,0 +1,7 @@
+# Research: sources/perfetto/src/trace_processor/plugins/utils_functions/utils_functions.cc
+
+Source group: `group-007532-f976937e91cb`
+Grouped report: `Docs/researches/groups/group-007532-f976937e91cb_research.md`
+
+## `sources/perfetto/src/trace_processor/plugins/utils_functions/utils_functions.cc`
+Purpose: implements assorted SQL functions: `export_json`, `hash`, `__intrinsic_reverse`, `__intrinsic_base64_encode`, `__intrinsic_demangle`, `write_file`, `__intrinsic_table_ptr_bind` stub, `glob`, `regexp`, `__intrinsic_regexp_extract`, `__intrinsic_regexp_replace_simple`, and `__intrinsic_unhex`. Important symbols are each function struct plus `UtilsFunctionsPlugin`. Dependencies include `TraceStorage`, JSON exporter, demangler, regex/glob engines, base64, file utilities, and SQLite aux-data caching. Integration role: shared utility layer for user queries and low-level macros, with dev-mode-only file writing. Risks: `hash` only accepts integer/text and errors on float/null/blob; `WriteFile` is gated by `enable_dev_features` but still performs raw filesystem writes; `TablePtrBind` must never be invoked from global scope and only exists so the vtab module can intercept it; regex/glob caching depends on aux-data index correctness. Study notes: `export_json` accepts either filename text or integer FD; `regexp_extract` allows at most one capture group and returns full match if none; `unhex` trims whitespace, strips optional `0x`, and parses to signed `int64`, so very large hex values are out of range.

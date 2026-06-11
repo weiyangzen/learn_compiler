@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/clang/test/CodeGen/arm-mve-intrinsics/vminvq.c
+
+Source group: `group-005744-68c1c0dc6f6c`
+Grouped report: `Docs/researches/groups/group-005744-68c1c0dc6f6c_research.md`
+
+## `sources/llvm-project/clang/test/CodeGen/arm-mve-intrinsics/vminvq.c`
+Purpose: tests reduction intrinsics for min/max, absolute min/max, NaN-min/max reductions, and predicated reduction forms over integer and floating-point MVE vectors. Important symbols include `vminvq*`, `vmaxvq*`, `vminavq*`, `vmaxavq*`, `vminnmvq*`, `vmaxnmvq*`, `vminnmavq*`, `vmaxnmavq*`, plus `_p` masked variants; the checks show scalar accumulator arguments being widened to i32 where needed before calling dedicated reduction intrinsics. Dependencies are `arm_mve.h`, `llvm.arm.mve.minv/maxv/minav/maxav/*nm*v/*nmav*` families, and predicate materialization via `llvm.arm.mve.pred.i2v.*` for `_p` forms. Integration role: this file is broad reduction coverage and also ABI-relevant because scalar seed values of narrower integer types are explicitly extended/truncated around intrinsic calls. Risks: many reductions share nearly identical shapes, so name/typed-intrinsic mismatches could hide in the repetition; optimizer sensitivity is higher because passes include `sroa` on top of `mem2reg`. Study note: the main thing to learn here is the reduction contract: MVE reduction intrinsics always take a scalar seed plus a vector, and predicated variants add an explicit lane mask rather than an inactive vector.

@@ -1,0 +1,174 @@
+## `sources/binutils-gdb/bfd/elf32-m68hc11.c`
+- Purpose: ELF32 BFD backend front-end for Motorola 68HC11. It defines HC11-specific relocation descriptors, linker relaxation, trampoline stub emission, special section metadata, and binds common HC11/HC12 linker logic from `elf32-m68hc1x.c` into the ELF backend macro interface.
+- Important symbols/config:
+  - `elf_m68hc11_howto_table[]`: authoritative relocation semantics for HC11, including normal data/code relocs (`R_M68HC11_{8,16,24,32,PCREL_*}`), ABI/debug relocs, GNU vtable relocs, and relaxation markers `R_M68HC11_RL_JUMP` / `R_M68HC11_RL_GROUP`.
+  - `m68hc11_reloc_map[]`, `bfd_elf32_bfd_reloc_type_lookup`, `bfd_elf32_bfd_reloc_name_lookup`, `m68hc11_info_to_howto_rel`: map BFD reloc codes and ELF `r_info` values to `reloc_howto_type`.
+  - `USE_REL 1`: backend uses REL-format relocations for size savings.
+  - `elf32_m68hc11_special_sections[]`: declares `.eeprom`, `.page0`, `.softregs`, `.vectors`.
+  - Backend macros at bottom wire in common routines such as `elf32_m68hc11_check_relocs`, `elf32_m68hc11_relocate_section`, symbol hook/merge helpers, and private-flag handlers.
+- Dependencies/integration:
+  - Depends heavily on shared HC11/HC12 support in `elf32-m68hc1x.{c,h}` for bank mapping, shared relocation logic, symbol hooks, and private ELF flag handling.
+  - Uses ELF/BFD infrastructure from `elf-bfd.h`, `bfdlink.h`, and target constants from `elf/m68hc11.h`.
+  - Uses opcode knowledge from `opcode/m68hc11.h` for relaxation/stub instruction encoding.
+- Stub role:
+  - `m68hc11_elf_build_one_stub` emits a 10-byte far-call trampoline that saves `B`, loads `%page(symbol)` and `%addr(symbol)`, then jumps to `__trampoline`. This is the backend-specific implementation selected by the shared stub builder.
+- Relaxation role:
+  - `m68hc11_elf_relax_section` does section-local code shrinking for final links only.
+  - Optimizations visible here:
+    - convert far conditional+unconditional branch patterns into short branches;
+    - convert 16-bit direct memory references into page-zero 8-bit direct forms using `m68hc11_direct_relax_table`;
+    - relax GCC-generated instruction groups via `R_M68HC11_RL_GROUP`;
+    - shrink `jmp/jsr`-style 16-bit branches to 8-bit PC-relative forms when range permits.
+  - `m68hc11_elf_relax_delete_bytes` is the critical fixup routine: it physically removes bytes, then adjusts section contents, reloc offsets, branch displacements, and local/global symbol values.
+- Risks:
+  - Relaxation is opcode- and layout-sensitive; it assumes exact instruction encodings and sorted relocations. Any assembler/backend mismatch could corrupt code.
+  - `m68hc11_relax_group` only recognizes a narrow instruction set and silently abandons group deletion if patterns diverge.
+  - Byte deletion mutates relocs and symbol positions in place; correctness depends on consistent cached contents/reloc state.
+  - The `R_M68HC11_32` comment says debug-only use; misuse in executable code may bypass intended banking semantics.
+- Study notes:
+  - This file is the HC11-specific “policy layer”; the shared “mechanics” live in `elf32-m68hc1x.c`.
+  - The relaxation markers are not real relocations for final codegen; they are linker-side annotations consumed by the relaxer.
+  - Special sections reflect ABI/layout assumptions important to GCC, the simulator, and linker scripts.
+
+## `sources/binutils-gdb/bfd/elf32-m68hc12.c`
+- Purpose: ELF32 BFD backend front-end for Motorola 68HC12/HCS12. It parallels the HC11 file but changes relocation semantics, stub format, machine-flag interpretation, and backend registration for HC12 banked-memory behavior.
+- Important symbols/config:
+  - `elf_m68hc11_howto_table[]`: despite the name, this is the HC12 relocation table. It renames reloc strings to `R_M68HC12_*` and adds HC12-specific relocs such as `R_M68HC12_16B`, `R_M68HC12_PCREL_9`, `R_M68HC12_PCREL_10`, `R_M68HC12_HI8XG`, `R_M68HC12_LO8XG`.
+  - `m68hc11_reloc_map[]`: extends common mappings with HC12-only BFD relocation codes.
+  - `m68hc12_elf_set_mach_from_flags`: interprets ELF `e_flags & EF_M68HC11_MACH_MASK` to select `bfd_mach_m6812`, `bfd_mach_m6812s`, or default HC12 machine.
+  - `elf32_m68hc12_special_sections[]`: same special sections as HC11, but comments reflect HC12 page-zero conventions.
+- Dependencies/integration:
+  - Reuses the shared backend entry points from `elf32-m68hc1x.c` for relocation processing, symbol hooks, and ELF flag merging.
+  - Calls common bank helpers `m68hc11_phys_addr` / `m68hc11_phys_page` indirectly through shared code.
+  - Uses `m68hc11_elf_special_reloc` for 24-bit/page/low16 relocs, reflecting HC12 bank-window semantics.
+- Stub role:
+  - `m68hc12_elf_build_one_stub` emits a 7-byte trampoline: `ldy #%addr(symbol)` then `call %page(symbol), __trampoline`. This matches HC12 call/return bank-switching conventions and is shorter than HC11’s stub.
+- ABI/object role:
+  - `elf_backend_object_p` is set to `m68hc12_elf_set_mach_from_flags`, so object probing derives the exact HC12/HCS12 machine variant from ELF flags.
+  - `elf_backend_init_file_header` is `elf32_m68hc11_init_file_header`, so shared code still marks banked-memory usage in file flags.
+- Risks:
+  - Relocation names and numeric enums remain tied to `R_M68HC11_*` base constants; correctness depends on the shared enum layout matching the table indices.
+  - XGATE-related relocations are encoded in this target’s howto table, but their relocation behavior is implemented elsewhere; backend users must read both files together.
+  - `m68hc12_elf_build_one_stub` assumes valid bank parameter initialization and a resolved `__trampoline`.
+- Study notes:
+  - The introductory comment explains the key HC12 model: virtual banked addresses above physical memory, mapped through a 16 KiB window at `0x8000`.
+  - This file mostly differs from HC11 in relocation repertoire and bank-aware calling conventions; nearly all heavy relocation logic is delegated to `elf32-m68hc1x.c`.
+
+## `sources/binutils-gdb/bfd/elf32-m68hc1x.c`
+- Purpose: shared ELF linker/backend implementation for both HC11 and HC12 families. It owns stub hash management, far-call trampoline discovery/building, bank-window address translation, special relocation behavior, GC/vtable relocation handling, section relocation, ELF flag merging/printing, and banked-memory ABI flag synthesis.
+- Important symbols/config:
+  - `struct m68hc11_elf_link_hash_table` support is instantiated here via `m68hc11_elf_hash_table_create`; it adds stub bookkeeping on top of the generic ELF linker hash table.
+  - Stub path:
+    - `stub_hash_newfunc`, `m68hc12_add_stub`, `elf32_m68hc11_setup_section_lists`, `elf32_m68hc11_size_stubs`, `elf32_m68hc11_build_stubs`, `m68hc11_elf_export_one_stub`.
+    - Stub symbols are exported as `tramp.<target-name>`.
+  - Bank configuration:
+    - `m68hc11_elf_get_bank_parameters` initializes defaults and overrides them from linker-visible symbols `__bank_start`, `__bank_virtual`, `__bank_size`, plus `__far_trampoline`.
+    - `m68hc11_addr_is_banked`, `m68hc11_phys_addr`, `m68hc11_phys_page` implement the bank translation model used everywhere else.
+  - Special reloc helpers:
+    - `m68hc11_elf_ignore_reloc`: relaxation-marker reloc no-op.
+    - `m68hc11_elf_special_reloc`: partial support for bank-related reloc types during relocatable/output modes.
+- Relocation/integration role:
+  - `elf32_m68hc11_check_relocs` only records GNU vtable GC metadata; no GOT/PLT model exists here.
+  - `elf32_m68hc11_relocate_section` is the main final-link relocator for both HC11 and HC12:
+    - resolves local/global symbols through BFD macros;
+    - substitutes far-function references with generated stubs when a 16-bit relocation targets a far symbol;
+    - translates addresses through bank mapping for `PAGE`, `LO16`, `24`, and ordinary `16` relocs;
+    - handles HC12 XGATE/S12 shared-RAM address remapping and warnings;
+    - warns about bank crossing, banked-to-flat references, and far-symbol misuse.
+- ELF flags/ABI role:
+  - `_bfd_m68hc11_elf_merge_private_bfd_data` enforces ABI compatibility for integer width, double width, and HC12/HCS12 machine compatibility, then merges remaining `e_flags`.
+  - `_bfd_m68hc11_elf_print_private_bfd_data` formats CPU, ABI, bank-model, and XGATE offsetting flags.
+  - `elf32_m68hc11_init_file_header` scans output sections and sets `E_M68HC12_BANKS` if banked virtual addresses are present.
+- Dependencies:
+  - Consumed by both `elf32-m68hc11.c` and `elf32-m68hc12.c` through backend macros and shared declarations in `elf32-m68hc1x.h`.
+  - Depends on BFD ELF symbol/relocation helpers, generic linker callbacks, and target constants from `elf/m68hc11.h`.
+- Risks:
+  - Many behaviors depend on special symbol names being present and correctly placed; missing `__far_trampoline` or bank symbols silently changes codegen paths.
+  - `m68hc11_elf_special_reloc` aborts in a remaining case; unexpected call paths would hard-fail.
+  - XGATE relocation handling uses hardcoded shared-RAM offsets (`0xC000`), with warnings instead of full verification for some out-of-range cases.
+  - Stub discovery keys by symbol name; identical names in differing contexts could be subtle if upstream guarantees weaken.
+- Study notes:
+  - Read this file together with the per-target wrapper files: the wrappers define the relocation tables and stub byte sequences, this file defines most linker behavior.
+  - The shared code is unusually warning-heavy: many banking problems are diagnosed but not always fatal.
+
+## `sources/binutils-gdb/bfd/elf32-m68hc1x.h`
+- Purpose: shared declarations and data structures for HC11/HC12 ELF backends.
+- Important symbols/config:
+  - Exported linker ABI symbol names:
+    - `__bank_start`
+    - `__bank_size`
+    - `__bank_virtual`
+  - `struct elf32_m68hc11_stub_hash_entry`: records one generated far-call trampoline, including target section/value and final stub location.
+  - `struct m68hc11_page_info`: compact model of banked-memory translation, including virtual base, physical window, mask/size/shift, and resolved `trampoline_addr`.
+  - `struct m68hc11_elf_link_hash_table`: extends `elf_link_hash_table` with page info, stub hash table, stub BFD/sections, callback for creating stub sections, and function pointers for target-specific stub sizing/building.
+  - `m68hc11_elf_hash_table(p)`: typed accessor that checks `elf_hash_table_id == M68HC11_ELF_DATA`.
+- Dependencies/integration:
+  - Includes `elf/m68hc11.h`, so enum/constants for flags and relocations come from the target ELF definition.
+  - Declares the cross-file API used by `elf32-m68hc11.c` and `elf32-m68hc12.c`: shared relocation handlers, bank helpers, symbol hook/merge hook, file-header init, stub setup/size/build.
+- Risks:
+  - Comments describe `__bank_page_size`, but the public macro name in this header is `BFD_M68HC11_BANK_SIZE_NAME` / `__bank_size`; readers must trust the implementation over the prose.
+  - `m68hc11_elf_hash_table` depends on the backend ID `M68HC11_ELF_DATA`; misuse with a mismatched `link_info` will yield `NULL`.
+- Study notes:
+  - This header is the best compact map of the shared backend’s state model.
+  - The comments explain the exact bank-translation formulas used later by relocation and stub code.
+
+## `sources/binutils-gdb/bfd/elf32-m68k.c`
+- Purpose: full ELF32 backend for Motorola 68k/ColdFire-family targets. It covers relocation metadata, object/machine flag handling, dynamic linking (GOT/PLT/RELA), multi-GOT partitioning, TLS relocations, copy relocs, embedded relocation-table emission, and Linux core-note parsing.
+- Important symbols/config:
+  - `howto_table[]`: full relocation semantics for base relocations, GOT/PLT forms, GNU vtable relocs, and TLS relocations.
+  - `reloc_map[]`, `rtype_to_howto`, `reloc_type_lookup`, `reloc_name_lookup`: bridge BFD reloc codes to ELF howto entries.
+  - PLT descriptions:
+    - `struct elf_m68k_plt_info`
+    - templates for baseline m68k, ISA B, ISA C, and CPU32 (`elf_m68k_plt_info`, `elf_isab_plt_info`, `elf_isac_plt_info`, `elf_cpu32_plt_info`)
+    - selected by `elf_m68k_get_plt_info`.
+  - Linker hash extensions:
+    - `struct elf_m68k_link_hash_entry` adds PC-relative relocation-copy accounting and GOT-entry linkage.
+    - `struct elf_m68k_link_hash_table` adds PLT style and multi-GOT options/state.
+  - Multi-GOT subsystem:
+    - `struct elf_m68k_got`, `struct elf_m68k_got_entry`, `struct elf_m68k_multi_got`
+    - helpers to classify GOT reloc type/offset size/slot count
+    - partitioning/finalization via `elf_m68k_partition_multi_got`.
+- Dependencies/integration:
+  - Uses generic ELF/BFD dynamic-linker framework extensively: `*_create_dynamic_sections`, `*_adjust_dynamic_symbol`, `*_finish_dynamic_symbol`, `_bfd_final_link_relocate`, dynamic tag helpers, GC helpers.
+  - Depends on target CPU feature mapping in `cpu-m68k.h` and relocation enums in `elf/m68k.h`.
+  - Public helper declaration counterpart is `elf32-m68k.h`.
+- Linking role:
+  - `elf_m68k_check_relocs` scans input relocations to allocate GOT/PLT/dynamic reloc resources and build per-BFD GOT demand.
+  - `elf_m68k_early_size_sections` partitions GOTs and chooses PLT style once output machine is known.
+  - `elf_m68k_relocate_section` performs final relocation, including:
+    - GOT pointer adjustment for single/negative/multi-GOT modes;
+    - TLS model handling (`GD`, `LDM`, `LDO`, `IE`, `LE`, `DTPREL`, `TPREL`);
+    - dynamic-reloc emission for PIC/shared links;
+    - PLT resolution and copy-reloc support;
+    - TLS/non-TLS misuse diagnostics.
+  - `elf_m68k_finish_dynamic_symbol` and `elf_m68k_finish_dynamic_sections` emit concrete PLT/GOT/.rela content.
+- Machine/object role:
+  - `elf32_m68k_object_p` derives architecture/mach from ELF `e_flags`.
+  - `elf_m68k_final_write_processing` performs the inverse, generating `e_flags` from chosen machine features.
+  - `elf32_m68k_merge_private_bfd_data` merges architecture plus GNU object attributes, notably FP ABI compatibility.
+- Extra tooling role:
+  - `bfd_m68k_elf32_create_embedded_relocs` emits a compact runtime relocation table for `--embedded-relocs`, restricted to absolute `R_68K_32` data relocs.
+  - `bfd_elf_m68k_set_target_options` selects GOT strategy: single, negative-offset, or multi-GOT.
+  - `elf_m68k_grok_prstatus` / `elf_m68k_grok_psinfo` parse Linux/m68k core dump notes.
+- Risks:
+  - Multi-GOT logic is intricate and stateful; correctness depends on entry canonicalization, slot-range accounting, and offset finalization invariants.
+  - Several paths use assertions rather than recoverable diagnostics for impossible states.
+  - TLS GOT initialization differs between static and shared cases and between local/global symbols; this is a high-friction area for regressions.
+  - PC-relative relocation-copy elision for `-Bsymbolic` and visibility changes is subtle and spread across scan/late-size/relocate phases.
+  - PLT/GOT layouts are CPU-family-specific; wrong feature/mach selection would produce invalid stubs.
+- Study notes:
+  - The large design comment before multi-GOT support is essential; the implementation follows it closely.
+  - A good reading order is: relocation tables -> hash extensions -> GOT partitioning -> `check_relocs` -> `relocate_section` -> dynamic finishers.
+  - This file is effectively both an ABI definition and a linker implementation for m68k ELF.
+
+## `sources/binutils-gdb/bfd/elf32-m68k.h`
+- Purpose: tiny public header for the m68k ELF backend’s externally referenced helpers.
+- Important symbols/config:
+  - `bfd_m68k_elf32_create_embedded_relocs(...)`: creates runtime relocation metadata for embedded use.
+  - `bfd_elf_m68k_set_target_options(...)`: selects GOT handling policy used by the backend.
+- Dependencies/integration:
+  - Meant for callers elsewhere in BFD/ld to invoke backend-specific functionality without including the full implementation file.
+- Risks:
+  - The API is intentionally minimal; callers must already understand the backend’s expectations, especially valid `got_handling` values and the relocation restrictions of embedded reloc generation.
+- Study notes:
+  - This header is only an API surface, not a specification; most semantics are documented in `elf32-m68k.c`.

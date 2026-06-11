@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/llvm/lib/Target/AMDGPU/GCNSchedStrategy.h
+
+Source group: `group-006450-f7fad8adcaf4`
+Grouped report: `Docs/researches/groups/group-006450-f7fad8adcaf4_research.md`
+
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/GCNSchedStrategy.h`
+- Purpose: declares the AMDGPU scheduler strategies, scheduling stages, region-pressure helpers, and live-region scheduling DAG types used by the implementation in `GCNSchedStrategy.cpp`.
+- Important symbols: `GCNSchedStageID` enumerates the multi-stage pipeline. `GCNSchedStrategy` extends `GenericScheduler` with GCN pressure limits, target occupancy, optional GCN-specific pressure trackers, and stage iteration. `GCNMaxOccupancySchedStrategy`, `GCNMaxILPSchedStrategy`, and `GCNMaxMemoryClauseSchedStrategy` are the main policy variants. `ScheduleMetrics` formalizes the bubble-based schedule metric used in some revert decisions. `RegionPressureMap` abstracts live-in/live-out lookup by region index. `GCNScheduleDAGMILive` owns region recording, live-in/pressure caches, and multi-stage execution. `GCNSchedStage` is the base class for stage-specific policies; derived classes correspond to the concrete stages implemented in the `.cpp`. `PreRARematStage::ScoredRemat` captures the scoring model for rematerialization candidates.
+- Dependencies: includes `GCNRegPressure.h`, scheduler headers, `Rematerializer`, and machine-codegen structures. The public types expose `MachineFunction`, `SUnit`, `SchedBoundary`, `TargetSchedModel`, `LiveIntervals`, and `BitVector`.
+- Integration role: this header defines the full AMDGPU pre-RA/post-RA scheduling framework structure, not just a simple strategy hook. It exposes the stage model and the data caches required for region-aware rescheduling and rematerialization.
+- Risks: the class graph is broad and stateful. Many members are cross-coupled through friendship and shared mutable DAG state, so invariants are distributed rather than locally enforced. The stage API expects subclasses to coordinate occupancy, pressure caches, instruction-order snapshots, and possible rollback/revert behavior correctly.
+- Study notes: map the class relationships first: strategy selects candidates; DAG records/reschedules regions; stage objects decide when to reschedule/revert; `GCNRegPressure` supplies the pressure semantics. The header is useful as a roadmap before reading the much denser implementation.

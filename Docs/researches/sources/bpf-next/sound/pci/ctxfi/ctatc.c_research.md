@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/sound/pci/ctxfi/ctatc.c
+
+Source group: `group-004242-3e0779cc71dc`
+Grouped report: `Docs/researches/groups/group-004242-3e0779cc71dc_research.md`
+
+## `sources/bpf-next/sound/pci/ctxfi/ctatc.c`
+Purpose: main X-Fi “ATC” orchestration layer that identifies the board, creates hardware/resource managers, builds default routing topology, and prepares per-stream playback/capture/SPDIF-passthrough graphs. Key symbols: `ct_atc_create()` bootstraps VM, hardware, mixer, resource pools, default DAIO/SRC/SUM topology, and timer; `atc_pcm_playback_prepare()` / `atc_pcm_capture_prepare()` allocate SRC/SRCIMP/AMIXER/SUM resources based on stream format, rate, `msr`, and channel count; `spdif_passthru_playback_prepare()` reconfigures the SPDIF DAO and PLL for raw-rate passthrough; `atc_release_resources()` and PM helpers tear down/rebuild topology. Dependencies/integration: this file is the nexus between ALSA-facing PCM/mixer devices, generic resource managers (`SRC`, `SRCIMP`, `AMIXER`, `SUM`, `DAIO`), VM mapping, timer service, and chip-specific `struct hw` callbacks. Risks/study notes: the resource graph logic is dense and highly stateful; several decisions hinge on pitch thresholds and `msr`, especially capture special-casing for conjugate/interleaved channels; many arrays (`NUM_ATC_SRCS`, `NUM_ATC_PCM`) encode topology limits; suspend/resume rebuilds resources rather than snapshotting them, so ordering and mixer restore paths matter.

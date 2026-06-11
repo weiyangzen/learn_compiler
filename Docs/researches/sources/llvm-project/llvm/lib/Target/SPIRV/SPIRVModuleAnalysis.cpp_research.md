@@ -1,0 +1,11 @@
+# Research: sources/llvm-project/llvm/lib/Target/SPIRV/SPIRVModuleAnalysis.cpp
+
+Source group: `group-006583-bd22d8068d02`
+Grouped report: `Docs/researches/groups/group-006583-bd22d8068d02_research.md`
+
+## `sources/llvm-project/llvm/lib/Target/SPIRV/SPIRVModuleAnalysis.cpp`
+- Purpose: central module-level analysis pass that computes SPIR-V module requirements/capabilities/extensions, global ID numbering, declaration hoisting/deduplication, and module-section instruction collection for emission.
+- Important symbols/configuration: `SPIRVModuleAnalysis::MAI` (`ModuleAnalysisInfo`); CLI options `spv-dump-deps` and `avoid-spirv-capabilities`; requirement machinery (`getSymbolicOperandRequirements`, `RequirementHandler::*`); pipeline steps `setBaseInfo`, `patchPhis`, `addMBBNames`, `collectFPFastMathDefaults`, `addDecorations`, `collectReqs`, `collectDeclarations`, `numberRegistersGlobally`, `processOtherInstrs`.
+- Dependencies/integration: deeply tied to `SPIRVSubtarget`, `SPIRVTargetMachine`, `SPIRVGlobalRegistry`, `SPIRVInstrInfo`, `MachineModuleInfo`, MIR opcode conventions, SPIR-V symbolic operand tables, LLVM metadata, and final asm-printer needs. `SPIRVMCInstLower` later consumes the IDs/sections built here.
+- Behavior notes: base info derives addressing/memory model and source language/version from named metadata with OpenCL defaults; declaration collection recursively walks def-use dependencies and deduplicates type/constants by instruction signature; other module-scope instructions are grouped into logical sections (`MB_*`) and duplicate decorations are filtered/merged specially for `FPFastMathMode`; requirements are inferred from a very large opcode switch plus execution-mode metadata and function attributes.
+- Risks/study notes: this file is a major semantic choke point. It uses many fatal-error/assert paths, hard-coded operand indices, and visible TODO/dead-code comments; `collectReqs` is called twice in `runOnModule`, which may be intentional for ordering robustness but is worth verifying; signature-based dedup plus register-aliasing assumptions are subtle; fast-math handling spans both MI flags and execution-mode metadata, so consistency bugs can surface here before emission.

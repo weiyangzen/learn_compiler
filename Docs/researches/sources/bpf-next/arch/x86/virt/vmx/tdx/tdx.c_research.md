@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/arch/x86/virt/vmx/tdx/tdx.c
+
+Source group: `group-000955-3f019cfa9839`
+Grouped report: `Docs/researches/groups/group-000955-3f019cfa9839_research.md`
+
+## `sources/bpf-next/arch/x86/virt/vmx/tdx/tdx.c`
+- Purpose: host-side Intel TDX enablement and lifecycle management. It initializes the TDX module, constructs TDMR/PAMT metadata from system RAM, enforces platform prerequisites, and exports KVM-facing helpers for TD/VP management via SEAMCALLs.
+- Important symbols: global KeyID partitioning (`tdx_global_keyid`, `tdx_guest_keyid_start`, `tdx_nr_guest_keyids`), guest HKID allocator (`tdx_guest_keyid_pool` via `ida`), per-CPU init state (`tdx_lp_initialized`), immutable module metadata (`tdx_sysinfo`), TDX memory topology (`tdx_memlist`, `tdx_tdmr_list`).
+- Initialization flow: `tdx_init()` records BIOS KeyID partitioning, disables unsupported power states/hibernation paths, registers a memory notifier, and marks `X86_FEATURE_TDX_HOST_PLATFORM`. Later `tdx_enable()` installs CPU hotplug callbacks, runs `init_tdx_module()`, and registers `syscore` suspend/shutdown hooks. `init_tdx_module()` reads module metadata, builds a fixed RAM list from `memblock`, allocates/fills TDMRs, allocates contiguous PAMTs, reserves holes/PAMT overlaps, configures the TDX module (`TDH_SYS_CONFIG`), configures package-global KeyIDs, and then incrementally initializes each TDMR.
+- Dependencies/integration: relies on SEAMCALL wrappers from lower layers, x86 VMX reference counting (`x86_virt_get_ref/put_ref`), CPU topology/package iteration, memblock and memory-hotplug locks, and KVM-visible exported wrappers around many `TDH_*` leaves (`tdh_mng_create`, `tdh_vp_enter`, `tdh_mem_page_add`, etc.).
+- Risks: memory layout is effectively frozen after init, and `tdx_memory_notifier()` rejects future onlining outside `tdx_memlist`; active TDX guests prevent offlining the last CPU in a package; PAMT/TDMR allocation is capacity-sensitive (`TDMR_NR_WARN`, reserved-area exhaustion); cleanup paths must flush caches and sometimes forcibly convert private pages back to shared due to the `X86_BUG_TDX_PW_MCE` erratum.
+- Study notes: `paddr_is_tdx_private()` is deliberately approximate during early/transition windows; `is_pamt_page()` depends on the `smp_wmb()` in `construct_tdmrs()`; KVM callers should note that many exported wrappers return raw TDX status codes and pass extended error registers back through pointer outputs.

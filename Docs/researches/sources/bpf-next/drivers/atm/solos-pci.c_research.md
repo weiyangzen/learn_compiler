@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/atm/solos-pci.c
+
+Source group: `group-001051-8b87ff9c4e9b`
+Grouped report: `Docs/researches/groups/group-001051-8b87ff9c4e9b_research.md`
+
+## `sources/bpf-next/drivers/atm/solos-pci.c`
+Purpose: full PCI ATM driver for Solos ADSL2+ multiport cards, covering ATM VCC lifecycle, FPGA command/data transport, sysfs control plane, optional DMA, and firmware/flash upgrade flows. Important symbols/config: `struct solos_card`, packet header `struct pkt_hdr`, custom skb control block `struct solos_skb_cb`, module params for reset/debug/upgrades, tasklet `solos_bh()`, TX path `fpga_queue()/fpga_tx()`, status/command parsing, and flash update logic in `flash_upgrade()`. Dependencies/integration: uses PCI BAR 0/1 MMIO, ATM core registration (`atm_dev_register` and `atmdev_ops`), firmware loader APIs, sysfs groups built from `solos-attrlist.c`, DMA mapping, wait queues, and a shared IRQ plus tasklet bottom half. Risks: PID/port-matched command responses rely on in-driver queues and timeouts, DMA requires alignment handling via bounce buffers, flash upgrade paths write raw firmware blocks into device RAM, and mixed interrupt/tasklet/queue locking makes lifetime ordering around VCC close and pending skbs subtle. Study notes: FPGA version gates buffer sizing and DMA support, RX can be MMIO or DMA-backed, and control/console/parameter packets all multiplex through the same packet transport with different `type` fields.

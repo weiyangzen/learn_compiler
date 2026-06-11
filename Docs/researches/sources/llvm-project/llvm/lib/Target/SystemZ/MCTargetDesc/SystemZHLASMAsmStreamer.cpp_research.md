@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/llvm/lib/Target/SystemZ/MCTargetDesc/SystemZHLASMAsmStreamer.cpp
+
+Source group: `group-006589-62c8556cdaf6`
+Grouped report: `Docs/researches/groups/group-006589-62c8556cdaf6_research.md`
+
+## `sources/llvm-project/llvm/lib/Target/SystemZ/MCTargetDesc/SystemZHLASMAsmStreamer.cpp`
+Purpose: concrete `MCStreamer` for z/OS HLASM text emission, translating MC-layer events into 80-column HLASM statements, section switches, labels, data constants, alignment directives, and final `END`. Important symbols: `EmitEOL` enforces continuation rules (`InstLimit=80`, `ContIndicatorColumn=72`, `ContStartColumn=15`), `emitHLASMValueImpl` rewrites expression printing to HLASM-supported arithmetic, `emitLabel`/`finishImpl` emit GOFF-specific `ENTRY`, `XATTR`, `ALIAS`, `EXTRN/WXTRN`, `CATTR PART`, and `emitAlignmentDS` maps byte sizes to `DS 0B/H/F/D/Q`. Dependencies/integration: relies on `MCSectionGOFF`, `MCSymbolGOFF`, `MCGOFF` metadata, `MCAsmInfo::printExpr`, and is selected from `SystemZMCTargetDesc.cpp` for z/OS non-GNU syntax. Risks/study notes: continuation splitting duplicates/replaces trailing chars with `X`, so formatting bugs here directly affect assembler acceptability; `emitHLASMValueImpl` only supports a narrow operator subset and assumes some binary RHS values are constants; `emitCommonSymbol`/`emitZerofill` are intentionally no-ops, so other code paths must avoid depending on them.

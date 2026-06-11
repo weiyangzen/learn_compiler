@@ -1,0 +1,11 @@
+# Research: sources/bpf-next/drivers/net/ethernet/pensando/ionic/ionic_lif.c
+
+Source group: `group-002611-8c6b32fd7e3e`
+Grouped report: `Docs/researches/groups/group-002611-8c6b32fd7e3e_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/pensando/ionic/ionic_lif.c`
+- Purpose: core LIF and netdev lifecycle implementation. It allocates queues, wires interrupts/NAPI, translates netdevice operations into AdminQ/DevCmd transactions, manages RSS/XDP/hw timestamp queues, handles link changes and firmware reset recovery, and owns most queue reconfiguration logic.
+- Important symbols/configuration: `ionic_qtype_versions` selects negotiated queue ABI versions; `ionic_qcq_alloc` / `ionic_qcq_free` manage queue/cq/sg/CMB memory; `ionic_lif_txq_init`, `ionic_lif_rxq_init`, `ionic_txrx_alloc/init/enable/deinit/free` drive datapath setup; `ionic_open` / `ionic_stop` / `ionic_change_mtu` / `ionic_set_features` / `ionic_xdp` implement `net_device_ops`; `ionic_reconfigure_queues` is the main hot-reconfig path; `ionic_lif_handle_fw_down` / `ionic_lif_handle_fw_up` / `ionic_restart_lif` implement reset recovery.
+- Dependencies/integration role: tightly coupled to Linux netdev, NAPI, IRQ affinity, DMA coherent memory, `page_pool`, XDP, ethtool, VLAN, SR-IOV, and PHC support. It consumes ABI definitions from `ionic_if.h` through helper layers in `ionic.h`, `ionic_dev.h`, `ionic_txrx.h`, `ionic_bus.h`, and rx-filter/aux/debugfs code.
+- Risks: this file is lock- and state-heavy. `queue_lock`, `config_lock`, `adminq_lock`, deferred work, NAPI enable/disable ordering, and FW reset flags must stay coherent. `ionic_reconfigure_queues` is especially fragile because it swaps queue internals while preserving interrupt shells. Error unwinds around DMA/CMB/page_pool allocation and FW-reset interruption paths are subtle. XDP/MTU and hwstamp special-queue interactions are another sharp edge.
+- Study notes: follow the object lifecycle in order: `ionic_lif_alloc` -> `ionic_lif_init` -> `ionic_open` -> queue enable -> link transitions -> reconfiguration/reset -> `ionic_stop`/`ionic_lif_free`. For feature work, separate “control-plane queues” (`adminqcq`, `notifyqcq`) from normal Tx/Rx queues and from dedicated hwstamp queues.

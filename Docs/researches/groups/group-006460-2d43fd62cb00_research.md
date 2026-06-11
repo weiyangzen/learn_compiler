@@ -1,0 +1,139 @@
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/SIMachineFunctionInfo.h`
+- Purpose: central AMDGPU per-`MachineFunction` state definition. This header carries both MIR/YAML-serializable metadata (`llvm::yaml::SIMachineFunctionInfo`) and the in-memory backend stateful implementation (`llvm::SIMachineFunctionInfo`) used across lowering, regalloc, frame lowering, and scheduling-related passes.
+- Important symbols:
+  - `AMDGPUPseudoSourceValue` and `AMDGPUGWSResourcePseudoSourceValue`: target-specific pseudo memory objects; GWS is explicitly modeled as inaccessible-from-IR / non-aliasing.
+  - YAML structs `SIArgument`, `SIArgumentInfo`, `SIMode`, `yaml::SIMachineFunctionInfo`: define MIR serialization for ABI argument placement, mode bits, occupancy, spill regs, reserved regs, scavenger FI, dynamic VGPR state, etc.
+  - `SGPRSaveKind` and `PrologEpilogSGPRSaveRestoreInfo`: encode how callee-saved SGPRs are preserved (`scratch SGPR`, `VGPR lane`, `memory`).
+  - Runtime `SIMachineFunctionInfo`: tracks ABI/user/system SGPR assignment, workgroup/workitem inputs, spill bookkeeping, WWM register handling, AGPR/VGPR spill mappings, occupancy, dynamic VGPR configuration, scratch/frame/stack-pointer ABI regs, and mode defaults.
+- Dependencies/config:
+  - Pulls in `AMDGPUArgumentUsageInfo.h`, `AMDGPUMachineFunctionInfo.h`, `GCNSubtarget.h`, `SIInstrInfo.h`, `SIModeRegisterDefaults.h`, MIR YAML mapping support, and target register metadata.
+  - Uses LLVM ADTs heavily (`SmallVector`, `DenseMap`, `IndexedMap`, `SmallSetVector`, `MapVector`, `BitVector`, `SetVector`).
+- Integration role:
+  - This is the glue object shared by many AMDGPU backend passes. The YAML half preserves non-derivable state through MIR tests; the runtime half exposes APIs for ABI input assignment, spill strategy selection, whole-wave/WWM handling, occupancy limiting, and register reservation.
+  - `MachineRegisterInfo::Delegate` callbacks (`MRI_NoteNewVirtualRegister`, `MRI_NoteCloneVirtualRegister`) suggest it annotates virtual registers as they are created/cloned.
+- Risks / sharp edges:
+  - `SIArgument` manually manages a tagged union with custom copy/assign/destructor; correctness depends on `IsRegister` transitions being handled exactly right.
+  - Comments note MIR serialization gaps, e.g. `StackPtrOffsetReg` uses `AMDGPU::SP_REG` as a fallback because some state is not reconstructible from MIR alone.
+  - Several data structures require ordering invariants (`PrologEpilogSGPRSpills` kept sorted, `MaskForVGPRBlockOps` indexed by VGPR block register).
+  - WWM and spill state spans multiple passes; stale or inconsistent mappings would be hard to debug.
+- Study notes:
+  - Read this header as the contract for AMDGPU backend state. The most important clusters are: ABI arg descriptors, spill/PEI support, WWM bookkeeping, occupancy/dynamic VGPR state, and MIR serialization surface.
+
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/SIMachineScheduler.cpp`
+- Purpose: implementation of a custom AMDGPU machine scheduler that explicitly models SGPR/VGPR latency-hiding and register-pressure tradeoffs instead of relying on LLVM’s generic scheduler.
+- Important symbols / algorithms:
+  - `SISched::tryLess` / `tryGreater`: common candidate-comparison helpers that also record decision reasons.
+  - `SIScheduleBlock`: schedules instructions within a block. Key routines are `fastSchedule`, `initRegPressure`, `schedule`, `pickNode`, and `nodeScheduled`.
+  - `SIScheduleBlockCreator`: partitions SUnits into blocks using coloring heuristics around high-latency ops, dependency shapes, exports, and “no user” tails.
+  - `SIScheduleBlockScheduler`: picks block order using a mix of latency-hiding and VGPR-pressure heuristics.
+  - `SIScheduleDAGMI::schedule()`: top-level pipeline: build DAG, classify low/high latency SUs, try scheduling variants, keep the best result, then post-adjust with `moveLowLatencies()`.
+- Dependencies/config:
+  - Uses `SIInstrInfo` for high/low latency classification and EXP detection.
+  - Relies on `LiveIntervals`, `RegPressureTracker`, `MachineRegisterInfo`, DAG topological sort, and AMDGPU pressure-set IDs (`SReg_32`, `VGPR_32`).
+  - Scheduling variants are hardcoded: combinations of block creation (`LatenciesAlone`, `LatenciesGrouped`, `LatenciesAlonePlusConsecutive`) and block-order strategy (`BlockLatencyRegUsage`, `BlockRegUsageLatency`, `BlockRegUsage`).
+- Integration role:
+  - This pass sits in the machine scheduling layer after DAG construction and before final instruction order is committed.
+  - It mutates the instruction stream transiently in `scheduleInsideBlocks()` to compute correct liveness/pressure for contiguous block regions, then restores MI order to avoid a `LiveIntervals::handleMove` bug before final scheduling.
+- Risks / sharp edges:
+  - Comments admit expensive and fragile behavior around repeated MI splicing plus `LIS->handleMove`.
+  - Several heuristics are approximate: block cost is just `SUnits.size()`, VGPR/SGPR pressure is tracked only for virtual regs, and `moveLowLatencies()` is a post-pass heuristic.
+  - Correctness depends on manually restoring/releasing SUnit predecessor counts and excluding out-of-range pseudo nodes.
+  - Export grouping is intentionally conservative: one non-export successor dependency disables grouping for all exports in that scan.
+- Study notes:
+  - The file is best read in three layers: instruction-local scheduling (`SIScheduleBlock`), block formation (`SIScheduleBlockCreator`), and block ordering (`SIScheduleBlockScheduler`).
+  - The core AMDGPU-specific idea is to separate low-latency hiding inside blocks from high-latency hiding across blocks while bounding VGPR pressure.
+
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/SIMachineScheduler.h`
+- Purpose: public structure declarations for the AMDGPU custom machine scheduler implemented in `SIMachineScheduler.cpp`.
+- Important symbols:
+  - `SIScheduleCandReason`: normalized explanation categories for candidate selection (`RegUsage`, `Latency`, `Successor`, `Depth`, `NodeOrder`).
+  - `SISchedulerCandidate`: base record for both instruction and block candidate comparison, including repeat-reason tracking.
+  - `SIScheduleBlock`: encapsulates an SUnit cluster, its ready list, reg-pressure state, live-in/live-out sets, predecessor/successor block graph edges, and per-block scheduling API.
+  - `SIScheduleBlockCreator`: owns block-coloring/topological-sort logic and caches per-variant block decompositions.
+  - `SIScheduleBlockScheduler`: schedules ready blocks while tracking live virtual registers and predicted pressure impact.
+  - `SIScheduleDAGMI`: AMDGPU-specific `ScheduleDAGMILive` subclass exposing helpers used by block creation/scheduling.
+- Dependencies/config:
+  - Directly depends on LLVM machine scheduling, register pressure, and schedule DAG headers.
+  - Uses STL/ADT containers (`vector`, `set`, `map`, `unique_ptr`) and target-specific forward declarations (`SIInstrInfo`, `SIRegisterInfo`).
+- Integration role:
+  - Declares the separation of concerns used by the implementation: DAG wrapper, block builder, block scheduler, and top-level orchestrator (`SIScheduler`).
+  - Exposes scheduling variant enums that define the policy search space used by `SIScheduleDAGMI::schedule()`.
+- Risks / sharp edges:
+  - Several APIs return mutable references to internal sets/vectors (`getInRegs`, `getOutRegs`, `getInternalAdditionalRegUsage`), so invariants are mostly convention-based.
+  - `tryCandidateBottomUp` is declared in `SIScheduleBlock` but not visible in the provided `.cpp`; if unused, it signals dead or partial interface surface.
+  - Comments repeatedly say pressure/accounting is approximate; consumers should not treat block statistics as exact.
+- Study notes:
+  - This header is useful as the index into the scheduler design. Start here to understand object boundaries, then map each class to the implementation sections in `SIMachineScheduler.cpp`.
+
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/SIMemoryLegalizer.cpp`
+- Purpose: implements AMDGPU machine-level memory-model legalization. It interprets machine memory operands and sync scopes, then inserts cache-control bits, waits, invalidations, writebacks, and fence expansions appropriate for each GPU generation.
+- Important symbols:
+  - `SIMemOp`, `Position`, `SIAtomicScope`, `SIAtomicAddrSpace`: core enums for operation kind, insertion side, abstract scope, and address-space domain.
+  - `SIMemOpInfo`: canonical decoded memory-ordering description for one machine instruction, including ordering/failure ordering, scope, ordering-vs-instruction address spaces, volatility, nontemporal, last-use, cooperative atomic, and workgroup→wavefront demotion.
+  - `SIMemOpAccess`: decodes `MachineMemOperand`s and pseudo fence operands into `SIMemOpInfo`; handles scope/address-space refinement and unsupported-diagnostic reporting.
+  - `SICacheControl` hierarchy:
+    - `SIGfx6CacheControl` for pre-GFX10
+    - `SIGfx10CacheControl` for GFX10/11
+    - `SIGfx12CacheControl` for GFX12+
+  - `SIMemoryLegalizer`: expands loads, stores, fences, cmpxchg/rmw, and LDS DMA, and removes processed atomic pseudo instructions.
+- Dependencies/config:
+  - Depends on `AMDGPUMachineModuleInfo`, `GCNSubtarget`, AMDGPU target parser/addr-space enums, machine pass infrastructure, `MemoryModelRelaxationAnnotations`, and MMRA metadata parsing.
+  - Uses hidden CLI flag `amdgcn-skip-cache-invalidations` to suppress invalidate insertion.
+  - Uses sync-scope IDs from `AMDGPUMachineModuleInfo` and instruction predicates from `SIInstrInfo`.
+- Integration role:
+  - This is a machine-function pass that lowers abstract atomic/volatile/nontemporal semantics into target-visible waits and cache-policy encodings.
+  - It also unbundles memory bundles after post-RA scheduling before processing.
+  - Handles legacy and new PM pass plumbing (`SIMemoryLegalizerLegacy`, `SIMemoryLegalizerPass`).
+- Risks / sharp edges:
+  - Behavior is highly generation-specific; correctness depends on subtarget predicates like `hasGFX940Insts`, `hasGFX1250Insts`, `isCuModeEnabled`, `hasINVWBL2WaitCntRequirement`, `hasVMemToLDSLoad`.
+  - Missing MMOs cause conservative defaults (`SIMemOpInfo(ST)`), which may be correct but pessimizing.
+  - There are explicit FIXME/TODO notes: buffer atomics missing MMO ordering, frontend hints for wait suppression, fence/address-space assumptions, and coupled behavior with `SIInsertWaitcnts`.
+  - `MachineBasicBlock::iterator` validity is fragile enough that `finalizeStore` takes `MachineInstr&` due to iterator retargeting after insertions.
+- Study notes:
+  - The file has two conceptual halves:
+    - decode phase: `SIMemOpAccess` normalizes machine-level memory semantics,
+    - legalization phase: `SICacheControl` emits target-specific enforcement sequences.
+  - GFX12 logic is materially different: explicit `GLOBAL_INV`/`GLOBAL_WB`, per-counter waits (`LOADCNT`, `STORECNT`, `DSCNT`), and scope encoded in `cpol`.
+
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/SIModeRegister.cpp`
+- Purpose: machine-function pass that inserts `S_SETREG_*` instructions to ensure instructions see the required AMDGPU MODE register state, currently focused on floating-point rounding mode handling.
+- Important symbols:
+  - `Status`: compact mask/value lattice for known MODE bits. Supports `merge`, `mergeUnknown`, `intersect`, `delta`, compatibility, and combinability checks.
+  - `BlockData`: per-basic-block analysis record storing required entry mode, net change, exit mode, predecessor intersection, first insertion point, and whether exit has been established.
+  - `SIModeRegister`: pass implementation split into three phases.
+- Dependencies/config:
+  - Uses `SIInstrInfo` to detect instructions that use FP DP rounding or need pseudo lowering.
+  - Consumes AMDGPU opcodes and hardware-register encodings (`AMDGPU::Hwreg::ID_MODE`).
+  - Skips the pass entirely for `strictfp` functions, because constrained FP intrinsics already encode non-default semantics.
+- Integration role:
+  - Phase 1 scans blocks, rewrites certain pseudo ops into concrete instructions, computes per-block requirements/change, and inserts intra-block `setreg`s where possible.
+  - Phase 2 propagates predecessor exit-state intersections through CFG with a worklist.
+  - Phase 3 inserts block-entry `setreg`s if predecessor-provided state does not satisfy the block’s deferred entry requirement.
+- Risks / sharp edges:
+  - Explicit existing `S_SETREG_*` instructions are treated conservatively as authoritative; non-immediate writes make affected MODE bits unknown, which can reduce optimization.
+  - `Status::intersect` / `delta` logic is compact and nontrivial; any misunderstanding here would miscompile mode-sensitive FP ops.
+  - Pseudos such as `FPTRUNC_ROUND_*` are mutated in place by removing operands and changing descriptors during analysis, so pass ordering matters.
+- Study notes:
+  - The key mental model is dataflow over partially-known MODE bits, not a simple boolean “mode on/off”.
+  - The three-phase structure exists to avoid inserting redundant `setreg`s before entry requirements are known from all predecessors.
+
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/SIModeRegisterDefaults.cpp`
+- Purpose: computes default `SIModeRegisterDefaults` from function attributes/subtarget features and provides constexpr translation tables between LLVM/AMDGPU `FLT_ROUNDS` enums and AMDGPU MODE-register hardware encodings.
+- Important symbols/configuration:
+  - `SIModeRegisterDefaults::SIModeRegisterDefaults(const Function&, const GCNSubtarget&)`:
+    - starts from calling-convention defaults,
+    - optionally overrides `IEEE` and `DX10Clamp` from function attributes,
+    - imports denormal modes from `Function::getDenormalFPEnv()`.
+  - `AMDGPU::FltRoundConversionTable`: hardware MODE bits → `AMDGPUFltRounds`.
+  - `AMDGPU::FltRoundToHWConversionTable`: `AMDGPUFltRounds` → packed hardware mode bits.
+  - Helper constexpr encoders/decoders (`getModeRegisterRoundMode`, `encodeFltRoundsTable*`, `decodeFltRoundToHWConversionTable`).
+- Dependencies:
+  - Depends only on `SIModeRegisterDefaults.h` and `GCNSubtarget.h`, but semantically ties into AMDGPU rounding-mode constants/macros such as `FP_ROUND_ROUND_TO_*`, `F32FltRoundOffset`, and `F64FltRoundOffset`.
+- Integration role:
+  - Supplies the default mode-state object used elsewhere, including MIR-serializable `yaml::SIMode` construction in `SIMachineFunctionInfo.h`.
+  - The constexpr conversion tables allow backend code to translate between IR-visible rounding concepts and packed MODE register fields without runtime branching.
+- Risks / sharp edges:
+  - Conversion tables depend on careful packed-bit layout and “extended” FLT_ROUNDS index adjustment via `ExtendedFltRoundOffset`; off-by-one errors would silently corrupt codegen.
+  - Correctness is guarded with many `static_assert`s, which is a strong signal that this file is intended to be purely compile-time verified logic.
+- Study notes:
+  - This file is mostly lookup-table engineering. The important takeaway is that AMDGPU supports mixed f32/f64 rounding encodings, and LLVM models them with both standard and extended `AMDGPUFltRounds` values.

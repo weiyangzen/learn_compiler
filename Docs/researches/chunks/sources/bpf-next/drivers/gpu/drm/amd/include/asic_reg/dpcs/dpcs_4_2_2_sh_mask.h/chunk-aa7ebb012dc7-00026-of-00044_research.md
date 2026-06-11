@@ -1,0 +1,11 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dpcs/dpcs_4_2_2_sh_mask.h`
+
+This chunk is a generated-style AMD GPU register bitfield header for DPCS 4.2.2. It defines C preprocessor macros for register field shifts and masks, mainly under `DPCSSYS_CR2_*`. The visible content is data-only: no functions, structs, includes, or executable logic.
+
+Important symbols are the paired `__SHIFT` and `_MASK` macros. They describe 16-bit register layouts for DPCS PHY/supervisor/lane control, including signal detect, reference clock overrides, MPLL A/B configuration, spread-spectrum clocking, charge pump settings, bandgap and analog controls, RTUNE calibration, lane TX/RX overrides, TX/RX power states, VCO calibration, CDR control, LBERT test controls, DCC DAC controls, and ASIC input/output mirror registers.
+
+The file’s integration role is to provide stable symbolic constants used by AMD DRM driver code when packing, masking, or extracting hardware register fields. It is likely consumed alongside address-definition headers and register access helpers, though those dependencies are not visible in this chunk. The naming convention encodes register, field, and access purpose, for example `*_OVRD_IN`, `*_ASIC_IN`, `*_STAT`, and `*_PSTATE_*`.
+
+Risks are mostly hardware-definition risks rather than algorithmic ones. Incorrect masks or shifts would silently program the wrong hardware bits, especially for PLL, reset, calibration, power-state, and TX/RX training controls. Reserved fields are explicitly represented, so writers must avoid unintentionally preserving or modifying them incorrectly. The chunk begins and ends mid-file, including a truncated final mask line, so completeness and header guards cannot be assessed here.
+
+Study notes: this is useful for learning how large hardware register maps are represented in Linux GPU drivers. Look for call sites that combine these macros with field helpers such as mask/shift packing macros. Pay special attention to A/B symmetry (`MPLLA` vs `MPLLB`), override-enable patterns, and paired control/status registers, since those patterns explain how driver code moves between normal ASIC-controlled behavior and manual/debug override paths.

@@ -1,0 +1,31 @@
+# Research: sources/llvm-project/llvm/lib/CodeGen/AsmPrinter/DwarfCompileUnit.cpp
+
+Source group: `group-006271-375fc08a579b`
+Grouped report: `Docs/researches/groups/group-006271-375fc08a579b_research.md`
+
+## `sources/llvm-project/llvm/lib/CodeGen/AsmPrinter/DwarfCompileUnit.cpp`
+
+- Purpose: core implementation of compile-unit-level DWARF DIE construction, covering source files, ranges, variable locations, lexical scopes, call-site info, imported entities, split DWARF, and target-specific location encodings.
+- Important symbols/configuration:
+  - CLI flags: `add-linkage-names-to-declaration-call-origins` and `emit-func-debug-line-table-offsets`.
+  - `GetCompileUnitType`: chooses `DW_TAG_skeleton_unit` vs `DW_TAG_compile_unit` based on DWARF version and `UnitKind`.
+  - `addLabelAddress`: chooses between direct `DW_FORM_addr`, address-pool forms (`addrx`, `GNU_addr_index`), `DW_FORM_LLVM_addrx_offset`, or expression-based addr+offset.
+  - `getOrCreateGlobalVariableDIE` and `addLocationAttribute`: build global variable DIEs and lower constants, TLS, Wasm globals, RWPI indirection, and accelerator-table entries.
+  - `updateSubprogramScopeDIE` / `attachRangesOrLowHighPC` / `addScopeRangeList`: decide low/high PC vs range lists, frame-base encoding, and line-sequence references.
+  - `applyConcreteDbgVariableAttributes` overloads: lower `Loc::Single`, `Loc::Multi`, `Loc::MMI`, `Loc::EntryValue`, including `DW_AT_LLVM_tag_offset`.
+  - `emitImplicitPointerLocation`: lowers `DW_OP_LLVM_implicit_pointer` to artificial `DW_TAG_dwarf_procedure` DIEs plus `DW_OP_implicit_pointer` or GNU analogs.
+  - `sortLocalVars`: stable topological ordering so variables referenced by array/count helper expressions are emitted before dependents.
+  - `constructCallSiteEntryDIE` / `constructCallSiteParmEntryDIEs`: emit DWARF5 or GNU-call-site DIEs for direct and indirect calls.
+- Dependencies: `DwarfUnit`, `DwarfDebug`, `DwarfExpression`, `AddressPool`, `AsmPrinter`, `MachineFunction`/`MachineInstr`, frame-lowering and register-info hooks, `MCStreamer`/`MCSymbol`, `MCSymbolWasm`, IR debug metadata, and target object-file lowering.
+- Integration role: this is the main bridge from LLVM debug metadata plus machine-level location/range facts into the CU-specific DIE tree and associated range/location/address tables consumed later by the DWARF streamer.
+- Risks:
+  - Several target-specific paths are acknowledged as fragile or incomplete: Wasm TLS/global-index assumptions, split-DWARF TLS limitations, and emulated TLS TODOs.
+  - Some encodings assume 4- or 8-byte pointers only; unsupported sizes assert.
+  - Variadic location-expression lowering rejects integer/FP payloads wider than 64 bits and can silently skip emission on unsupported shapes.
+  - `sortLocalVars` asserts on dependency cycles in variable helper expressions.
+  - Range emission for basic-block sections explicitly assumes block order is frozen.
+- Study notes:
+  - `includeMinimalInlineScopes()` means line-tables-only or split-dwarf non-skeleton units suppress richer scope/detail emission.
+  - GNU analog helpers (`getDwarf5OrGNU*`) are used when emitting DWARF4-style data for non-LLDB consumers.
+  - `createBaseTypeDIEs()` inserts referenced base types at the front of the CU to keep fixed-size ULEB references usable inside location expressions.
+  - `getOrCreateContextDIE()` has special handling for local scopes and lexical blocks; it may fall back to a nearest available parent DIE rather than constructing a fresh block.

@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/platform/x86/x86-android-tablets/vexia_atla10_ec.c
+
+Source group: `group-003094-779efab20b91`
+Grouped report: `Docs/researches/groups/group-003094-779efab20b91_research.md`
+
+## `sources/bpf-next/drivers/platform/x86/x86-android-tablets/vexia_atla10_ec.c`
+Purpose: standalone I2C battery/power-supply driver for the Vexia EDU ATLA 10 9V tablet’s embedded controller, compensating for a BIOS/ACPI enumeration mismatch. Important symbols: packed EC response structs (`atla10_ec_battery_state`, `atla10_ec_battery_info`), command constants `ATLA10_EC_BATTERY_STATE_COMMAND`/`_INFO_COMMAND`, cache state in `struct atla10_ec_data`, property handler `atla10_ec_psy_get_property`, and `module_i2c_driver(atla10_ec_driver)`. Dependencies: SMBus block reads, power-supply core, delayed work, endian helpers, and the sysfs power-supply ABI semantics for current sign and properties. Integration role: instantiated by the board recipe in `other.c` via I2C board info type `"vexia_atla10_ec"`, then exports a battery power-supply that refreshes every 5 seconds and invalidates on external-power changes. Risks: the driver trusts exact EC payload lengths and returns `-EIO` on mismatch; there is an explicit firmware bug workaround clamping `CHARGE_NOW` to `CHARGE_FULL`; info data is only read once at probe. Study notes: focus on the caching path (`atla10_ec_update`) and the delayed invalidation path after charger events.

@@ -1,0 +1,53 @@
+## `sources/bpf-next/sound/soc/codecs/wcd938x.c`
+- **Purpose:** Main ALSA SoC codec/platform driver for Qualcomm `WCD9380`/`WCD9385`. It owns codec power-up sequencing, DAPM widget/event logic, SoundWire port wiring, MBHC headset detection, runtime IRQ setup, DT parsing, and master binding of separate RX/TX SoundWire slave components.
+- **Important symbols/configuration:**  
+  - `struct wcd938x_priv` is the central state carrier: regmap, slave handles, MBHC/clsh helpers, jack state, GPIO/mux handles, per-micbias refs, TX ADC modes, RX mode, watchdog IRQ ids, and status bits.  
+  - Variant split is driven by EFUSE `WCD938X_DIGITAL_EFUSE_REG_0` via `WCD938X_ID_MASK`, selecting `wcd9380_snd_controls` vs `wcd9385_snd_controls`.  
+  - DAPM event handlers do most hardware sequencing: `wcd938x_codec_enable_rxclk`, `*_dac_event`, `*_enable_*_pa`, `wcd938x_codec_enable_adc`, `wcd938x_adc_enable_req`, `wcd938x_codec_enable_dmic`, `wcd938x_codec_enable_micbias*`. These are register-write-heavy and encode required hardware delays.  
+  - SoundWire mapping is managed through `wcd938x_sdw_connect_port()`, `wcd938x_connect_port()`, `wcd938x_tx_swr_ctrl()`, and the ALSA controls `wcd938x_get/set_swr_port()`.  
+  - MBHC support is substantial: `wcd_mbhc_fields[]`, `mbhc_cb`, `wcd938x_mbhc_init()`, moisture detection helpers, micbias coordination, and impedance measurement in `wcd938x_wcd_mbhc_calc_impedance()`.
+- **Dependencies:** Linux ASoC/DAPM, `regmap`, SoundWire (`sdw_slave`, per-port configs), component framework, runtime PM, GPIO/mux/regulator APIs, and Qualcomm helper modules from `wcd-clsh-v2.h`, `wcd-common.h`, `wcd-mbhc-v2.h`, plus register definitions from `wcd938x.h`.
+- **Integration role:**  
+  - Acts as the aggregate codec device above separate RX/TX SoundWire slaves. `wcd938x_bind()` discovers slave devices from DT phandles, links device PM ordering, steals TX regmap as the main CSR interface, initializes IRQ domain/regmap-irq, then registers the ASoC component and DAIs.  
+  - Exposes one playback DAI (`wcd938x-sdw-rx`) and one capture DAI (`wcd938x-sdw-tx`), delegating stream setup/free/hw_params to SoundWire helper code in the slave layer.  
+  - Implements `.set_jack` so MBHC starts/stops from the machine driver.
+- **Risks / tricky areas:**  
+  - Many paths rely on exact `usleep_range()` delays and event ordering; regressions here are likely hardware-visible pops, watchdog trips, or missing bias/clock enables.  
+  - Shared counters/flags such as `flyback_cur_det_disable`, `status_mask`, `micb_ref[]`, and `pullup_ref[]` coordinate nested power users; imbalance would leave current detection, micbias, or PA timing wrong.  
+  - `wcd938x_tx_swr_ctrl()` derives TX SoundWire clock from currently enabled ADC mode bits; mixed-mode capture paths are compressed to a single chosen rate, so understanding the intended precedence matters.  
+  - IRQ threading is intentionally minimal (`wcd938x_wd_handle_irq()` just returns `IRQ_HANDLED`), so watchdog IRQs appear to serve mostly as enable/disable-able fault latches rather than active recovery logic in this file.
+- **Study notes:** Start from `wcd938x_probe()` → `wcd938x_bind()` → `wcd938x_soc_codec_probe()` for lifecycle, then read `wcd938x_dapm_widgets[]`/`wcd938x_audio_map[]` alongside the event handlers, and finally the MBHC block, which is effectively a second subsystem embedded in the driver.
+
+## `sources/bpf-next/sound/soc/codecs/wcd938x.h`
+- **Purpose:** Hardware ABI header for WCD938x. It defines the codec CSR/register map, bit masks, SoundWire port/channel numbering, shared private data structures, and conditional prototypes for the SoundWire transport helpers.
+- **Important symbols/configuration:**  
+  - Register namespace spans analog (`0x3000`), newer analog/int blocks (`0x3100`), and digital (`0x3400`) regions, with `WCD938X_MAX_REGISTER` marking regmap bounds.  
+  - Bitfield macros used throughout the C driver are centralized here: clock enables, micbias control (`WCD938X_MICB_*`), PA/ref enables, MBHC thresholds/modes, PDM watchdog bits, TX/RX clock masks, etc.  
+  - SoundWire topology is encoded by `enum wcd938x_{tx,rx}_sdw_ports` and `enum wcd938x_{tx,rx}_sdw_channels`; these are the channel ids used by ALSA controls and port-configuration code.  
+  - `struct wcd938x_sdw_priv` is the transport-side state shared with codec code: slave handle, stream config/runtime, per-port config array, channel mapping table, port enable bitmap, active port count, direction flag, shared `slave_irq`, and TX regmap.
+- **Dependencies:** Linux SoundWire headers, `regmap`, and the `struct wcd_sdw_ch_info` type from external common code. The `CONFIG_SND_SOC_WCD938X_SDW` guard determines whether real helper APIs are available.
+- **Integration role:** This header is the contract between the aggregate codec driver and the SoundWire slave implementation. The aggregate codec uses the enums/macros directly and calls `wcd938x_sdw_{hw_params,free,set_sdw_stream}` through the prototypes/stubs defined here.
+- **Risks / tricky areas:**  
+  - The file is pure definitions, so correctness depends on register and bit-mask fidelity; any mismatch becomes silent hardware misprogramming.  
+  - Stub helpers return `-EOPNOTSUPP` when `CONFIG_SND_SOC_WCD938X_SDW` is off, so callers must tolerate transport unavailability.  
+  - Several macros encode semantic values, not just masks (`WCD938X_MICB_ENABLE`, `WCD938X_REGULATOR_MODE_CLASS_AB`, etc.); mixing them up with bit positions would be easy during maintenance.
+- **Study notes:** Read this header beside `wcd938x.c`; most “magic” register writes in the driver resolve cleanly once the mask/value macros and SoundWire channel enums are visible.
+
+## `sources/bpf-next/sound/soc/codecs/wcd939x-sdw.c`
+- **Purpose:** SoundWire slave-side transport driver for WCD9390/WCD939x. It provides per-slave channel/port topology, regmap configuration for the TX-side CSR space, stream add/remove hooks, interrupt bridging, and runtime PM cache management.
+- **Important symbols/configuration:**  
+  - `wcd939x_sdw_rx_ch_info[]` and `wcd939x_sdw_tx_ch_info[]` map logical audio functions to SoundWire ports/channel masks.  
+  - `wcd939x_{rx,tx}_dpn_prop[]` describe each data port’s capabilities (`SDW_DPN_SIMPLE`, min/max channels, `simple_ch_prep_sm`).  
+  - `wcd939x_sdw_hw_params()` builds the active `sdw_stream_config` from accumulated `port_config[]` masks, counts active channels/ports, sets direction and frame rate, then calls `sdw_stream_add_slave()`.  
+  - `wcd939x_defaults[]` plus `wcd939x_{readable,writeable,volatile}_register()` define a large regmap model for the TX/CSR device, with `REGCACHE_MAPLE` caching.  
+  - `wcd9390_interrupt_callback()` forwards SoundWire out-of-band interrupts into the codec’s nested IRQ domain through shared helper `wcd_interrupt_callback()`.
+- **Dependencies:** Linux SoundWire core/register helpers, regmap, runtime PM, component framework, and shared Qualcomm helper functions/macros from `wcd-common.h` and `wcd939x.h` (`wcd_update_status`, `wcd_bus_config`, `wcd_sdw_component_ops`, register constants).
+- **Integration role:**  
+  - Serves as the lower transport/component piece that the aggregate codec driver binds to. `component_add(dev, &wcd_sdw_component_ops)` exposes the slave to the master codec.  
+  - TX-side slaves also own the actual regmap via `devm_regmap_init_sdw()`, which the aggregate driver later reuses as the main CSR interface.  
+  - Runtime suspend/resume is cache-oriented only: cache-only on suspend, sync on resume.
+- **Risks / tricky areas:**  
+  - `wcd939x_sdw_hw_params()` initializes `ch_count` to `1` and then increments for each set bit; that makes channel counting non-obvious and worth verifying against SoundWire expectations.  
+  - TX channel map assigns both `WCD939X_MBHC` and `WCD939X_DMIC2` to `BIT(2)` on `WCD939X_DMIC_0_3_MBHC_PORT`; this is probably intentional multiplexing, but it is an important shared-resource constraint.  
+  - The register-access whitelist is massive and hand-maintained; drift between defaults, readable/writeable sets, and actual hardware revisions would be hard to spot.
+- **Study notes:** Read this file as the transport half of a split driver: first the port/channel topology, then `probe()` setup, then the regmap access model. The exported `*_sdw_*` functions are the narrow interface consumed by the aggregate codec.

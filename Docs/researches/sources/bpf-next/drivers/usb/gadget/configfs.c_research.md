@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/usb/gadget/configfs.c
+
+Source group: `group-003414-944ec911fc6f`
+Grouped report: `Docs/researches/groups/group-003414-944ec911fc6f_research.md`
+
+## `sources/bpf-next/drivers/usb/gadget/configfs.c`
+- Purpose: configfs front-end for assembling USB gadgets dynamically from userspace. It exposes gadget/device/config/function/string/WebUSB/OS-descriptor state as configfs objects and binds/unbinds the composite gadget to a chosen UDC.
+- Important symbols/config: `struct gadget_info` is the top-level mutable gadget state; `struct config_usb_cfg`, `struct gadget_language`, `struct gadget_config_name` model configfs subtrees. Attribute handlers expose device descriptor fields, `UDC`, `max_speed`, config `MaxPower`/`bmAttributes`, per-language strings, WebUSB (`use`, `bcdVersion`, `bVendorCode`, `landingPage`), and Microsoft OS descriptor knobs (`use`, `b_vendor_code`, `qw_sign`). `function_make()` creates function instances from `FUNC.INSTANCE` names. `configfs_composite_bind()` materializes current configfs state into a live composite gadget.
+- Dependencies/configuration: depends on configfs core, composite helpers, `linux/usb/func_utils.h`, `gadget_configfs.h`, `u_os_desc.h`, `webusb.h`, and macros from function-specific configfs helpers. `configfs_driver_template` hardcodes `.match_existing_only = 1` and default `.max_speed = USB_SPEED_SUPER_PLUS`.
+- Integration role: bridges userspace configfs state into the same composite runtime from `composite.c`. It populates `usb_configuration`s with linked `usb_function`s, attaches strings through `usb_gstrings_attach()`, sets OTG/WebUSB/OS descriptor state, and proxies UDC callbacks into composite handlers while guarding against unbind races.
+- Risks: heavy mutable global/stateful behavior. Many operations forbid changes while bound, but unlink paths forcibly unregister the gadget instead of rejecting the operation. String-language sets must have identical counts; mismatch aborts bind late. There is shared static `otg_desc[2]`, so OTG descriptor lifetime is process-global within this module. Unbind/race handling uses both mutex and spinlock; correctness depends on consistent `gi->unbind` checks.
+- Study notes: read `configfs_composite_bind()` together with `purge_configs_funcs()`; it shows how configfs keeps function instances around across bind/unbind cycles by moving live `usb_function`s between `cfg->func_list` and `c->functions`.

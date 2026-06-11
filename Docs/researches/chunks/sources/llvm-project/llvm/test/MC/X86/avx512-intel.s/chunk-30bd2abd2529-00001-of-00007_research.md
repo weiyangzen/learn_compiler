@@ -1,0 +1,13 @@
+## `sources/llvm-project/llvm/test/MC/X86/avx512-intel.s`
+
+**Purpose:** Partial LLVM MC regression test for Intel-syntax x86-64 AVX-512 assembly encoding and printed assembly normalization. The `RUN` line invokes `llvm-mc` with `-triple x86_64-unknown-unknown`, `-x86-asm-syntax=intel`, `-output-asm-variant=1`, and `--show-encoding`, then validates output with `FileCheck`.
+
+**Important symbols/configuration:** This is not program code; the key “symbols” are instruction forms and `// CHECK:` expectations. The chunk covers many EVEX/VEX encoded floating-point and vector instructions, including `vadd*`, `vcmp*`, `vfixupimm*`, `vmovss/vmovsd`, `vbroadcast*`, `vcompress*`, `vexpand*`, `vextract*`, conversion instructions, `vdiv*`, and extensive FMA families such as `vfmadd*`, `vfmsub*`, `vfnmadd*`, and mixed add/sub variants. It tests masking `{kN}`, zeroing `{z}`, SAE and rounding controls like `{sae}`, `{rn-sae}`, `{ru-sae}`, `{rd-sae}`, `{rz-sae}`, immediates in decimal and hex, high registers, memory operands, broadcasts `{1to8}` / `{1to16}`, and EVEX compressed displacement boundaries.
+
+**Dependencies:** Depends on LLVM test infrastructure, specifically `llvm-mc` and `FileCheck`. The expected encodings depend on the X86 MC assembler, Intel syntax parser/printer, EVEX/VEX encoder, register encoding, memory operand lowering, immediate parsing, and disassembler-style assembly output formatting from `--show-encoding`.
+
+**Integration role:** This file protects LLVM’s X86 MC layer against regressions in AVX-512 parsing and byte emission. It is ABI/binary-tooling relevant because each `CHECK: encoding:` line pins exact machine-code bytes for assembler output, including subtle EVEX prefix bits for masks, high registers, broadcast, SAE/rounding, and compressed displacement scaling.
+
+**Risks:** The test is highly repetitive and brittle by design: formatting changes in MC output or intentional encoder canonicalization changes can require broad updates. Some visible cases compare VEX and EVEX forms for related scalar instructions, so accidental prefix selection changes are likely to fail this test. The chunk ends mid-line at `// CHECK: vfnma`, so this is only a partial view and later coverage cannot be assessed here.
+
+**Study notes:** Pay attention to displacement thresholds: full zmm memory uses limits such as `8128/8192` and `-8192/-8256`, while broadcast/scalar element sizes use smaller scaled limits such as `508/512`, `1016/1024`, `2032/2048`, and `4064/4096`. Also note operand-order and modifier-order normalization: examples include `{z} {k5}` being checked as `{k5} {z}`, and hex immediates like `0xab` being printed as decimal `171`.

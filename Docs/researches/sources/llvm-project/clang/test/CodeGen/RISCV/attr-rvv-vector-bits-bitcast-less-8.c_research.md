@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/clang/test/CodeGen/RISCV/attr-rvv-vector-bits-bitcast-less-8.c
+
+Source group: `group-005177-d6252bc780cd`
+Grouped report: `Docs/researches/groups/group-005177-d6252bc780cd_research.md`
+
+## `sources/llvm-project/clang/test/CodeGen/RISCV/attr-rvv-vector-bits-bitcast-less-8.c`
+Purpose: exercises storage layout and bitcast/extract/insert behavior for fixed-length RVV types, especially boolean types narrower than one byte when embedded in structs. It defines fixed-length typedefs for scalar RVV integer/float/bool types, builds `struct struct_<ty> { fixed_<ty>_t x, y[3]; }`, and checks loads/stores of `y[0]` for `bool32` and `bool64` under a fixed `mvscale=2` environment. Important symbols are the struct macro, `read_bool32/write_bool32`, `read_bool64/write_bool64`, and the expected LLVM bridging sequence: byte load/store, `llvm.vector.insert/extract`, and bitcasts between `<1 x i8>` and scalable boolean vectors. Integration role: this is the strongest ABI/layout-oriented test in the set, covering how Clang packs fixed-length boolean RVV fields into ordinary memory and reconstructs scalable vector values. Risks/study notes: the visible byte-level GEP offset `i64 1` and omnipotent-char TBAA metadata show these booleans are stored compactly and not as native scalable vector memory objects; that layout assumption is exactly what future ABI changes would threaten.

@@ -1,0 +1,8 @@
+# Research: sources/llvm-project/llvm/test/tools/llvm-readobj/ELF/RISCV/lit.local.cfg
+
+Source group: `group-007188-5a70826af152`
+Grouped report: `Docs/researches/groups/group-007188-5a70826af152_research.md`
+
+## `sources/llvm-project/llvm/test/tools/llvm-readobj/ELF/RISCV/lit.local.cfg`
+- Purpose/integration: lit target gate for RISC-V tests.
+- Key/risk/study: unsupported unless `"RISCV"` is built; nothing else is configured.

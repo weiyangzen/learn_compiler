@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/arch/powerpc/platforms/512x/clock-commonclk.c
+
+Source group: `group-000841-60ba63614837`
+Grouped report: `Docs/researches/groups/group-000841-60ba63614837_research.md`
+
+## `sources/bpf-next/arch/powerpc/platforms/512x/clock-commonclk.c`
+Purpose: full common-clock provider for MPC5121/5123/5125, modeling PLL-derived core clocks, gates/dividers, PSC/MSCAN/SPDIF/OUTCLK MCLK trees, and backward-compat clock aliases. Important symbols: SoC capability helpers (`soc_has_*`), common-clk wrappers (`mpc512x_clk_fixed/gated/divider/muxed`), clock-tree builders (`mpc512x_clk_setup_ref_clock`, `mpc512x_clk_setup_mclk`, `mpc512x_clk_setup_clock_tree`), OF provider registration, and migration/backward-compat helpers that register legacy `clkdev` aliases and pre-enable clocks. Dependencies are OF clock APIs, DT properties, big-endian register access, public clock IDs from `dt-bindings/clock/mpc512x-clock.h`, and `mpc512x_select_psc_compat()` from shared code. Integration role: `mpc5121_clk_init()` maps CCM registers, detects SoC variant, constructs the entire clock tree, exposes public clocks to DT consumers, and papers over old DTs/drivers. Risks/study notes: this file contains substantial compatibility debt; several comments call out imperfect hardware docs, NFC5125 is intentionally unimplemented, and there appears to be a likely typo where `spdif_rx_in` is stored into `MPC512x_CLK_SPDIF_TX_IN` again.

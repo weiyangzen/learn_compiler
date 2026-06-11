@@ -1,0 +1,13 @@
+## `sources/llvm-project/llvm/test/tools/llvm-mca/AArch64/Neoverse/V2-sve-instructions.s`
+
+This chunk is a large golden-output portion of an LLVM `llvm-mca` regression test for AArch64 Neoverse V2 SVE instructions. It validates expected scheduling data, resource pressure, and per-instruction resource usage using `FileCheck` directives such as `# CHECK:` and `# CHECK-NEXT:`.
+
+Important visible content includes expected instruction metrics for many SVE forms: unsigned saturating ops (`uqinc*`, `uqsh*`, `uqsub*`), predicate/vector rearrangement (`uzp*`, `zip*`), loop predicates (`whilege`, `whilerw`, `whilewr`), arithmetic/logical ops (`add`, `and`, `eor`, `bic`), FP ops (`fadd`, `fdiv`, `fcvt*`, `fmla`, `fsqrt`), scalar/vector count/inc/dec forms, and extensive SVE load families (`ld1*`, `ld2*`, `ld3*`, `ld4*`, `ldff1*`). The visible numeric columns encode expected `llvm-mca` scheduling results such as uops, latency, reciprocal throughput, and resource usage.
+
+The test depends on LLVM’s AArch64 assembler/parser accepting SVE syntax, the Neoverse V2 scheduling model exposing named resources, and `FileCheck` matching output exactly. Visible resource names include `V2UnitB`, `V2UnitD`, `V2UnitFlg`, `V2UnitL2`, `V2UnitL01`, `V2UnitM0`, `V2UnitM1`, `V2UnitS0`-`V2UnitS3`, and `V2UnitV0`-`V2UnitV3`. The resource-pressure tables tie individual instruction forms to those modeled units.
+
+Its integration role is binary-tooling regression coverage: if AArch64 SVE instruction definitions, scheduling classes, or Neoverse V2 resource mappings change, this file catches changed `llvm-mca` analysis output. It also exercises many operand encodings: predicates (`p0`, `p7`, `p15`), scalable vector registers (`z0`, `z31`), scalar/vector addressing modes, immediates, `mul vl`, signed/unsigned extend addressing, and first-faulting loads.
+
+Risks: the golden output is very brittle because `CHECK-NEXT` requires exact ordering and formatting. The resource pressure totals are aggregate over the whole file, so adding, removing, or reordering instructions elsewhere can invalidate this chunk. The chunk is not self-contained: it begins midstream and includes resource-pressure output for earlier instructions not fully visible here.
+
+Study notes: treat this as generated or mechanically maintained test data. When updating Neoverse V2 scheduling, regenerate or carefully diff the full `llvm-mca` output rather than hand-editing isolated rows. Pay special attention to instructions with unusual pressure values, such as divides/square roots, reductions, multi-vector loads, and gather/scatter-style loads, because these encode important scheduling-model assumptions.

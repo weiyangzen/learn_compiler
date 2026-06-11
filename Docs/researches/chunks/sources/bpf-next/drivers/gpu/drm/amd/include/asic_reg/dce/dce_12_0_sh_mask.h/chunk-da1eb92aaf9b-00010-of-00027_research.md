@@ -1,0 +1,30 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dce/dce_12_0_sh_mask.h` (partial chunk)
+
+- Purpose: partial register-field mask header for AMD DCE 12.0 display hardware. It defines `__SHIFT` and `__MASK` macros for bitfields, not behavior. This chunk is a hardware-description layer consumed by driver code that packs/unpacks MMIO register values.
+- Visible structure: macros are grouped by `addressBlock` comments and block-prefixed register names. The naming scheme is consistent: `<BLOCK>_<REGISTER>__<FIELD>__SHIFT` and `...__MASK`. This supports generic register helpers elsewhere without embedding literal bit positions in driver logic.
+- Main blocks in this chunk:
+  - `DCP3_*`: display controller pipe fields for LUT/regamma, CRC, DVMM/PTE control, stereo/flip, cursor/alpha, XDMA underflow/timeout, surface counters.
+  - `LB3_*`: line-buffer/display backend timing and buffer controls, vblank/vline interrupts, keyer color, urgency/full/empty status, MVP/AFR flip support.
+  - `DCFE3_*`: front-end clock gating, soft reset, memory power control/status, flush/misc low-power knobs.
+  - `DC_PERFMON6_*`: perf counter and perf monitor programming/status for event selection, counter modes, interrupts, readback.
+  - `DMIF_PG3_*`: DMIF/DPG arbitration, urgency/stutter/self-refresh/pstate watermarks, DVMM flip status.
+  - `SCL3_*`: scaler coefficient RAM access, tap/filter configuration, scale ratios/init values, viewport/overscan, update/conflict tracking.
+  - `BLND3_*`: blender mode/alpha/stereo/update/underflow/v-update lock state.
+  - `CRTC3_*`: timing generator programming, v/h totals, sync/blanking, triggers, counters, stereo, CRC windows, interrupts, DRR/range timing, external timing sync, static screen detection.
+  - `FMT3_*`: formatter clamp/dither/bit-depth control, YCbCr 4:2:0/subsampling, CRC, stereo formatting.
+  - `DCP4_*`: start of the next display pipe’s graphics plane and CSC/prescale definitions; chunk ends mid-block.
+- Dependencies/integration role: this header depends on companion register-address headers and driver-side bitfield helpers/macros not shown here. The visible prefixes (`DCP3`, `LB3`, `CRTC3`, `FMT3`) indicate it plugs into per-pipe display programming paths in the AMD DRM stack, where code writes timing, scaling, blending, LUT, CRC, and memory/power state registers.
+- Important configuration patterns:
+  - Repeated per-pipe numbering matters: `3`-suffixed blocks describe one display pipeline instance; the chunk then transitions into `DCP4_*`, showing the same programming model replicated for another pipe.
+  - Many controls are double-buffered or update-locked (`*_UPDATE`, `*_DOUBLE_BUFFER_CONTROL`, `*_V_UPDATE_LOCK`), so field programming order is likely important.
+  - Several blocks expose diagnostics/validation hooks: CRC (`DCP3_DCP_CRC_*`, `CRTC3_CRTC_CRC*`, `FMT3_FMT_CRC_*`), perfmon, underflow detection, static-screen, DVMM forced-flip status.
+  - Power/clock/stutter registers (`DCFE3_*`, `DMIF_PG3_*`) sit alongside functional display controls, so low-power features are part of normal pipe bring-up.
+- Risks:
+  - This file is type-free macro data; wrong block/register pairing will still compile and can silently program the wrong hardware bits.
+  - Similar names across blocks/pipes make copy/paste mistakes easy, especially between `DCP3_*` and `DCP4_*`, or between CRTC/FMT/DCP CRC domains.
+  - Masks imply field widths but not legal enums; caller code must know valid encodings from elsewhere.
+  - The chunk is truncated at both ends: the first token is cut (`TEREO_CONTROL...`) and the last `DCP4_COMM_MATRIXB_TRANS_C23_C24...` definition is incomplete, so boundary macros should not be treated as complete evidence.
+- Study notes:
+  - Read this header together with the matching register-offset header and the code that uses `REG_SET`/`REG_GET`-style helpers; alone, this file tells you field layout, not semantics.
+  - For orientation, follow the display pipeline order visible here: `DCP -> LB/DCFE/DMIF/SCL/BLND/CRTC/FMT`.
+  - CRC, update-lock, and low-power/stutter sections are high-value anchor points because they expose synchronization, validation, and performance-sensitive behavior.

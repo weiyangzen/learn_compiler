@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/infiniband/hw/hfi1/tid_rdma.c
+
+Source group: `group-001985-6da968b645f0`
+Grouped report: `Docs/researches/groups/group-001985-6da968b645f0_research.md`
+
+## `sources/bpf-next/drivers/infiniband/hw/hfi1/tid_rdma.c`
+- Purpose: core HFI1 TID RDMA implementation for both READ and WRITE. It negotiates capability (`tid_rdma_conn_*`), upgrades qualifying RDMA ops into TID RDMA, allocates/reclaims hardware flow and receive-array resources, builds/sends protocol packets, and handles requester/responder receive paths including ACK/NAK/RESYNC/retry.
+- Important symbols/config: protocol limits and wire layout live here: `TID_RDMA_*_SEGS_PER_REQ`, `MAX_REQ`, `MAX_FLOWS`, `MAX_TID_FLOW_PSN`, `GENERATION_MASK`, `KERN_GENERATION_RESERVED`, `TID_RDMA_JKEY`, and OPFN bitfield masks/shifts. Flow-table CSR bits (`RCV_TID_FLOW_TABLE_*`) define how hardware flow entries are programmed.
+- Data-path structure: READ path centers on `hfi1_build_tid_rdma_read_req/packet`, `hfi1_rc_rcv_tid_rdma_read_req`, `hfi1_build_tid_rdma_read_resp`, `hfi1_rc_rcv_tid_rdma_read_resp`. WRITE path centers on `hfi1_build_tid_rdma_write_req`, `hfi1_rc_rcv_tid_rdma_write_req`, `hfi1_build_tid_rdma_write_resp`, `hfi1_build_tid_rdma_packet`, `hfi1_rc_rcv_tid_rdma_write_data`, `hfi1_rc_rcv_tid_rdma_ack`, and `hfi1_rc_rcv_tid_rdma_resync`.
+- Resource management: `hfi1_kern_setup_hw_flow()/clear_hw_flow()` manage hardware flow slots; `hfi1_kern_exp_rcv_setup()/clear()/clear_all()` manage per-segment TID receive-array programming; page discovery and DMA mapping run through `kern_find_pages`, `tid_rdma_find_phys_blocks_{4k,8k}`, `dma_map_flow`, `kern_alloc_tids`, and `kern_program_rcvarray`.
+- Dependencies/integration: tightly coupled to `hfi1_qp_priv`, `rvt_qp`, ack queues, send engine, expected receive/TID-group lists, workqueues, timers, DMA APIs, and tracepoints. `hfi1_qp_priv_init/free`, `setup_tid_rdma_wqe`, `hfi1_make_tid_rdma_pkt`, and `hfi1_handle_kdeth_eflags` are key integration hooks.
+- Concurrency/risk notes: lock ordering is explicit (`s_lock` before `exp_lock`, plus `r_lock` in some receive paths). Correctness depends on circular-buffer invariants (`setup_head`, `clear_tail`, `flow_idx`, `acked_tail`), RCU lifetime for negotiated remote params, balanced DMA unmap on all exits, and subtle SW/HW PSN fallback during FECN/sequence errors. RESYNC and retry timers (`hfi1_tid_timeout`, `hfi1_tid_retry_timeout`) are especially stateful and worth tracing carefully.
+- Study notes: read in phases: 1. OPFN negotiation/init, 2. QP-private setup, 3. flow/TID allocator helpers, 4. READ protocol, 5. WRITE protocol, 6. error/retry/RESYNC, 7. send scheduling (`hfi1_do_tid_send`, `hfi1_schedule_tid_send`).

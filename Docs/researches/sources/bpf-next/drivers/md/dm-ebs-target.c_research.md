@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/md/dm-ebs-target.c
+
+Source group: `group-002078-d6086241b91a`
+Grouped report: `Docs/researches/groups/group-002078-d6086241b91a_research.md`
+
+## `sources/bpf-next/drivers/md/dm-ebs-target.c`
+Purpose: the `ebs` target emulates a smaller logical block size on top of a device with a larger underlying logical block size, using read-modify-write for partial-block I/O. Important symbols/config: `struct ebs_c` holds backing device, `dm_bufio` client, ordered workqueue, emulated block size `e_bs`, underlying block size `u_bs`, and `block_shift`; constructor syntax is `<dev> <offset> <ebs> [<ubs>]`. Dependencies: `dm-bufio`, workqueues, bio iteration helpers, discard handling, queue limits. Integration role: aligned direct I/O can be remapped straight through after invalidating relevant bufio cache entries; partial/overlapping I/O is queued to `__ebs_process_bios()`, which prefetches needed blocks, copies data between bio vectors and bufio buffers, handles discards, and flushes dirty buffers before endio. Risks: correctness hinges on partial-block boundaries, especially first/last underlying block handling in write and discard paths; the condition in `ebs_map()` intentionally routes partial or test-mode I/O through bufio, so behavior differs sharply depending on alignment; cache invalidation via `__ebs_forget_bio()` is required to avoid stale buffered views. Study notes: understand `__nr_blocks()`, `__ebs_rw_bvec()`, and `__ebs_discard_bio()` first; those three functions encode most of the emulation semantics.

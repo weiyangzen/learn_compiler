@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/gpu/drm/amd/amdgpu/gfx_v9_4_3.c
+
+Source group: `group-001345-8ef4e2f15ebe`
+Grouped report: `Docs/researches/groups/group-001345-8ef4e2f15ebe_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/amd/amdgpu/gfx_v9_4_3.c`
+- Purpose: full GFX/compute IP implementation for GC 9.4.3-family devices, covering firmware loading, ring setup, queue bring-up/teardown, RLC control, interrupts, RAS/ACA plumbing, clock gating, CU discovery, IP state dump, and XCP/XCC partition-aware resume/suspend.
+- Important symbols/config: `MODULE_FIRMWARE(...)` declares MEC/RLC blobs; `gfx_v9_4_3_ip_block`, `gfx_v9_4_3_xcp_funcs`, and `gfx_v9_4_3_ras` are the main exported integration points. Hardcoded tuning includes `GOLDEN_GB_ADDR_CONFIG`, `GFX9_MEC_HPD_SIZE`, `RLCG_UCODE_LOADING_START_ADDRESS`, queue/ring counts, firmware-version gates for cleaner shader and reset support, and XCC-local register normalization via `gfx_v9_4_3_normalize_xcc_reg_offset()`.
+- Dependencies: heavily uses `amdgpu`, `amdgpu_gfx`, `soc15`, `psp`, `xcp`, `aca`, `ras`, IRQ, BO, ring, VM, and fence helpers, plus generated GC register headers and the embedded cleaner shader hex. All MMIO access is through SOC15/GC macros and ring packet builders.
+- Integration role: wires device callbacks through `amd_ip_funcs`, `amdgpu_ring_funcs`, `amdgpu_irq_src_funcs`, `amdgpu_rlc_funcs`, `amdgpu_gfx_funcs`, `amdgpu_xcp_ip_funcs`, and `amdgpu_ras_block_hw_ops`. The file is the control plane for compute-only queue management on multi-XCC parts, including KIQ/KCQ reset and partition transitions.
+- Risks: many timeout/poll loops and SRBM/GRBM selection sequences are state-sensitive; queue reset falls back from per-queue to per-pipe and depends on firmware capability bits; SR-IOV and PSP-loaded firmware paths diverge substantially; several comments mark TODO/incomplete areas; hardcoded firmware thresholds (`mec_fw_version >= ...`) create ABI coupling to blob revisions.
+- Study notes: the most important paths are `gfx_v9_4_3_early_init()` -> microcode setup, `gfx_v9_4_3_sw_init()`/`hw_init()` -> ring and RLC bring-up, `gfx_v9_4_3_xcc_cp_resume()` -> per-XCC queue restore, the `gfx_v9_4_3_ring_funcs_*` tables -> command ABI, and the large RAS memory-id/register tables -> error decoding coverage. The repeated `regCP_MEC_ME1_HEADER_DUMP` entries in `gc_cp_reg_list_9_4_3[]` are intentional for queue dump formatting.

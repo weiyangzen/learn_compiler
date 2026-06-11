@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/net/core/gro.c
+
+Source group: `group-004048-0d449f8275ac`
+Grouped report: `Docs/researches/groups/group-004048-0d449f8275ac_research.md`
+
+## `sources/bpf-next/net/core/gro.c`
+Purpose: Generic Receive Offload core, including protocol offload registration, GRO list/bucket management, packet coalescing, flush/completion, and NAPI fragment entry points. Important symbols: `dev_add_offload()` / `dev_remove_offload()` maintain the RCU-protected `net_hotdata.offload_base`; `skb_gro_receive()` and `skb_gro_receive_list()` merge payload/frags into an aggregate skb with truesize/accounting updates; `dev_gro_receive()` runs protocol-specific `gro_receive` callbacks and manages hash buckets, flush decisions, and held packets; `gro_complete()`, `__gro_flush()`, `gro_receive_skb()`, `napi_gro_frags()`, and checksum helpers complete the lifecycle. Dependencies/config: relies on `struct packet_offload` callbacks, NAPI GRO cb layout, skb frag/page-pool semantics, tracepoints, metadata/tc extensions, and `net_hotdata` tunables like `offload_base`. Integration role: central RX fast-path batching layer between drivers/NAPI and higher protocol stacks. Risks/study notes: merging logic is sensitive to page-pool ownership, frag counts, checksum state, and per-flow equivalence checks; bucket count is capped (`MAX_GRO_SKBS`), and wrong protocol callbacks or malformed skb layout can force flush/drop paths.

@@ -1,0 +1,136 @@
+## `sources/bpf-next/drivers/gpu/drm/vmwgfx/vmwgfx_cursor_plane.c`
+- Purpose: implements vmwgfx cursor-plane lifecycle for DRM atomic KMS, covering cursor image upload, position programming, legacy surface snooping, MOB-backed cursors, and cleanup.
+- Important symbols:
+  - `vmw_send_define_cursor_cmd()`: emits `SVGA_CMD_DEFINE_ALPHA_CURSOR` into the FIFO with raw ARGB cursor pixels.
+  - `vmw_cursor_update_type()`: selects legacy surface snooping, guest-backed-only FIFO upload, MOB upload, or no-op based on `surface->snooper.image`, `has_mob`, and `SVGA_CAP2_CURSOR_MOB`.
+  - `vmw_cursor_update_mob()`: writes `SVGAGBCursorHeader` plus image into a MOB BO and programs `SVGA_REG_CURSOR_MOBID`.
+  - `vmw_cursor_mob_get()/put()/map()/unmap()/destroy()`: tiny reusable cache for cursor MOB BOs (`cursor_mobs[3]`), with size checks against `SVGA_REG_MOB_MAX_SIZE` and `SVGA_REG_CURSOR_MAX_DIMENSION`.
+  - `vmw_kms_cursor_snoop()`: intercepts a surface DMA upload into a legacy cursor surface and mirrors the guest image into `srf->snooper.image`, bumping `srf->snooper.id`.
+  - `vmw_cursor_plane_prepare_fb()/cleanup_fb()`: per-atomic-state pin/map/ref management for cursor backing objects.
+  - `vmw_cursor_plane_atomic_check()/atomic_update()`: validates dimensions for legacy snooped cursors and performs the actual hardware update plus position move.
+  - `vmw_kms_cursor_bypass_ioctl()`: updates legacy hotspot offsets through the `DRM_VMW_CURSOR_BYPASS` ioctl.
+  - `vmw_cursor_snooper_create()`: allocates a 64x64 `SVGA3D_A8R8G8B8` shadow image only for non-atomic scanout legacy surfaces matching cursor format/dimensions.
+- Configuration/constants:
+  - Legacy snooper is hard-wired to `64x64`, `SVGA3D_A8R8G8B8`.
+  - Cursor position writes branch across `SVGA_CAP2_EXTRA_REGS`, FIFO cursor bypass 3, or legacy cursor registers.
+- Dependencies:
+  - `vmwgfx_bo`, TTM reserve/map/unmap/pin helpers, fence submission via `vmw_execbuf_fence_commands()`, DRM atomic helpers, SVGA regs/FIFO commands, `vmw_user_object` abstraction for either BO or surface.
+- Integration role:
+  - This is the bridge between DRM cursor plane state and VMware SVGA cursor mechanisms, including backward-compatible legacy surfaces and newer MOB-backed cursor transport.
+- Risks:
+  - `vmw_cursor_plane_prepare_fb()` ignores return values from `vmw_cursor_mob_get()` and `vmw_cursor_mob_map()`, so cursor updates may silently degrade after allocation/map failures.
+  - Several `ttm_bo_validate()` / reserve error paths return `-ENOMEM` unconditionally, potentially masking true failure reasons and skipping `ttm_bo_unreserve()` on validate failure.
+  - `vmw_kms_cursor_snoop()` only handles a narrow DMA shape: one box, page-aligned offset, origin copies. Unsupported cases log and skip snooping, so legacy cursor reuse can desync from actual surface contents.
+  - `vmw_cursor_buffer_changed()` has dead fallback comparison logic under `else if (new_bo != old_bo)` because identical condition is already handled at function entry.
+- Study notes:
+  - Track the two hotspot sources: `base.hotspot_*` from DRM plane state and `cursor.legacy.hotspot_*` from bypass ioctl; updates often add both.
+  - Understand `vmw_user_object`: the same plane code supports either a BO-backed framebuffer or a surface-backed framebuffer.
+  - The legacy path depends on surface DMA snooping to know whether the cursor image changed; the MOB/GB paths upload directly from mapped BO memory.
+
+## `sources/bpf-next/drivers/gpu/drm/vmwgfx/vmwgfx_cursor_plane.h`
+- Purpose: public cursor-plane definitions shared by vmwgfx cursor KMS code.
+- Important symbols:
+  - `vmw_cursor_plane_formats[]`: only `DRM_FORMAT_ARGB8888` is accepted for cursor planes.
+  - `enum vmw_cursor_update_type`: explicit state machine for `NONE`, `LEGACY`, `GB_ONLY`, `MOB`.
+  - `struct vmw_cursor_plane_state`: stores update mode, cached MOB pointer, and legacy hotspot/id tracking.
+  - `struct vmw_cursor_plane`: DRM plane wrapper plus three-entry MOB reuse cache.
+  - `vmw_plane_to_vcp()`: container helper.
+- Dependencies:
+  - Pulls in DRM plane/file headers, fourcc definitions, and SVGA command definitions.
+  - Forward-declares `vmw_surface_metadata`, BO, surface, and TTM types to avoid heavy coupling.
+- Integration role:
+  - Defines the state carried between `prepare_fb`, `atomic_check`, `atomic_update`, and cleanup in the implementation file.
+- Risks:
+  - Prototype mismatch is visible: header declares `vmw_cursor_cmd_dma_snoop(...)`, while implementation provides `vmw_kms_cursor_snoop(...)`; this suggests stale API surface or unused declaration drift.
+  - `changed` and `surface_changed` fields exist in `vmw_cursor_plane_state` but are not used in the visible implementation, which may indicate incomplete cleanup or future/planned state tracking.
+- Study notes:
+  - Pair this header with the embedded cursor-related fields inside the broader plane state type defined elsewhere; this file only provides the cursor-specific slice.
+
+## `sources/bpf-next/drivers/gpu/drm/vmwgfx/vmwgfx_devcaps.c`
+- Purpose: builds and exports a cached view of SVGA 3D device capabilities for user/kernel consumers, including a compatibility encoding for non-guest-backed aware clients.
+- Important symbols:
+  - `struct svga_3d_compat_cap`: FIFO-style capability record containing a header plus `SVGA3dFifoCapPair[]`.
+  - `vmw_mask_legacy_multisample()`: forces deprecated `SVGA3D_DEVCAP_DEAD5` to `0` for legacy userspace compatibility.
+  - `vmw_fill_compat_cap()`: serializes the compat record into a caller-provided buffer, clipped by `dst` size.
+  - `vmw_devcaps_create()/destroy()`: allocates `vmw->devcaps` and reads each cap via `SVGA_REG_DEV_CAP` when `SVGA_CAP_GBOBJECTS` is available.
+  - `vmw_devcaps_size()`: reports payload size depending on guest-backed awareness and fallback mode.
+  - `vmw_devcaps_copy()`: copies raw caps, compat caps, or legacy FIFO 3D caps into caller memory.
+- Dependencies:
+  - `vmw_private` from `vmwgfx_drv.h`, `SVGA_REG_DEV_CAP`, `SVGA_FIFO_3D_CAPS`, `vzalloc/vfree`.
+- Integration role:
+  - Supplies cached capability data used during driver init and probably by `GET_3D_CAP` ioctl handling; also centralizes guest-backed vs legacy capability presentation.
+- Risks:
+  - `vmw_devcaps_copy()` trusts caller `dst_size`; it copies exactly that amount for raw `vmw->devcaps` and FIFO caps, so correctness depends on the caller having matched `vmw_devcaps_size()`.
+  - `vmw_fill_compat_cap()` truncates to fit destination size; consumers need to tolerate shortened capability arrays.
+- Study notes:
+  - The code distinguishes three device/reporting modes: GB-object devices with raw caps, GB-object devices with legacy compatibility packing, and pre-GB devices exposing caps through FIFO memory.
+
+## `sources/bpf-next/drivers/gpu/drm/vmwgfx/vmwgfx_devcaps.h`
+- Purpose: exposes the small public API for initializing, sizing, copying, and querying cached device capabilities.
+- Important symbols:
+  - `vmw_devcaps_create()`, `vmw_devcaps_destroy()`, `vmw_devcaps_size()`, `vmw_devcaps_copy()`.
+  - `vmw_devcap_get()`: inline accessor that returns cached cap values only when `SVGA_CAP_GBOBJECTS` is enabled.
+- Dependencies:
+  - Includes `vmwgfx_drv.h` for `struct vmw_private` and `device_include/svga_reg.h` for capability register constants.
+- Integration role:
+  - Thin interface layer consumed during probe/init and feature detection, especially shader-model selection in the driver core.
+- Risks:
+  - `vmw_devcap_get()` does no bounds checking on `devcap`; callers must only pass valid `SVGA3D_DEVCAP_*` indices.
+- Study notes:
+  - This header is intentionally narrow; most policy lives in `vmwgfx_devcaps.c`, while call sites only need the inline getter and lifecycle API.
+
+## `sources/bpf-next/drivers/gpu/drm/vmwgfx/vmwgfx_drv.c`
+- Purpose: main vmwgfx DRM PCI driver implementation: ioctl table, probe/remove, device capability discovery, TTM/VRAM/fence/KMS bring-up, suspend/hibernate flows, and SVGA enable/disable sequencing.
+- Important symbols/configuration:
+  - `vmw_ioctls[]`: authoritative ioctl dispatch/permission table; most are `DRM_RENDER_ALLOW`, while presentation/cursor/layout paths require master/auth or extra checks.
+  - Module params: `restrict_iommu`, `force_coherent`, `restrict_dma_mask`, `assume_16bpp`.
+  - Capability pretty-printers: `cap1_names[]`, `cap2_names[]`, `vmw_print_bitmap()`, `vmw_print_sm_type()`.
+  - `vmw_device_init()/fini()`: low-level SVGA register programming, FIFO creation, and sequence number initialization.
+  - `vmw_request_device()` / `_late()` / `vmw_release_device_early()` / `_late()`: staged command submission/MOB/otable setup and teardown.
+  - `vmw_dma_select_mode()` and `vmw_dma_masks()`: decide DMA mapping strategy and address width.
+  - `vmw_setup_pci_resources()`, `vmw_detect_version()`, `vmw_write_driver_id()`: hardware discovery and host-facing identification.
+  - `vmw_driver_load()` / `vmw_driver_unload()`: the core init/uninit pipeline.
+  - `vmw_generic_ioctl()`: extra permission gate for `VMW_UPDATE_LAYOUT`; validates encoded ioctl descriptors.
+  - PM path: `vmwgfx_pm_notifier()`, `vmw_pm_freeze()`, `vmw_pm_restore()`, PCI suspend/resume wrappers.
+  - `driver`, `vmw_pci_driver`, `vmw_probe()`: DRM and PCI registration glue.
+- Dependencies:
+  - Heavy integration with TTM, DRM core/fbdev/client setup, KMS, overlays, fences, IRQs, devcaps, vkms, command buffers, and SVGA register/FIFO helpers.
+  - Hypervisor detection uses x86 `hypervisor_is_type()` or ARM64 PCI-ID policy.
+- Integration role:
+  - Central orchestration layer for the entire vmwgfx stack; all subsystems hang off `vmw_private` initialization performed here.
+- Risks:
+  - `vmw_print_bitmap()` does not initialize `buf`; if no known bits are set, `drm_info(... "%s", buf)` can print uninitialized stack data.
+  - `vmw_generic_ioctl()` fetches `flags` for private ioctls but does not appear to enforce them locally; it relies on downstream `drm_ioctl` handling, so this wrapper mainly adds exceptions and format checks.
+  - Some error paths in `vmw_driver_load()` are long and stateful; maintenance risk is high because resource ordering spans IRQs, TTM, KMS, MOB/GMR managers, and FIFO state.
+  - Hibernation path rejects freeze if FIFO resources remain active after swapout; callers relying on hibernation need clean 3D quiescence.
+- Study notes:
+  - Read `vmw_driver_load()` as the canonical feature matrix: capabilities determine GMR/MOB enablement, devcaps caching, shader model, and later KMS behavior.
+  - Distinguish SVGA2 vs SVGA3 early: SVGA3 uses register MMIO and lacks FIFO commands, which affects many helpers.
+  - The code uses staged “early” vs “late” release/request splits so hibernation can partially tear down and later rebuild command submission state.
+
+## `sources/bpf-next/drivers/gpu/drm/vmwgfx/vmwgfx_drv.h`
+- Purpose: primary internal vmwgfx umbrella header defining driver-wide constants, core structs, inline hardware helpers, and cross-module function declarations.
+- Important symbols/configuration:
+  - Driver identity/version constants, PCI IDs, memory placement constants (`VMW_PL_GMR`, `VMW_PL_MOB`, `VMW_PL_SYSTEM`), resource namespace enums, and display-unit/shader-model enums.
+  - Core data structures:
+    - `struct vmw_resource`: base resource object with guest-memory, dirty-tracking, pinning, and lifecycle hooks.
+    - `struct vmw_surface_metadata` and `struct vmw_surface`: surface description plus legacy cursor snooper storage.
+    - `struct vmw_sw_context`: execbuf validation/relocation/context state.
+    - `struct vmw_private`: the master driver object aggregating DRM, TTM, caps, memory limits, managers, locks, PM state, and cached devcaps.
+    - `struct vmw_user_object`: abstraction over either surface or BO handles.
+  - Inline helpers:
+    - device extraction helpers `vmw_priv()`, `vmw_priv_from_ttm()`, `vmw_fpriv()`.
+    - register/FIFO accessors `vmw_write()`, `vmw_read()`, `vmw_fifo_mem_read()/write()`, `vmw_fence_read()/write()`, `vmw_irq_status_read()/write()`.
+    - capability predicates `has_sm4_context()`, `has_sm4_1_context()`, `has_sm5_context()`, `has_gl43_context()`, `vmw_is_cursor_bypass3_enabled()`, `vmw_has_fences()`.
+    - command reservation macros `VMW_CMD_RESERVE` / `VMW_CMD_CTX_RESERVE`.
+- Dependencies:
+  - Pulls in broad Linux, DRM, TTM, and vmwgfx-specific headers; this is the internal nexus tying most modules together.
+- Integration role:
+  - Establishes the ABI between vmwgfx translation units: every major subsystem function prototype is declared here, and many inline helpers encode the SVGA2/SVGA3 hardware split.
+- Risks:
+  - Header is large and highly coupled; small changes to core structs like `vmw_private` or `vmw_resource` can ripple across the whole driver.
+  - `vmw_write()/vmw_read()` use per-access locking for SVGA2 port IO but not for SVGA3 MMIO, so callers must still reason about higher-level register sequencing.
+  - `struct vmw_private` mixes multiple lock domains and lifetime domains; misuse can easily create ordering bugs.
+- Study notes:
+  - Treat this file as the map of the driver architecture: `vmw_private` shows subsystem ownership, and the prototype blocks indicate how functionality is partitioned across source files.
+  - The cursor snooper plumbing is visible here via `struct vmw_cursor_snooper` embedded in `struct vmw_surface`, which explains why legacy cursor updates can be derived from surface DMA traffic.

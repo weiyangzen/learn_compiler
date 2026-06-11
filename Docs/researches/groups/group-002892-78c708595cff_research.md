@@ -1,0 +1,101 @@
+## `sources/bpf-next/drivers/net/wireless/realtek/rtw89/debug.c`
+- Purpose: implements the rtw89 driver’s debug surface. Two build-time features gate behavior:
+  - `CONFIG_RTW89_DEBUGMSG` exports the global `rtw89_debug_mask` module parameter and the formatted `rtw89_debug()` logger.
+  - `CONFIG_RTW89_DEBUGFS` builds a large debugfs control/inspection layer around `struct rtw89_debugfs` and per-file `struct rtw89_debugfs_priv`.
+- Important symbols/configuration:
+  - Generic file plumbing: `rtw89_debugfs_file_read()`, `rtw89_debugfs_file_write()`, lock-aware helpers, and `debugfs_short_fops` tables.
+  - Per-node handlers follow a consistent `*_select`, `*_set`, `*_get` pattern; the template `rtw89_debugfs_templ` wires them with options like `RLOCK`, `WLOCK`, and fixed read buffer sizes.
+  - TX power dump support is table-driven: `struct txpwr_ent`, `struct txpwr_map`, `dbgfs_txpwr_tables[]`, `__print_txpwr_map()`. The static assertions tie layout tables to register ranges, so register-map drift should fail at build time.
+  - Major debugfs features visible here: raw MAC/RF register access, RF/MAC dumps, MAC memory dump, MAC debug-port sweep, H2C injection, early-H2C queueing, firmware crash/SER simulation, BTC info/manual mode, firmware log manual mode, PHY/station/beacon dumps, DM disable bitmap, MLO mode control, and `diag_mac` rule evaluation from firmware-provided diagnostic elements.
+- Dependencies/integration:
+  - Heavily coupled to core device state (`struct rtw89_dev`, `chip`, `hal`, `fw`, `cam_info`, `stats`) and lower layers in `mac.h`, `phy.h`, `fw.h`, `coex.h`, `sar.h`, `ps.h`, `pci.h`, `reg.h`, `util.h`.
+  - Uses mac80211/cfg80211 iteration and locking primitives (`wiphy_locked_debugfs_*`, `ieee80211_iterate_*`, `lockdep_assert_wiphy`), so many reads are expected to run under wiphy lock and after leaving PS/LPS.
+  - `diag_mac` consumes firmware element `rtwdev->fw.elm_info.diag_mac`; its parser only handles visible commands (`EQUALV`, `NEQUALV`, `INCREMENT`) and ignores/matches rules by HCI type and active band.
+- Risks:
+  - Debugfs write paths directly mutate hardware registers/FW state; malformed input usually returns `-EINVAL`, but valid input can still disrupt runtime behavior.
+  - Several dumps can be very large (`RSIZE_1M` for debug-port dump) and run long loops over registers; truncation is only mitigated by `rtw89_might_trailing_ellipsis()`.
+  - `rtw89_debug_mac_dump_ss_dbg()` is a stub returning `0`, so enabling that flag yields no payload.
+  - `rtw89_hex2bin()` returns `ERR_PTR`, but callers collapse all errors to `-EFAULT`; failure detail is lost.
+  - `is_dbg_port_valid()` depends on `rtw89_mac_check_mac_en()` return conventions; if that API changes semantics, port filtering can silently invert.
+- Study notes:
+  - The debugfs layer is intentionally data-driven: understand `rtw89_debugfs_priv` union fields, the template macros, and the `*_add_sec0/sec1` registration helpers first.
+  - The biggest maintenance hotspots are the register-selection switch statements (`rtw89_debug_mac_dbg_port_sel()`, CMAC/DMAC dump functions) because they encode chip- and bus-specific debug topology inline.
+  - Good entry points for behavior tracing are `rtw89_debugfs_init()`, `rtw89_debug_priv_txpwr_table_get()`, `rtw89_debug_priv_fw_crash_set()`, and `rtw89_mac_diag_iter_all()`.
+
+## `sources/bpf-next/drivers/net/wireless/realtek/rtw89/debug.h`
+- Purpose: declares the public debugging interface for the rtw89 driver and provides compile-time stubs when debug features are disabled.
+- Important symbols/configuration:
+  - `enum rtw89_debug_mask` defines bit positions for all runtime log categories, from TX/RX and RFK through SER, FW, BTC, MLO-related state, and `RTW89_DBG_UNEXP`.
+  - `enum rtw89_debug_mac_reg_sel` provides the page selectors used by `debug.c` MAC register dumping.
+  - `rtw89_info/warn/err` are thin `dev_*` wrappers; `rtw89_debug()` and `rtw89_hex_dump()` are conditional on `CONFIG_RTW89_DEBUGMSG`.
+  - `rtw89_debugfs_init()` / `deinit()` are either real declarations or inline no-ops depending on `CONFIG_RTW89_DEBUGFS`.
+- Dependencies/integration:
+  - Includes `core.h` for `struct rtw89_dev` and shared types.
+  - This header is the compile-time contract used by non-debug code: callers can always invoke `rtw89_debug()` or `rtw89_debugfs_init()`, and the header chooses real behavior vs empty inline fallback.
+- Risks:
+  - The debug mask is a global `unsigned int`; category growth is limited to 32 bits unless widened elsewhere.
+  - `rtw89_hex_dump()` and `rtw89_debug_is_enabled()` ignore `rtwdev` and only consult the global mask, so per-device logging isolation is not available in this interface.
+- Study notes:
+  - This header is small but central: the mask enum is the taxonomy for most driver-internal logging sites, and the config-guarded stubs explain why debug callsites do not need `#ifdef`s.
+
+## `sources/bpf-next/drivers/net/wireless/realtek/rtw89/efuse.c`
+- Purpose: AX-generation efuse/OTP support. It reads raw physical efuse, reconstructs logical maps, parses PHY capability data, reads efuse version, and derives secure-boot/MSS metadata from security bytes.
+- Important symbols/configuration:
+  - Bank/power helpers: `rtw89_switch_efuse_bank()` (RTL8852A-only WiFi/BT bank switch), `rtw89_enable_efuse_pwr_cut_ddv()`, `rtw89_disable_efuse_pwr_cut_ddv()`, `rtw89_enable_otp_burst_mode()`.
+  - Physical dump backends:
+    - `rtw89_dump_physical_efuse_map_ddv()` uses `R_AX_EFUSE_CTRL` polling.
+    - `rtw89_dump_physical_efuse_map_dav()` uses XTAL SI register access.
+    - `rtw89_dump_physical_efuse_map()` retries up to 5 times.
+  - Logical parsing: `rtw89_dump_logical_efuse_map()` interprets 2-byte block headers and word-enable bits to expand physical data into the logical map.
+  - Public AX entry points: `rtw89_parse_efuse_map_ax()`, `rtw89_parse_phycap_map_ax()`, `rtw89_read_efuse_ver()`, `rtw89_efuse_read_fw_secure_ax()`.
+  - MSS/security decoding: `rtw89_efuse_recognize_mss_info_v1()` and `rtw89_efuse_recognize_mss_index_v0()` populate `rtwdev->fw.sec`.
+- Dependencies/integration:
+  - Depends on register definitions and chip metadata in `mac.h`/`reg.h`; chip ops callbacks `chip->ops->read_efuse()` and `read_phycap()` consume parsed buffers.
+  - Stores success state in shared runtime structures: `rtwdev->efuse.valid`, `rtwdev->hal.cv`, and `rtwdev->fw.sec`.
+  - Uses `rtw89_hex_dump()` under `RTW89_DBG_FW` to expose parsed logical maps when debug logging is enabled.
+- Risks:
+  - `rtw89_dump_physical_efuse_map_ddv()` returns early on polling failure without calling `rtw89_disable_efuse_pwr_cut_ddv()`, so failure paths can leave efuse power-cut state enabled.
+  - `rtw89_parse_efuse_map_ax()` calls the DAV dump even when `dav_phy_size == 0`; because the wrapper treats zero size as success, this is harmless but easy to misread.
+  - `rtw89_cnv_efuse_state_ax()` is a stub returning `0`; if AX later needs explicit state transitions, current callers will not enforce them.
+  - MSS recognition encodes hardware-specific magic, including a special RTL8852B `(0xFF, 0x6E)` case; new efuse formats will need explicit updates here.
+- Study notes:
+  - Separate the two transport styles first: DDV is direct efuse controller access, DAV is XTAL-side access.
+  - The logical map parser assumes the AX header format and skips the `sec_ctrl_efuse_size` prefix/suffix area; that boundary logic is important when comparing against BE code.
+
+## `sources/bpf-next/drivers/net/wireless/realtek/rtw89/efuse.h`
+- Purpose: shared efuse declarations for both AX and BE generations.
+- Important symbols/configuration:
+  - Generic block encoding helpers: `RTW89_EFUSE_BLOCK_ID_MASK`, `RTW89_EFUSE_BLOCK_SIZE_MASK`, `RTW89_EFUSE_MAX_BLOCK_SIZE`.
+  - Efuse version constants: `EF_FV_OFSET`, `EF_FV_OFSET_BE_V1`, `EF_CV_MASK`, `EF_CV_INV`.
+  - `struct rtw89_efuse_block_cfg` describes a logical block by `offset` and `size`; BE parsing uses this abstraction directly.
+  - Declares AX and BE entry points for efuse map parsing, phycap parsing, state conversion, secure-fw metadata reads, and BE ECV readout.
+- Dependencies/integration:
+  - Includes `core.h`; concrete implementations live in `efuse.c` and `efuse_be.c`.
+  - The header is the dispatch layer used by chip-specific code elsewhere to call the correct generation-specific parser.
+- Risks:
+  - The block-offset encoding is opaque at header level; callers must interpret `offset` with the masks exactly as BE code does.
+- Study notes:
+  - This file is mostly ABI surface. The important detail is that AX and BE share the same API names but have different internal map formats and power-state handling.
+
+## `sources/bpf-next/drivers/net/wireless/realtek/rtw89/efuse_be.c`
+- Purpose: BE-generation efuse implementation. Compared with AX, it has different power sequencing, 4-byte aligned DDV reads, a richer logical block parser, and BE-specific secure-boot/ECV extraction.
+- Important symbols/configuration:
+  - Power/state helpers: `rtw89_enable_efuse_pwr_cut_ddv_be()`, `rtw89_disable_efuse_pwr_cut_ddv_be()`, `rtw89_cnv_efuse_state_be()`.
+  - Physical read backends:
+    - `rtw89_dump_physical_efuse_map_ddv_be()` reads aligned 32-bit chunks through `R_BE_EFUSE_CTRL` and `R_BE_EFUSE_CTRL_1_V1`.
+    - `rtw89_dump_physical_efuse_map_dav_be()` mirrors the XTAL SI DAV flow.
+  - Logical parser: `rtw89_eeprom_parser_be()` supports multiple efuse pages/blocks via `struct rtw89_efuse_block_cfg`, with distinct header formats for normal pages and ADIE (`DAV`) blocks.
+  - Public BE entry points: `rtw89_parse_efuse_map_be()`, `rtw89_parse_phycap_map_be()`, `rtw89_efuse_read_fw_secure_be()`, `rtw89_efuse_read_ecv_be()`.
+  - Secure boot specifics: `get_sb_cryp_sel_idx()` decodes the mirrored/inverted selector encoding, then `sb_sel_mgn[]` maps it to a management value stored in `rtwdev->fw.sec.sb_sel_mgn`.
+- Dependencies/integration:
+  - Uses chip-provided `efuse_blocks[]` metadata and `chip->ops->read_efuse()`/`read_phycap()` to hand off parsed logical blocks.
+  - Chooses which HCI digital block to parse based on `rtwdev->hci.type` (`USB` vs `PCIE/SDIO`), then always parses `RTW89_EFUSE_BLOCK_RF`.
+  - Writes device characterization into `rtwdev->efuse.valid`, `rtwdev->hal.cv`, and `rtwdev->fw.sec`.
+- Risks:
+  - `rtw89_dump_physical_efuse_map_ddv_be()` also returns early on poll failure without disabling efuse power-cut mode.
+  - `rtw89_dump_physical_efuse_map_be()` switches efuse state to active before reading and back to idle after success, but early returns on backend failure skip the final `rtw89_cnv_efuse_state_be(..., true)`.
+  - `rtw89_parse_efuse_map_be()` only parses two logical blocks in the visible code; if future chips require more blocks, omissions must be added explicitly.
+  - `get_sb_cryp_sel_idx()` is strict about mirrored bit patterns; unexpected encodings silently leave secure-boot state unset.
+- Study notes:
+  - BE’s parser is materially different from AX: it is block-based rather than “single full logical map” based, and page/offset extraction comes from packed header fields.
+  - The most useful functions for understanding BE flow are `rtw89_parse_efuse_map_be()`, `rtw89_eeprom_parser_be()`, and `rtw89_efuse_read_fw_secure_be()`.

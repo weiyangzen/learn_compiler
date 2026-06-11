@@ -1,0 +1,17 @@
+# Research: sources/llvm-project/llvm/lib/Target/AMDGPU/AMDGPUIGroupLP.cpp
+
+Source group: `group-006432-52a15ba000cb`
+Grouped report: `Docs/researches/groups/group-006432-52a15ba000cb_research.md`
+
+## `sources/llvm-project/llvm/lib/Target/AMDGPU/AMDGPUIGroupLP.cpp`
+- Purpose: implements a large instruction-scheduling mutation framework for AMDGPU “instruction-group low-pressure” scheduling, plus barrier-driven scheduling constraints and multiple MFMA/EXP/DS/VMEM interleave strategies.
+- Global configuration: hidden CLI flags select solver behavior (`amdgpu-igrouplp-exact-solver`, cutoff, max branches, cost heuristic). These control whether conflicting candidate assignments are solved greedily or with exponential backtracking.
+- Core model: `SchedGroupMask` classifies instruction families; `InstructionRule` is the extensible predicate layer; `SchedGroup` holds candidate/member `SUnit`s and can add artificial edges; `PipelineSolver` assigns ambiguous instructions to synchronized groups while minimizing “missed edges”.
+- `SchedGroup::canAddMI()` is central classification logic. It handles normal instructions, bundled instructions, and inline asm with register-class heuristics to approximate VALU/SALU/MFMA/VMEM/DS/TRANS/LDSDMA behavior.
+- `PipelineSolver` is the conflict resolver for instructions that fit multiple groups in the same sync pipeline. Cost is based on edges that cannot be inserted plus a miss penalty for omitting an instruction from a pipeline stage; `makePipeline()` finally materializes inter-group ordering edges.
+- Strategy layer: `IGLPStrategy` abstracts policy. Implementations include `MFMASmallGemmOpt`, `MFMAExpInterleaveOpt`, `MFMAExpSimpleInterleaveOpt`, and `MFMASmallGemmSingleWaveOpt`. These build sync pipelines of `SchedGroup`s tuned for specific kernel shapes, mainly around MFMA-heavy GEMM/exponential patterns.
+- `MFMAExpInterleaveOpt` is the most complex path. It first analyzes DAG structure (`analyzeDAG`) to infer counts/chains/enablement relationships, then creates phase-sensitive pipelines with many custom rules like `EnablesNthMFMAInChain`, `IsPipeExp`, `IsCvt`, `OccursAfterExp`, and predecessor/successor reachability constraints.
+- `IGroupLPDAGMutation::apply()` scans the DAG in reverse for AMDGPU pseudo-instructions: `SCHED_BARRIER`, `SCHED_GROUP_BARRIER`, and `IGLP_OPT`. Barriers and IGLP are treated as mutually exclusive. Once groups are initialized, `PipelineSolver` adds the enforcing artificial edges.
+- Barrier support: `addSchedBarrierEdges()` uses `invertSchedBarrierMask()` to block reordering of disallowed instruction classes across `SCHED_BARRIER`; `initSchedGroupBarrierPipelineStage()` creates fixed-size, sync-ID-tagged group stages around `SCHED_GROUP_BARRIER`.
+- Integration role: this is an AMDGPU-specific augmentation to LLVM’s machine scheduler. The factory `createIGroupLPDAGMutation(AMDGPU::SchedulingPhase)` allows reentry in different phases (`Initial`, `PreRAReentry`, `PostRA`).
+- Risks/study notes: behavior is highly heuristic and opcode-shape dependent; many rules rely on DAG reachability, `NodeNum`, and exact opcode patterns, so small IR/codegen changes can disable or distort a strategy. Several strategy counters are `static`, making phase/reuse behavior worth auditing carefully. The exact solver can blow up without the cutoff/branch guard, while the greedy solver may silently accept suboptimal or partially unmatched pipelines.

@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/gpu/drm/i915/display/intel_bw.c
+
+Source group: `group-001648-331e94aa6205`
+Grouped report: `Docs/researches/groups/group-001648-331e94aa6205_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/i915/display/intel_bw.c`
+- Purpose: implements i915 display memory-bandwidth management, especially SAGV/QGV point selection and validation during atomic commits. It computes per-platform bandwidth limits, tracks active planes/data rate, and programs/restricts memory operating points through PCODE or MMIO.
+- Important state/symbols: `struct intel_bw_state` is the global atomic object, carrying `pipe_sagv_reject`, `active_pipes`, `qgv_point_peakbw`, `qgv_points_mask`, per-pipe `data_rate[]`, and `num_active_planes[]`. `struct intel_qgv_info` and `struct intel_sa_info` encode memory-timing/bandwidth model inputs. Platform SA presets like `tgl_sa_info`, `mtl_sa_info`, `xe2_hpd_sa_info` drive the formulas.
+- Core logic: `intel_bw_init_hw()` selects platform-specific bandwidth model setup (`icl_get_bw_info()`, `tgl_get_bw_info()`, `dg2_get_bw_info()`, `xe2_hpd_get_bw_info()`). `intel_bw_atomic_check()` updates global BW state from per-CRTC data, checks SAGV eligibility, then picks allowed QGV/PSF points via `icl_find_qgv_points()` or `mtl_find_qgv_points()`. Pre/post plane update hooks (`icl_sagv_pre_plane_update()`, `icl_sagv_post_plane_update()`) enforce the required “mask before update, unmask after update” sequence.
+- Dependencies/integration: depends on DRM atomic global state helpers, `intel_crtc_bw_*()` inputs, DRAM description from `intel_dram_info()`, PCODE helpers (`intel_parent_pcode_*`), MMIO/uncore reads, and PM-demand users through `intel_bw_pmdemand_needs_update()` / `intel_bw_qgv_point_peakbw()`.
+- Risks: heavy platform/version branching means correctness depends on exact `DISPLAY_VER()` and platform flags; several formulas are heuristic or partially documented (`FIXME` around burst-length logic). Failures to read QGV/PSF info degrade capability; unsupported configurations return `-EINVAL`. Serialization around global state is critical because QGV masks are hardware-global and can change across nonblocking commits.
+- Study notes: useful entry points are `intel_bw_init_hw()`, `intel_bw_atomic_check()`, `intel_bw_can_enable_sagv()`, and the QGV readers (`dg1_mchbar_read_qgv_point_info()`, `icl_pcode_read_qgv_point_info()`, `mtl_read_qgv_point_info()`). The distinction between “allowed points” and the stored “mask of points to disable” is central.

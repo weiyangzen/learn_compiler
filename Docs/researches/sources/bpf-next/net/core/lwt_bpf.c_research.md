@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/net/core/lwt_bpf.c
+
+Source group: `group-004048-0d449f8275ac`
+Grouped report: `Docs/researches/groups/group-004048-0d449f8275ac_research.md`
+
+## `sources/bpf-next/net/core/lwt_bpf.c`
+Purpose: BPF-backed lightweight tunnel implementation for input, output, and xmit hooks, including userspace netlink state construction and optional IP encapsulation helpers. Important symbols: `struct bpf_lwt` holds three optional `bpf_prog` slots; `run_lwt_bpf()` executes a program under `bpf_net_ctx`, handles `BPF_OK`, `BPF_DROP`, `BPF_REDIRECT`, and `BPF_LWT_REROUTE`, and performs redirect only where allowed; `bpf_input()`, `bpf_output()`, and `bpf_xmit()` integrate these results with original dst callbacks or rerouting helpers; `bpf_build_state()` parses nested netlink attrs into a `lwtunnel_state`; `bpf_lwt_push_ip_encap()` prepends IPv4/IPv6 tunnel headers and adjusts GSO metadata. Dependencies/config: requires BPF program type checking (`LWT_IN/OUT/XMIT`), lwtunnel ops registration, route lookup APIs, skb headroom/COW helpers, and netlink attribute parsing; initialized by `subsys_initcall`. Integration role: provides programmable LWT behavior without dedicated per-protocol kernel modules. Risks/study notes: return-code handling is strict and illegal values drop packets; comparison logic currently falls back to program names because delete rebuilds can create distinct `bpf_prog` instances; GSO encapsulation support is intentionally limited mainly to TCP-based cases.

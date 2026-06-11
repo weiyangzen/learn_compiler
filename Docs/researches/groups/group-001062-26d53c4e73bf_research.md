@@ -1,0 +1,77 @@
+## `sources/bpf-next/drivers/block/drbd/drbd_nl.c`
+- Purpose: DRBD’s generic-netlink control plane. This file validates admin requests, maps them into DRBD state-machine operations, manages reply/error encoding, emits status dumps, and multicasts change notifications/events.
+- Important symbols/configuration:
+  - `drbd_pre_doit` / `drbd_post_doit`: per-command setup/teardown around netlink handlers. They allocate `drbd_config_context`, validate context attrs, resolve `device`/`resource`/`connection`, hold `kref`s, and always send the prepared reply skb.
+  - `drbd_genl_cmd_flags[]`: declares which commands require a minor/resource/connection and drives early validation in `drbd_adm_prepare`.
+  - Reply helpers `drbd_adm_send_reply`, `drbd_msg_put_info`, `drbd_msg_sprintf_info` centralize netlink reply formatting.
+  - Admin entrypoints cover most control operations: role changes, disk/net/resource options, attach/detach, connect/disconnect, resize, invalidate, status, timeout type, create/delete resource/minor.
+  - Metadata/device-size logic is concentrated in `drbd_md_set_sector_offsets`, `drbd_determine_dev_size`, `drbd_new_dev_size`, `drbd_check_al_size`, `sanitize_disk_conf`, and queue tuning in `drbd_reconsider_queue_parameters`.
+  - Notification/status paths include `drbd_adm_dump_*`, `drbd_bcast_event`, `notify_*`, and initial-state dump logic via remembered state snapshots.
+- Dependencies/integration:
+  - Pulls in DRBD core state, request, protocol, limits, and generated generic-netlink API headers; depends heavily on external helpers such as `_drbd_request_state*`, `drbd_md_*`, `drbd_bitmap_io`, `conn_request_state`, `drbd_send_*`, `drbd_find_resource`, and destroy callbacks.
+  - Integrates with kernel generic netlink, block queue limits, crypto shash allocation, usermode helpers, kthreads, RCU, IDR iteration, and kobject uevents.
+  - Acts as the bridge between userspace `drbdsetup`-style configuration and the internal DRBD state engine.
+- Risks:
+  - Concurrency is subtle: comments explicitly note reliance on global `genl_lock`; some handlers temporarily drop it (`drbd_adm_set_role`) and compensate with `kref`s and per-resource mutexes.
+  - Many paths combine RCU, spinlocks, mutexes, wait queues, and state transitions; attach/resize/detach code is especially race-sensitive.
+  - ABI/compatibility is spread across protocol-version checks and feature flags in connect/net-opts/resize paths; older-peer handling is easy to regress.
+  - Several operations synchronously wait for IO, bitmap work, helper execution, or worker-thread shutdown; deadlock avoidance is documented but intricate.
+  - Helper-script return codes (`fence-peer`, other khelpers) are treated as protocol inputs; broken helpers can leave IO frozen or force unexpected outdating behavior.
+- Study notes:
+  - Good follow-up clusters are: `drbd_config_context` parsing and generated netlink schemas; the DRBD state engine functions called here; metadata/bitmap persistence paths; notification consumers and wire-protocol negotiation.
+
+## `sources/bpf-next/drivers/block/drbd/drbd_polymorph_printk.h`
+- Purpose: typed logging wrappers for DRBD objects. The macros select the correct prefix format for `drbd_device`, `drbd_peer_device`, `drbd_resource`, or `drbd_connection` at compile time.
+- Important symbols/configuration:
+  - `drbd_printk(...)` uses nested `__builtin_choose_expr` plus `__builtin_types_compatible_p` to dispatch by pointer type.
+  - `dynamic_drbd_dbg(...)` mirrors that behavior for dynamic debug.
+  - `DEFINE_DYNAMIC_DEBUG_METADATA` / `__dynamic_pr_debug` / `DYNAMIC_DEBUG_BRANCH` are stubbed when `CONFIG_DYNAMIC_DEBUG` is absent, preserving call sites without feature support.
+  - Severity shorthands (`drbd_err`, `drbd_warn`, `drbd_info`, etc.) layer on top of `drbd_printk`.
+  - `D_ASSERT` and `expect` provide assertion-style diagnostics; `expect` returns a boolean and is rate-limited with `drbd_ratelimit()`.
+- Dependencies/integration:
+  - Assumes DRBD core structs expose `resource`, `name`, `vnr`, and `minor`.
+  - Wraps kernel `printk`, dynamic debug infrastructure, and ratelimit helpers.
+  - Used as the common logging surface across the DRBD subsystem; `drbd_nl.c` relies on these macros heavily.
+- Risks:
+  - This is macro-heavy and type-sensitive; incorrect object types fail via dedicated `*_wrong_object_type()` symbols, so compile-time behavior matters.
+  - Because dispatch is done in macros, argument side effects and type decay need care at call sites.
+  - Prefix formatting is part of operator-facing diagnostics; changing it affects log parsing and support workflows.
+- Study notes:
+  - This header is small but high leverage: understanding its type-dispatch pattern helps decode logging throughout the driver.
+
+## `sources/bpf-next/drivers/block/drbd/drbd_proc.c`
+- Purpose: `/proc` reporting for DRBD. It renders high-level device state plus optional detailed sync/verify progress and cache statistics through `seq_file`.
+- Important symbols/configuration:
+  - `drbd_seq_show` is the main formatter. It prints version/build info, iterates `drbd_devices`, shows connection/role/disk states, counters, queue/write-ordering indicators, and out-of-sync data.
+  - `drbd_get_syncer_progress` and `drbd_syncer_progress` compute and print sync/verify progress, estimated finish time, rolling/long-term speed, and optional sector-position details.
+  - `seq_printf_with_thousands_grouping` formats K/sec rates for readability.
+  - Output depth is controlled by `drbd_proc_details`; level `>=1` prints more progress/cache detail, `>=2` adds blocked-on-activity-log count.
+- Dependencies/integration:
+  - Depends on DRBD state enums/string helpers, bitmap counters, per-device sync markers, `first_peer_device(device)->connection`, and LRU-cache stats printers.
+  - Uses `seq_file`, procfs, IDR iteration, and RCU.
+  - It is read-only observability glue for operators, complementary to the richer netlink status paths in `drbd_nl.c`.
+- Risks:
+  - Many values are intentionally approximate/racy snapshots; comments call out race windows and estimation-only math.
+  - Progress math is carefully structured to avoid overflow/divide-by-zero on 32-bit systems; protocol or bitmap-scale changes could invalidate those assumptions.
+  - Output format is effectively user ABI for scripts and tooling reading `/proc/drbd`.
+- Study notes:
+  - Compare this with `nla_put_status_info` in `drbd_nl.c`: procfs is human-oriented, netlink is structured and richer.
+
+## `sources/bpf-next/drivers/block/drbd/drbd_protocol.h`
+- Purpose: DRBD wire-protocol ABI definition. It enumerates packet IDs, feature flags, and packed on-the-wire structs exchanged between peers.
+- Important symbols/configuration:
+  - `enum drbd_packet` defines command IDs for data path, meta socket, resync/verify, connection-state changes, trim/write-same/zeroes, and handshake packets.
+  - Header variants `p_header80`, `p_header95`, `p_header100` encode protocol-era differences, including volume-aware headers in newer versions.
+  - Feature flags `DRBD_FF_TRIM`, `DRBD_FF_THIN_RESYNC`, `DRBD_FF_WSAME`, `DRBD_FF_WZEROES` gate capability negotiation and optional fields/behavior.
+  - Core packet structs include `p_data`, `p_trim`, `p_wsame`, `p_block_ack`, `p_block_req`, `p_protocol`, `p_uuids`, `p_sizes`, `p_state`, and compressed bitmap encoding.
+  - Comments explicitly mark values/layouts as protocol-sensitive and tie many fields to version-specific semantics.
+- Dependencies/integration:
+  - Consumed by sender/receiver code and by config/runtime logic such as `drbd_nl.c` queue-limit negotiation and feature checks.
+  - Depends on shared DRBD constants like `UI_EXTENDED_SIZE`, `SHARED_SECRET_MAX`, `BM_BLOCK_SHIFT`, and `enum dds_flags`.
+  - Bridges kernel block semantics (`REQ_OP_DISCARD`, write zeroes, write same) into DRBD peer protocol representation.
+- Risks:
+  - This is strict ABI: enum values, field ordering, packing, and byte-order assumptions must remain stable unless protocol versioning changes.
+  - Some feature flags are overloaded (`DRBD_FF_WSAME` also implies larger max bio/discard behavior and extra `p_sizes` fields), which raises compatibility complexity.
+  - Several structs have flexible array tails or version-dependent interpretation; sender/receiver must agree exactly on protocol/features.
+- Study notes:
+  - For behavior, pair this header with the send/receive implementation and with the version/feature checks in `drbd_nl.c`; this file defines the contract, not the policy.

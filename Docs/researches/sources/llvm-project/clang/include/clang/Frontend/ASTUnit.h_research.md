@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/clang/include/clang/Frontend/ASTUnit.h
+
+Source group: `group-004802-ff930e1cdc4a`
+Grouped report: `Docs/researches/groups/group-004802-ff930e1cdc4a_research.md`
+
+## `sources/llvm-project/clang/include/clang/Frontend/ASTUnit.h`
+- Purpose: `ASTUnit` is Clang’s high-level container for a translation unit loaded either from source or serialized AST/PCH/module state. It bundles parsing state, diagnostics, preamble reuse, code completion caches, serialization, and AST accessors.
+- Important symbols/configuration: load/creation APIs (`create`, `LoadFromASTFile`, `LoadFromCompilerInvocation`, `LoadFromCompilerInvocationAction`, friend `CreateASTUnitFromCommandLine`); lifecycle APIs (`Reparse`, `ResetForParse`, `Save`, `serialize`); editor/indexing helpers (`CodeComplete`, top-level decl iteration, `findFileRegionDecls`, preprocessing-entity access); preamble/source mapping (`getMainBufferWithPrecompiledPreamble`, `mapLocationFromPreamble`, `mapLocationToPreamble`, `isInPreambleFileID`); enums `SkipFunctionBodiesScope`, `CaptureDiagsKind`, `WhatToLoad`; caching types `CachedCodeCompletionResult`, `ASTWriterData`; debug-only concurrency guard `ConcurrencyCheck`.
+- Dependencies: this header sits at the center of frontend infrastructure and pulls in AST, diagnostics, filesystem, source management, target options, precompiled preamble support, module loading, preprocessing record, code completion, and serialization bitcode/writer APIs.
+- Integration role: this is the core reusable TU abstraction for libclang-like workflows, IDE reparsing, completion, AST-file loading, and serialization. It bridges `CompilerInvocation`/`CompilerInstance` level machinery to a persistent object model.
+- Risks: ownership and lifetime are complex and explicitly called out by a FIXME around diagnostics option lifetime. The class mixes `unique_ptr`, `shared_ptr`, and `IntrusiveRefCntPtr`, so transfer semantics matter. It is not concurrency-safe except for debug assertions via `ConcurrencyCheck`. Preamble reuse/remapping makes location validity subtle, and cached completion/preamble state can go stale if rebuild logic is misunderstood.
+- Study notes: read this header in layers: first creation/load paths, then preamble management, then diagnostics/caching, then location remapping. The large private state explains why reparsing and completion are fast but also why API misuse can be hard to debug.

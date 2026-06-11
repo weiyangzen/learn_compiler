@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/net/ethernet/fealnx.c
+
+Source group: `group-002449-d47895d9322a`
+Grouped report: `Docs/researches/groups/group-002449-d47895d9322a_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/fealnx.c`
+Purpose: legacy PCI Ethernet driver for Myson/fealnx hardware, with manual ring management, bit-banged MII, timers for link management/reset, multicast filtering, and classic interrupt-driven RX/TX completion. Important symbols: tiny ring sizes (`TX_RING_SIZE=6`, `RX_RING_SIZE=12`), `struct fealnx_desc`, `struct netdev_private`, `fealnx_init_one()`, `netdev_open()`, `intr_handler()`, `netdev_rx()`, and PHY-type probing via `mdio_read()`. Dependencies/integration: PCI core, DMA coherent rings, generic MII/ethtool helpers, module params (`debug`, `rx_copybreak`, `multicast_filter_limit`, media options), and hard-coded register layout in this file. Risks: code is old-style and manually manages many race-prone states; there is at least one visibly suspicious identifier in disabled `two_buffer` code (`ep->pci_dev` instead of `np->pci_dev`); RX/TX recovery relies on timers and chip resets; stats and locking are coarse; ownership and descriptor handling are more fragile than modern NAPI-based drivers. Study notes: the driver supports multiple PHY vendors through per-PHY register decoding, does small-packet copybreak RX optimization, stops/restarts RX/TX around filter updates, and uses shared IRQ plus manual interrupt masking rather than NAPI.

@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/gpu/drm/i915/display/intel_bios.c
+
+Source group: `group-001647-b91224bedd7e`
+Grouped report: `Docs/researches/groups/group-001647-b91224bedd7e_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/i915/display/intel_bios.c`
+- Purpose: parses the Video BIOS Table (VBT/BDB) and translates firmware-provided display metadata into normalized `display->vbt` and `panel->vbt` state: ports, panel type, timings, backlight, eDP/PSR/DRRS/DSI/DSC capabilities, and debug exposure.
+- Important symbols/configuration: low-level BDB walkers (`_get_blocksize()`, `find_raw_section()`, `init_bdb_blocks()`), panel-type resolution (`get_panel_type()` with OpRegion/VBT/PNPID/fallback), panel parsers (`parse_lfp_*`, `parse_generic_dtd()`, `parse_edp()`, `parse_psr()`, `parse_mipi_*()`), device/port parsers (`parse_general_definitions()`, `parse_ddi_ports()`), lookup helpers (`intel_bios_encoder_*` family), and VBT acquisition/validation (`intel_bios_is_valid_vbt()`, `firmware_get_vbt()`, `oprom_get_vbt()`, `intel_bios_get_vbt()`).
+- Dependencies: DRM EDID/DSC/DP helpers, OpRegion and ROM accessors, runtime display info, GMBUS pin validation, `intel_vbt_defs.h` private structs, kernel firmware/debugfs/list utilities, and panel/CRTC state structures.
+- Integration role: `intel_bios_init()` runs early to populate global display VBT state and child device list; `intel_bios_init_panel_early/late()` fill per-panel state, including fixed modes and backlight/PSR/eDP data; many later subsystems query this file through helpers like `intel_bios_encoder_data_lookup()`, `intel_bios_hdmi_ddc_pin()`, and `intel_bios_get_dsc_params()`.
+- Risks: parser robustness matters because inputs are firmware-controlled and often malformed. This code carries many defensive checks, fixups, and fallbacks, but still contains implicit version assumptions, generated synthetic blocks (`generate_lfp_data_ptrs()`), and platform-specific port/pin remaps that are easy to regress. Sequence parsing for MIPI is particularly brittle because format versions differ and bad lengths can cascade.
+- Study notes: best mental model is three layers: acquire/validate raw VBT, copy selected BDB blocks into trusted internal storage, then derive normalized feature state. The `intel_bios_encoder_*` helpers are the externally relevant API; most of the file exists to make those answers reliable despite broken firmware.

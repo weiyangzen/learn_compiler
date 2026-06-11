@@ -1,0 +1,71 @@
+## `sources/bpf-next/drivers/pinctrl/pinctrl-ingenic.c`
+- Purpose: unified Ingenic pinctrl+pinmux+pinconf+GPIO+GPIO-IRQ driver spanning many SoC generations (`JZ4730` through `X2100`). Most of the file is static SoC description data; the reusable logic is in the lower half.
+- Important symbols/config:
+  - `enum jz_version`, `enabled_socs`, `is_soc_or_above()` gate nearly every register-path decision.
+  - `struct ingenic_chip_info` is the per-SoC ABI/config hub: bank count, register stride, version, group/function tables, pull-up/down capability bitmaps, optional `regmap_access_table`.
+  - `INGENIC_PIN_GROUP*` and `INGENIC_PIN_FUNCTION` macros build the pinctrl generic tables. `group_desc.data` is overloaded: either a small integer mux mode (`0..3`) or a per-pin mode array.
+  - Register families differ by generation: old JZ4730 paired 2-bit function/IRQ encodings, JZ4740/JZ4770 set/clear style GPIO blocks, X1000+ shadow programming (`REG_PZ_BASE`, `REG_PZ_GID2LD`), X1830/X2000 richer bias/slew/Schmitt controls.
+- Dependencies/integration:
+  - Relies on Linux generic pinctrl/pinmux/pinconf helpers (`pinctrl_generic_*`, `pinmux_generic_*`, `pinconf_generic_*`), `regmap`, GPIO core, IRQ core, OF child nodes, and platform resources.
+  - `ingenic_pinctrl_probe()` builds the regmap, registers all groups/functions, then walks child GPIO nodes and instantiates one `gpio_chip`+IRQ domain per bank via `ingenic_gpio_probe()`.
+  - OF matching is split between parent pinctrl compatibles (`ingenic_pinctrl_of_matches`) and child bank compatibles (`ingenic_gpio_of_matches`).
+- Core behavior:
+  - Pin muxing: `ingenic_pinmux_set_pin_fn()` and `ingenic_pinmux_set_mux()` translate generic function/group selections into register writes, with heavy SoC-specific branching.
+  - GPIO direction/value/IRQ: `ingenic_gpio_set_value()`, `irq_set_type()`, `ingenic_gpio_irq_*()`, and chained handler `ingenic_gpio_irq_handler()` expose each bank as a GPIO controller with per-pin IRQs.
+  - Pin config: `ingenic_pinconf_get()/set()` support bias, output level, and on newer SoCs Schmitt and slew rate.
+- Risks / notable visible issues:
+  - `jzpc->gc` is overwritten for each child GPIO bank in `ingenic_gpio_probe()`. Later `PIN_CONFIG_LEVEL` uses `jzpc->gc` to compute `pin - jzpc->gc->base`; that only works for the last probed bank and can misaddress pins from earlier banks.
+  - `x2000_pwm3_groups[] = { "pwm3-c", "pwm3-r", };` references `"pwm3-r"` but the defined group is `"pwm3-e"`. This looks like a concrete group-name typo in function wiring.
+  - `x1600_lcd_groups[]` includes `"lcd-no-pins"`, but no such group is defined in `x1600_groups`.
+  - The SoC tables are copy-paste heavy; visible examples like `x2000_mmc0_4bit_pins[] = { 0x74, 0x75, 0x75 }` deserve audit because table correctness directly defines mux ABI.
+- Study notes:
+  - Read this as two layers: large declarative SoC data tables first, then a compact cross-generation state machine below.
+  - The hardest part is register evolution across generations; following `is_soc_or_above()` branches is more useful than scanning every pin list.
+
+## `sources/bpf-next/drivers/pinctrl/pinctrl-k210.c`
+- Purpose: pinctrl/FPIOA driver for Canaan K210, where almost any function can be routed to any of 48 pins; it also exposes 8 pseudo-groups for IO power domains.
+- Important symbols/config:
+  - `struct k210_fpioa` mirrors the MMIO layout: `pins[48]`, `tie_en[8]`, `tie_val[8]`.
+  - Bit definitions (`K210_PC_*`) describe one pin’s full mode word: drive, OE/IE polarity, pull-up/down, slew, Schmitt, input inversion, etc.
+  - `k210_pcf_infos[]` is the function catalog. Each function has a default electrical mode via `mode_id`, converted through `k210_pinconf_mode_id_to_mode[]`.
+  - Custom pinconf params extend generic pinconf with `PIN_CONFIG_OUTPUT_INVERT` and `PIN_CONFIG_INPUT_INVERT`.
+  - DT `pinmux` cells are parsed with `K210_PG_FUNC` and `K210_PG_PIN` from `dt-bindings/pinctrl/k210-fpioa.h`.
+- Dependencies/integration:
+  - Uses Linux pinctrl core, generic DT config parsing, `pinctrl-utils`, `syscon` regmap for power-domain voltage selection, and two clocks (`ref`, optional `pclk`).
+  - `k210_fpioa_probe()` maps MMIO, enables clocks, resolves the sysctl power regmap/phandle, initializes tied inputs, then registers the pinctrl device.
+- Core behavior:
+  - Pinmux is fully crossbar-like: `k210_pinmux_get_function_groups()` returns all 48 pin groups for every function; `k210_pinmux_set_mux()` just writes the function+default mode into the selected pin register.
+  - Pinconf works by read/modify/write of the same per-pin register in `k210_pinconf_set_param()`.
+  - Group configs are special-cased: selectors `48..55` are voltage-domain groups and only accept `PIN_CONFIG_POWER_SOURCE`.
+  - `k210_fpioa_init_ties()` pre-enables tie-high inputs for functions whose default mode is `IN_TIE`.
+- Risks / notable visible issues:
+  - `#define K210_PC_BIAS_MASK (K210_PC_PU & K210_PC_PD)` uses `&`, yielding `0`; `PIN_CONFIG_BIAS_DISABLE` therefore clears nothing. This looks like a real bug and likely should be `|`.
+  - `PIN_CONFIG_BIAS_PULL_UP` / `PULL_DOWN` set one bit but do not clear the opposite bias bit, so repeated reconfiguration can leave both asserted unless hardware defines that safely.
+  - `k210_pinctrl_dt_subnode_to_map()` indexes `k210_pcf_infos[func]` without an explicit bounds check on `func` from DT.
+- Study notes:
+  - This driver is much less table-heavy than Ingenic: the essential model is “function ID + electrical mode in one 32-bit pin register.”
+  - The fake power-domain groups are an important design quirk; they are not muxable pins, only pinconf targets.
+
+## `sources/bpf-next/drivers/pinctrl/pinctrl-k230.c`
+- Purpose: DT-driven pinctrl driver for Canaan K230. Unlike K210’s fixed function catalog, this driver builds groups/functions dynamically from the device tree.
+- Important symbols/config:
+  - `K230_PC_*` and `K230_SHIFT_*` define the per-pin register format: Schmitt, drive strength, pull bias, output/input enable, power source (`MSC`), slew, mux select (`SEL`).
+  - `struct k230_pin_group` holds runtime-parsed group name, pin list, and per-pin `struct k230_pin_conf` entries.
+  - `struct k230_pmx_func` holds runtime-parsed function name plus its groups and `group_idx` backreferences.
+  - `k230_pins[]` is a static 64-pin descriptor array; actual mux topology comes from DT `pinmux` properties under function/group nodes.
+- Dependencies/integration:
+  - Uses pinctrl generic interfaces, `regmap` over MMIO, OF parsing, and module-platform-driver registration.
+  - `k230_pinctrl_probe()` maps MMIO, creates the regmap, parses DT into `info->functions`/`info->groups`, then registers the pinctrl provider.
+- Core behavior:
+  - `k230_pinctrl_parse_dt()` counts child functions/groups, allocates runtime tables, and parses each group’s `pinmux` list. Each cell encodes `pin = mux_data >> 8`, `func = mux_data & 0xff`.
+  - `k230_set_mux()` programs each pin’s `K230_PC_SEL` field from the group’s stored `func` and stores the chosen group in `k230_pins[pins[cnt]].drv_data` for debug display.
+  - `k230_dt_node_to_map()` converts a function node into one mux map per group plus one pin-config map per pin, reusing config arrays parsed earlier.
+  - Pinconf get/set expose drive, bias, OE/IE, power source, slew, and Schmitt directly from/to the per-pin register.
+- Risks / notable visible issues:
+  - `k230_pinctrl_parse_functions()` uses `static unsigned int idx, i;` for parsing state. Static locals here are shared across calls/probes and are not reset, which can corrupt parsing if multiple devices ever probe or reprobe.
+  - `k230_dt_node_to_map()` assumes the DT node name is a function name (`k230_name_to_funtion(info, np_config->name)`); the binding is therefore naming-sensitive.
+  - `PIN_CONFIG_BIAS_PULL_UP` and `PULL_DOWN` set bits but do not clear the opposite bias bit first; mutually exclusive bias state depends on caller discipline.
+  - `k230_pinconf_set_param()` accepts raw drive-strength bitfield values, not physical units, so DT/userspace must know hardware encoding.
+- Study notes:
+  - This driver’s main idea is runtime topology from DT rather than large in-driver SoC tables.
+  - The parse path (`child_count` -> `parse_functions` -> `parse_groups`) is the key to understanding both mux registration and later DT map generation.

@@ -1,0 +1,15 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/dcn/dcn_3_2_0_sh_mask.h`
+
+This chunk is a generated-style AMD DCN 3.2 register field header. It defines C preprocessor constants for bit shifts and masks for C20 PHY lane always-on digital TX/RX registers, mainly under `C20_PHY_CR0_RAWLANEAON{0,1,2}_DIG_*`. The file provides no functions or data structures in this view; its purpose is symbolic access to hardware register fields.
+
+Important visible symbols are `*_SHIFT` and `*_MASK` macros. Most fields target 16-bit register layouts, with masks such as `0x00FFL`, `0xFF00L`, `0x0001L`, and `0xFFFFL`. Covered areas include RX/TX DCC calibration codes, PLL DCC banks for `MPLLA`/`MPLLB`, calibration done flags, startup/continuous algorithm skip controls, adaptation banks, DFE tap values and offsets, IQ calibration/adaptation controls, signal detect controls, CDR detector/recovery controls, override input/output registers, lane mode, power-up done, and SRAM recovery controls.
+
+The naming pattern is the main integration contract: consumers can combine a register value with `FIELD_MASK` and `FIELD_SHIFT` to extract or program individual hardware fields. The lane suffixes indicate repeated register layouts across lane instances: `RAWLANEAON0`, `RAWLANEAON1`, and beginning of `RAWLANEAON2`. Banked variants such as `BANK_0` through `BANK_3` expose duplicated calibration/adaptation state for recalibration or rate-specific storage.
+
+Dependencies are implicit: this header is meant to be included by AMDGPU/DCN register access code that already knows the corresponding register addresses, likely from paired offset headers. It depends only on the C preprocessor and integer literal semantics; no external library symbols are visible here.
+
+Integration role is low-level ABI/hardware-description support. These constants must match the ASIC register specification exactly, because driver code will use them for MMIO or indexed PHY register programming. The macros are especially relevant to display PHY bring-up, link training, calibration, adaptation, and debug/override flows.
+
+Risks are mostly correctness and maintainability risks. A single wrong mask or shift can silently corrupt adjacent hardware fields. Reserved-bit masks are defined but do not enforce preserving reserved bits; callers must still perform read-modify-write carefully. The repeated lane and bank blocks make copy-generation errors hard to spot manually. The chunk begins with a dangling partial line and ends mid-definition after `C20_PHY_CR0_RAWLANEAON2_DIG_RX_REF_EO_VDAC_OFST`, so this is only a partial view and should not be treated as complete file coverage.
+
+Study notes: read these macros by splitting names into `register__field__SHIFT/MASK`. Most registers are 16-bit fields packed into low/high bytes or single-bit enables. The `SKIP_*` controls appear to disable pieces of startup or continuous calibration/adaptation. `*_CAL_DONE`, `*_ADAPT_DONE`, and `*_VLD` fields are status/valid bits. `*_OVRD_*` fields are override value plus override enable pairs, which is a common hardware-control pattern and should be handled with extra care in driver writes.

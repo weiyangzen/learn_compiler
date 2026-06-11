@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/drivers/net/usb/kaweth.c
+
+Source group: `group-002708-3770ce1aa27a`
+Grouped report: `Docs/researches/groups/group-002708-3770ce1aa27a_research.md`
+
+## `sources/bpf-next/drivers/net/usb/kaweth.c`
+- Purpose: standalone USB Ethernet driver for Kawasaki KL5KUSB101-based adapters, including firmware download/trigger support for devices that boot without active network firmware.
+- Important symbols/configuration: `struct kaweth_device` owns URBs, coherent buffers, firmware scratch space, packet filter state, and suspend/close flags. Vendor commands like `KAWETH_COMMAND_GET_ETHERNET_DESC`, `SET_PACKET_FILTER`, `SET_URB_SIZE`, `SET_SOFS_WAIT`, and `SCAN` define the device control plane. Firmware filenames are declared with `MODULE_FIRMWARE(...)`.
+- Bring-up flow: `kaweth_probe()` validates bulk/int endpoints, resets the device, conditionally downloads four firmware blobs plus a trigger block when `bcdDevice` high byte is zero, then reads `struct kaweth_ethernet_configuration`, programs URB size / SOF wait / receive filter, allocates URBs and coherent buffers, and registers an Ethernet netdev.
+- Data path details: RX URBs carry a private 2-byte little-endian length prefix; `kaweth_usb_receive()` validates status and length, allocates/skb-aligns, copies payload, and resubmits. TX prepends the same 2-byte length in `kaweth_start_xmit()` via `skb_cow_head()`, submits a bulk URB, and frees skb in completion. An interrupt URB reports link changes through `int_callback()`.
+- Dependencies/integration: uses raw USB/netdev APIs instead of usbnet, firmware loader API, delayed work for low-memory URB resubmission, and autosuspend hooks. Receive-mode changes are split between `ndo_set_rx_mode` bookkeeping (`kaweth_set_rx_mode`) and actual control message emission (`kaweth_async_set_rx_mode`).
+- Risks: `kaweth_async_set_rx_mode()` silently drops pending filter changes when called with `may_sleep == false` because it zeroes `packet_filter_bitmap` before returning; from visible code that means `kaweth_start_xmit()` can clear a queued update without sending it. `kaweth_probe()` sets `rv = -EIO` early and many later error paths return that even after other failures, reducing diagnostic fidelity. Firmware download failures intentionally free and abort, so devices may disappear/re-enumerate mid-probe by design.
+- Study notes: this file mixes protocol driver, firmware loader, and netdev implementation in one unit. The most important sections for understanding behavior are firmware staging (`kaweth_download_firmware()` / `kaweth_trigger_firmware()`), RX/TX private framing, and suspend/low-memory URB resubmission logic.

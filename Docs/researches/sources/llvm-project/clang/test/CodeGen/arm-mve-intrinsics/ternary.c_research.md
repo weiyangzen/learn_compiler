@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/clang/test/CodeGen/arm-mve-intrinsics/ternary.c
+
+Source group: `group-005742-d8fdda536ec5`
+Grouped report: `Docs/researches/groups/group-005742-d8fdda536ec5_research.md`
+
+## `sources/llvm-project/clang/test/CodeGen/arm-mve-intrinsics/ternary.c`
+Purpose: verifies ternary MVE arithmetic lowering, especially fused multiply-add/subtract families, scalar-lane splats, saturating doubling multiply-accumulate forms, and predicated `_m` variants. The key configuration dimension is strict vs non-strict FP: non-strict paths check plain `llvm.fma.*` or native IR ops, while `-frounding-math -fexperimental-strict-floating-point` forces `llvm.arm.mve.fma.*` and attaches strict-FP attributes; `sroa` is used instead of `mem2reg`. Dependencies are `<arm_mve.h>` and LLVM intrinsics for MVE FP, predication, `vmla`, `vmlas`, `vqdmlah`, `vqdmlash`, `vqrdmlah`, and `vqrdmlash`; scalar `_n_` forms are validated by explicit splat construction or scalar-to-`i32` extension. Integration role: this file checks that Clang preserves semantic distinctions among overloaded ACLE calls, immediate/scalar broadcast forms, and masked updates, especially under strict floating-point mode where backend-visible opcode choice matters. Risks/study notes: this file is a good map of where Clang chooses generic IR (`mul`/`add`, `llvm.fma`) versus target intrinsics; for masked scalar forms, watch the difference between true predicated intrinsics and “compute then `select`” patterns, which reflects frontend semantic choices.

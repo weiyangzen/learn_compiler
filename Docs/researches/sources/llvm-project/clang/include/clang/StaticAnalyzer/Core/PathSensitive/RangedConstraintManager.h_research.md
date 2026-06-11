@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/clang/include/clang/StaticAnalyzer/Core/PathSensitive/RangedConstraintManager.h
+
+Source group: `group-004816-ec8260c3fce2`
+Grouped report: `Docs/researches/groups/group-004816-ec8260c3fce2_research.md`
+
+## `sources/llvm-project/clang/include/clang/StaticAnalyzer/Core/PathSensitive/RangedConstraintManager.h`
+Purpose: declares a range-based constraint domain layered on top of `SimpleConstraintManager`. Important symbols/configuration: immutable `Range`, persistent `RangeSet` with its `Factory`, `ConstraintMap` state trait, and abstract `RangedConstraintManager` hooks such as `assumeSymNE/EQ/LT/...` and inclusive-range helpers. Dependencies: `ProgramState`, `ProgramStateTrait`, `SimpleConstraintManager`, `APSInt`, `BasicValueFactory`, LLVM `FoldingSet` and bump allocators. Integration role: provides the standard integer-range solver substrate used to represent symbol domains, simplify symbolic expressions, and persist constraints in program state. Risks: correctness relies on persistent `APSInt` storage and consistent signedness/bitwidth pinning; truncation casting is explicitly non-invertible; performance and precision hinge on union/intersection algorithms and cache reuse in `Factory`. Study notes: treat `RangeSet` as the key data structure; the manager interface separates generic dispatch from backend-specific handling of adjusted symbols and relation kinds.

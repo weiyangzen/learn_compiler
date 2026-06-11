@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/s390/net/qeth_core.h
+
+Source group: `group-003162-47c7de70848c`
+Grouped report: `Docs/researches/groups/group-003162-47c7de70848c_research.md`
+
+## `sources/bpf-next/drivers/s390/net/qeth_core.h`
+- Purpose: primary internal header for the s390 `qeth` core driver. It defines driver state, on-wire TX header layouts, QDIO queue/buffer abstractions, command/response plumbing, card/channel lifecycle enums, and the exported core API used by layer-2/layer-3 discipline modules.
+- Important symbols/configuration: `struct qeth_card` is the central object tying together CCW channels, `net_device`, QDIO state, workqueues, local-address caches, and discipline callbacks. QDIO TX/RX is modeled through `struct qeth_qdio_info`, `struct qeth_qdio_q`, `struct qeth_qdio_out_q`, `struct qeth_qdio_out_buffer`, and buffer-pool helpers. Hardware-visible packet headers are `struct qeth_hdr_layer2`, `struct qeth_hdr_layer3`, `struct qeth_hdr_ext_tso`, and `struct qeth_hdr_tso`, with many flag enums/macros (`QETH_HDR_*`, `QETH_LAYER2_FLAG_*`, header IDs). Transport/control plumbing centers on `struct qeth_cmd_buffer`, `struct qeth_reply`, and inline helpers such as `__ipa_cmd()`, `__ipa_reply()`, and `__ccw_from_cmd()`.
+- Dependencies: heavily tied to Linux networking (`sk_buff`, `net_device`, routing/dst, NAPI), s390 channel/QDIO infrastructure (`ccw_device`, `qdio_buffer`, `qaob`), and protocol constants/types from [`qeth_core_mpc.h`](sources/bpf-next/drivers/s390/net/qeth_core_mpc.h).
+- Integration role: this file is the contract between `qeth_core_main.c`, discipline-specific drivers, and protocol definitions. Exported declarations like `qeth_send_ipa_cmd()`, `qeth_xmit()`, `qeth_poll()`, `qeth_setup_discipline()`, and feature helpers show that most runtime behavior hangs off structures and flags declared here.
+- Risks: this header contains many packed/on-wire structs and pointer/arithmetic macros, so small layout changes are ABI-sensitive. Several helpers assume correct locking/RCU context (`qeth_dst_check_rcu()`, local-address hash access). The queue/buffer state machine relies on atomics plus external locking discipline. One macro is suspicious: `QETH_CARD_MESSAGE(card, text...)` passes `level` without taking it as a parameter, which looks error-prone if ever used.
+- Study notes: read this file as the driver map. Start with `qeth_card`, then `qeth_qdio_*`, then `qeth_cmd_buffer`, then the L2/L3 header structs. The inline VLAN/next-hop comparison helpers explain later TX coalescing/bulk-send logic.

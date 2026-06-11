@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/net/ipv4/ipmr.c
+
+Source group: `group-004067-8dcc784082e9`
+Grouped report: `Docs/researches/groups/group-004067-8dcc784082e9_research.md`
+
+## `sources/bpf-next/net/ipv4/ipmr.c`
+- Purpose: IPv4 multicast routing core. It manages per-net multicast routing tables (`mr_table`), VIFs, multicast forwarding cache entries (MFCs), unresolved-route upcalls to user space, PIM register handling, `/proc` views, rtnetlink operations, and socket/ioctl control plane entry points.
+- Important symbols: `mrt_lock` protects VIF table and mroute socket state; `mfc_unres_lock` protects unresolved MFC queue; `ipmr_rules_init()` / `ipmr_notifier_init()` install per-net routing-rule and fib notifier plumbing; `vif_add()` / `vif_delete()` manage multicast virtual interfaces; `ipmr_mfc_add()` / `ipmr_mfc_delete()` manage resolved cache entries; `ip_mr_input()` / `ip_mr_output()` are the main forwarding hooks; `ipmr_cache_unresolved()` / `ipmr_cache_report()` bridge cache misses to mrouted/netlink.
+- Dependencies: heavily relies on generic multicast-routing helpers from `mroute_base.h`/`mr_*` APIs, fib rules, rtnetlink, RCU, rhashtable, timers, netdevice lifecycle, IGMP/PIM headers, and raw IGMP sockets. Optional behavior is gated by `CONFIG_IP_MROUTE_MULTIPLE_TABLES`, `CONFIG_IP_PIMSM_V1`, `CONFIG_IP_PIMSM_V2`, `CONFIG_PROC_FS`, and `CONFIG_NET_SWITCHDEV`.
+- Integration role: this is the IPv4-specific front-end around shared mr-table infrastructure. User space programs configure it via `setsockopt(MRT_*)`, `ioctl(SIOCGET*)`, and rtnetlink route/link messages; packet path calls it from IPv4 multicast input/output processing; it also emits fib/vif/MFC notifications and route-cache reports over rtnetlink.
+- Risks: concurrency is subtle because resolved state is mostly RCU-read-side while unresolved state uses a separate spinlock and netdevice lifetime spans RTNL + RCU + tracker refs; several WRITE_ONCE/READ_ONCE pairs are critical for `mroute_reg_vif_num` and `maxvif`; cache-miss queue length is intentionally capped (`qlen > 3`), so overload drops are expected; forwarding correctness depends on parent-VIF consistency and TTL threshold programming from user space.
+- Study notes: follow one control-flow at a time: `MRT_INIT` -> `MRT_ADD_VIF`/`MRT_ADD_MFC`, then packet miss path `ip_mr_input()` -> `ipmr_cache_unresolved()` -> userspace add -> `ipmr_cache_resolve()`. The multiple-tables branch mostly swaps single-pointer access for fib-rule-selected table lookup.

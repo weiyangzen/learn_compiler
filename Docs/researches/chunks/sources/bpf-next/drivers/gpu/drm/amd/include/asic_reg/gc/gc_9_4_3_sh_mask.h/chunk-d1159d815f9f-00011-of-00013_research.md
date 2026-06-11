@@ -1,0 +1,15 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/gc/gc_9_4_3_sh_mask.h`
+
+This chunk is a generated-style AMD GPU register bitfield mask header for GFX/GC 9.4.3 hardware. It defines `#define` constants for register field shifts and masks, mainly performance counter, RLC, SPM, clock/power-gating, VM/L2/TLB, and SERDES control/status registers. There are no functions or types here; the file is consumed by driver C code that programs MMIO registers using these symbolic bit positions.
+
+Important symbol families include `*_PERFCOUNTER*_SELECT`, `*_PERFCOUNTER*_CFG`, and `*_PERFCOUNTER_RSLT_CNTL` for selecting performance events, modes, counter ranges, start/stop triggers, enable/clear bits, and saturation behavior. Covered blocks include `GRBM`, `WD`, `IA`, `VGT`, `PA_SU`, `PA_SC`, `SPI`, `SQ`, `SX`, `GDS`, `TA`, `TD`, `TCP`, `TCC`, `TCA`, `CB`, `DB`, `RMI`, `ATC_L2`, `MC_VM_L2`, and `L2TLB`.
+
+The RLC/SPM section is especially broad. It defines ring buffer setup fields such as `RLC_SPM_PERFMON_RING_BASE_LO/HI`, `RLC_SPM_PERFMON_RING_SIZE`, segment sizing, mux-select address/data fields, sample delays per block, interrupt control/status, memory control, and IOV perf counter access fields. RLC control/status fields cover safe mode handshakes, microcode flags, GPM timers, thread enable/reset/priority, load balancing, power gating, clock counting, SERDES read/write control, scratch/data registers, SRM command registers, and busy/status reporting.
+
+Dependencies are implicit: users need the corresponding register address header and common AMDGPU bitfield helpers/macros to combine these masks with values. This file supplies only field layout, not register addresses, accessors, sequencing rules, or valid enumerated values.
+
+Integration role is hardware ABI-like: these constants encode the exact GC 9.4.3 register contract expected by the kernel driver. Code that initializes power management, RLC firmware interaction, performance monitoring, profiling, virtualization counters, or debug/status paths can use these names instead of raw literals.
+
+Risks are mostly correctness and hardware-safety risks. A wrong mask or shift can silently program the wrong register field, corrupt neighboring reserved bits, misconfigure counters, break power-gating flows, or cause unreliable performance data. Several registers expose reserved masks; writes should preserve reserved fields unless hardware documentation says otherwise. Similar-looking repeated blocks are not always identical, for example some counters use 6-, 7-, 8-, 9-, or 10-bit `PERF_SEL` fields, and `TCC/TCA *_SELECT1` place `PERF_MODE2` and `PERF_MODE3` differently than many other blocks.
+
+Study notes: read this as a register schema, not executable logic. Track each macro as `REGISTER__FIELD__SHIFT` plus `REGISTER__FIELD_MASK`. Pay attention to repeated counter patterns: low fields usually hold event select values, high nibbles often hold `PERF_MODE`, and mid fields often hold `CNTR_MODE` or secondary event selects. For RLC/SPM, separate setup registers, live status registers, command registers, and data windows before reasoning about driver flows.

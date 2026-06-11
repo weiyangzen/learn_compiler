@@ -1,0 +1,14 @@
+# Research: sources/bpf-next/fs/ntfs3/fsntfs.c
+
+Source group: `group-003636-560543c4ae5d`
+Grouped report: `Docs/researches/groups/group-003636-560543c4ae5d_research.md`
+
+## `sources/bpf-next/fs/ntfs3/fsntfs.c`
+- Purpose: core NTFS3 filesystem support layer for record fixups, system-file discovery (`$Extend`, `$Secure`, `$ObjId`, `$Reparse`), cluster/MFT allocation, raw run/block I/O, volume dirty-state management, security descriptor validation/storage, reparse/object-id indexing, Windows-name validation, and volume label updates.
+- Important symbols/config: global NTFS metadata names (`NAME_MFT`, `NAME_EXTEND`, `I30_NAME`, `SII_NAME`, `SDH_NAME`, etc.) define well-known file/stream/index identifiers; `CONFIG_NTFS3_LZX_XPRESS` gates `WOF_NAME`; `NTFS_FLAGS_*`, `MFT_REC_*`, `SecurityDescriptorsBlockSize`, `NTFS_MIN_MFT_ZONE`, `ALLOCATE_*` drive behavior.
+- Key implementation points: `ntfs_fix_pre_write()` / `ntfs_fix_post_read()` implement Update Sequence Array protection on multi-sector records; `ntfs_extend_init()` wires optional `$Extend` children into `sbi`; `ntfs_loadlog_and_replay()` loads `$MFT`, replays `$LogFile`, and optionally wipes initialized log space with `ntfs_bio_fill_1()`.
+- Allocation/integration role: `ntfs_look_for_free_space()`, `ntfs_check_free_space()`, `ntfs_extend_mft()`, `ntfs_look_free_mft()`, `ntfs_mark_rec_free()`, `mark_as_free_ex()`, and `run_deallocate()` maintain both data-cluster and MFT-record bitmaps and the reserved MFT zone; these are foundational for create/unlink/attribute growth paths in `inode.c` and index growth in `index.c`.
+- Raw I/O path: `ntfs_sb_write[_run]()`, `ntfs_bread[_run]()`, `ntfs_read_run_nb_ra()`, `ntfs_get_bh()`, `ntfs_write_bh()`, `ntfs_read_write_run()`, and `ntfs_vbo_to_lbo()` bridge runlists to buffer_heads/page cache; these routines are the common substrate for metadata writes, security stream access, and index buffer I/O.
+- Security/reparse/object-id role: `ntfs_security_init()`, `ntfs_get_security_by_id()`, and `ntfs_insert_security()` parse `$Secure::{SII,SDH,SDS}` and deduplicate descriptors by `security_hash()`; `ntfs_reparse_init()`, `ntfs_objid_init()`, `ntfs_insert_reparse()`, `ntfs_remove_reparse()`, `ntfs_objid_remove()` attach index helpers for higher-level create/remove flows.
+- Risks: many routines depend on lock ordering across `ni_lock`, bitmap rwsems, and run locks; several paths intentionally repair or tolerate damage (`-E_NTFS_FIXUP`, reserved-record scanning), so corrupt-media handling is subtle; `ntfs_insert_security()` performs multi-step SDS + index updates without an obvious local rollback for every partial failure.
+- Study notes: this file is the best map of `ntfs_sb_info` responsibilities; follow `ntfs_set_state()` for dirty-bit semantics and `valid_windows_name()` for Windows-compatibility enforcement used during create/rename.

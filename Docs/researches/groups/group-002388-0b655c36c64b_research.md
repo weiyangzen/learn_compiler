@@ -1,0 +1,133 @@
+## `sources/bpf-next/drivers/net/ethernet/amd/xgbe/xgbe-common.h`
+- Purpose: central hardware definition header for the AMD XGBE driver. It declares register offsets, bitfield layouts, constant values, MDIO/vendor register numbers, descriptor field encodings, and the MMIO/MDIO accessor macros used across the driver.
+- Important symbols/config:
+  - Register spaces: DMA (`DMA_*`), MAC (`MAC_*`), MMC, MTL, PCS/XPCS, SerDes (`SIR*`, `RXTX_*`), MAC-control/XP, I2C.
+  - Descriptor layouts: `RX_NORMAL_DESC*`, `TX_NORMAL_DESC*`, `TX_CONTEXT_DESC*`, plus packet-attribute/error bitfields used by software state.
+  - Generic bitfield helpers: `GET_BITS`, `SET_BITS`, little-endian variants, and typed wrappers such as `XGMAC_IOREAD_BITS`, `XGMAC_DMA_IOWRITE_BITS`, `XMDIO_READ/WRITE`.
+- Dependencies:
+  - Linux MMIO/endianness primitives such as `ioread32`, `iowrite32`, `le32_to_cpu`, `cpu_to_le32`, `BIT`.
+  - Driver-private objects with mapped register bases and callbacks: `_pdata->xgmac_regs`, `xpcs_regs`, `xprop_regs`, `xi2c_regs`, `sir*`, `rxtx_regs`, and `hw_if.read_mmd_regs/write_mmd_regs`.
+- Integration role: this is the ABI contract between the driver and the MAC/DMA/PCS hardware. All later `.c` files are written in terms of these symbolic fields instead of raw literals.
+- Risks:
+  - Macro-heavy interface is not type-safe; incorrect prefix/field pairing silently produces wrong register programming.
+  - `SET_BITS`-style masks use `0x1 << width`; safe for current narrow fields, but would be undefined for full-width fields.
+  - Accessors perform read-modify-write without implicit locking; callers must provide serialization where needed.
+- Study notes:
+  - Learn the naming pattern: `<REG>_<FIELD>_{INDEX,WIDTH}` feeds the `XGMAC_*BITS` macros.
+  - The header also documents hardware-generation differences, especially PCS windowing and MDIO/vendor registers.
+
+## `sources/bpf-next/drivers/net/ethernet/amd/xgbe/xgbe-dcb.c`
+- Purpose: DCBNL glue for IEEE ETS/PFC configuration and DCBX capability exposure.
+- Important symbols/config:
+  - ETS handlers: `xgbe_dcb_ieee_getets`, `xgbe_dcb_ieee_setets`.
+  - PFC handlers: `xgbe_dcb_ieee_getpfc`, `xgbe_dcb_ieee_setpfc`.
+  - DCBX mode: `xgbe_dcb_getdcbx`, `xgbe_dcb_setdcbx`.
+  - Exported ops table: `xgbe_dcbnl_ops`, returned by `xgbe_get_dcbnl_ops`.
+- Dependencies:
+  - Linux DCB userspace API types from `net/dcbnl.h`.
+  - Driver state in `struct xgbe_prv_data`: `hw_feat.tc_cnt`, cached `ets`/`pfc`, `num_tcs`, and hardware callbacks `config_dcb_tc` / `config_dcb_pfc`.
+- Integration role:
+  - Validates user-supplied DCB state, persists it in `pdata`, then asks hardware-facing code in `xgbe-dev.c` to reprogram queues/fifos/flow control.
+- Risks:
+  - ETS only accepts `STRICT` and `ETS`; any other TSA is rejected.
+  - ETS weights must sum to 100 if any TC uses ETS.
+  - PFC enable mask is bounded by reported traffic-class count; bad masks are rejected early.
+- Study notes:
+  - This file is policy/validation only; actual register programming lives in hardware callbacks.
+  - `devm_kzalloc` makes ETS/PFC lifetime match the device, not the specific netdev configuration session.
+
+## `sources/bpf-next/drivers/net/ethernet/amd/xgbe/xgbe-debugfs.c`
+- Purpose: debugfs interface for ad hoc register inspection and modification of XGMAC, XPCS/MDIO, XP property, and I2C blocks.
+- Important symbols/config:
+  - Shared parsers: `xgbe_common_read`, `xgbe_common_write`.
+  - Per-block file ops for register address/value pairs: `xgmac_*`, `xpcs_*`, `xprop_*`, `xi2c_*`.
+  - Lifecycle: `xgbe_debugfs_init`, `xgbe_debugfs_exit`, `xgbe_debugfs_rename`.
+- Dependencies:
+  - Linux debugfs, simple file helpers, `kasprintf`, `kstrtouint`.
+  - Hardware access macros from `xgbe-common.h`: `XGMAC_IOREAD/WRITE`, `XMDIO_READ/WRITE`, `XP_IOREAD/WRITE`, `XI2C_IOREAD/WRITE`.
+  - `pdata` debugfs scratch fields like `debugfs_xgmac_reg`, `debugfs_xpcs_mmd`, `debugfs_xprop_reg`.
+- Integration role:
+  - Gives developers a live escape hatch for register-level debugging without recompiling the driver.
+  - Conditionally exposes XP/I2C and AN workaround knobs based on mapped resources and `vdata` flags.
+- Risks:
+  - Raw write access is powerful and unsafe; incorrect values can desynchronize or hang hardware.
+  - No range validation on user-selected register offsets/MMDs beyond integer parsing.
+  - Read/write helpers require single-shot access (`*ppos == 0`) and fixed small input buffers.
+- Study notes:
+  - XPCS accesses here go through MDIO callback path, not direct MMIO windowing, which makes it useful for validating that higher-level MDIO plumbing works.
+  - Debugfs directory name tracks netdev rename via `xgbe_debugfs_rename`.
+
+## `sources/bpf-next/drivers/net/ethernet/amd/xgbe/xgbe-desc.c`
+- Purpose: allocation, DMA mapping, initialization, and teardown of Tx/Rx descriptor rings and their per-descriptor software metadata.
+- Important symbols/config:
+  - Ring lifetime: `xgbe_init_ring`, `xgbe_free_ring`, `xgbe_alloc_ring_resources`, `xgbe_free_ring_resources`.
+  - Rx page management: `xgbe_alloc_pages`, `xgbe_set_buffer_data`, `xgbe_map_rx_buffer`.
+  - Descriptor wrappers: `xgbe_wrapper_tx_descriptor_init`, `xgbe_wrapper_rx_descriptor_init`.
+  - Tx mapping: `xgbe_map_tx_skb`.
+  - Cleanup/export: `xgbe_unmap_rdata`, `xgbe_init_function_ptrs_desc`.
+- Dependencies:
+  - DMA API (`dma_alloc_coherent`, `dma_map_single`, `skb_frag_dma_map`, `dma_unmap_*`), page allocator, NUMA helpers.
+  - Ring/channel abstractions and helper macro `XGBE_GET_DESC_DATA`.
+  - Hardware callbacks `tx_desc_init` / `rx_desc_init` supplied by `xgbe-dev.c`.
+- Integration role:
+  - Bridges Linux skb/page objects to hardware descriptor memory.
+  - Supplies the descriptor-side function table consumed by the core driver.
+- Risks:
+  - Rx wrapper breaks out of the setup loop on mapping failure but still proceeds to `rx_desc_init`; partial-ring initialization is a key path to inspect when studying failure handling.
+  - Tx mapping uses multiple DMA segments and optional context-descriptor reservation; descriptor accounting must stay aligned with `xgbe_dev_xmit`.
+  - Page ownership is subtle: `pa` vs `pa_unmap` determines which descriptor eventually unmaps a shared page allocation.
+- Study notes:
+  - The design intentionally amortizes Rx allocations by carving multiple buffers out of a mapped page allocation.
+  - `rdata->skb` is stored only in the last Tx descriptor for a packet, matching cleanup-on-completion semantics.
+
+## `sources/bpf-next/drivers/net/ethernet/amd/xgbe/xgbe-dev.c`
+- Purpose: hardware-facing engine room of the driver. It programs DMA/MTL/MAC/PCS state, manages descriptor contents, handles MDIO/XPCS access variants, RSS/DCB/VLAN/flow-control policy application, and exposes the `hw_if` callback table.
+- Important symbols/config:
+  - Device init/stop path: `xgbe_init`, `xgbe_exit`, `__xgbe_exit`, `xgbe_flush_tx_queues`.
+  - Tx/Rx enablement and power state: `xgbe_enable_tx/rx`, `xgbe_disable_tx/rx`, `xgbe_powerup_*`, `xgbe_powerdown_*`.
+  - Descriptor programming: `xgbe_tx_desc_init/reset`, `xgbe_rx_desc_init/reset`, `xgbe_dev_xmit`, `xgbe_dev_read`.
+  - Queueing/offload config: RSS (`xgbe_enable_rss`, `xgbe_write_rss_reg`), DCB/PFC (`xgbe_config_dcb_tc`, `xgbe_config_dcb_pfc`), VLAN, checksum, VXLAN, split-header, flow control, FIFO sizing, queue mapping.
+  - MDIO/XPCS access layers: `xgbe_read/write_mmd_regs_v1/v2/v3`, external MDIO clause 22/45 helpers.
+  - Export hook: `xgbe_init_function_ptrs_dev`.
+- Dependencies:
+  - Register macros and descriptor bitfields from `xgbe-common.h`.
+  - Linux netdev, DMA, PHY, PCI, CRC, MDIO, completion and locking primitives.
+  - Platform data in `pdata->vdata` for hardware-version quirks: XPCS access mode, ECC support, prefetch, MMIO mapping differences, SMN access.
+  - External SMN helpers from `xgbe-smn.h`.
+- Integration role:
+  - This file translates high-level driver state into register writes and descriptor contents.
+  - `xgbe-drv.c` orchestrates lifecycle around it; `xgbe-dcb.c` and feature toggles call into its exported callbacks.
+- Risks:
+  - Hardware-version branching is dense: MAC version affects queue stop logic, flow-control register semantics, speed selection, and PCS windowing math.
+  - Stop/disable ordering is carefully staged; altering it can strand in-flight DMA or lose descriptors.
+  - RSS, VLAN hash, and DCB/PFC all depend on cached software tables matching live hardware programming.
+  - MDIO/XPCS access mixes MMIO windowing, spinlocks, completions, and SMN transactions; wrong address translation breaks PHY/PCS management.
+- Study notes:
+  - Read this file in layers: descriptor encode/decode, queue/FIFO math, register programming helpers, then lifecycle wiring.
+  - The `hw_if` table is the file’s public surface; following each assigned callback shows which routines matter to the rest of the driver.
+
+## `sources/bpf-next/drivers/net/ethernet/amd/xgbe/xgbe-drv.c`
+- Purpose: top-level netdev driver logic. It owns open/close, memory/channel allocation, NAPI/IRQ/timer/workqueue orchestration, TX/RX polling, feature negotiation, restart/power transitions, statistics exposure, and ECC interrupt policy.
+- Important symbols/config:
+  - Netdev ops: `xgbe_netdev_ops`, returned by `xgbe_get_netdev_ops`.
+  - Lifecycle: `xgbe_open`, `xgbe_close`, `xgbe_start`, `xgbe_stop`, `xgbe_restart_dev`, `xgbe_full_restart_dev`, `xgbe_powerdown`, `xgbe_powerup`.
+  - Queue memory/channel setup: `xgbe_alloc_channels`, `xgbe_alloc_memory`, `xgbe_free_memory`.
+  - IRQ/NAPI: `xgbe_request_irqs`, `xgbe_isr`, `xgbe_dma_isr`, `xgbe_one_poll`, `xgbe_all_poll`.
+  - Data path helpers: `xgbe_xmit`, `xgbe_tx_poll`, `xgbe_rx_poll`, `xgbe_rx_refresh`, `xgbe_create_skb`.
+  - Feature and control plumbing: `xgbe_set_features`, `xgbe_fix_features`, `xgbe_setup_tc`, VLAN add/kill, VXLAN tunnel callbacks, `xgbe_get_all_hw_features`.
+  - ECC policy knobs: module params `ecc_sec_*`, `ecc_ded_*` and handlers `xgbe_ecc_*`.
+- Dependencies:
+  - Linux net/core APIs: NAPI, workqueues, timers, IRQ management, queue selection, VLAN/VXLAN helpers, ethtool/netdev feature model.
+  - Lower-layer callback tables `hw_if`, `desc_if`, `phy_if`, `i2c_if`.
+  - Hardware feature registers decoded through `xgbe-common.h`.
+- Integration role:
+  - This is the control-plane coordinator. It sequences memory allocation, hardware initialization, PHY bring-up, interrupt strategy, and feature changes around the lower-level hardware routines.
+  - It also converts descriptor/status data back into skb delivery and netdev statistics.
+- Risks:
+  - Concurrency is the main complexity: interrupts, NAPI, timers, workqueues, restart work, and rtnl paths all touch shared state.
+  - `xgbe_tx_poll` has a deliberate link-down force-clean path; correctness depends on distinguishing abandoned descriptors from transmitted ones.
+  - Restart/powerdown flows must keep NAPI, IRQs, timers, and hardware state in lockstep to avoid reentrancy or stale interrupts.
+  - Feature toggles such as RXCSUM/VXLAN/SPH may trigger restarts and reprogram multiple subsystems at once.
+- Study notes:
+  - Follow the runtime path in order: `ndo_open` -> `xgbe_alloc_memory` -> `xgbe_start` -> NAPI/IRQ -> `xgbe_xmit` / `xgbe_rx_poll`.
+  - `xgbe_get_all_hw_features` is the best summary of what the hardware advertises and which later branches depend on those capability bits.

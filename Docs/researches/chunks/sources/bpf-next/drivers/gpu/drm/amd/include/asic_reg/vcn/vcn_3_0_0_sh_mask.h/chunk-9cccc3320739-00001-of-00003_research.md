@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/vcn/vcn_3_0_0_sh_mask.h`
+
+**Purpose:** Generated-style AMDGPU register bitfield header for VCN 3.0.0. This chunk defines `__SHIFT` and `__MASK` macros for many multimedia/video/JPEG hardware registers, allowing driver code to pack, extract, and test specific register fields without hard-coded bit arithmetic.
+
+**Important symbols/configuration:** The file is guarded by `_vcn_3_0_0_SH_MASK_HEADER` and contains only preprocessor constants. Visible address blocks cover MMSCH scheduler/control registers, JPEG decode/encode engines, JRBC ring-buffer command processors, JMI/LMI memory-interface controls, JPEG common interrupt/reset/clock-gating registers, UVD power-gating/status registers, and the start of UVD decoder registers. Notable groups include interrupt enable/status/ack masks, ring buffer pointers/sizes, VMID fields, 64-bit BAR low/high register fields, clock/power gating controls, page-fault/security status bits, feature flags in `VCN_FEATURES`, and reset/status bits such as `UVD_SOFT_RESET`.
+
+**Dependencies:** No includes or code dependencies are visible. The macros are meant to be paired with matching register address definitions from nearby AMD ASIC register headers and consumed by AMDGPU/DRM C code through normal preprocessor inclusion.
+
+**Integration role:** This is ABI/binary-tooling-relevant hardware contract data: mask and shift values define how the driver programs MMIO registers for VCN/JPEG scheduling, memory access, virtualization, interrupts, power management, and reset sequencing. Consumers likely combine these constants with register read/write helpers to set fields consistently across chip-specific paths.
+
+**Risks:** Values are hardware-specific and brittle; a single wrong mask or shift can corrupt unrelated register fields. Several names visibly contain `FUNCTINO_ID`/`NEXT_FUNCTINO_ID`, likely preserving generated register-spec spelling; “fixing” those names would break consumers. This chunk ends mid-definition at `UVD_SOFT_RESET__VCPU_VCLK_RESET_STATUS_MASK`, so the file is incomplete here and later definitions cannot be assessed. The `L` suffix makes constants signed-long typed in C contexts, so call sites should avoid assumptions about narrower integer types.
+
+**Study notes:** Treat this as generated register metadata, not hand-authored logic. Study it by address block: MMSCH for scheduler/SR-IOV state, JPEG/JRBC for decode/encode command rings and preemption, JMI/LMI for memory routing/VMID/swap/clamping, common JPEG for interrupts/resets/clock gating, and UVD PG/UVDDEC for power and core status. Cross-check any register programming code against both the mask and shift macros instead of relying on field names alone.

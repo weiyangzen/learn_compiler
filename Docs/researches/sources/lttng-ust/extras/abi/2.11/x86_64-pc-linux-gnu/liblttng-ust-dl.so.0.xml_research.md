@@ -1,0 +1,9 @@
+# Research: sources/lttng-ust/extras/abi/2.11/x86_64-pc-linux-gnu/liblttng-ust-dl.so.0.xml
+
+Source group: `group-007355-0ff7325174f4`
+Grouped report: `Docs/researches/groups/group-007355-0ff7325174f4_research.md`
+
+## `sources/lttng-ust/extras/abi/2.11/x86_64-pc-linux-gnu/liblttng-ust-dl.so.0.xml`
+This ABI snapshot describes `liblttng-ust-dl.so.0`, which clearly interposes dynamic-loader APIs by exporting `dlopen(const char*, int)`, `dlmopen(Lmid_t, const char*, int)`, and `dlclose(void*)` with the libc/libdl signatures. It also exports multiple UST tracepoint objects: `__tracepoint_lttng_ust_dl___dlopen`, `___dlmopen`, `___build_id`, `___debug_link`, `___dlclose`, plus provider ref `__tracepoint_provider_lttng_ust_dl`. That combination suggests the library traces shared-object load/unload events and emits extra metadata about binaries (`build_id`, `debug_link`).
+
+Important configuration surface is the exact exported symbol set and signatures, especially `Lmid_t` for `dlmopen`, which ties this ABI to glibc’s `dlfcn.h`. The same UST tracepoint registration/destructor support structs appear here, showing this module is a first-class tracepoint provider. Dependencies match the other UST helper libraries and include the ELF loader `ld-linux-x86-64.so.2`. Integration-wise, this library sits at the boundary between application code and the runtime linker, then forwards lifecycle information into UST tracepoints. Risks are higher here: symbol interposition around `dlopen`/`dlclose` is recursion-prone, namespace-sensitive (`dlmopen`), and any ABI drift against libc/libdl signatures would break loader compatibility. Study note: the second `abi-instr` block only defines the provider variable from `ust_dl.c`, so the provider symbol is generated/owned separately from the main wrapper implementation.

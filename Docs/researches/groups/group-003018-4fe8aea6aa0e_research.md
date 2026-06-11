@@ -1,0 +1,85 @@
+## `sources/bpf-next/drivers/pinctrl/pinctrl-eyeq5.c`
+- Purpose: Mobileye EyeQ5/EyeQ6L+ pinctrl driver that exposes pin groups, muxing, and generic pinconf on top of an OLB syscon MMIO block. The design is intentionally simple: each group is exactly one pin, and each pin has only two mux states, `gpio` or one pin-specific alternate function.
+- Important symbols/config:
+  - `enum eq5p_regs` defines per-bank register roles: pull-down, pull-up, low/high drive-strength words, and mux select (`IOCR`).
+  - `struct eq5p_bank` maps bank-local register offsets; `struct eq5p_match_data` packages SoC-specific pins/functions/banks; `struct eq5p_pinctrl` is runtime state.
+  - `eq5p_eyeq5_*` and `eq5p_eyeq6lplus_*` tables are the core SoC data: pin descriptors, function-to-group lists, bank layouts, and `of` match payloads.
+  - `EQ5P_GPIO_FUNC_SELECTOR` is a hard ABI assumption: function index 0 must be GPIO.
+  - `eq5p_pinconf_get/set()` implement generic bias and drive-strength handling; drive strength is a raw 2-bit field, not translated to mA.
+- Dependencies/integration:
+  - Uses Linux pinctrl core ops (`pinctrl_ops`, `pinmux_ops`, `pinconf_ops`) plus `pinconf_generic_dt_node_to_map_pin` and `pinctrl_utils_free_map` for DT parsing.
+  - Probed as an `auxiliary_driver`; `eq5p_probe()` gets SoC match data from the parent OF node and the MMIO base from `dev_get_platdata()`.
+  - `eq5p_pin_to_bank_offset()` abstracts bank-local addressing across EyeQ5’s two banks and EyeQ6L+’s single bank.
+- Risks:
+  - `eq5p_pinconf_set()` calls `eq5p_pinconf_set_drive_strength()` but ignores its return value; invalid drive strength can log `-EINVAL` without aborting the overall config call.
+  - Register updates are plain read/modify/write via `eq5p_update_bits()` with no explicit locking in this file.
+  - Debug path (`eq5p_pinctrl_pin_dbg_show()`) linearly scans all alternate functions/groups to recover the active function name; correctness depends on the “exactly two functions per pin” model staying true.
+- Study notes:
+  - The mux model is bit-per-pin in `IOCR`: `0` means GPIO, `1` means “that pin’s alternate function”.
+  - Bias state is represented by independent PU/PD bits, so debug can report `"both"` even though setter paths try to keep them mutually exclusive.
+  - EyeQ5 and EyeQ6L+ largely share runtime logic; almost all SoC variation is pushed into static descriptor tables.
+
+## `sources/bpf-next/drivers/pinctrl/pinctrl-falcon.c`
+- Purpose: Lantiq Falcon pinctrl driver built around a SoC-specific mux matrix (`falcon_mfp`), named groups/functions, and a custom LTQ pinconf interface for pull, slew rate, and drive current.
+- Important symbols/config:
+  - Register layout is encoded by `LTQ_PADC_*`; mux registers are per-pin (`LTQ_PADC_MUX(x)`), while pull/slew/drive are bitmaps.
+  - `MFP_FALCON()` defines each pin’s four mux slots; `GRP_MUX()` builds named groups bound to one mux value.
+  - `falcon_mfp`, `falcon_grps`, and `falcon_funcs` are the main static topology tables consumed by the generic Lantiq backend.
+  - `falcon_cfg_params` maps DT properties `lantiq,pull`, `lantiq,drive-current`, and `lantiq,slew-rate` to LTQ pinconf params.
+- Dependencies/integration:
+  - Relies heavily on `pinctrl-lantiq.h` and `ltq_pinctrl_register()`; this file mostly supplies Falcon-specific tables and register callbacks.
+  - `pinctrl_falcon_probe()` discovers pad controller bank nodes via `for_each_compatible_node(..., "lantiq,pad-falcon")`, maps each bank, loads per-bank pin descriptors, enables clocks, then registers one aggregated pinctrl device.
+  - `falcon_mux_apply()` is the SoC-specific mux write hook used by the shared Lantiq pinmux layer.
+- Risks:
+  - `falcon_pinconf_set()` only writes `BIT(pin)` into the selected register; it does not clear opposite pull state or clear a bit to represent “0”. For pull config, any `arg != 1` becomes pull-up, so disable semantics are absent here.
+  - Because `pad_w32()` writes the whole register, pinconf writes can overwrite other pins’ settings unless the hardware register is write-1-to-enable. The file does not use its own `pad_w32_mask()` helper here.
+  - Group pinconf ops are stubbed out with `-ENOTSUPP`.
+  - Probe uses raw `clk_get()`/`clk_enable()` without visible matching disable/unprepare in this file.
+- Study notes:
+  - The driver mixes two models: mux is per-pin register state, while config is per-bank bitmaps.
+  - `lantiq_load_pin_desc()` dynamically names pins as `ioN`; `pad_count[bank]` tracks valid pin count per bank, while probe also maintains a separate total `pad_count`.
+  - Function/group naming is not purely 1:1 with peripherals: e.g. SPI is split into `"spi"`, `"spi cs0"`, `"spi cs1"` groups under one `"spi"` function.
+
+## `sources/bpf-next/drivers/pinctrl/pinctrl-gemini.c`
+- Purpose: Cortina Gemini group-oriented pinctrl driver for two chip/package variants (`3512`, `3516`). It manages large fixed pin-group inventories, global pad-mux control bits, limited per-pin skew tuning, and group drive strength.
+- Important symbols/config:
+  - `struct gemini_pin_group` is the key abstraction: group name, member pins, `mask` bits to clear, `value` bits to set, and optional `driving_mask` in `GLOBAL_IODRIVE`.
+  - `GLOBAL_MISC_CTRL` controls most muxing. The comment is critical: several bits are effectively one-way fuses in hardware semantics (`*_ENABLE` cannot be re-enabled once disabled; `*_DISABLE` cannot be disabled once enabled).
+  - Variant-specific data dominates the file: full pin descriptor arrays (`gemini_3512_pins`, `gemini_3516_pins`), group pin lists, group definitions, and skew-config tables (`gemini_confs_*`).
+  - `flash_pin` from `GLOBAL_STATUS_FLPIN` changes only the exposed pin list for `"pflashgrp"` by switching to `pflash_*_pins_extended`.
+  - Pinconf support is narrow:
+    - per-pin `PIN_CONFIG_SKEW_DELAY` for specific GMAC pins via `gemini_confs_*`
+    - per-group `PIN_CONFIG_DRIVE_STRENGTH` for groups that define `driving_mask`
+- Dependencies/integration:
+  - Uses a parent syscon regmap (`syscon_node_to_regmap(parent->of_node)`), so the pinctrl node is a child of a broader system-control block.
+  - Registers standard `pinctrl_ops`, `pinmux_ops`, and generic `pinconf_ops`; DT mapping is delegated to `pinconf_generic_dt_node_to_map_all`.
+  - `gemini_pmx_probe()` identifies the chip by `GLOBAL_WORD_ID`, selects the correct static tables, logs initial mux state, reads the flash-pin strap, and registers the pinctrl device.
+- Risks:
+  - `gemini_pmx_set_mux()` logs hardware-limit failures when bits do not change as expected, but still returns success.
+  - `pflashgrps` includes `"pflashextgrp"`, but no such group is defined in the visible group tables; the actual extension behavior is implemented by `gemini_get_group_pins()` special-casing `"pflashgrp"` when `flash_pin` is set.
+  - Group conflicts are encoded manually in `mask`/`value`; correctness depends entirely on the static tables, with no deeper conflict resolution layer visible here.
+  - One small table bug is visible: the `"dram"` function sets `.num_groups = ARRAY_SIZE(idegrps)` instead of `dramgrps`; it is harmless only because both arrays currently have length 1.
+- Study notes:
+  - This is not a per-pin mux driver. Most user-visible mux choices are really coarse group enable/disable recipes over `GLOBAL_MISC_CTRL`.
+  - The large GPIO subgroup taxonomy (`gpio0agrp`, `gpio0bgrp`, etc.) documents overlap/conflict regions against fixed-function blocks.
+  - Read the comments around flash/LPC/SSP/TVC carefully; they capture the board-level multiplexing constraints better than the code alone.
+
+## `sources/bpf-next/drivers/pinctrl/pinctrl-generic.c`
+- Purpose: Generic helper for platforms that define pins/groups/functions in devicetree instead of hardcoding them in the driver. It creates runtime groups/functions and produces pinctrl maps from DT.
+- Important symbols/config:
+  - `pinctrl_generic_pins_function_dt_subnode_to_map()` parses one DT node containing `pins` and `function`, creates a synthetic group name (`"%pOFn.%pOFn"`), adds a mux map, registers the group with `pinctrl_generic_add_group()`, and optionally adds config maps from generic pinconf properties.
+  - `pinctrl_generic_pins_function_dt_node_to_map()` handles two shapes:
+    - a direct node containing `pins`
+    - a parent node whose available children each describe a group
+  - The function name registered with `pinmux_generic_add_function()` is always `np->name` of the top-level node being processed.
+- Dependencies/integration:
+  - Depends on pinctrl core, generic pinconf parsing (`pinconf_generic_parse_dt_config()`), generic pin/group registration, and `pinctrl-utils` map allocation helpers.
+  - Exported via `EXPORT_SYMBOL_GPL`, so other pinctrl drivers can wire this helper into their `.dt_node_to_map` op.
+- Risks:
+  - The code reads `"function"` inside the per-pin loop with `of_property_read_string()`, so all entries in the `functions[]` array come from the same scalar property. That is consistent with the visible API shape, but the per-pin array allocation may be surprising.
+  - Runtime group/function names are derived from DT node names, so DT naming becomes part of the lookup surface.
+  - On partial failure after adding a group/function, this file explicitly frees maps/config buffers, but no explicit runtime group rollback is visible here.
+- Study notes:
+  - The helper is for dynamic topology creation, unlike `pinconf_generic_dt_node_to_map_*()` helpers that assume driver-defined groups/functions already exist.
+  - Single-node mode creates one group and one function; parent mode creates multiple groups under one function.
+  - `reserve = 1` per map addition reflects the helper’s incremental pattern: first mux map, then optional config map.

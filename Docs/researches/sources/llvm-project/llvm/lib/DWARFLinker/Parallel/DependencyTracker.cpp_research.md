@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/llvm/lib/DWARFLinker/Parallel/DependencyTracker.cpp
+
+Source group: `group-006320-f05a437e33eb`
+Grouped report: `Docs/researches/groups/group-006320-f05a437e33eb_research.md`
+
+## `sources/llvm-project/llvm/lib/DWARFLinker/Parallel/DependencyTracker.cpp`
+Implements the DWARFLinker parallel DIE liveness/placement pass: it finds root DIEs to keep, marks plain-vs-type-table placement, follows DIE references, and validates the final keep chain. Key routines are `resolveDependenciesAndMarkLiveness`, `collectRootsToKeep`, `markDIEEntryAsKeptRec`, `maybeAddReferencedRoots`, `updateDependenciesCompleteness`, and `verifyKeepChain`; important policy points include special handling for `DW_TAG_subprogram`, `DW_TAG_variable`, imported DIEs, anonymous namespaces, and in-class static member declarations in `getFinalPlacementForEntry`. It depends heavily on `CompileUnit`, `CompileUnit::DIEInfo`, `DWARFDie`, `DWARFDebugInfoEntry`, relocation lookups from `Addresses`, and inter-CU reference resolution. Integration role: this is the selection engine that decides what debug info survives and where it is emitted; main risks are recursive marking complexity, delayed inter-CU resolution returning partial progress, placement flips in `updateDependenciesCompleteness`, and subtle policy bugs around address-bearing children, ODR eligibility, or namespace/module scope. Study notes: trace `RootEntriesWorkList`/`Dependencies` lifecycles and the distinction among `Mark*Live*`, `Mark*Type*`, and `Mark*Children*` actions.

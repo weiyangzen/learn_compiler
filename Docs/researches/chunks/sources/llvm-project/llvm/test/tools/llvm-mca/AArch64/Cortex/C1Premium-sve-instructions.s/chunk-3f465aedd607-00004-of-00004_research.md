@@ -1,0 +1,15 @@
+## `sources/llvm-project/llvm/test/tools/llvm-mca/AArch64/Cortex/C1Premium-sve-instructions.s`
+
+This chunk is the tail of a large LLVM `llvm-mca` regression test for AArch64 SVE instructions on the Cortex C1 Premium scheduling model. The visible content is almost entirely `# CHECK-NEXT:` lines, so its direct purpose is to lock down expected `llvm-mca` output ordering and per-instruction resource pressure/throughput numbers for many SVE forms.
+
+Important covered instruction families include signed/unsigned saturating arithmetic and shifts (`sq*`, `uq*`), widening/narrowing operations (`sshll*`, `ushll*`, `sqxt*`, `uqxt*`), table/permute operations (`tbl`, `tbx`, `trn*`, `uzp*`, `zip*`), predicate/vector loop-count operations (`uqdec*`, `uqinc*`, `while*`), stores (`st1*`, `st2*`, `st3*`, `st4*`, `stnt1*`, `str`), reductions (`uaddv`, `umaxv`, `uminv`), conversion/divide/estimate ops (`ucvtf`, `udiv`, `urecpe`, `ursqrte`), and matrix/dot/multiply forms (`udot`, `ummla`, `usmmla`, `umulh`, `umull*`).
+
+The key “symbols” here are not program symbols but instruction spellings and FileCheck directives. Each line ties an instruction encoding/form to expected scheduling-resource columns and final throughput-like values such as `0.50`, `1.00`, `1.50`, `2.00`, `3.00`, `12.00`, or `20.00`. Most arithmetic/permute operations in this chunk expect `0.50 0.50`; slower or special cases include `udiv`/`udivr` with `12.00` or `20.00`, reductions such as `uaddv`/`umaxv`/`uminv`, reciprocal estimate instructions at `1.00`, and some non-temporal stores using `1.50`/`3.00`.
+
+Dependencies are external to the chunk: the test depends on LLVM’s lit/FileCheck infrastructure, `llvm-mca`, the AArch64 assembler/parser, SVE instruction definitions, and the Cortex C1 Premium scheduling/resource model. The visible lines also depend on exact output formatting: whitespace, column placement, instruction spelling, operand canonicalization, and ordering are all part of the test oracle.
+
+Integration-wise, this file acts as a broad regression snapshot for SVE scheduling data. If target scheduling tables, resource names, resource mapping, instruction itineraries, or `llvm-mca` formatting change, these `CHECK-NEXT` expectations will fail. It is useful for detecting accidental performance-model drift across a large slice of SVE operations.
+
+Risks: the test is brittle because it checks dense tabular output line-by-line. A legitimate formatting change or resource-column reordering can cause widespread failures unrelated to semantic scheduling changes. The chunk also includes many near-duplicate instruction variants, so manual updates are error-prone; a single missed operand form or stale latency value may be hard to spot in review.
+
+Study notes: read each line as “for this instruction form, llvm-mca must report these resource pressures/throughput values.” Pay special attention to outliers rather than the many `0.50 0.50` cases: stores with extra resource columns, `stnt1*` scalar-indexed variants with higher costs, `udiv`/`udivr`, reductions, `uqincp`/`uqdecp` vector forms, and predicate-only operations whose resource columns differ from vector arithmetic.

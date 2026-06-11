@@ -1,0 +1,12 @@
+# Research: sources/binutils-gdb/gdb/gdbtypes.h
+
+Source group: `group-000312-b6eb4dd60fbd`
+Grouped report: `Docs/researches/groups/group-000312-b6eb4dd60fbd_research.md`
+
+## `sources/binutils-gdb/gdb/gdbtypes.h`
+- Purpose: central internal type-system definition for GDB. It models language types, qualifiers, layout, RTTI/C++ metadata, dynamic DWARF-driven properties, and built-in ABI types in a single shared representation.
+- Important symbols/configuration: `enum type_code`; instance qualifier flags (`TYPE_INSTANCE_FLAG_*`, `TYPE_CONST`, `TYPE_VOLATILE`, address-space flags); DWARF variant support (`discriminant_range`, `variant`, `variant_part`); dynamic typing machinery (`dynamic_prop`, `dynamic_prop_list`, `dynamic_prop_node_kind`); storage/layout nodes (`field`, `range_bounds`, `type_specific`, `main_type`, `type`); C++/Ada/fixed-point payloads (`cplus_struct_type`, `gnat_aux_type`, `func_type`, `fixed_point_type_info`); built-in arch/objfile type table (`builtin_type`); allocation/construction helpers (`type_allocator`, `TYPE_ALLOC`, `init_*`, `create_*`, `lookup_*`, `resolve_dynamic_type`).
+- Dependencies: pulls in `dwarf2.h` and `dwarf2_property_baton` types for dynamic properties, `gmp-utils.h` for fixed-point scaling (`gdb_mpq`), `array-view`, `enum-flags`, obstacks, unordered maps, plus many forward-declared GDB core types (`objfile`, `gdbarch`, `language_defn`, `value`, `frame_info_ptr`).
+- Integration role: this header is a hub for symbol readers, expression evaluation, value printing, overload resolution, C++ ABI logic, dynamic type resolution, and target/architecture-specific built-in types. `type` instances bridge debug info, runtime layout, and language semantics.
+- Risks: space-optimized unions and bitfields require correct discriminants (`type_specific_field`, `field_loc_kind`, `dynamic_prop_kind`); ownership/allocation must match `objfile` vs `gdbarch`; variant rings and typedef qualification rules are subtle; many macros bypass encapsulation and assume valid `main_type` sharing; dynamic properties can leave types partially resolved.
+- Study notes: trace `type` vs `main_type` sharing first, then dynamic props and variant parts, then C++-specific macros (`TYPE_CPLUS_SPECIFIC`, `TYPE_FN_FIELD_*`), then factory/resolution functions (`create_*`, `resolve_dynamic_type`, `check_typedef`). Fixed-point support is threaded through `fixed_point_type_info` and `gmp-utils`.

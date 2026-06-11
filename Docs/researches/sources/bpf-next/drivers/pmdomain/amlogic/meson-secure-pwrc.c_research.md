@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/pmdomain/amlogic/meson-secure-pwrc.c
+
+Source group: `group-003094-779efab20b91`
+Grouped report: `Docs/researches/groups/group-003094-779efab20b91_research.md`
+
+## `sources/bpf-next/drivers/pmdomain/amlogic/meson-secure-pwrc.c`
+Purpose: secure-monitor-backed genpd provider for newer Amlogic SoCs where power transitions are mediated by firmware. Important symbols: `meson_secure_pwrc_domain(_desc/_data)`, SMC-backed helpers `pwrc_secure_is_off`, `meson_secure_pwrc_on/off`, macro-based domain table construction (`SEC_PD`, `TOP_PD`), large per-SoC domain arrays, and `meson_secure_pwrc_probe`. Dependencies: Meson secure-monitor firmware API (`meson_sm_call`, `meson_sm_get`), OF matching, generic PM domains, and dt-binding power IDs for many SoCs. Integration role: queries the secure monitor for current state, creates one genpd per firmware domain, optionally powers up always-on domains that were off, and establishes parent/child genpd relationships for hierarchical domains. Risks: probe locates a global `"amlogic,meson-gxbb-sm"` node rather than a direct phandle, coupling to DT topology; SMC failures are flattened into `-EINVAL`; subdomain creation loop uses `struct meson_secure_pwrc_domain *dom = pwrc->domains` then indexes it, which is correct but easy to misread. Study notes: unlike `meson-ee-pwrc.c`, all hardware semantics are delegated to firmware; the main code value is domain topology and policy flags.

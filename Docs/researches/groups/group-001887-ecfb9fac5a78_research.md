@@ -1,0 +1,170 @@
+## `sources/bpf-next/drivers/hwmon/lm75.c`
+- Purpose: unified hwmon driver for LM75-family digital temperature sensors, with per-variant configuration for I2C and I3C transports.
+- Important symbols/config:
+  - `enum lm75_type` enumerates supported chips and indexes `device_params[]`.
+  - `struct lm75_params` captures per-chip register width, config bit masks, default resolution, supported sample times, optional resolution changes, and alarm capability.
+  - `struct lm75_data` stores runtime state: `regmap`, original config, current resolution/sample interval, chip kind, and small I3C transfer buffers.
+  - `device_params[]` is the core compatibility table; many behaviors are data-driven from it.
+  - Register constants: `LM75_REG_TEMP`, `LM75_REG_CONF`, `LM75_REG_HYST`, `LM75_REG_MAX`, `PCT2075_REG_IDLE`.
+- Dependencies:
+  - Linux hwmon core via `hwmon_ops`, `hwmon_chip_info`, `hwmon_notify_event`.
+  - `regmap` abstracts register I/O and caching across both buses.
+  - SMBus helpers for I2C and `i3c_device_do_xfers` for I3C.
+  - Optional regulator `"vs"` via `devm_regulator_get_enable`.
+  - Device matching through I2C ID table, I3C ID table, and OF compatible table.
+- Integration role:
+  - Exposes chip update interval, temperature input, limit, hysteresis, optional label, and optional alarm through hwmon sysfs.
+  - `lm75_generic_probe()` is the shared initialization path: enable regulator, read/save original config, apply variant config, register hwmon device, optionally hook interrupt alarm reporting.
+  - `module_i3c_i2c_driver()` registers both bus drivers in one module.
+- Risks:
+  - Alarm decoding is only implemented for `as6200` and `tmp112`; any mistaken `.alarm = true` assignment elsewhere would expose unreadable semantics.
+  - `lm75_read()` converts all non-alarm temperature-like registers using `data->resolution`; limit registers that differ depend on `resolution_limits` being correctly populated.
+  - Detection logic only targets classic LM75/LM75A, intentionally not clones; binding quality depends on explicit instantiation for most compatibles.
+  - Probe restores original config on remove via `devm_add_action_or_reset`, so incorrect cached `orig_conf` would affect shutdown state restoration.
+- Study notes:
+  - This file is a good example of “variant table + shared core” design in hwmon.
+  - The custom `regmap_bus` code exists because config register width and byte order differ from temperature registers and across some variants.
+  - `lm75_update_interval()` shows three variant-specific programming models: config bits, reversed bit encoding (`tmp112`/`as6200`), and dedicated idle register (`pct2075`).
+
+## `sources/bpf-next/drivers/hwmon/lm75.h`
+- Purpose: shared LM75 temperature encoding helpers and constants for LM75-like drivers.
+- Important symbols/config:
+  - `LM75_TEMP_MIN`, `LM75_TEMP_MAX`, `LM75_SHUTDOWN`.
+  - `LM75_TEMP_TO_REG(long temp)` clamps millidegree Celsius input and rounds to the LM75 9-bit-on-wire format.
+  - `LM75_TEMP_FROM_REG(u16 reg)` decodes register format using integer division to preserve sign semantics.
+- Dependencies:
+  - Only `linux/minmax.h` and `linux/types.h`.
+- Integration role:
+  - Provides ABI-relevant conversion rules used when a driver wants the classic LM75 representation rather than the generalized variable-resolution path in `lm75.c`.
+- Risks:
+  - Helpers encode the fixed LM75 0.5 C/bit format; they are not suitable for higher-resolution LM75-compatible devices without extra handling.
+- Study notes:
+  - Comments explicitly document the register format assumptions; this header is narrow and intentionally reusable.
+
+## `sources/bpf-next/drivers/hwmon/lm77.c`
+- Purpose: dedicated hwmon driver for LM77 temperature/window comparator over I2C.
+- Important symbols/config:
+  - `temp_regs[]` maps logical indices (`t_input`, `t_crit`, `t_min`, `t_max`, `t_hyst`) to device registers.
+  - `struct lm77_data` caches temperatures, alarm bits, and update timing under `update_lock`.
+  - `LM77_TEMP_TO_REG` / `LM77_TEMP_FROM_REG` encode the LM77-specific register layout where low 3 bits are status.
+  - `lm77_update_device()` refreshes cached registers every 1.5 seconds.
+- Dependencies:
+  - SMBus byte and word helpers, hwmon sysfs helpers (`SENSOR_DEVICE_ATTR_*`), and a simple polling cache pattern.
+- Integration role:
+  - Exposes temperature input, critical/min/max thresholds, derived hysteresis views, and three alarm bits through explicit sysfs attributes.
+  - `lm77_init_client()` clears shutdown mode before registration.
+  - `lm77_detect()` uses register mirroring, sign-bit consistency, unused bits, and last-value behavior to auto-detect the chip.
+- Risks:
+  - Sysfs writes do not check SMBus write return values before returning `count`.
+  - `temp_hyst_store()` computes hysteresis relative to cached `temp[t_crit]`; stale cache or concurrent threshold changes can temporarily skew behavior.
+  - No regmap or device-tree support; interface is older and sysfs-manual.
+- Study notes:
+  - This is a pre-hwmon-ops style driver: explicit attributes instead of `hwmon_chip_info`.
+  - Hysteresis is stored as a relative offset on hardware, so read/write paths intentionally use asymmetric math.
+
+## `sources/bpf-next/drivers/hwmon/lm78.c`
+- Purpose: hwmon driver for LM78/LM79 monitoring chips, supporting both I2C and optional ISA access.
+- Important symbols/config:
+  - Register macros cover 7 voltage inputs, 3 fans, one temperature, alarms, VID, and chip ID/config.
+  - `struct lm78_data` unifies I2C and ISA state, caches sensor values, and stores raw divisors/VID/alarm bits.
+  - Conversion helpers: `IN_TO_REG`, `FAN_TO_REG`, `TEMP_TO_REG`, `DIV_FROM_REG`.
+  - `lm78_alias_detect()` suppresses duplicate exposure when the same chip is visible over ISA and I2C.
+- Dependencies:
+  - hwmon sysfs, hwmon VID helpers, I2C SMBus, and under `CONFIG_ISA` platform device, I/O port, and raw inb/outb access.
+- Integration role:
+  - Registers ISA first in `sm_lm78_init()`, then I2C, specifically to avoid double-binding the same hardware.
+  - `lm78_update_device()` refreshes fast-changing values and decodes combined VID/alarm/divisor registers.
+  - ISA probe path constructs a platform device after direct port probing.
+- Risks:
+  - Much of the driver uses legacy sysfs attribute plumbing and raw register writes without centralized error handling.
+  - Several store paths ignore write failures and still report success.
+  - ISA probing is heuristic and low-level; misdetection defenses exist for Winbond/ITE but remain brittle by nature.
+  - `fan_div[2]` is hardcoded to `1` after refresh because fan3 divisor is fixed in hardware; callers must not assume uniform configurability.
+- Study notes:
+  - Good example of Linux dual-interface legacy support and alias suppression.
+  - Detection logic is stronger than pure ID matching because old chips expose limited identification.
+
+## `sources/bpf-next/drivers/hwmon/lm80.c`
+- Purpose: hwmon driver for LM80 and LM96080 sensor chips over I2C.
+- Important symbols/config:
+  - Register map covers 7 voltage channels, 2 fans, one temperature with hot/OS thresholds, alarm/mask/divisor/config registers, and LM96080 ID registers.
+  - `struct lm80_data` caches raw register snapshots plus an `error` flag that triggers device reinitialization.
+  - Temperature uses mixed-resolution handling: current temp combines `LM80_REG_TEMP` and high nibble of `LM80_REG_RES`; limit temps are byte-sized.
+  - `lm80_init_client()` resets most state, sets 11-bit temperature resolution, then starts monitoring.
+- Dependencies:
+  - SMBus byte-data access only, hwmon sysfs helper macros, and mutex-based cached polling.
+- Integration role:
+  - Exposes standard hwmon voltage/fan/temp threshold and alarm sysfs nodes.
+  - `lm80_detect()` distinguishes LM96080 by manufacturer/device ID, otherwise falls back to LM80 6-bit-address aliasing checks.
+  - `lm80_update_device()` centralizes readout and can return `ERR_PTR` on bus failure, unlike many older drivers.
+- Risks:
+  - Update path reinitializes the chip after previous read errors, which may alter hardware state beyond simple recovery.
+  - Store paths do not propagate SMBus write failures.
+  - Detection via address aliasing is heuristic for LM80.
+- Study notes:
+  - The split of current-temperature precision vs threshold precision is easy to miss and matters for ABI interpretation.
+  - `error` plus reinit-on-next-read is a notable robustness pattern compared with neighboring drivers.
+
+## `sources/bpf-next/drivers/hwmon/lm83.c`
+- Purpose: regmap-based hwmon driver for LM83 and LM82 multi-channel temperature sensors.
+- Important symbols/config:
+  - Register arrays `LM83_REG_TEMP[]`, `LM83_REG_MAX[]`, and alarm/fault bit arrays encode channel-dependent layout.
+  - `struct lm83_data` stores only `regmap` and chip type; no local polling cache is needed because regmap handles register access/caching.
+  - Custom `lm83_regmap_reg_write()` remaps cached read-addresses to separate write-addresses for config/limit registers.
+  - `lm83_is_visible()` hides nonexistent LM82 channels and controls writeability of `temp*_crit`.
+- Dependencies:
+  - SMBus byte access wrapped in custom regmap read/write callbacks.
+  - hwmon modern API via `hwmon_chip_info`.
+- Integration role:
+  - Exposes chip-level combined alarms plus up to four temperature channels with input, max, crit, alarm, and fault attributes.
+  - Detection checks status/config reserved bits, manufacturer ID, and chip ID; the driver then binds as `lm82` or `lm83`.
+- Risks:
+  - Comment explicitly states LM82 revisions with chip ID `0x03` are indistinguishable from LM83 and will be misdetected as LM83.
+  - Channel numbering is nontrivial: LM82’s only remote input is modeled as channel 2, so consumers must follow hwmon exposure rather than assume dense hardware numbering.
+- Study notes:
+  - The regmap write-address translation is the key architectural point here; it preserves caching correctness despite asymmetric register maps.
+  - Visibility logic encodes product differences cleanly without duplicating the read/write code paths.
+
+## `sources/bpf-next/drivers/hwmon/lm85.c`
+- Purpose: large multi-variant hwmon driver for LM85-class chips and compatibles with voltages, temperatures, fans, PWM control, VID, and automatic fan curves.
+- Important symbols/config:
+  - `enum chips` covers National, Analog Devices, and SMSC families.
+  - Conversion helpers cover scaled voltages (`lm85_scaling[]`), 16-bit fan counters, temperature extensions, PWM, zone ranges, PWM frequencies, zone routing, and hysteresis.
+  - `struct lm85_zone` and `struct lm85_autofan` model the chip’s automatic fan control state.
+  - `struct lm85_data` caches both fast sensor readings and slow-moving configuration with separate refresh intervals (`LM85_DATA_INTERVAL`, `LM85_CONFIG_INTERVAL`).
+  - Variant-specific macros `IS_ADT7468_OFF64` and `IS_ADT7468_HFPWM` alter temperature and PWM behavior.
+- Dependencies:
+  - SMBus byte operations, hwmon sysfs, hwmon VID helpers, OF matching, and mutex-based caching.
+- Integration role:
+  - Builds the exported sysfs surface dynamically through `data->groups[]`, enabling or hiding attribute sets based on chip family and runtime configuration (`has_vid5`, extra inputs, `emc6d103s` limitations).
+  - `lm85_detect()` identifies variants by company and version-step registers and explicitly rejects fake LM96000 emulation from Winbond WPCD377I.
+  - `lm85_update_device()` has two phases: frequent sensor refresh and infrequent config refresh, with special handling for extended ADC bits and family-specific layouts.
+- Risks:
+  - This is a dense compatibility driver; correctness depends on many per-family branches and encoding tables staying aligned with hardware behavior.
+  - Multiple sysfs store paths ignore low-level write return values.
+  - ADT7468 uses offset and high-frequency PWM modes that can make user-visible values surprising; code comments acknowledge this.
+  - Some features are absent on `emc6d103s`, so user-space should not assume all LM85-class devices expose the full auto-fan interface.
+- Study notes:
+  - This file is centered on policy/control-plane state, not just raw sensing.
+  - The split between `last_reading` and `last_config` is important: configuration reads are intentionally amortized because they outnumber live sensor bytes.
+
+## `sources/bpf-next/drivers/hwmon/lm87.c`
+- Purpose: hwmon driver for LM87 and ADM1024 chips with configurable pin multiplexing between voltages, temperatures, fans, and VID.
+- Important symbols/config:
+  - Channel-mode bits: `CHAN_NO_FAN(nr)`, `CHAN_TEMP3`, `CHAN_VCC_5V`, `CHAN_NO_VID`.
+  - `LM87_REG_TEMP[]`, `LM87_REG_TEMP_HIGH[]`, `LM87_REG_TEMP_LOW[]` are mutable arrays defining logical channel register mapping.
+  - `struct lm87_data` caches channel-mode/config, scaled input metadata, thresholds, fan state, analog output, alarms, VID, and a dynamic list of attribute groups.
+  - Conversion helpers cover scaled voltages, signed temperatures, fan RPM/dividers, and the unusual analog output (`AOUT_*`).
+- Dependencies:
+  - SMBus byte access, hwmon sysfs, hwmon VID helpers, optional regulator lookup, OF properties, and devm cleanup actions.
+- Integration role:
+  - `lm87_init_client()` determines channel multiplexing from device tree, platform data, or hardware, writes `LM87_REG_CHANNEL_MODE` when needed, stores original config, and restores it on removal.
+  - Probe computes input scaling according to channel configuration, then assembles the sysfs attribute groups so user-visible nodes match actual muxed functionality.
+  - Supports both firmware-described systems (`has-temp3`, `has-in6`, `has-in7`, regulator-based 5V sense) and legacy platform-data setups.
+- Risks:
+  - Exposed functionality depends heavily on correct channel-mode configuration; bad firmware/platform data will produce a mismatched ABI.
+  - Store paths generally ignore SMBus write return status.
+  - `temp3` and `in0/in5` are mutually exclusive, as are `fan1/in6`, `fan2/in7`, and `VID/IRQ`; this makes attribute presence configuration-sensitive.
+- Study notes:
+  - This file is notable for dynamic sysfs construction driven by mux configuration.
+  - The driver preserves original config with `devm_add_action`, which is important because init may rewrite channel mode and monitoring state.

@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/tools/perf/pmu-events/arch/x86/emeraldrapids/uncore-memory.json
+
+Source group: `group-004483-b0813b8ec096`
+Grouped report: `Docs/researches/groups/group-004483-b0813b8ec096_research.md`
+
+## `sources/bpf-next/tools/perf/pmu-events/arch/x86/emeraldrapids/uncore-memory.json`
+- Purpose: large Emerald Rapids uncore memory event table for `perf`, spanning multiple PMU units in one file: `M2HBM`, `MCHBM`, and `iMC`. It exposes package-scoped aliases for HBM mesh/egress/ingress behavior, HBM controller activity, DRAM/iMC queues, PMM/2LM state, scoreboard activity, and power-related memory controller states.
+- Important symbols/configuration: each record is keyed by `EventName`, `EventCode`, `UMask`, `Unit`, `Counter`, and usually `PerPkg: "1"`. Many entries are marked `Experimental: "1"`. Some families are highly structured: `UNC_M2HBM_DIRECTORY_*`, `UNC_M2HBM_IMC_READS/WRITES.*`, `UNC_M2HBM_PREFCAM_*`, `UNC_MCHBM_*` for HBM command/queue metrics, and `UNC_M_*` / `UNC_M_PMM_*` / `UNC_M_SB_*` for DDR/PMM/2LM and scoreboard behavior.
+- Dependencies: relies on perf’s PMU-events JSON schema and on matching kernel/hardware support for the listed units and raw encodings. Some entries use extra fields such as `FCMask`, `PortMask`, and rich `PublicDescription`; consumers must preserve those fields when generating aliases.
+- Integration role: this is the architecture-specific catalog that lets `perf stat`/metric tooling present human-readable memory/uncore events instead of requiring raw event programming. Because it mixes several units, it likely feeds multiple PMU namespaces from one source file.
+- Risks: visible duplication/alias overlap is high (`CH0.ALL` vs `CH0_ALL`, `RxC_AD.INSERTS` vs `RxC_AD_INSERTS`, similar TxC/BL forms), so downstream tooling may expose redundant names. Several entries omit `UMask` or other selectors while siblings include them (`...CH0_FROM_TGR`, `...NI`, `...NI_MISS`, some occupancy events), which is a maintenance hazard if raw encoding is expected to be fully explicit. Hex/style casing is inconsistent (`0x1A` vs `0x1a`), and many descriptions are typo-prone, suggesting the file is vendor-imported and should be validated rather than edited casually.
+- Study notes: read it by family, not linearly. First separate by `Unit`, then study queue/occupancy/inserts pairs, then state-transition groups (`DIRECT2*`, directory hit/miss/update, scoreboard, PMM/2LM). The repeated “hit/miss/occupancy/inserts” patterns make it easier to understand intended measurements than the long flat list.

@@ -1,0 +1,172 @@
+## `sources/bpf-next/net/smc/af_smc.c`
+- Purpose: main AF_SMC socket-family implementation. It exposes `proto_ops`, owns socket lifecycle (`create`, `bind`, `listen`, `accept`, `connect`, `sendmsg`, `recvmsg`, `poll`, `shutdown`, `release`), runs CLC handshake over an internal TCP socket, chooses SMC-R vs SMC-D, and falls back to plain TCP when negotiation or capability checks fail.
+- Important symbols/configuration:
+  - Global serialization and execution context: `smc_server_lgr_pending`, `smc_client_lgr_pending`, `smc_tcp_ls_wq`, `smc_hs_wq`, `smc_close_wq`.
+  - Protocol objects: `smc_proto`, `smc_proto6`, `smc_v4_hashinfo`, `smc_v6_hashinfo`, `smc_sock_ops`, `smc_sock_family_ops`.
+  - Fallback plumbing: `smc_switch_to_fallback()`, `smc_connect_fallback()`, callback replacement/restoration helpers, `smc_restore_fallback_changes()`.
+  - Handshake paths: `__smc_connect()`, `smc_connect_rdma()`, `smc_connect_ism()`, `smc_listen_work()`, `smc_connect_clc()`, `smc_connect_check_aclc()`.
+  - Device selection and versioning: `smc_find_proposal_devices()`, `smc_find_rdma_device()`, `smc_find_ism_device()`, v2-specific device selection helpers, `SMC_LIMIT_HS` netlink/sockopt handling.
+- Dependencies:
+  - Heavy coupling to `smc_clc`, `smc_cdc`, `smc_llc`, `smc_core`, `smc_ib`, `smc_ism`, `smc_pnet`, `smc_tx`, `smc_rx`, `smc_close`, `smc_stats`, `smc_inet`, `smc_hs_bpf`.
+  - Uses kernel socket/TCP internals extensively: callback swapping, `icsk_af_ops`, accept queues, `sock_hold/sock_put`, workqueues, per-net registration.
+- Integration role:
+  - This is the orchestration layer between user-visible sockets and transport-specific machinery.
+  - It owns the internal TCP “CLC socket” (`clcsock`) and decides whether data plane traffic stays on TCP fallback or moves to SMC shared-memory/RDMA paths.
+  - Module init wires per-net state, netlink, ISM/RDMA clients, workqueues, proto registration, and a static branch `tcp_have_smc`.
+- Risks:
+  - State/refcount complexity is high: many `sock_hold/sock_put`, async workers, and passive-close paths depend on exact transitions.
+  - Fallback rewires file private data and TCP callbacks; incorrect restoration would break wakeups or socket ownership.
+  - Listen/connect logic mixes TCP, CLC, LLC, and SMC state machines; error handling is reason-code-heavy and easy to regress.
+  - Concurrency hotspots include accept queue handling, link-group creation locks, callback locks, and workqueue-driven connect/listen/close flows.
+- Study notes:
+  - Best reading order is `smc_create()` -> `smc_connect()`/`smc_listen()` -> worker functions -> fallback handling -> module init/exit.
+  - Track `smc->clcsock` carefully; almost every path either mirrors settings to it or delegates to it under fallback.
+  - The file distinguishes SMC-R and SMC-D at handshake time, then hands steady-state data movement to `smc_tx`/`smc_rx`.
+
+## `sources/bpf-next/net/smc/smc.h`
+- Purpose: central socket-layer header for SMC. It defines protocol/version constants, socket and connection state, shared cursor/control structures, and core function prototypes used across the subsystem.
+- Important symbols/configuration:
+  - Versions/protocol IDs: `SMC_V1`, `SMC_V2`, `SMC_RELEASE`, `SMCPROTO_SMC`, `SMCPROTO_SMC6`.
+  - Socket states: `enum smc_state` covers active, listen, normal close, and abort flows.
+  - CDC-facing host-side structures: `smc_wr_rx_hdr`, `smc_host_cursor`, `smc_host_cdc_msg`, producer/connection-state flag bitfields.
+  - Core runtime objects: `struct smc_connection`, `struct smc_sock`.
+  - Callback helpers: `smc_clcsock_user_data*()`, `smc_clcsock_replace_cb()`, `smc_clcsock_restore_cb()`.
+  - Utility helpers: `hton24()/ntoh24()`, `using_ipsec()`, `smc_sock_set_flag()`.
+- Dependencies:
+  - Pulls in kernel socket/genetlink types and `smc_ib.h`.
+  - Forms the common type contract for `af_smc.c`, `smc_cdc.*`, `smc_clc.*`, and `smc_close.*`.
+- Integration role:
+  - `struct smc_sock` embeds `struct sock`/`struct inet_sock` state and adds the internal TCP socket plus handshake/fallback/accept-queue metadata.
+  - `struct smc_connection` is the shared transport state used by TX/RX/CDC/close logic.
+- Risks:
+  - Bitfields and packed/aligned cursor/control structs are ABI-sensitive across network/message formats and endianness.
+  - `struct smc_sock` and `struct smc_connection` are synchronization-heavy; multiple fields are expected to be touched from softirq, process, and workqueue contexts.
+- Study notes:
+  - Use this header as the map for ownership: `smc_sock` owns socket-level policy and fallback state; `smc_connection` owns transport buffers, cursors, and close/abort workers.
+  - The cursor helpers and `KERNEL_HAS_ATOMIC64` split explain why later code uses explicit copy helpers instead of plain assignment.
+
+## `sources/bpf-next/net/smc/smc_cdc.c`
+- Purpose: implements CDC (Connection Data Control) message send/receive handling, which is the flow-control and close-signal channel for established SMC connections.
+- Important symbols/configuration:
+  - TX completion path: `smc_cdc_tx_handler()`.
+  - Send path: `smc_cdc_get_free_slot()`, `smc_cdc_msg_send()`, `smc_cdc_get_slot_and_msg_send()`, `smcr_cdc_msg_send_validation()`, `smcd_cdc_msg_send()`.
+  - RX path: `smc_cdc_msg_recv_action()`, `smc_cdc_msg_validate()`, `smc_cdc_rx_handler()`, `smcd_cdc_rx_tsklet()`, `smcd_cdc_rx_init()`.
+  - Registration: `smc_cdc_rx_handlers[]`, `smc_cdc_init()`.
+- Dependencies:
+  - RDMA write queue APIs via `smc_wr.*`.
+  - TX/RX/close hooks from `smc_tx.h`, `smc_rx.h`, `smc_close.h`, `smc_ism.h`.
+  - Uses `struct smc_connection` fields defined in `smc.h` and conversions from `smc_cdc.h`.
+- Integration role:
+  - For SMC-R, CDC messages are explicit RDMA/WR traffic with pending-slot accounting.
+  - For SMC-D, CDC state is written into shared DMB memory and consumed via tasklet-triggered reads.
+  - RX updates drive buffer-space accounting, urgent-data signaling, wakeups, and passive-close scheduling.
+- Risks:
+  - Correct cursor math is critical; free-space and unread-byte counts are advanced from CDC deltas.
+  - Multiple memory barriers guard atomic counters such as `sndbuf_space`, `peer_rmbe_space`, `bytes_to_rcv`, and `cdc_pend_tx_wr`.
+  - Failover validation and out-of-sync detection can force abort work; this path is easy to mishandle.
+- Study notes:
+  - Separate SMC-R and SMC-D mentally: same logical CDC semantics, different transport/write mechanics.
+  - `smc_cdc_msg_recv_action()` is the main “state advance” function for data, urgent handling, backpressure release, and close detection.
+
+## `sources/bpf-next/net/smc/smc_cdc.h`
+- Purpose: wire-format and helper header for CDC messages and cursor manipulation.
+- Important symbols/configuration:
+  - Message types: `SMC_CDC_MSG_TYPE`.
+  - Network-order structs: `union smc_cdc_cursor`, `struct smc_cdc_msg`.
+  - SMC-D format: `union smcd_cdc_cursor`, `struct smcd_cdc_msg`.
+  - Cursor helpers: `smc_curs_add()`, `smc_curs_copy*()`, `smc_curs_diff()`, `smc_curs_comp()`, `smc_curs_diff_large()`.
+  - Host/network conversion helpers: `smc_host_msg_to_cdc()`, `smc_cdc_msg_to_host()`, `smcr_cdc_msg_to_host()`, `smcd_cdc_msg_to_host()`.
+  - Pending-TX metadata: `struct smc_cdc_tx_pend`.
+- Dependencies:
+  - Depends on `smc.h`, `smc_core.h`, `smc_wr.h`.
+  - Consumed directly by `smc_cdc.c` and indirectly by send/receive/close code.
+- Integration role:
+  - Defines the exact data layout passed over RDMA or shared memory for CDC.
+  - Encapsulates cursor-copy and conversion rules so higher layers do not manipulate atomic cursor storage directly.
+- Risks:
+  - Layout is transport-visible; packed/aligned structs and endianness conversions must remain exact.
+  - Cursor comparison helpers assume constrained ordering properties; misuse would corrupt flow-control accounting.
+- Study notes:
+  - The host-side CDC representation in `smc.h` and wire-side CDC representation here are deliberately separate.
+  - `smc_curs_diff()` vs `smc_curs_diff_large()` matters: one assumes delta <= buffer size, the other tolerates larger wrap distance.
+
+## `sources/bpf-next/net/smc/smc_clc.c`
+- Purpose: implements the CLC handshake over the internal TCP socket, including proposal/accept/confirm/decline messaging, EID management, prefix matching, and v2 feature negotiation.
+- Important symbols/configuration:
+  - EID table management: `smc_clc_eid_table`, `smc_clc_ueid_add/remove/count`, netlink handlers for UEID/SEID.
+  - EID matching: `smc_clc_match_eid()`.
+  - Message validation/parsing: `smc_clc_msg_hdr_valid()`, `smc_clc_msg_prop_valid()`, `smc_clc_msg_acc_conf_valid()`, `smc_clc_msg_decl_valid()`.
+  - Prefix handling: `smc_clc_prfx_set()`, `smc_clc_prfx_match()`, IPv4/IPv6 helpers.
+  - TCP receive/send paths: `smc_clc_wait_msg()`, `smc_clc_send_decline()`, `smc_clc_send_proposal()`, `smc_clc_send_accept()`, `smc_clc_send_confirm()`.
+  - v2 negotiation: `smc_clc_srv_v2x_features_validate()`, `smc_clc_clnt_v2x_features_validate()`, `smc_clc_v2x_features_confirm_check()`.
+- Dependencies:
+  - Uses socket/TCP APIs, device/address metadata, utsname, netlink family definitions, and SMC IB/ISM helpers.
+  - Heavily coupled to layout definitions from `smc_clc.h` and negotiation inputs in `smc_init_info`.
+- Integration role:
+  - This is the control-plane serializer/parser used by `af_smc.c` during connect and listen setup.
+  - It is also the owner of local hostname/EID policy that influences v2 endpoint matching.
+- Risks:
+  - Message length/offset validation is subtle; proposal parsing uses multiple embedded variable-length regions.
+  - `smc_clc_wait_msg()` peeks headers, then drains exact lengths from the TCP stream; any mismatch can desynchronize the byte stream.
+  - UEID/SEID semantics are configuration-sensitive and partially architecture-specific (`CONFIG_S390`).
+- Study notes:
+  - Read this file together with `smc_clc.h`; most complexity comes from variable-length v2 message composition and parsing.
+  - The code distinguishes transport selection from transport setup: CLC only negotiates and exchanges metadata.
+
+## `sources/bpf-next/net/smc/smc_clc.h`
+- Purpose: defines CLC protocol constants, decline reason codes, wire layouts for proposal/accept/confirm/decline messages, and parsing helpers for variable-length v2 areas.
+- Important symbols/configuration:
+  - Message types: `SMC_CLC_PROPOSAL`, `SMC_CLC_ACCEPT`, `SMC_CLC_CONFIRM`, `SMC_CLC_DECLINE`.
+  - Transport/type encoding: `SMC_TYPE_R`, `SMC_TYPE_D`, `SMC_TYPE_N`, `SMC_TYPE_B`, `SMC_FIRST_CONTACT_MASK`.
+  - Decline reason namespace: `SMC_CLC_DECL_*`.
+  - Wire structs: `smc_clc_msg_hdr`, `smc_clc_msg_proposal`, `smc_clc_v2_extension`, `smc_clc_smcd_v2_extension`, `smc_clc_msg_accept_confirm`, `smc_clc_msg_decline`, `smc_clc_msg_decline_v2`.
+  - Variable-area helpers: `smc_clc_proposal_get_prefix()`, `smc_get_clc_msg_smcd()`, `smc_get_clc_v2_ext()`, `smc_get_clc_smcd_v2_ext()`, `smc_get_clc_first_contact_ext()`.
+- Dependencies:
+  - Includes `linux/smc.h`, RDMA verbs, `smc.h`, `smc_netlink.h`.
+  - Serves as the protocol contract for `smc_clc.c` and handshake logic in `af_smc.c`.
+- Integration role:
+  - Encodes the on-the-wire handshake ABI and the symbolic error space used throughout connect/listen fallback logic.
+- Risks:
+  - Flexible-array and offset-based parsing require exact size discipline.
+  - Many structs are packed or fixed by RFC/IBM format comments; accidental field movement would be protocol-breaking.
+- Study notes:
+  - This header is the protocol reference for handshake analysis.
+  - The helper accessors are important because the v2 payload is not at fixed offsets once optional sections are present.
+
+## `sources/bpf-next/net/smc/smc_close.c`
+- Purpose: normal and abnormal close handling for SMC sockets, including coordination with CDC close signals, pending TX drain, passive-close work, and internal TCP socket release.
+- Important symbols/configuration:
+  - TCP socket cleanup: `smc_clcsock_release()`.
+  - Listen cleanup: `smc_close_cleanup_listen()`.
+  - Drain/wakeup helpers: `smc_close_stream_wait()`, `smc_close_wake_tx_prepared()`, `smc_close_cancel_work()`.
+  - Active close/abort: `smc_close_active()`, `smc_close_active_abort()`, `smc_close_abort()`, `smc_close_final()`, `smc_close_wr()`.
+  - Passive-close worker: `smc_close_passive_work()`, `smc_close_passive_abort_received()`.
+  - Shutdown write-only path: `smc_close_shutdown_write()`.
+  - Init hook: `smc_close_init()`.
+- Dependencies:
+  - Uses TX/CDC state from `smc_tx.h` and `smc_cdc.h`.
+  - Driven by workqueues declared in `af_smc.c`.
+- Integration role:
+  - Implements the SMC socket state machine transitions after connect time.
+  - Bridges socket API close/shutdown operations with CDC state flags and fallback TCP shutdown where needed.
+- Risks:
+  - State transitions are dense and sensitive to races with passive close, abort, or lingering TX work.
+  - Some paths intentionally postpone `sock_put()`; lifetime handling depends on exact worker/caller pairing.
+  - Closing listen sockets must also tear down non-accepted children and callback rewrites on the CLC socket.
+- Study notes:
+  - Read together with `enum smc_state` in `smc.h`.
+  - `smc_close_active()` and `smc_close_passive_work()` are the two core state-machine drivers.
+
+## `sources/bpf-next/net/smc/smc_close.h`
+- Purpose: public interface for close/abort support.
+- Important symbols/configuration:
+  - Timeouts: `SMC_MAX_STREAM_WAIT_TIMEOUT`, `SMC_CLOSE_SOCK_PUT_DELAY`.
+  - Exported operations: `smc_close_active()`, `smc_close_shutdown_write()`, `smc_close_abort()`, `smc_close_active_abort()`, `smc_clcsock_release()`, `smc_close_wake_tx_prepared()`, `smc_close_init()`.
+- Dependencies:
+  - Minimal wrapper over `smc.h` plus workqueue types.
+- Integration role:
+  - Lets socket, TX, RX, and CDC code invoke close transitions without importing `smc_close.c` internals.
+- Risks:
+  - Small header, but it exposes functions that are state-machine sensitive; call sites must already hold the right socket/connection context.
+- Study notes:
+  - Useful as the API index before reading `smc_close.c`; most semantics live in the implementation.

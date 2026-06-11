@@ -1,0 +1,107 @@
+## `sources/llvm-project/llvm/lib/CodeGen/SelectionDAG/SelectionDAGISel.cpp`
+- Purpose: core SelectionDAG instruction-selection implementation. It bridges LLVM IR lowering, optional `FastISel`, SelectionDAG legalization/combine/scheduling, and final `MachineInstr` emission for each `MachineFunction`.
+- Important symbols/config:
+  - CLI/debug knobs: `EnableFastISelAbort`, `EnableFastISelFallbackReport`, `UseMBPI`, many `view-*dags` and dump flags.
+  - pass entrypoints: `SelectionDAGISelLegacy::runOnMachineFunction`, `SelectionDAGISelPass::run`, `SelectionDAGISel::runOnMachineFunction`.
+  - per-function opt control: `OptLevelChanger`, `dontUseFastISelFor`, `maintainPGOProfile`.
+  - pipeline stages: `SelectAllBasicBlocks`, `SelectBasicBlock`, `CodeGenAndEmitDAG`, `DoInstructionSelection`, `FinishBasicBlock`.
+  - matcher/runtime support: `SelectCodeCommon`, `MorphNode`, `UpdateChains`, `HandleMergeInputChains`, `IsLegalToFold`, `EnforceNodeIdInvariant`.
+- Dependencies and integration:
+  - Pulls analyses from both legacy and new pass managers: AA, TLI/TTI, assumption cache, profile/BFI/BPI, stack protector, GC info, assignment tracking, libcall lowering, uniformity, machine module info.
+  - Integrates tightly with `SelectionDAGBuilder`, `FunctionLoweringInfo`, `TargetLowering`, `TargetInstrInfo`, `ScheduleDAGSDNodes`, `FastISel`, and target-generated matcher tables.
+  - Handles target hooks and ABI-sensitive lowering paths: custom inserters, post-isel hooks, EH personality setup, split CSR, stackmaps/patchpoints, inline asm operand selection.
+- Key behavior:
+  - Chooses between `FastISel` and DAG isel per block, with selective fallback around failed instructions or calls.
+  - Runs DAG phases in fixed order: combine, type legalize, vector legalize, full legalize, post-legalize combine, select, schedule, emit, cleanup.
+  - Performs substantial post-lowering fixups: register replacement via `RegFixups`, live-in copies, debug arg materialization, call/inline-asm detection, PHI repair after block splitting/switch lowering, stack protector expansion.
+  - Interprets tblgen-generated matcher bytecode in `SelectCodeCommon`; this is the generic engine most targets rely on.
+- Risks:
+  - Highly stateful and mutation-heavy; correctness depends on subtle invariants like node IDs, chain/glue preservation, and restoring matcher state after DAG mutations.
+  - Legacy/new PM analysis initialization is duplicated and can drift.
+  - FastISel fallback logic interacts with debug info, tail calls, GC/statepoint handling, and split blocks; regressions tend to be nonlocal.
+  - Many debug/EH/safepoint/stack-protector paths are target- and ABI-sensitive.
+- Study notes:
+  - Read in this order: `runOnMachineFunction` -> `SelectAllBasicBlocks` -> `SelectBasicBlock` -> `CodeGenAndEmitDAG` -> `DoInstructionSelection` -> `SelectCodeCommon`.
+  - For matcher debugging, focus on `RecordedNodes`, `MatchScopes`, `InputChain/InputGlue`, and `ChainNodesMatched`.
+  - For backend bugs around “Cannot select”, start at `SelectCodeCommon` and the target-generated matcher, not just target `Select()` overrides.
+
+## `sources/llvm-project/llvm/lib/CodeGen/SelectionDAG/SelectionDAGPrinter.cpp`
+- Purpose: debug-only graph visualization for `SelectionDAG` and `ScheduleDAGSDNodes` using DOT/GraphWriter.
+- Important symbols/config:
+  - `DOTGraphTraits<SelectionDAG*>` defines node labels, edge labels, edge styling, graph name, root edge, and optional node attributes.
+  - user-facing helpers: `SelectionDAG::viewGraph`, `dumpDotGraph`, `clearGraphAttrs`, `setGraphAttrs`, `setGraphColor`, `setSubgraphColor`.
+  - scheduler-side hooks: `ScheduleDAGSDNodes::getGraphNodeLabel`, `getCustomGraphFeatures`.
+- Dependencies and integration:
+  - Uses `GraphWriter`, `DefaultDOTGraphTraits`, `SDNodeIterator`, and debug infrastructure.
+  - Integrates with `SelectionDAGISel.cpp` via `view-*dags` flags; visualization points there call `SelectionDAG::viewGraph()`.
+- Key behavior:
+  - Colors glue edges red/bold and chain edges blue/dashed.
+  - In debug builds, node IDs use `PersistentId`; otherwise pointer identity is used.
+  - Supports per-node attribute overlays when ABI-breaking checks are enabled.
+  - `setSubgraphColor` recursively colors predecessor subgraphs but hard-limits traversal depth to 20.
+- Risks:
+  - Debug-only behavior means issues may only reproduce in assert/debug builds.
+  - Graph attribute APIs silently degrade to error messages outside the required build configuration.
+  - Recursive subgraph coloring truncates deep DAGs, which can hide relevant context during debugging.
+- Study notes:
+  - Useful for understanding chain/glue topology and scheduler grouping.
+  - When reading dumps, remember edges target result numbers, not just nodes, so multi-result nodes matter.
+
+## `sources/llvm-project/llvm/lib/CodeGen/SelectionDAG/SelectionDAGTargetInfo.cpp`
+- Purpose: provides default target-side SelectionDAG metadata behavior, specifically FP-exception classification for target opcodes.
+- Important symbols/config:
+  - destructors: `SelectionDAGTargetInfo::~SelectionDAGTargetInfo`, `SelectionDAGGenTargetInfo::~SelectionDAGGenTargetInfo`.
+  - policy hook: `SelectionDAGTargetInfo::mayRaiseFPException`.
+- Dependencies and integration:
+  - Consumed by `SelectionDAGISel::mayRaiseFPException` when a node is a target opcode rather than a generic `ISD` opcode or machine opcode.
+- Key behavior:
+  - Default policy treats any target strict-FP opcode or target memory opcode as possibly raising FP exceptions.
+- Risks:
+  - Comment explicitly notes conservative overapproximation for all target memory opcodes; this can inhibit `NoFPExcept` propagation and affect optimization/exception semantics.
+- Study notes:
+  - Small file, but important for understanding why selected target nodes may keep FP-exception conservatism even when generic DAG nodes would not.
+
+## `sources/llvm-project/llvm/lib/CodeGen/SelectionDAG/StatepointLowering.cpp`
+- Purpose: lowers GC `statepoint` / `gc.result` / `gc.relocate` and deopt bundles into SelectionDAG plus `TargetOpcode::STATEPOINT`, with stackmap metadata and relocation bookkeeping.
+- Important symbols/config:
+  - stats/options: `NumSlotsAllocatedForStatepoints`, `NumOfStatepoints`, `StatepointMaxSlotsRequired`, `UseRegistersForDeoptValues`, `UseRegistersForGCPointersInLandingPad`, `MaxRegistersForGCPointers`.
+  - allocation/reuse helpers: `allocateStackSlot`, `findPreviousSpillSlot`, `reservePreviousStackSlotForValue`, `spillIncomingStatepointValue`.
+  - core lowering path: `lowerStatepointMetaArgs`, `LowerAsSTATEPOINT`, `LowerStatepoint`, `LowerCallSiteWithDeoptBundleImpl`.
+  - relocate/result consumers: `visitGCResult`, `visitGCRelocate`, `LowerDeoptimizeCall`, `LowerDeoptimizingReturn`.
+- Dependencies and integration:
+  - Works inside `SelectionDAGBuilder`, using `FunctionLoweringInfo::StatepointRelocationMaps`, `MachineFrameInfo`, stackmap encodings, calling-convention lowering, and GC strategy metadata.
+  - Reuses normal call lowering by lowering a temporary call, then reverse-engineering the resulting `CALLSEQ_*`/call node shape to replace it with a `STATEPOINT`.
+- Key behavior:
+  - Chooses per-value lowering strategy for deopt and GC args: direct constant/frame-index encoding, explicit spill slot, or vreg result tied to the statepoint.
+  - Reuses dedicated statepoint spill slots across safepoints when profitable, with a bounded recursive lookup through relocates, bitcasts, and PHIs.
+  - Emits extra `GC_TRANSITION_START/END` nodes when requested by statepoint flags.
+  - Records relocation results as one of `SDValueNode`, `VReg`, `Spill`, or `NoRelocate`, then later `visitGCRelocate` reproduces the chosen form.
+  - Handles cross-block `gc.result` and `gc.relocate` by exporting/copying through virtual registers when necessary.
+- Risks:
+  - The implementation depends on the exact DAG shape produced by normal call lowering; target or call-lowering changes can break the reverse-engineering assumptions.
+  - `isGCValue` is conservative by default, so misclassification can force extra spills or metadata.
+  - Spill-slot reuse heuristics are intentionally shallow (`LookUpDepth = 6`) and incomplete for PHI/update cases.
+  - Register-based lowering is gated by options and landing-pad restrictions; cross-block/local cases split across several code paths.
+- Study notes:
+  - Best reading order: `LowerStatepoint` -> `LowerAsSTATEPOINT` -> `lowerStatepointMetaArgs` -> `lowerIncomingStatepointValue` -> `visitGCRelocate`.
+  - Pay attention to operand layout comments; stackmap/statepoint consumers depend on that serialized order exactly.
+  - The memref list attached to `STATEPOINT` is ABI/tooling relevant because it describes stack slots and explicit alloca references.
+
+## `sources/llvm-project/llvm/lib/CodeGen/SelectionDAG/StatepointLowering.h`
+- Purpose: declares `StatepointLoweringState`, the per-builder/per-statepoint bookkeeping object shared by the `.cpp` lowering logic.
+- Important symbols/config:
+  - lifecycle: `startNewStatepoint`, `clear`.
+  - location tracking: `getLocation`, `setLocation`.
+  - debug consistency: `scheduleRelocCall`, `relocCallVisited`.
+  - spill-slot management: `allocateStackSlot`, `reserveStackSlot`, `isStackSlotAllocated`.
+- Dependencies and integration:
+  - Stores `DenseMap<SDValue, SDValue>` for current value locations and a `SmallBitVector` aligned with `FunctionLoweringInfo::StatepointStackSlots`.
+  - Used by `SelectionDAGBuilder` to remember where incoming or relocated GC values live during a single statepoint sequence.
+- Key behavior:
+  - Tracks both actual lowering state and debug-only expectations about pending `gc_relocate` visits.
+  - Separates persistent function-level spill-slot ownership from per-statepoint “currently allocated” bits.
+- Risks:
+  - Comments note tight coupling with `FunctionLoweringInfo`; mismatches between the bitvector and `StatepointStackSlots` are treated as invariants.
+  - `setLocation` forbids reassignment, so duplicate/late updates must be handled carefully by callers.
+- Study notes:
+  - This header is small but explains the model behind the `.cpp`: one map for value-to-location, one reusable slot pool, one pending-relocate list for asserts.

@@ -1,0 +1,93 @@
+## `sources/llvm-project/clang/lib/CodeGen/CGExprAgg.cpp`
+
+- Purpose: aggregate-expression codegen for Clang `CodeGenFunction`. `AggExprEmitter` lowers AST nodes whose evaluation kind is aggregate into LLVM memory operations, constructor/destructor calls, array/record initialization loops, atomic aggregate loads/stores, and aggregate copies.
+- Important symbols:
+  - `AggExprEmitter`: `StmtVisitor` that drives all aggregate lowering.
+  - `EnsureSlot` / `EnsureDest`: materialize destination storage when the aggregate result cannot be ignored.
+  - `withReturnValueSlot`: central helper for calls returning aggregates; decides whether to use the final destination or a temporary based on aliasing, GC barriers, destruction, and sret address-space mismatch.
+  - `EmitFinalDestCopy` / `EmitCopy`: unify copy-out semantics, including non-trivial C struct copy/move hooks and GC-aware memmove.
+  - `EmitArrayInit`: emits explicit element init plus filler/zero-init loop, with EH cleanup for partially-constructed arrays.
+  - `CheckAggExprForMemSetUse` / `GetNumNonZeroBytesInInit`: memset heuristic for large mostly-zero aggregates.
+  - `DoZeroInitPadding`: zeroes record padding/bitfield storage when `shouldZeroInitPadding()` is enabled.
+- Configuration and target-sensitive behavior:
+  - Honors GC mode via `TypeRequiresGCollection` / `needsGC`.
+  - Uses target ABI hooks for sret address space, base/field overlap, CUDA surface/texture copies, HLSL constant-buffer copies, and ObjC GC collectable memmove.
+  - Handles `StrictVTablePointers`-adjacent object layout concerns indirectly through overlap/tail-padding logic and explicit no-overlap vs may-overlap flags.
+  - Sensitive to language options: C vs C++, HLSL, coroutines, atomics, volatile, `[[no_unique_address]]`, non-trivial C structs, and zero-init-padding codegen options.
+- Dependencies and integration role:
+  - Heavily orchestrates `CodeGenFunction`, `CodeGenModule`, `ConstantEmitter`, `CGRecordLayout`, `CGCXXABI`, ObjC runtime, HLSL runtime, EH cleanup stack, and LLVM IR builder APIs.
+  - Serves as the aggregate counterpart to scalar/complex/C++ expression emitters by implementing `CodeGenFunction::EmitAggExpr`, `EmitAggExprToLValue`, `EmitAggFinalDestCopy`, and `EmitAggregateCopy`.
+  - Bridges AST semantics to ABI-safe memory IR: constructors, copy/move semantics, array cookies/cleanups, padding initialization, and memcpy/memmove selection.
+- Risks / tricky areas:
+  - Lifetime correctness is subtle around `withReturnValueSlot`, temporaries, destructor scheduling, and eager lifetime-end emission.
+  - Overlap handling is critical: `getOverlapForFieldInit` / `getOverlapForBaseInit` avoid corrupting reused tail padding in `[[no_unique_address]]` and base-subobject layouts.
+  - Array init has complex exception-safety paths using irregular partial-array cleanups and `endOfInit` tracking.
+  - Cast handling includes special cases for padded atomics, union casts, address spaces, and HLSL flattening; these are easy places for ABI regressions.
+  - Memset optimization is heuristic and must stay aligned with zero-initializability rules and side-effecting initializers.
+- Study notes:
+  - Read `EmitAggExpr` -> `AggExprEmitter::Visit*` -> `EmitFinalDestCopy` as the main control flow.
+  - For initialization semantics, focus on `VisitCXXParenListOrInitListExpr`, `EmitArrayInit`, `EmitInitializationToLValue`, and `EmitNullInitializationToLValue`.
+  - For ABI-sensitive copying, compare `EmitCopy` and `CodeGenFunction::EmitAggregateCopy`.
+  - HLSL support is not incidental; this file contains dedicated flatten-and-cast logic for aggregate/vector splats and elementwise conversions.
+
+## `sources/llvm-project/clang/lib/CodeGen/CGExprCXX.cpp`
+
+- Purpose: C++-specific expression lowering for member calls, constructors/destructors, `new`/`delete`, RTTI (`typeid`), and `dynamic_cast`. This file is the main C++ ABI-facing expression bridge in Clang CodeGen.
+- Important symbols:
+  - `commonEmitCXXMemberOrOperatorCall`: shared argument assembly for implicit-object calls.
+  - `EmitCXXMemberOrOperatorCall`, `EmitCXXDestructorCall`, `EmitCXXMemberCallExpr`, `EmitCXXMemberPointerCallExpr`: core member-call lowering, including virtual dispatch and member-function-pointer ABI handling.
+  - `EmitCXXConstructExpr`: constructor emission entry point, handling zero-init, elision, base/delegating construction, and aggregate constructor loops.
+  - `EmitCXXNewAllocSize`: computes allocation size, array cookie space, nested-array scaling, and overflow behavior for `new`.
+  - `EmitNewArrayInitializer` / `EmitNewInitializer`: emit element initialization after allocation, including memset fast paths and partial-destruction cleanups.
+  - `EnterNewDeleteCleanup` plus `CallDeleteDuringNew`: ensure allocation rollback if construction throws.
+  - `EmitCXXDeleteExpr`, `EmitObjectDelete`, `EmitArrayDelete`, `EmitDestroyingObjectDelete`: lower all delete forms, including destroying delete and vector-deleting-destructor paths.
+  - `EmitCXXTypeidExpr`, `EmitDynamicCast`: RTTI and dynamic cast lowering through ABI hooks and runtime null/type checks.
+- Configuration and ABI-sensitive behavior:
+  - Strongly driven by `CGCXXABI`, target hooks, `TargetInfo`, and `CodeGenOptions`.
+  - Handles Apple Kext virtual-call peculiarities, CUDA kernel calls, strict vtable-pointer laundering, sanitizer type/null/alignment/vtable checks, SEH restrictions, aligned allocation, type-aware allocation/delete, and vector deleting destructors.
+  - Honors C++ object model details: devirtualization, covariant-return avoidance, trivial special members, array cookies, placement new/delete, defaulted union members, and `ElideConstructors`.
+- Dependencies and integration role:
+  - Integrates with `CodeGenFunction`, `CodeGenModule`, runtime call arrangement (`CGFunctionInfo`), debug metadata, sanitizers, EH cleanup stack, and ABI-specific virtual/member-pointer helpers.
+  - Sits between AST C++ semantics and lower-level aggregate/scalar emitters; for example, object construction eventually delegates into aggregate initialization or constructor-call helpers, while member call results may flow back into aggregate/complex/scalar paths.
+- Risks / tricky areas:
+  - Devirtualization logic is correctness-sensitive: it avoids covariant-return mismatches and missing derived-to-base `this` adjustments by falling back to virtual dispatch.
+  - `new[]` size computation has several overflow conditions, signedness cases, cookie adjustments, and minimum-element checks from initializers.
+  - Exception cleanup around `new` is delicate; placement delete arguments may need domination-preserving saves in conditional branches.
+  - Delete lowering must coordinate destructor dispatch, destroying delete semantics, cookies, array length zero cases, and target-specific vector deleting destructor behavior.
+  - RTTI/dynamic-cast paths rely on ABI null-check policies and exact-cast optimizations; mistakes here become runtime ABI bugs rather than local IR issues.
+- Study notes:
+  - Follow member-call flow from `EmitCXXMemberCallExpr` into `EmitCXXMemberOrOperatorMemberCallExpr`; that is where devirtualization, `this` adjustment, sanitizer checks, and final callee selection converge.
+  - For allocation semantics, read `EmitCXXNewExpr` together with `EmitCXXNewAllocSize`, `EnterNewDeleteCleanup`, and `EmitNewArrayInitializer`.
+  - For destruction, contrast single-object `EmitObjectDelete` with `EmitArrayDelete`.
+  - Most “policy” decisions are delegated to `CGCXXABI`; this file mainly sequences evaluation, prepares arguments, and manages EH/sanitizer/control-flow scaffolding.
+
+## `sources/llvm-project/clang/lib/CodeGen/CGExprComplex.cpp`
+
+- Purpose: lowering for expressions of complex type. `ComplexExprEmitter` emits loads/stores, casts, arithmetic, compound assignments, conditionals, and calls for `_Complex`/C99 complex values as LLVM pairs of real/imaginary scalars.
+- Important symbols:
+  - `ComplexExprEmitter`: `StmtVisitor` producing `ComplexPairTy`.
+  - `EmitLoadOfLValue` / `EmitStoreOfComplex`: canonical complex memory accessors, including atomic-complex load/store handling.
+  - `EmitComplexToComplexCast` / `EmitScalarToComplexCast`: implement C complex conversion rules.
+  - `EmitBinAdd`, `EmitBinSub`, `EmitBinMul`, `EmitBinDiv`: core arithmetic lowering.
+  - `EmitRangeReductionDiv` and `EmitAlgebraicDiv`: two complex-division algorithms chosen by FP/complex-range settings.
+  - `EmitComplexBinOpLibCall`: ABI-correct libcalls for hard complex multiply/divide cases.
+  - `HigherPrecisionTypeForComplexArithmetic` / `getPromotionType`: excess-precision and `-fcomplex-arithmetic` / complex-range policy handling.
+  - Entry points in `CodeGenFunction`: `EmitComplexExpr`, `EmitComplexExprIntoLValue`, `EmitStoreOfComplex`, `EmitLoadOfComplex`, and compound-assignment helpers.
+- Configuration and floating-point behavior:
+  - Sensitive to FP options and language options, especially complex range mode (`CX_Basic`, `CX_Improved`, `CX_Promoted`, `CX_Full`) and excess-precision promotion.
+  - Uses promoted element types when safe, tracks `FPHasBeenPromoted`, and truncates results back with `EmitUnPromotedValue`.
+  - Uses libcalls such as `__mulsc3` / `__divdc3` when exact IEEE/C11 Annex G semantics require more than inline algebra.
+- Dependencies and integration role:
+  - Builds on `CodeGenFunction`, `CodeGenModule`, `ConstantEmitter`, LLVM IRBuilder, and OpenMP runtime hooks.
+  - Serves as the complex-valued counterpart to scalar and aggregate emitters; compound assignments and lvalue handling feed back into general `CodeGenFunction` assignment/update paths.
+  - Reuses scalar conversion and atomic-lvalue infrastructure rather than reimplementing low-level storage rules.
+- Risks / tricky areas:
+  - Complex multiply/divide semantics are numerically delicate. The file intentionally mixes direct IR, range-reduction algorithms, and libcalls depending on fast-math / complex-range mode.
+  - “Real operand masquerading in complex arithmetic” is encoded by `ComplexPairTy` with null imaginary parts in some paths; arithmetic helpers assume this carefully.
+  - Promotion logic must preserve semantics while avoiding overflow in intermediates; `HigherPrecisionTypeForComplexArithmetic` is a key gate.
+  - Volatile and atomic complex lvalues bypass some component-elision optimizations.
+- Study notes:
+  - Start with `EmitComplexExpr` and inspect `VisitCastExpr`, `VisitCallExpr`, arithmetic visitors, and assignment helpers.
+  - For numerics, compare `EmitBinMul` and `EmitBinDiv`; they contain the main semantic choices.
+  - `ComplexPairTy` is just a pair of scalar SSA values, so most behavior reduces to how/when those scalars are loaded, promoted, combined, and stored.
+  - The file is narrowly focused: unlike aggregate/C++ emitters, it has little object-lifetime logic and is mostly about scalar-pair semantics plus ABI-correct libcall fallback.

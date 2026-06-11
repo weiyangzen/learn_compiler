@@ -1,0 +1,75 @@
+## `sources/binutils-gdb/bfd/aoutx.h`
+- Purpose: semi-generic BFD backend for a.out, instantiated by wrappers like `aout32.c`/`aout64.c` via `ARCH_SIZE` and `NAME(...)`. It handles object recognition, header swapping, section layout, symbol/reloc translation, cached reads, and the a.out final link path.
+- Important symbols/configuration:
+  - Reloc model split between `howto_table_std[]` and `howto_table_ext[]`, selected by `obj_reloc_entry_size(abfd)` (`RELOC_STD_SIZE` vs `RELOC_EXT_SIZE`).
+  - Header conversion: `NAME(aout, swap_exec_header_in/out)`.
+  - Object setup: `some_aout_object_p`, `mkobject`, `make_sections`, `new_section_hook`.
+  - Arch/machine mapping: `machine_type`, `set_arch_mach`; SPARC/MIPS force extended relocs.
+  - Layout logic: `adjust_o_magic`, `adjust_n_magic`, `adjust_z_magic`, driven by `adata(abfd).magic`, `D_PAGED`, `WP_TEXT`, backend page/segment sizes, and possible `q_magic_format`.
+  - Symbol path: `aout_get_external_symbols`, `translate_symbol_table`, `slurp_symbol_table`, `write_syms`, `find_nearest_line`.
+  - Reloc path: `swap_{std,ext}_reloc_{in,out}`, `slurp_reloc_table`, `squirt_out_relocs`, `canonicalize_reloc`.
+  - Link path: custom hash table creation, archive-member selection, `aout_link_input_section_{std,ext}`, `aout_link_write_symbols`, `final_link`.
+- Dependencies: core BFD APIs (`bfd.h`, `bfdlink.h`, `libbfd.h`), a.out support headers (`libaout.h`, `aout64.h`, `stab_gnu.h`, `ar.h`), backend callbacks from `aout_backend_info(abfd)` for target-specific sizes, dynamic linking, and relocation behavior.
+- Integration role: this is the shared implementation layer beneath target-specific a.out backends. Machine files provide policy and target vectors; this file provides most mechanics and assumes target code fills in format-specific addresses/file offsets and some dynamic-link hooks.
+- Risks:
+  - Heavy macro/template style (`NAME`, `HOWTO`, backend hooks) makes control flow hard to audit and easy to misconfigure.
+  - Many endian/bitfield/manual offset operations in reloc and symbol conversion are correctness-critical.
+  - Several bad-state paths still use `abort()`, so malformed or unsupported inputs can hard-fail instead of cleanly erroring.
+  - Linker behavior intentionally tolerates some corrupt reloc/symbol cases by degrading to `N_ABS`, which aids inspection but can mask corruption or rewrite semantics.
+  - Relocatable linking from non-a.out inputs is explicitly unsupported here.
+- Study notes: start from `some_aout_object_p` for read/open flow, `adjust_sizes_and_vmas` for file layout, and `final_link` for write/link flow. Track how backend hooks alter defaults before assuming generic behavior.
+
+## `sources/binutils-gdb/bfd/arc-got.h`
+- Purpose: ARC ELF linker-side GOT/TLS bookkeeping helper header. It tracks per-symbol GOT entries, reserves GOT and relocation space, patches final GOT contents for static/local cases, and emits dynamic relocations for GOT/TLS entries.
+- Important symbols/configuration:
+  - TLS/GOT enums: `tls_type_e` (`GOT_NORMAL`, `GOT_TLS_GD`, `GOT_TLS_IE`, `GOT_TLS_LE`) and `tls_got_entries`.
+  - Per-entry state: `struct got_entry` with `offset`, `processed`, `created_dyn_relocation`, and `existing_entries`.
+  - Local GOT storage: `arc_get_local_got_ents()` allocates `elf_local_got_ents(abfd)` sized by `elf_symtab_hdr(abfd).sh_info`.
+  - Reloc classification: `tls_type_for_reloc`, `arc_got_entry_type_for_reloc`.
+  - Reservation/update path: `arc_fill_got_info_for_reloc`, `relocate_fix_got_relocs_for_got_info`, `create_got_dynrelocs_for_{single_entry,got_info}`.
+  - `ADD_SYMBOL_REF_SEC_AND_RELOC` is a side-effect macro that both captures current section size as the future GOT offset and increments `.got`/`.rel.got` sizes plus optional dynsym registration.
+- Dependencies: ELF/BFD linker internals such as `elf_hash_table`, `elf_local_got_ents`, `elf_arc_link_hash_entry`, `bfd_elf_link_record_dynamic_symbol`, `ADD_RELA`, `ARC_DEBUG`, `is_reloc_for_GOT`, `is_reloc_for_TLS`, and `arc_relocation_data`.
+- Integration role: this is not a standalone module; it is meant to be included by ARC ELF backend code that already owns GOT sections, relocation emission, and ARC-specific hash entries. It centralizes GOT entry lifetime and TLS model policy.
+- Risks:
+  - Ownership is manual: `new_got_entry_to_list` uses `xmalloc`, so cleanup must happen elsewhere.
+  - Logic is duplicated between `tls_type_for_reloc` and `arc_got_entry_type_for_reloc`; divergence risk is high.
+  - The macro-based size reservation is non-obvious and relies on statement ordering.
+  - The visible snippet has suspicious debug references (`sym_value`, `symbol_name`) that are not clearly defined in scope, so this area deserves a compile-level sanity check.
+  - TLS behavior is partly incomplete by comment: local-symbol TLS dynamic-reloc handling is noted as TODO.
+- Study notes: trace one relocation through `arc_got_entry_type_for_reloc` -> `arc_fill_got_info_for_reloc` -> `relocate_fix_got_relocs_for_got_info` -> `create_got_dynrelocs_for_got_info`. That sequence explains most GOT/TLS state transitions.
+
+## `sources/binutils-gdb/bfd/arc-plt.def`
+- Purpose: X-macro data file defining ARC PLT templates and reloc patch metadata for four variants: `ELF_ARCV2_PIC`, `ELF_ARCV2_ABS`, `ELF_ARC_PIC`, and `ELF_ARC_ABS`.
+- Important symbols/configuration:
+  - `PLT_ENTRY(...)` encodes the shared PLT header stub.
+  - `PLT_ELEM(...)` encodes one per-symbol PLT slot template.
+  - `ENTRY_RELOC(...)` and `ELEM_RELOC(...)` declare patch sites with offset, width, mask, symbolic source (`SGOT`), relative/middle-endian flags, and addends.
+  - Encodings differ between ARCv2 and older ARC, and between PIC and ABS modes.
+- Dependencies: consumed by `arc-plt.h` through repeated macro redefinition passes. The symbolic flags (`SGOT`, `RELATIVE_INSN_32`, `MIDDLE_ENDIAN`) come from that header.
+- Integration role: this file is pure declarative backend data. Actual code generation/patching logic lives elsewhere; this file provides the instruction halfwords and relocation descriptors those routines consume.
+- Risks:
+  - Offsets, masks, and halfword ordering are ABI-critical; one bad constant silently corrupts PLT/GOT behavior.
+  - PIC vs ABS and ARCv2 vs legacy ARC variants are similar enough to invite accidental cross-edit mistakes.
+  - `MIDDLE_ENDIAN` and relative-instruction flags imply nontrivial patch semantics; consumers must interpret them exactly.
+- Study notes: compare the four variants side by side. The fastest way to understand the backend is to map each `ENTRY_RELOC`/`ELEM_RELOC` to the matching instruction word in the adjacent template.
+
+## `sources/binutils-gdb/bfd/arc-plt.h`
+- Purpose: turns `arc-plt.def` into concrete ARC PLT data structures via multi-pass X-macro expansion.
+- Important symbols/configuration:
+  - `enum plt_reloc_symbol` defines patch semantics: `SGOT`, `RELATIVE`, `RELATIVE_INSN_32`, `RELATIVE_INSN_24`, `MIDDLE_ENDIAN`.
+  - Helper macros: `IS_RELATIVE`, `IS_INSN_32`, `IS_INSN_24`, `IS_MIDDLE_ENDIAN`, `SYM_ONLY`.
+  - `struct plt_reloc` describes one patch location.
+  - `enum plt_types_enum` is generated from `arc-plt.def`.
+  - For each PLT type, the header generates:
+    - `NAME##_plt_entry[]`
+    - `NAME##_plt_entry_relocs[]`
+    - `NAME##_plt_elem[]`
+    - `NAME##_plt_elem_relocs[]`
+  - `plt_versions[PLT_MAX]` ties those arrays together in `struct plt_version_t`.
+- Dependencies: requires standard integer types plus BFD types like `bfd_vma`, and depends entirely on `arc-plt.def` being well-formed.
+- Integration role: provides the canonical in-memory PLT template catalog for ARC backends. Consumers select a `plt_versions[...]` entry and then copy/patch the chosen template into output sections.
+- Risks:
+  - This header defines storage, not just declarations. It must be included with care or only from one translation unit to avoid multiple-definition problems.
+  - Because the same `.def` file is expanded several times under different macro meanings, edits are high leverage and easy to break in subtle ways.
+  - Template sizes are derived from C array layout of `uint16_t` halfwords; any consumer that assumes byte/instruction counts incorrectly can mispatch output.
+- Study notes: read it as a generator, not a normal header. The key mental model is “`arc-plt.def` is the single source of truth; `arc-plt.h` materializes enums, instruction blobs, reloc tables, and the final lookup table from it.”

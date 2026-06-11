@@ -1,0 +1,160 @@
+## `sources/bpf-next/kernel/sched/sched.h`
+- Purpose: master internal scheduler header. It defines scheduler-wide data structures, policy helpers, locking APIs, class interfaces, topology/root-domain state, and many cross-file externs used by the core classes and syscalls.
+- Important symbols/configuration:
+  - Policy helpers: `idle_policy()`, `fair_policy()`, `rt_policy()`, `dl_policy()`, `valid_policy()`.
+  - Weight/capacity math: `scale_load()`, `scale_load_down()`, `NICE_0_LOAD`, `cap_scale()`, `sched_weight_from_cgroup()`, `sched_weight_to_cgroup()`.
+  - Runqueue structures: `struct rq`, `cfs_rq`, `rt_rq`, `dl_rq`, plus `root_domain`, `sched_group`, `sched_group_capacity`, `perf_domain`.
+  - Class interface: `struct sched_class` with enqueue/dequeue, pick, migration, tick, switch, reweight, and cgroup hooks.
+  - Locking/ordering: `rq_lock*()`, `task_rq_lock()`, `double_rq_lock()`, `rq_order_less()`, `rq_pin_lock()`, `rq_clock*()` invariants.
+  - Feature/config gating is pervasive: `CONFIG_FAIR_GROUP_SCHED`, `CONFIG_SCHED_CORE`, `CONFIG_SCHED_CLASS_EXT`, `CONFIG_UCLAMP_TASK`, `CONFIG_NUMA`, `CONFIG_PSI`, `CONFIG_SCHED_MM_CID`, `CONFIG_CGROUP_SCHED`, `CONFIG_CPU_FREQ`.
+- Dependencies: pulls in a very large set of scheduler, cgroup, cpumask, tracing, locking, timer, topology, and MM headers, plus internal scheduler headers `cpupri.h`, `cpudeadline.h`, `stats.h`, and `ext.h`.
+- Integration role:
+  - Shared contract for all scheduler classes (`stop`, `dl`, `rt`, `fair`, `idle`, optional `ext`).
+  - Centralizes per-CPU state (`runqueues`) and task/runqueue migration helpers.
+  - Exposes hooks used by stats, topology, swait, syscalls, CPUFreq, PSI, and NUMA balancing.
+- Risks:
+  - Heavy config combinatorics create many compile-time code paths and different struct layouts.
+  - Concurrency is subtle: RCU, raw spinlocks, IRQ state, lockdep pinning, and explicit memory barriers (`smp_wmb`, `smp_store_release`, 32-bit `u64_u32_*` helpers).
+  - Scheduler class ordering is linker-section based and reversed; misuse can break dispatch precedence.
+  - Clock-update correctness is guarded by `RQCF_*`; accessing `rq_clock()` without the required update/lock discipline is hazardous.
+- Study notes:
+  - Start with `struct rq`, `struct sched_class`, `set_task_rq()/__set_task_cpu()`, and the `rq_lock` helpers.
+  - Then trace policy transitions via `sched_change_ctx`, enqueue/dequeue flags, and `put_prev_set_next_task()`.
+  - For topology/load balancing, the key bridge types are `root_domain`, `sched_domain`, and `sched_group`.
+
+## `sources/bpf-next/kernel/sched/smp.h`
+- Purpose: tiny SMP-facing scheduler header for cross-CPU wakeup/call-function helpers.
+- Important symbols/configuration:
+  - `sched_ttwu_pending(void *arg)` for processing pending wakeups.
+  - `call_function_single_prep_ipi(int cpu)` for preparing a single-CPU IPI path.
+  - `flush_smp_call_function_queue()` is real only under `CONFIG_SMP`, otherwise a no-op stub.
+- Dependencies: only includes `<linux/types.h>`.
+- Integration role: provides the minimal exported surface between the scheduler and generic SMP call-function machinery.
+- Risks: behavior changes materially between SMP and non-SMP builds because one API becomes inert.
+- Study notes: this file is an interface shim, not logic; the real behavior lives in other translation units.
+
+## `sources/bpf-next/kernel/sched/stats.c`
+- Purpose: implements wait/sleep/block accounting helpers and `/proc/schedstat` output.
+- Important symbols/configuration:
+  - Accounting helpers: `__update_stats_wait_start()`, `__update_stats_wait_end()`, `__update_stats_enqueue_sleeper()`.
+  - `/proc` ABI version is hardcoded as `SCHEDSTAT_VERSION 17`.
+  - `show_schedstat()` emits per-CPU runqueue counters and per-domain load-balance counters.
+  - `schedstat_start()/next()/stop()` implement a seq-file iterator where offset `0` is the header and later positions map to online CPUs.
+- Dependencies: uses `sched.h`, seq-file/proc helpers, `rq_clock()`, `for_each_domain()`, schedstat macros, tracing, and CPU masks.
+- Integration role:
+  - Consumes counters maintained across the scheduler and exposes them to userspace.
+  - Domain reporting ties directly into topology state built in `topology.c`.
+- Risks:
+  - Output format is an ABI; field order/version changes must stay synchronized with tools.
+  - Iterator semantics depend on `cpu_online_mask`, so hotplug can affect traversal.
+  - Wait-time migration handling is special-cased; incorrect `wait_start` preservation would corrupt totals.
+- Study notes:
+  - The runqueue line is much simpler than the domain lines; study it first.
+  - The offset encoding comment is important for understanding the seq iterator.
+
+## `sources/bpf-next/kernel/sched/stats.h`
+- Purpose: inline stats, sched-info, and PSI helpers plus schedstat enable/disable wrappers.
+- Important symbols/configuration:
+  - `schedstat_enabled()` is a static-key gate via `sched_schedstats`.
+  - Update macros split into unconditional `__schedstat_*` and gated `schedstat_*`.
+  - `__schedstats_from_se()` maps a `sched_entity` to either task stats or group-entity stats when `CONFIG_FAIR_GROUP_SCHED` is enabled.
+  - PSI hooks: `psi_enqueue()`, `psi_dequeue()`, `psi_ttwu_dequeue()`, `psi_sched_switch()`.
+  - Sched-info hooks under `CONFIG_SCHED_INFO`: `sched_info_enqueue/dequeue/arrive/depart/switch`.
+- Dependencies: relies on types and helpers from `sched.h`, tracepoint-enabled tests, PSI symbols, and task/runqueue accessors.
+- Integration role:
+  - Central inline layer for low-overhead instrumentation paths in scheduler hot code.
+  - PSI logic bridges scheduler enqueue/dequeue/switch events into pressure accounting.
+- Risks:
+  - Semantics differ sharply by config: entire subsystems become no-ops when disabled.
+  - PSI migration vs sleep distinctions are delicate, especially for delayed dequeue and proxy-exec cases.
+  - Tracepoints can require schedstats; `check_schedstat_required()` warns if instrumentation expectations are inconsistent.
+- Study notes:
+  - Read the PSI comments carefully; they explain why migration and sleep are treated differently.
+  - The dual macro families are meant to keep hot-path overhead low when stats are off.
+
+## `sources/bpf-next/kernel/sched/stop_task.c`
+- Purpose: defines the `stop` scheduling class used by per-CPU stop threads, which outrank all other work.
+- Important symbols/configuration:
+  - `DEFINE_SCHED_CLASS(stop)` wires the class methods.
+  - `select_task_rq_stop()` forces stop tasks to stay on their current CPU.
+  - `pick_task_stop()` returns `rq->stop` only when `sched_stop_runnable(rq)` is true.
+  - `enqueue_task_stop()/dequeue_task_stop()` only adjust `rq->nr_running`.
+  - Multiple operations are forbidden with `BUG()`: yielding, switching to this class, and unexpected priority changes.
+- Dependencies: uses `sched.h`, especially `sched_stop_runnable()`, `update_curr_common()`, and `set_cpus_allowed_common`.
+- Integration role: provides the highest-priority internal class used by stop-machine / CPU-control paths.
+- Risks:
+  - The design assumes invariants rather than recovering from misuse; several bad states crash immediately with `BUG()`.
+  - Minimal accounting means the class depends on external code not violating its immobility/single-purpose assumptions.
+- Study notes:
+  - This is intentionally sparse. Compare it against richer classes to see which scheduler hooks are truly mandatory.
+
+## `sources/bpf-next/kernel/sched/swait.c`
+- Purpose: implements simple wait queues (`swait`) with lighter-weight semantics than full wait queues.
+- Important symbols/configuration:
+  - Initialization: `__init_swait_queue_head()`.
+  - Wake paths: `swake_up_locked()`, `swake_up_all_locked()`, `swake_up_one()`, `swake_up_all()`.
+  - Sleep preparation: `__prepare_to_swait()`, `prepare_to_swait_exclusive()`, `prepare_to_swait_event()`.
+  - Finish paths: `__finish_swait()`, `finish_swait()`.
+- Dependencies: uses `sched.h`, raw spinlocks, linked lists, `try_to_wake_up()`, `wake_up_state()`, and task state helpers.
+- Integration role:
+  - Basic wait/wake primitive reused by scheduler-adjacent code such as completions and internal blocking paths.
+  - Exports several symbols for broader kernel use.
+- Risks:
+  - Correctness depends on queue lock discipline and list state checks (`list_empty`, `list_empty_careful`, `list_del_init`).
+  - `swake_up_all()` intentionally drops and reacquires IRQ-disabled locking between wakeups to bound hold time; callers must not assume the list remains stable without the lock.
+  - `prepare_to_swait_event()` explicitly handles signal races by removing the waiter before returning `-ERESTARTSYS`.
+- Study notes:
+  - The distinction between `_locked`, single-wake, and all-wake variants is the main thing to track.
+  - Compare `__finish_swait()` vs `finish_swait()` to see the lockless-fast vs synchronized cleanup split.
+
+## `sources/bpf-next/kernel/sched/syscalls.c`
+- Purpose: core scheduler syscall and kernel-API implementation for policy, priority, nice, affinity, yield, and RR interval management.
+- Important symbols/configuration:
+  - Priority logic: `__normal_prio()`, `normal_prio()`, `effective_prio()`, `task_prio()`.
+  - Nice handling: `set_user_nice()`, `can_nice()`, `sys_nice`.
+  - Scheduler changes: `__sched_setscheduler()`, `_sched_setscheduler()`, `sched_setscheduler*()`, `sched_setattr*()`.
+  - Attr parsing: `sched_copy_attr()`, `get_params()`.
+  - Affinity: `dl_task_check_affinity()`, `__sched_setaffinity()`, `sched_setaffinity()`, `sched_getaffinity()`.
+  - Yielding and RR interval: `do_sched_yield()`, `yield()`, `yield_to()`, `sched_rr_get_interval()`.
+  - Uclamp support is integrated via `uclamp_validate()` and `__setscheduler_uclamp()` behind `CONFIG_UCLAMP_TASK`.
+- Dependencies:
+  - External policy helpers and class selection from `sched.h`.
+  - cpusets, LSM hooks, credentials/capabilities, `copy_{from,to}_user`, trace/stat helpers, RT mutex PI, and optional sched-ext checks.
+- Integration role:
+  - Main userspace entry point into scheduler behavior.
+  - Bridges task policy changes into runqueue/class transitions using `task_rq_lock`, `sched_change`, balance callbacks, and cpuset/deadline admission control.
+- Risks:
+  - Policy changes are highly concurrent; the `recheck` path shows that `p->policy` can change while locks are acquired.
+  - Deadline policy changes depend on cpuset stability and root-domain bandwidth checks.
+  - PI-aware changes alter dequeue/enqueue behavior and may require replenishment flags.
+  - User ABI compatibility is delicate: `sched_attr.size`, legacy reset-on-fork encoding, util-clamp versioning, and mask lengths all have explicit compatibility handling.
+- Study notes:
+  - `__sched_setscheduler()` is the central control flow to study; most helpers exist to validate or prepare for it.
+  - The `scoped_guard(sched_change, ...)` pattern is the key abstraction for safe property mutation while preserving queue state.
+  - Affinity code is closely tied to cpusets and deadline admission rules, not just plain mask writes.
+
+## `sources/bpf-next/kernel/sched/topology.c`
+- Purpose: constructs, updates, debugs, and tears down scheduler topology: sched domains, groups, root domains, NUMA masks, asym-capacity data, and EAS perf domains.
+- Important symbols/configuration:
+  - Global synchronization: `sched_domains_mutex`, `sched_domains_mutex_lock/unlock()`.
+  - Debug and validation: `sched_domain_debug_*()`, `topology_span_sane()`, `sched_debug_verbose`, `sched_verbose` early param.
+  - Root-domain lifecycle: `init_defrootdomain()`, `alloc_rootdomain()`, `rq_attach_root()`, `sched_get_rd()`, `sched_put_rd()`.
+  - Domain/group building: `sd_init()`, `build_sched_domain()`, `build_sched_groups()`, `build_overlap_sched_groups()`, `init_sched_groups_capacity()`, `cpu_attach_domain()`, `build_sched_domains()`.
+  - Partition management: `sched_init_domains()`, `partition_sched_domains_locked()`, `partition_sched_domains()`, `detach_destroy_domains()`.
+  - NUMA support: `sched_init_numa()`, `sched_reset_numa()`, `sched_update_numa()`, `sched_numa_find_closest()`, `sched_numa_find_nth_cpu()`, `sched_numa_hop_mask()`.
+  - Asymmetry/EAS: `asym_cap_list`, `asym_cpu_capacity_scan()`, `build_perf_domains()`, `sched_energy_set()`.
+- Dependencies:
+  - Uses `sched.h`, cpumasks, RCU, hotplug state, energy model, cpufreq schedutil, housekeeping/isolation masks, NUMA node-distance data, and per-CPU storage.
+- Integration role:
+  - Supplies the domain tree consumed by load balancing and stats reporting.
+  - Controls root-domain membership, overloaded masks, and optional energy-aware scheduling metadata.
+  - Updates per-CPU cached topology pointers such as `sd_llc`, `sd_numa`, and `sd_asym_cpucapacity`.
+- Risks:
+  - Allocation and teardown are complex; there are many staged ownership transfers (`claim_allocations()`, RCU frees, refcounts on groups/sgc/root domains).
+  - Overlapping NUMA domains require different group-building rules than regular exclusive topologies.
+  - Topology correctness depends on architecture-provided masks and distances being sane and symmetric enough for scheduler assumptions.
+  - Static keys for asym capacity, cluster support, and EAS must match rebuilt topology state.
+- Study notes:
+  - Read in this order: `sd_init()` -> `build_sched_domains()` -> `cpu_attach_domain()` -> partition/rebuild paths.
+  - The comments on regular package topology and overlapping NUMA topology are essential; they explain why there are two separate group-construction algorithms.
+  - `root_domain` attachment and perf-domain attachment are separate layers: balancing topology first, EAS metadata second.

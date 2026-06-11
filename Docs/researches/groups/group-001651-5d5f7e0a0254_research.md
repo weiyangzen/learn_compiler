@@ -1,0 +1,47 @@
+## `sources/bpf-next/drivers/gpu/drm/i915/display/intel_ddi.c`
+- Purpose: core i915 DDI implementation for digital display ports. It owns encoder bring-up/teardown, DP/HDMI mode programming, link training, buffer/PHY programming, transcoder setup, hotplug handling, hardware state readout, and per-platform clock/PLL wiring.
+- Important symbols/configuration: `intel_ddi_pre_pll_enable()`, `intel_ddi_pre_enable()`, `intel_ddi_enable()`, `intel_ddi_disable()`, `intel_ddi_post_disable()`, `intel_ddi_get_config()`, `intel_ddi_init()`, `intel_ddi_level()`, `intel_ddi_set_dp_msa()`, `intel_ddi_enable_fec()/disable_fec()`, `intel_ddi_prepare_link_retrain()/mtl_ddi_prepare_link_retrain()`. Large platform dispatch happens via `DISPLAY_VER(display)`, `HAS_DP20(display)`, `HAS_LT_PHY(display)`, and `display->platform.*` flags.
+- Dependencies: heavy coupling to DP/HDMI helpers, PHY-specific drivers (`combo`, `MG`, `DKL`, `SNPS`, `LT`, `CX0`), PLL/DPLL management, power-domain management, AUX/DPCD helpers, PSR/ALPM/DSC/HDCP/audio/infoframe code, and MMIO wrappers from `intel_de.h`. The file relies on encoder function pointers such as `encoder->get_buf_trans`, `encoder->set_signal_levels`, `encoder->enable_clock`.
+- Integration role: this is the central orchestration layer between high-level atomic modeset state (`intel_crtc_state`, connector state) and low-level register writes. `intel_ddi_init()` binds platform-specific implementations into each `intel_encoder`, while runtime paths combine common sequencing with per-platform hooks for clocks, PLL lookup, signal tables, hotplug pins, and Type-C behavior.
+- Risks: the code is sequencing-sensitive and hardware-generation-specific. Common failure points are wrong power-domain lifetime (`ddi_io_wakeref`, `aux_wakeref`), mismatched MST/SST detection, clock/PLL mapping mistakes, timeout assumptions in `intel_wait_ddi_buf_*()` and FEC waits, and platform workarounds hidden behind scattered `DISPLAY_VER`/quirk checks. Several comments explicitly note incomplete readout or FIXME paths.
+- Study notes: read this as layered flows: `intel_ddi_init()` for object construction, then DP/HDMI enable/disable sequences, then helper families for clock selection, buffer/transcoder programming, and state readout. The most important mental model is that the same public lifecycle is preserved while platform branches swap register layouts and PHY programming details.
+
+## `sources/bpf-next/drivers/gpu/drm/i915/display/intel_ddi.h`
+- Purpose: public interface for DDI operations used elsewhere in the display stack.
+- Important symbols/configuration: exports register helpers (`dp_tp_ctl_reg()`), lifecycle helpers (`intel_ddi_enable_clock()`, `intel_ddi_disable_clock()`, `intel_ddi_enable_transcoder_func()`), status helpers (`intel_ddi_get_hw_state()`, `intel_ddi_connector_get_hw_state()`, `intel_ddi_wait_for_fec_status()`), config helpers (`intel_ddi_set_dp_msa()`, `intel_ddi_compute_min_voltage_level()`, `intel_ddi_level()`), and init/sanitization entry points (`intel_ddi_init()`, `intel_ddi_sanitize_encoder_pll_mapping()`).
+- Dependencies: depends on forward-declared display, encoder, DPLL, connector, and atomic-state types; includes only `i915_reg_defs.h`, so it is intentionally a thin boundary header.
+- Integration role: defines the callable DDI surface for the rest of i915 display code while hiding most implementation details inside `intel_ddi.c`.
+- Risks: the header exposes many sequencing-sensitive helpers without expressing ordering constraints in types. Correct use depends on caller knowledge of power, transcoder, and connector state.
+- Study notes: treat this as the index of cross-file DDI responsibilities; almost every exported symbol maps directly to a major stage in `intel_ddi.c`.
+
+## `sources/bpf-next/drivers/gpu/drm/i915/display/intel_ddi_buf_trans.c`
+- Purpose: contains the platform-specific DDI voltage swing / pre-emphasis translation tables and the selector logic that chooses the right table for a given encoder, output type, PHY, and link rate.
+- Important symbols/configuration: the file is dominated by static `struct intel_ddi_buf_trans` tables for HSW through Xe3. Runtime selection happens through helpers like `hsw_get_buf_trans()`, `icl_get_combo_buf_trans()`, `tgl_get_dkl_buf_trans()`, `mtl_get_c20_buf_trans()`, and the dispatcher `intel_ddi_buf_trans_init()`. Feature toggles `use_edp_hobl()` and `use_edp_low_vswing()` steer eDP-specific table choice.
+- Dependencies: relies on `intel_ddi_buf_trans.h` for entry layouts, `intel_ddi.h`/`intel_dp.h` for encoder and DP state, and platform predicates from `intel_display_utils.h`. It is consumed by `intel_ddi.c` through `encoder->get_buf_trans()`.
+- Integration role: isolates analog/PHY tuning data from the main DDI sequencing code. `intel_ddi_level()` in `intel_ddi.c` computes an index; this file decides what that index means on each platform and for DP/HDMI/eDP/FDI/UHBR cases.
+- Risks: correctness depends on selecting the exact table variant for platform, PHY type, output type, and link rate. Wrong table selection can silently misprogram signal integrity. There is also subtle port-specific truncation on Skylake (`skl_buf_trans_num_entries()`), and HOBL/low-vswing logic depends on connector VBT state and runtime failure state.
+- Study notes: ignore raw numeric contents on first pass. Focus first on selector structure and branching dimensions: platform family, combo vs DKL/MG/SNPS/LT PHY, HDMI vs DP vs eDP, low-vswing/HOBL, and HBR/HBR2/HBR3/UHBR thresholds.
+
+## `sources/bpf-next/drivers/gpu/drm/i915/display/intel_ddi_buf_trans.h`
+- Purpose: shared type definitions for DDI buffer-translation entries across hardware generations.
+- Important symbols/configuration: per-generation entry structs (`hsw_ddi_buf_trans`, `bxt_ddi_buf_trans`, `icl_ddi_buf_trans`, `icl_mg_phy_ddi_buf_trans`, `tgl_dkl_phy_ddi_buf_trans`, `dg2_snps_phy_buf_trans`, `xe3plpd_lt_phy_buf_trans`), tagged union `intel_ddi_buf_trans_entry`, container `intel_ddi_buf_trans`, and the API `intel_ddi_buf_trans_init()` plus `is_hobl_buf_trans()`.
+- Dependencies: only needs Linux integer types plus forward declarations of encoder and CRTC state, so it acts as a compact schema for table data.
+- Integration role: provides the ABI between the table-selection layer and the programming layer. `intel_ddi.c` reads different union members depending on the selected PHY programming path.
+- Risks: the union-based design is compact but makes misuse easy; callers must know which member is valid from platform context. `hdmi_default_entry` is a plain `u8`, so selection bugs can become out-of-range bugs if table sizing and callers diverge.
+- Study notes: this file is best read alongside the `encoder->set_signal_levels` implementations in `intel_ddi.c`, because each implementation explains how one union member maps onto actual MMIO fields.
+
+## `sources/bpf-next/drivers/gpu/drm/i915/display/intel_de.c`
+- Purpose: MMIO access support for display engine registers, especially polling/wait helpers with DMC wakelock integration.
+- Important symbols/configuration: `__intel_de_wait_for_register()` implements exponential-backoff polling until `(reg & mask) == value`; `intel_de_wait_us()/ms()` and the `*_for_set_*` / `*_for_clear_*` wrappers build on it. `intel_de_read8()`/`intel_de_write8()` are restricted to legacy VGA-era cases.
+- Dependencies: uses kernel time/delay primitives, DRM warning/logging, and lower-level register accessors declared in `intel_de.h`.
+- Integration role: this is the timing/polling backend used throughout DDI code for buffer-idle waits, FEC live-state waits, and other hardware state transitions.
+- Risks: timeout choice is semantically important; callers encode hardware assumptions into microsecond/millisecond waits. The fast-then-slow fallback in `intel_de_wait_for_register()` can hide marginal hardware timing until it fails under stress. Atomic vs sleepable behavior is also a correctness boundary.
+- Study notes: understand this file before interpreting DDI timeout code. Many higher-level “wait for idle/active/live” helpers are thin policy wrappers around these primitives.
+
+## `sources/bpf-next/drivers/gpu/drm/i915/display/intel_de.h`
+- Purpose: inline display-engine MMIO API wrapping uncore accesses with DMC wakelock handling, tracing, and convenience helpers.
+- Important symbols/configuration: `intel_de_read()`, `intel_de_write()`, `intel_de_rmw()`, `intel_de_posting_read()`, firmware/unlocked accessors (`intel_de_read_fw()`, `intel_de_write_fw()`, `intel_de_rmw_fw()`), notrace accessors, DSB write helper `intel_de_write_dsb()`, and wait-function declarations.
+- Dependencies: pulls in display core types, DMC wakelock helpers, DSB support, and uncore access/tracing headers.
+- Integration role: this is the main register-access boundary used by `intel_ddi.c` and much of the display subsystem. The wrapper centralizes power/wakelock accounting and separates normal serialized MMIO from explicit unlocked `*_fw` access.
+- Risks: the header itself warns that unlocked MMIO is dangerous; using `*_fw` outside carefully controlled paths can violate register serialization assumptions. Since many accessors are inline, misuse propagates cheaply and widely.
+- Study notes: treat the accessor families as policy levels: normal `intel_de_*` for safe register access, `*_fw` for explicit unlocked paths, and wait helpers for state convergence. This distinction matters when reviewing display code for races or power-domain bugs.

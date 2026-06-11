@@ -1,0 +1,99 @@
+## `sources/systemtap/client-nss.cxx`
+- Purpose: implements the NSS/NSPR-based compile-server client backend used to package a local request, discover/select servers, establish an SSL connection, send the request archive, receive a response archive, and unpack it.
+- Important symbols:
+  - `preferred_order(...)` sorts `compile_server_info` entries via `operator<`.
+  - `connectionState_t` carries hostname, resolved address, request/response paths, and trust mode into NSS callbacks.
+  - `badCertHandler(...)` customizes certificate failure handling:
+    - accepts `SSL_ERROR_BAD_CERT_DOMAIN` after warning and listing SAN DNS names,
+    - optionally trusts unknown/invalid issuers for `"session"` or `"permanent"` modes via `nss_trustNewServer(...)`,
+    - rejects other failures.
+  - `setupSSLSocket(...)`, `do_connect(...)`, `handle_connection(...)`, `client_connect(...)` form the transport path.
+  - `nss_client_backend` methods manage request assembly (`add_protocol_version`, `add_sysinfo`, `include_file_or_directory`, `add_cmd_arg`, localization/MOK files), packaging (`package_request`), server selection (`find_and_connect_to_server`, `compile_using_server`), response extraction (`unpack_response`), and explicit trust enrollment (`trust_server_info`).
+- Dependencies/configuration:
+  - Entire translation unit is compiled only under `#if HAVE_NSS`.
+  - Uses NSS/NSPR (`ssl.h`, `nss.h`, `PR_*`, `SSL_*`, `CERT_*`), libc/POSIX I/O, and SystemTap-local helpers from `session.h`, `cscommon.h`, `csclient.h`, `nsscommon.h`, `staputil.h`.
+  - `HAVE_AVAHI` only guards extra includes here; no visible Avahi logic in this file.
+  - External tools are required at runtime: `zip`, `unzip`, `sed`, invoked through `stap_system(...)`.
+- Integration role:
+  - Bridges `systemtap_session` state to remote compile-server execution.
+  - Builds a temp-tree request layout using symlinks and per-argument `argvN` files, zips it, uploads it, then exposes the returned tempdir contents back into the local session tempdir via symlinks.
+  - Server selection is layered: specified servers -> online servers -> compatibility/signing filters -> ordered connection attempts across private then public cert DBs.
+- Risks:
+  - `handle_connection(...)` sends file size as `PRInt32`; very large request archives could overflow/truncate protocol size signaling.
+  - `handle_connection(...)` allocates `readBuffer` before opening the output file and returns on open failure without freeing it.
+  - Version checks use string comparison (`server_version < "1.6"`), which is fragile for multi-digit protocol components unless `server_version` has custom ordering elsewhere.
+  - Security posture intentionally weakens hostname verification: `SSL_ERROR_BAD_CERT_DOMAIN` is downgraded to a warning if the cert is otherwise trusted.
+  - Packaging/unpacking depends on shell tools and shell command construction; quoting is used for `zip`, but this remains an external-process boundary worth auditing.
+- Study notes:
+  - Read this alongside the definitions of `compile_server_info`, `client_backend`, `stap_system`, `nssInitContext`, and `nss_*server_info` helpers to understand discovery, trust DB layout, and request directory schema.
+  - The retry logic distinguishes transient reset, expired cert, and invalid CA; that error taxonomy likely matters to CLI UX and automation.
+
+## `sources/systemtap/client-nss.h`
+- Purpose: declares the NSS-backed `client_backend` implementation and the small NSS client utility entry points.
+- Important symbols:
+  - Utility functions: `nss_client_query_server_status(...)`, `nss_client_manage_server_trust(...)`.
+  - Class `nss_client_backend : public client_backend` exposes lifecycle methods for initialization, request assembly, server trust, transport, and response unpacking.
+  - Private state tracks argument count, request/response zip paths, serialized locale vars, serialized MOK fingerprints, and private/public SSL DB search lists.
+- Dependencies/configuration:
+  - Guarded by `#if HAVE_NSS`; callers must compile alternate paths when NSS is unavailable.
+  - Pulls in `session.h`, `csclient.h`, `cscommon.h`, and `nss-server-info.h`, so this header sits at the compile-server/client boundary.
+- Integration role:
+  - Defines the public contract used by higher-level session/client orchestration to drive remote compilation over NSS.
+  - The inline no-op implementations (`add_tmpdir_file`, `fill_in_server_info`) show this backend does not use those extension points.
+- Risks:
+  - Interface exposes many side-effectful steps that appear order-dependent (`initialize` -> add inputs -> package -> connect -> unpack); misuse by callers could create partial state.
+  - `add_tmpdir_file` returning success without action is easy to overlook if another backend relies on it semantically.
+- Study notes:
+  - Useful as the quickest map of backend responsibilities before diving into the `.cxx`.
+  - Compare with the base `client_backend` declaration to identify which hooks are NSS-specific versus generic compile-server workflow.
+
+## `sources/systemtap/cmdline.cxx`
+- Purpose: defines the `stap_long_options[]` table used for `getopt_long` parsing of the shared `stap` command line.
+- Important symbols/configuration:
+  - `struct option stap_long_options[]` maps long option names to argument kinds and enum values declared in `cmdline.h`.
+  - Visible option families include compile-server controls (`--use-server`, `--list-servers`, `--trust-servers`, `--use-http-server`, `--use-server-on-error`), runtime selection (`--runtime`, `--dyninst`, `--bpf`), resource limits, cache control, tempdir/sysroot/sysenv, monitor/interactive/example/language-server, and diagnostics dump flags.
+  - Comments explicitly warn that new options must be reviewed for stap-client restrictions after `--client-options`.
+- Dependencies:
+  - Includes `<cstdlib>` and `cmdline.h`; relies on GNU/POSIX `getopt_long` data structures.
+- Integration role:
+  - Central registry for long-option spelling and arity; parser logic elsewhere depends on these enum IDs matching switch cases.
+  - The presence of server-related options ties directly to the compile-server code in the NSS backend.
+- Risks:
+  - This table and the enum in `cmdline.h` must remain synchronized; any mismatch breaks parsing in non-obvious ways.
+  - Options marked `optional_argument` can create ambiguous CLI behavior and require careful downstream parsing.
+- Study notes:
+  - When researching any CLI feature, start here to confirm canonical flag spelling and whether an argument is required/optional.
+  - The comments imply a security boundary around client-allowed options; that policy likely lives in parser code not shown here.
+
+## `sources/systemtap/cmdline.h`
+- Purpose: declares command-line parsing constants shared across the program.
+- Important symbols/configuration:
+  - Anonymous `enum` assigns numeric IDs starting at `256` for all long-only options so they do not collide with single-byte short-option returns from `getopt_long`.
+  - `STAP_SHORT_OPTIONS` defines the accepted short-option string for traditional parsing.
+  - `extern struct option stap_long_options[];` links this header to the option table in `cmdline.cxx`.
+- Dependencies:
+  - Includes `<getopt.h>` within `extern "C"` for C linkage compatibility.
+- Integration role:
+  - Serves as the canonical ABI between option-table definition and parser implementation: enum values, short-option string, and long-option array declaration must all align.
+- Risks:
+  - Reordering or inserting enum values changes numeric IDs; parser switch statements elsewhere must be updated in lockstep.
+  - Short-option string maintenance is manual; omissions or duplicates can silently alter CLI behavior.
+- Study notes:
+  - This file is the source of truth for parser token IDs; use it with `cmdline.cxx` as a pair.
+  - The repeated warning about `--client-options` suggests some long options are intentionally restricted in remote/client contexts.
+
+## `sources/systemtap/config.in`
+- Purpose: Autoconf-generated template for the project configuration header; it enumerates compile-time feature macros, platform knobs, and package metadata placeholders.
+- Important symbols/configuration:
+  - Feature toggles relevant to this subset include `HAVE_NSS`, `HAVE_AVAHI`, `HAVE_OPENSSL`, `HAVE_LANGUAGE_SERVER_SUPPORT`, `HAVE_DYNINST`, `HAVE_LIBDEBUGINFOD`, `HAVE_MONITOR_LIBS`, `ENABLE_PROLOGUES`, `ENABLE_SDT_PROBES`, `NEED_BASE_CLIENT_CODE`.
+  - Package/version metadata placeholders: `PACKAGE*`, `VERSION`, `STAP_PREFIX`, `STAP_EXTRA_VERSION`.
+  - Platform-compatibility macros control large-file/time behavior and expose GNU/POSIX/vendor extensions.
+- Dependencies/integration:
+  - `config.h` generated from this template gates large portions of the codebase at compile time; in this work item it directly controls whether the NSS backend and optional Avahi bits exist.
+  - Build system must substitute these `#undef` markers with `#define` values based on configure-time probes.
+- Risks:
+  - Research on any file guarded by feature macros must distinguish compiled versus dead code paths for a given build.
+  - Misdetected configure probes can change security- and transport-relevant behavior substantially, especially around NSS/OpenSSL/server-client support.
+- Study notes:
+  - Treat this as build-time capability inventory, not runtime logic.
+  - For subset-A work, `HAVE_NSS` and `HAVE_AVAHI` are the key switches tying the command-line/server code to actual compiled functionality.

@@ -1,0 +1,153 @@
+## `sources/llvm-project/llvm/lib/Transforms/Scalar/LoopBoundSplit.cpp`
+- Purpose: loop pass that splits a single innermost loop into a “pre-loop + post-loop” when a non-exit in-loop condition can safely partition the iteration space. The pre-loop gets a tightened upper bound; the cloned post-loop handles remaining iterations.
+- Important symbols:
+  - `ConditionInfo`: bundles branch/icmp/SCEV facts for either the exit condition or a split candidate.
+  - `analyzeICmp`, `calculateUpperBound`, `hasProcessableCondition`: normalize a comparison into affine positive-step AddRec `< bound` form, including `<=` to `< bound+1` rewriting when provably safe.
+  - `canSplitLoopBound`: gatekeeper for legality; requires innermost, simplified, LCSSA, safe-to-clone loops with one exiting block and a usable exit `icmp`.
+  - `findSplitCandidate`: scans non-latch conditional branches in the loop for a secondary affine bound that is loop-entry-guarded.
+  - `splitLoopBound`: performs cloning, rewires exits/preheaders/phis, builds `new.bound = min(exitBound, splitBound)`, forces the split branch true in the first loop and false in the cloned loop, then re-simplifies both loops.
+  - `LoopBoundSplitPass::run`: new-PM entry; preserves standard loop analyses on success.
+- Dependencies/configuration:
+  - Heavy reliance on `ScalarEvolution` and `SCEVAddRecExpr` for induction/bound reasoning.
+  - CFG/SSA utilities: `cloneLoopWithPreheader`, `SplitEdge`, `remapInstructionsInBlocks`, `simplifyLoop`, `SCEVExpander`.
+  - Requires `LoopInfo`, `DominatorTree`, `LPMUpdater`.
+- Integration role: canonicalizing transform intended to expose simpler sub-loops to later optimizations by peeling the region where a branch outcome is known.
+- Risks/limitations:
+  - Only affine positive constant-step inductions.
+  - Only innermost simplified LCSSA loops with a single exiting block.
+  - Non-exit candidates only support `<` or `<=`; `!=`/`==` and negative steps are TODOs.
+  - Profitability is minimal: only accepts diamond CFG split branches.
+  - Manual DT/LI/phi rewrites are intricate; correctness is sensitive to cloned LCSSA handling and exit/latch corner cases.
+- Study notes:
+  - Read `calculateUpperBound` first to understand the accepted compare forms.
+  - Then follow `splitLoopBound` in three phases: clone post-loop, patch inter-loop phis/branches, rebuild bounds and canonicalize.
+  - `ExitingCondLCSSAPhi` is the key bridge value for deciding whether post-loop execution is needed.
+
+## `sources/llvm-project/llvm/lib/Transforms/Scalar/LoopDataPrefetch.cpp`
+- Purpose: function pass that inserts `llvm.prefetch` intrinsics for strided memory accesses in innermost loops.
+- Important symbols/configuration:
+  - CLI knobs: `loop-prefetch-writes`, `prefetch-distance`, `min-prefetch-stride`, `max-prefetch-iters-ahead`.
+  - `LoopDataPrefetch` class owns analysis pointers and policy helpers (`getPrefetchDistance`, `getMinPrefetchStride`, `doPrefetchWrites`), deferring defaults to `TargetTransformInfo` unless flags override.
+  - `Prefetch` struct groups nearby accesses by SCEV address recurrence and tracks a single insertion point / write-vs-read mode.
+  - `run()`: skips entirely unless target supplies nonzero prefetch distance and cache line size; walks loops depth-first.
+  - `runOnLoop()`: innermost-only scan; rejects loops already containing prefetch intrinsics, computes loop size and iterations-ahead, groups strided accesses, filters by stride, expands future address with `SCEVExpander`, inserts `Intrinsic::prefetch`.
+- Dependencies:
+  - `ScalarEvolution` for identifying address `SCEVAddRecExpr` and advancing by `ItersAhead * step`.
+  - `CodeMetrics` and `AssumptionCache` for loop size / ephemeral values.
+  - `TargetTransformInfo` drives all target-specific profitability and capability decisions.
+  - `OptimizationRemarkEmitter` reports inserted prefetches.
+  - Both legacy and new PM entrypoints are present.
+- Integration role: target-aware late scalar optimization that can improve memory latency hiding without changing loop structure.
+- Risks/limitations:
+  - Innermost loops only.
+  - Requires strided SCEV-recognizable addresses; invariant or non-AddRec pointers are ignored.
+  - Duplicate suppression is cache-line based and only when pointer differences fold to constants.
+  - Existing prefetch in loop disables the pass entirely.
+  - `std::abs(ConstStride->getAPInt().getSExtValue())` narrows to host integer width; large APInt strides depend on representability.
+- Study notes:
+  - The core heuristic is `ItersAhead = PrefetchDistance / LoopSize`, capped by target max and trip count.
+  - `Prefetch::addInstruction` is important: one prefetch may cover multiple nearby accesses and moves insertion to nearest common dominator.
+  - Write-prefetching is opt-in via target or flag.
+
+## `sources/llvm-project/llvm/lib/Transforms/Scalar/LoopDeletion.cpp`
+- Purpose: loop pass that deletes dead loops or, failing that, breaks a provably untaken backedge to destroy a loop while preserving side effects/control flow.
+- Important symbols/configuration:
+  - `EnableSymbolicExecution` flag enables first-iteration symbolic reasoning for backedge breaking.
+  - `LoopDeletionResult` and `merge` model pass outcomes.
+  - `isLoopDead`: legality for full deletion. Requires LCSSA-based proof that loop-variant values do not escape, no non-droppable side effects, and either mustprogress semantics or computable finite max backedge counts for all subloops.
+  - `isLoopNeverExecuted`: cheap local proof that all preheader predecessors branch away from the loop.
+  - `getValueOnFirstIteration` and `canProveExitOnFirstIteration`: symbolic execution over RPOT to prove latch edge is dead on iteration 1.
+  - `breakBackedgeIfNotTaken`: destroys loop when BTC is zero or symbolic execution proves no first-iteration backedge.
+  - `deleteLoopIfDead`: handles “never executes” and “invariant dead loop” deletion paths, including poisoning exit phis when loop is unreachable.
+- Dependencies:
+  - `ScalarEvolution` for backedge/max-trip reasoning and loop invalidation.
+  - `LoopInfo`, `DominatorTree`, optional `MemorySSA`, `OptimizationRemarkEmitter`.
+  - CFG helpers from `LoopUtils` such as `breakLoopBackedge` and `deleteDeadLoop`.
+- Integration role: cleanup/canonicalization pass that removes semantically redundant loops and simplifies CFG for later passes.
+- Risks/limitations:
+  - Full deletion requires preheader, dedicated exits, and at most one exit block unless there are none.
+  - Symbolic execution intentionally avoids irreducible CFG and only handles a limited instruction set (`BinaryOperator`, `ICmp`, `Select`, `Switch`).
+  - Conservative around `undef` branch conditions.
+  - May mutate loops by hoisting invariants (`makeLoopInvariant`) even if deletion ultimately fails.
+- Study notes:
+  - Distinguish two paths: `deleteLoopIfDead` removes the loop body when behavior is irrelevant; `breakBackedgeIfNotTaken` keeps body/control but removes iteration.
+  - LCSSA is central: exit phis are the proof boundary for “no loop-variant value escapes”.
+  - The mustprogress handling is subtle and important for infinite-loop legality.
+
+## `sources/llvm-project/llvm/lib/Transforms/Scalar/LoopDistribute.cpp`
+- Purpose: function pass that distributes an innermost loop into multiple sequential loops to isolate dependence cycles and enable vectorization of the remaining partitions.
+- Important symbols/configuration:
+  - Metadata names: `llvm.loop.distribute.followup_*`, `llvm.loop.isdistributed`, and forced-enable metadata `llvm.loop.distribute.enable`.
+  - CLI knobs: `enable-loop-distribute`, `loop-distribute-verify`, `loop-distribute-non-if-convertible`, SCEV runtime-check thresholds.
+  - `InstPartition`: holds seeded instructions for one partition, computes transitive def-use closure, clones loop, remaps instructions, and deletes non-member instructions from the cloned copy.
+  - `InstPartitionContainer`: manages partition creation/merging, duplicate-load avoidance, cloning order, partition-ID mapping, and pointer-to-partition classification for runtime checks.
+  - `MemoryInstructionDependences`: converts backward dependence ranges into a sweep structure to mark cyclic regions in program order.
+  - `LoopDistributeForLoop::processLoop`: main pipeline: validate loop, use `LoopAccessInfo` dependence data to seed partitions, merge heuristically, populate dependencies, avoid duplicated loads, optionally version loop with runtime disambiguation, clone loops, strip unused instructions, emit remarks.
+- Dependencies:
+  - Strongly tied to `LoopAccessAnalysis`/`LoopAccessInfoManager`, including dependence checker and runtime pointer checking.
+  - Uses `LoopVersioning` for alias/SCEV runtime checks.
+  - Needs `LoopInfo`, `DominatorTree`, `ScalarEvolution`, `OptimizationRemarkEmitter`.
+- Integration role: preprocessing for vectorization; isolates sequential/cyclic memory regions from coincident ones while preserving memory order.
+- Risks/limitations:
+  - Innermost, simplified, rotated loops with a single exit block only.
+  - Only acts when memory ops are not already vectorizable and unsafe dependences exist.
+  - Load duplication is disallowed and may force partition merging, collapsing opportunities.
+  - Runtime-check complexity is capped; convergent operations block versioning-based distribution.
+  - Transform is experimental and globally disabled unless forced or flag-enabled.
+- Study notes:
+  - The partitioning logic is the heart: cyclic partitions track active backward dependences, then non-memory dependencies are pulled in via transitive closure.
+  - `includeOnlyCrossPartitionChecks` is a useful detail: runtime checks are pruned to alias pairs that actually cross partition boundaries.
+  - Follow cloning in reverse order inside `cloneLoops`; it preserves original loop plus prepended clones.
+
+## `sources/llvm-project/llvm/lib/Transforms/Scalar/LoopFlatten.cpp`
+- Purpose: loop-nest pass that flattens a canonical 2-level nested loop pair into a single loop with trip count `outer * inner`, when IV uses are linear and overflow/profitability conditions hold.
+- Important symbols/configuration:
+  - CLI knobs: `loop-flatten-cost-threshold`, `loop-flatten-assume-no-overflow`, `loop-flatten-widen-iv`, `loop-flatten-version-loops`.
+  - `FlattenInfo`: central bookkeeping for the outer/inner loops, induction phis, trip counts, linear IV uses, branch/increment instructions, PHIs to rewrite, widening state, and computed new trip count.
+  - `findLoopComponents` / `verifyTripCount`: require canonical simple loops, identify induction phi/increment/latch compare, and cross-check compare RHS against SCEV trip count.
+  - `checkPHIs`, `checkOuterLoopInsts`, `checkIVUsers`: legality/profitability checks for cross-loop carried PHIs, extra outer-loop work that would be repeated, and IV uses restricted to `outer*innerTrip + inner`-style linearization.
+  - `checkOverflow`: proves `outerTrip * innerTrip` safe via range reasoning or UB-implying inbounds GEP usage; otherwise requests versioning.
+  - `CanWidenIV`: tries to widen both IVs to the largest legal int type via `createWideIV`, then re-runs legality.
+  - `DoFlattenLoopPair`: mutates CFG/phis, multiplies trip counts, removes inner backedge, rewrites linear IV uses to the flattened IV / GEP, deletes inner loop from `LoopInfo`.
+- Dependencies:
+  - `ScalarEvolution`, `LoopInfo`, `DominatorTree`, `AssumptionCache`, `TargetTransformInfo`.
+  - Optional `MemorySSAUpdater`.
+  - Uses `LoopVersioning` only for overflow-guarded cloning, not alias checks.
+  - `LoopAccessInfoManager` is instantiated to provide data needed by `LoopVersioning`.
+- Integration role: structural transform to linearize nested iteration spaces, often exposing better vectorization/cache behavior and removing inner-loop control overhead.
+- Risks/limitations:
+  - Very strict form: canonical, simple, latch-exit loops; two-level nests only.
+  - Rejects non-linear IV uses because reconstructing original IVs with div/mod is deemed unprofitable.
+  - Widening may change code even if flattening later does not occur; the source comments call this out.
+  - Overflow handling depends on legality/profitability of inserted runtime checks and legal integer widths.
+  - PHI validation is conservative and depends on LCSSA-shaped inner/outer carried dependencies.
+- Study notes:
+  - Understand `FlattenInfo::matchLinearIVUser` first; it defines what “flattenable” IV use means.
+  - The pass is intentionally mixed pattern-matching + SCEV, not pure SCEV rewriting.
+  - `DoFlattenLoopPair` mostly preserves the outer loop and destroys the inner loop by turning its latch exit into an unconditional branch.
+
+## `sources/llvm-project/llvm/lib/Transforms/Scalar/LoopFuse.cpp`
+- Purpose: function pass that fuses adjacent, control-flow-equivalent loops with identical trip counts and safe inter-loop dependences.
+- Important symbols/configuration:
+  - CLI knob: `loop-fusion-peel-max-count` allows peeling the first loop to equalize constant trip counts.
+  - `FusionCandidate`: cached loop view used throughout fusion: preheader/header/exiting/exit/latch, guard branch, memory read/write instruction lists, peeling capability, validity checks, and diagnostics.
+  - `LoopDepthTree`: iterates loops level by level so fusion works on siblings at the same nesting depth and tracks removed loops.
+  - `LoopFuser::collectFusionCandidates`: builds lists of strictly adjacent eligible candidates.
+  - `haveIdenticalTripCounts`: compares SCEV backedge counts; optionally computes constant trip-count difference for peeling.
+  - `dependencesAllowFusion`: uses `DependenceAnalysis` to reject backward loop-carried inter-loop dependences or direct SSA def-use across loops.
+  - `collectMovablePreheaderInsts`, `canHoistInst`, `canSinkInst`, `movePreheaderInsts`: salvage non-empty second-loop preheaders by hoisting/sinking movable instructions.
+  - `performFusion` and `fuseGuardedLoops`: rewire CFG, patch phi nodes, delete redundant guard/preheader/exit blocks, merge loop blocks/children, update DT/PDT/LI/SE, and optionally merge latches.
+- Dependencies:
+  - `DependenceAnalysis`, `ScalarEvolution`, `LoopInfo`, `DominatorTree`, `PostDominatorTree`, `AssumptionCache`, `TargetTransformInfo`, `OptimizationRemarkEmitter`.
+  - Uses `LoopPeel`, `LoopSimplify`, `CodeMoverUtils`, `DomTreeUpdater`.
+- Integration role: loop-structure optimization to improve locality and reduce loop overhead by combining compatible sibling loops.
+- Risks/limitations:
+  - Requires simplify form, rotated loops, computable loop-invariant trip counts, no volatile access, no throwing instructions, no address-taken BBs.
+  - Profitability is effectively stubbed: `isBeneficialFusion` always returns true.
+  - Guarded and unguarded loops cannot mix; guarded loops need identical guard structure unless peeling resolves constant trip-count mismatch.
+  - Dependence handling is conservative and partly incomplete (`pred/succ` dependence TODO).
+  - CFG surgery is complex, especially phi repair when forcing exit-from-first-loop into second-loop header.
+- Study notes:
+  - The pass is organized around candidate lists of already-adjacent loops; it does not search arbitrary reorderings.
+  - Fusion legality is split cleanly: structural candidate validity, adjacency/CFE, trip-count conformity, dependence safety, then preheader mobility.
+  - `performFusion` and `fuseGuardedLoops` are parallel implementations; compare them to understand how guards alter CFG rewiring.

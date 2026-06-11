@@ -1,0 +1,31 @@
+## `sources/llvm-project/clang/test/SemaCXX/type-traits-unsatisfied-diags-std.cpp`
+- Purpose: Clang `-verify` regression test for unsatisfied-diagnostic quality when builtin type traits are surfaced through `std`-style wrappers, both in `static_assert` and in C++20 constraints/concepts.
+- Configuration: Three compile modes are driven by `STD1`, `STD2`, `STD3` in the `RUN:` lines. They model three library implementation shapes:
+  - `STD1`: direct trait structs with `value` plus `_v` variables bound directly to Clang builtins.
+  - `STD2`: public aliases (`using is_* = __details_*`) over internal detail structs, still with builtin-backed `_v`.
+  - `STD3`: traits inherit from a local `integral_constant`/`bool_constant`, and `_v` reads `::value`.
+- Important symbols: local `std::is_trivially_relocatable`, `is_trivially_copyable`, `is_assignable`, `is_empty`, `is_standard_layout`, `is_constructible`, `is_aggregate`, `is_final`, `is_abstract`, plus `_v` forms. `concepts::C...C5` and constrained functions `f/g/...` check note emission through requires-clauses and concepts.
+- Dependencies: relies on Clang-only trait intrinsics such as `__builtin_is_cpp_trivially_relocatable`, `__is_trivially_copyable`, `__is_assignable`, `__is_constructible`, etc., and on LLVM’s `-verify` comment syntax (`expected-error`, `expected-note`, `expected-error-re`).
+- Integration role: validates that diagnostics preserve useful causal notes even when the builtin is hidden behind common standard-library patterns, namespace imports, aliases, and concept wrappers. This is specifically checking the semantic layer’s printed requirement expressions and note stacks, not library behavior.
+- Risks: highly diagnostic-string-sensitive. Small formatting changes in printed requirement expressions, alias expansion, or concept-note routing can break the test. The regex-based expectations (`{{.*}}`) intentionally absorb some implementation variation, but only partially.
+- Study notes: compare same trait across `STD1/2/3` to see what Clang prints for direct structs vs aliases vs `integral_constant` inheritance. The `test_namespace` block isolates effects of `using namespace std;`, and the `concepts` block shows how failure reasons propagate from trait evaluation into constraint diagnostics.
+
+## `sources/llvm-project/clang/test/SemaCXX/type-traits-unsatisfied-diags.cpp`
+- Purpose: broad Clang semantic test for unsatisfied diagnostics from builtin type traits directly, covering malformed trait invocations, negative trait results, and constraint failures with detailed explanation notes.
+- Configuration: single `RUN:` uses `%clang_cc1 -fsyntax-only -verify -std=c++20` with warnings suppressed for VLA/C++26-extension cases, so the file can exercise variably-modified arrays and other edge cases without unrelated noise.
+- Important symbols/configuration:
+  - Top-level sanity/error probes for `__builtin_is_cpp_trivially_relocatable`.
+  - `namespace concepts` checks direct builtin use in requires-clauses and concepts.
+  - Focused namespaces cover trait families: `trivially_relocatable`, `trivially_copyable`, `constructible`, `assignable`, `is_empty_tests`, `standard_layout_tests`, `is_final_tests`, `is_aggregate`, `is_abstract_tests`.
+  - Many test structs are annotated with source labels (`#tr-S`, `#tc-S4`, `#sl-VB`, etc.) so `expected-note@#label` can pin note origins precisely.
+- Dependencies: built entirely on Clang builtin traits (`__builtin_is_cpp_trivially_relocatable`, `__is_trivially_copyable`, `__is_constructible`, `__is_assignable`, `__is_empty`, `__is_standard_layout`, `__is_final`, `__is_aggregate`, `__is_abstract`) and LLVM `-verify` diagnostics matching.
+- Integration role: regression coverage for diagnostic explainability in Sema. The file ensures Clang reports not just false/true trait results but the structural reasons: reference type, cv-void, incomplete type, virtual base, deleted destructor, mixed access, inherited constructor, non-assignable expression, abstractness resolution, and so on.
+- Risks:
+  - This test is intentionally coupled to note ordering and wording; diagnostic refactors can cause widespread churn.
+  - Some cases stack multiple reasons for one failure, so any change in prioritization or deduplication can break expectations.
+  - It also mixes “hard” parse/semantic errors with trait-false diagnostics in one file, which increases brittleness but improves coverage density.
+- Study notes:
+  - `trivially_relocatable` and `trivially_copyable` sections show how Clang enumerates several disqualifying subreasons on one type.
+  - `constructible` and `assignable` are useful for studying how normal overload-resolution diagnostics are embedded inside trait failures.
+  - `is_empty_tests` and `standard_layout_tests` are rich catalogs of structural-rule explanations.
+  - `is_final`, `is_aggregate`, and `is_abstract` explicitly exercise non-class categories so the emitted notes distinguish “wrong kind of type” from “class exists but lacks property.”

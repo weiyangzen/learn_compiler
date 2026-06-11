@@ -1,0 +1,15 @@
+## `sources/bpf-next/tools/perf/arch/x86/tests/insn-x86-dat-64.c`
+
+This chunk is a generated/static x86-64 instruction decoding test corpus for perf’s x86 instruction tests. Each visible entry maps raw instruction bytes plus metadata to an expected disassembly string, covering decoder/pretty-printer behavior rather than executable program logic.
+
+Important visible structure: entries use a repeated initializer form like `{{ bytes... }, length, 0, branch_mnemonic, branch_kind, "expected disasm",}`. Most metadata fields are empty, but control-flow-sensitive cases mark entries such as `erets`, `eretu`, and `jmpabs` with `"indirect"` classification. The expected output strings include byte rendering, tab spacing, mnemonic, operands, and sometimes suffix choices such as `crc32q`, `crc32l`, `crc32w`.
+
+The chunk heavily exercises newer and unusual x86 encodings: VEX/EVEX vector and matrix instructions, AMX tile instructions, AVX-VNNI-style dot product operations, SHA/SM3/SM4 instructions, Key Locker instructions, CET/shadow-stack writes, SGX/TME-related system instructions, BMI/BMI2 operations, APX-style extended GPRs `%r16`-`%r31`, `{nf}` no-flags forms, three-operand integer arithmetic, and EVEX-encoded legacy-style operations. It also includes 32-bit address-size override cases via `0x67`, validating `%eax/%ecx` addressing inside a 64-bit test file.
+
+Dependencies are implicit: this data depends on the perf x86 instruction decoder test harness understanding the initializer schema and comparing decoded output byte-for-byte against the final string. It also depends on opcode tables supporting modern encodings, extended register names, memory addressing forms, and condition-code mnemonic spelling. There are no function definitions or local algorithms visible in this chunk.
+
+Integration role: the file acts as ABI/binary-tooling regression data. It protects perf’s disassembler and instruction classifier from regressions when decoding raw kernel/user instruction streams, especially around long encodings, prefix interactions, SIB/displacement formatting, immediate sign extension, and new ISA extensions.
+
+Risks: expected strings are brittle because whitespace, suffix spelling, operand order, register names, and aliases must match exactly. Duplicate-looking entries are present for some encodings, such as repeated `add` and `shl` cases; these may be intentional alias/regression coverage, but they can also hide accidental duplication in generated data. Since this is only a trailing chunk, the surrounding array name, type, terminator, includes, and generation comments are unavailable and should not be assumed.
+
+Study notes: treat this file as reference data, not hand-written logic. When changing decoder behavior, inspect failures by comparing raw bytes, decoded length, prefixes, operand-size/address-size selection, and the exact expected AT&T syntax. The most important visible theme is coverage for APX/EVEX interactions with classic integer instructions and extended registers.

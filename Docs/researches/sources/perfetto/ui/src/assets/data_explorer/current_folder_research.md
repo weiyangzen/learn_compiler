@@ -1,0 +1,28 @@
+# Folder Research: sources/perfetto/ui/src/assets/data_explorer
+
+This folder-level research note was generated from completed per-file research artifacts.
+
+## Coverage
+
+- Direct files: 1
+- Recursive files: 5
+- Direct child folders: 1
+
+## Direct Child Folders
+
+- `sources/perfetto/ui/src/assets/data_explorer/examples`
+
+## Direct File Signals
+
+### `sources/perfetto/ui/src/assets/data_explorer/base-page.json`
+
+- Status: `OK`
+- Source group: `group-007572-086cf4d966e3`
+- Grouped report: `Docs/researches/groups/group-007572-086cf4d966e3_research.md`
+
+
+## Integration Notes
+
+- Folder role is inferred from source-tree position, child folders, and direct per-file research notes.
+- Use child folder reports for deeper subsystem detail.
+- Risk and test signals should be checked at file level for exact evidence.

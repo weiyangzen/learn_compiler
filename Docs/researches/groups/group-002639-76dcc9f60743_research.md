@@ -1,0 +1,72 @@
+## `sources/bpf-next/drivers/net/ethernet/sfc/falcon/falcon.c`
+- Purpose: Falcon/SFC4000 NIC-specific top-level driver logic. This file ties together reset/probe, SPI/NVRAM access, MDIO/PHY access, XMAC/XAUI configuration, stats DMA, interrupt handling, board/NVRAM discovery, and revision-specific `ef4_nic_type` registration for Falcon A1 vs B0.
+- Important symbols/config:
+  - `falcon_stat_desc[]`, `falcon_stat_mask[]`, `FALCON_MAC_STATS_SIZE`: define hardware/DMA-backed MAC stats layout and software-derived stats.
+  - SPI/NVRAM structures and constants: `falcon_nvconfig`, `falcon_nvconfig_board_v2/v3`, `SPI_DEV_TYPE_*`, `FALCON_NVCONFIG_*`, `large_eeprom_type`, `default_flash_type`.
+  - I2C bit-bang adapter: `falcon_setsda/getsda/setscl/getscl`, `falcon_i2c_bit_operations`.
+  - Reset and port bring-up: `falcon_reset_hw()`, `__falcon_reset_hw()`, `falcon_reconfigure_port()`, `falcon_reconfigure_xmac()`, `falcon_reset_macs()`, `falcon_reset_xaui()`.
+  - Stats lifecycle: `falcon_stats_request()`, `falcon_stats_complete()`, `falcon_start_nic_stats()`, `falcon_stop_nic_stats()`.
+  - Revision dispatch: `falcon_a1_nic_type`, `falcon_b0_nic_type`.
+  - Conditional MTD support under `CONFIG_SFC_FALCON_MTD`: `falcon_mtd_probe/read/write/erase/sync`.
+- Dependencies/integration:
+  - Relies heavily on `ef4_*` register access/helpers, common farch queue/event/filter code, PHY ops selected in `falcon_probe_port()`, and board ops from `falcon_probe_board()`.
+  - Reads hardware identity/config from SPI flash/EEPROM via `falcon_probe_spi_devices()` and `falcon_probe_nvconfig()`, then uses that to set `phy_type`, MDIO address, MAC address, board revision, and SPI device geometry.
+  - Exposes per-revision behavior through `struct ef4_nic_type`, so core driver code can call generic hooks while this file supplies Falcon-specific implementations.
+- Risks/fragile areas:
+  - Many ordering-sensitive hardware sequences use sleeps/barriers (`wmb`, `rmb`, `msleep`, `schedule_timeout_uninterruptible`); incorrect reordering would break stats DMA, interrupts, or reset.
+  - SPI paths do software verify after write/erase and use coarse polling loops; failures can leave NVRAM/flash operations partial.
+  - Link bring-up is workaround-heavy (`falcon_xmac_link_ok_retry()`, repeated XAUI resets), reflecting flaky hardware behavior.
+  - Reset paths treat `RESET_TYPE_WORLD` specially with paired `pci_save_state`/`pci_restore_state`; error-path symmetry matters.
+  - Stats logic depends on `stats_disable_count` discipline; several functions warn if called with inconsistent state.
+- Study notes:
+  - Good entry points are `falcon_probe_nic()`, `falcon_probe_nvconfig()`, `falcon_probe_port()`, and the two `falcon_*_nic_type` tables.
+  - The file distinguishes Falcon A1 vs B0 throughout: interrupt mode, RSS support, filter exposure, RX scatter, MAC reset behavior, and legacy IRQ ack handling.
+  - The NVRAM checksum logic is version-sensitive: v2/v3 checksum covers board struct onward, v4+ covers the whole 0x400-byte region.
+
+## `sources/bpf-next/drivers/net/ethernet/sfc/falcon/falcon_boards.c`
+- Purpose: board-level support layer for specific Falcon boards. It decodes board revision/type, initializes per-board sensors and power control, exposes board LED behavior, and implements hardware monitoring callbacks used by the main Falcon driver.
+- Important symbols/config:
+  - Revision decode macros: `FALCON_BOARD_TYPE/MAJOR/MINOR`.
+  - Board IDs: `FALCON_BOARD_SFE4001`, `SFE4002`, `SFE4003`, `SFN4112F`.
+  - LM87 support gated by `CONFIG_SENSORS_LM87`: `ef4_init_lm87()`, `ef4_fini_lm87()`, `ef4_check_lm87()`, plus limit tables like `sfe4002_lm87_regs[]`.
+  - SFE4001-specific power sequencing via PCA9539 I/O expander and MAX6647 sensor: `sfe4001_poweron()`, `sfe4001_poweroff()`, `phy_flash_cfg` sysfs attribute.
+  - Board ops registry: `board_types[]` and `falcon_probe_board()`.
+- Dependencies/integration:
+  - Uses the bit-banged I2C adapter initialized in `falcon.c` and stores clients in `struct falcon_board`.
+  - Supplies per-board callbacks (`init`, `init_phy`, `fini`, `set_id_led`, `monitor`) consumed through `falcon_board(efx)->type`.
+  - Calls PHY-specific helpers such as `falcon_qt202x_set_led()`, `falcon_txc_set_gpio_*()`, and `tenxpress_set_id_led()`.
+- Risks/fragile areas:
+  - SFE4001 power control is stateful and timing-sensitive; it mixes GPIO expander writes, long sleeps, and PHY special/reflash mode handling.
+  - `phy_flash_cfg_store()` changes PHY mode under RTNL and assumes device is not running; misuse returns `-EBUSY` but sequencing errors could still disrupt MAC stats/power state.
+  - Sensor alarm logic is board-revision-sensitive, with some faults intentionally masked for bad early hardware revisions.
+  - LM87 fallback stubs under disabled config silently no-op, so thermal protection depends on kernel config.
+- Study notes:
+  - `board_types[]` is the main dispatch table; each supported board maps to distinct init/monitor/LED behavior.
+  - SFE4001 is the most complex board path because it controls PHY power externally and exposes a sysfs knob for flash-config mode.
+  - Thermal policy is explicit in this file: board ambient vs controller junction limits are encoded as register programming tables, not dynamic policy.
+
+## `sources/bpf-next/drivers/net/ethernet/sfc/falcon/farch.c`
+- Purpose: Falcon-architecture common low-level implementation shared by Falcon-family NIC types. It provides descriptor/event queue setup, TX/RX doorbells, flush/drain orchestration, interrupt handling, event decoding, SRAM/buffer-table programming helpers, and Falcon filter-table management.
+- Important symbols/config:
+  - Descriptor cache tuning: `TX_DC_ENTRIES`, `RX_DC_ENTRIES`, related `_ORDER` constants.
+  - Special-buffer lifecycle: `ef4_alloc_special_buffer()`, `ef4_init_special_buffer()`, `ef4_fini_special_buffer()`, `ef4_free_special_buffer()`.
+  - TX/RX queue operations: `ef4_farch_tx_probe/init/write/fini/remove`, `ef4_farch_rx_probe/init/write/fini/remove`, `ef4_farch_tx_limit_len()`.
+  - Event processing: `ef4_farch_ev_probe/init/process/read_ack/fini/remove`, plus generated “magic” events for self-test/refill/drain.
+  - Interrupts: `ef4_farch_irq_enable_master()`, `ef4_farch_irq_disable_master()`, `ef4_farch_irq_test_generate()`, `ef4_farch_legacy_interrupt()`, `ef4_farch_msi_interrupt()`, `ef4_farch_fatal_interrupt()`.
+  - Filter subsystem: `struct ef4_farch_filter_spec/table/state`, `ef4_farch_filter_insert/remove/get/restore/update_rx_scatter`, hash/probe/increment helpers.
+  - Conditional RFS acceleration under `CONFIG_RFS_ACCEL`.
+- Dependencies/integration:
+  - Called via `struct ef4_nic_type` hooks populated in `falcon.c`.
+  - Operates on core driver abstractions (`ef4_nic`, `ef4_channel`, `ef4_tx_queue`, `ef4_rx_queue`) and uses shared helpers such as `ef4_rx_packet()`, `ef4_xmit_done()`, `ef4_schedule_reset()`, `ef4_schedule_channel_irq()`.
+  - Programs hardware tables/registers using `farch_regs.h` offsets and `ef4_*` access macros.
+- Risks/fragile areas:
+  - Queue flush logic is concurrency-heavy: `active_queues`, `rxq_flush_pending`, `rxq_flush_outstanding`, generated drain events, and wait queues must stay consistent across timeouts and FLR recovery.
+  - Event processing assumes strict ring semantics; RX bad-index handling escalates to reset on sequence loss.
+  - Filter insertion is open-addressed hashing with per-type search limits and priority replacement rules; bugs here can cause false `-EBUSY`, stale search limits, or wrong filter precedence.
+  - TX length limiting includes hardware bug workarounds (`EF4_WORKAROUND_5391`) and 4K-boundary constraints; packet DMA segmentation depends on this.
+  - Fatal interrupt handling disables bus mastering and rate-limits repeated recovery before full disable; this is a key failure containment path.
+- Study notes:
+  - The file is split cleanly into queue/buffer plumbing, event/interrupt handling, then filter management; reading in that order works well.
+  - Generated driver events are central to draining/refilling without direct synchronous queue teardown.
+  - Filter ID encoding is intentionally ordered by RX match priority; that matters for NFC/user-visible semantics.
+  - In the visible probe logic, RX IP filter table setup is explicit for B0; other table sizing/availability is not shown in this excerpt, so conclusions about full filter coverage should stay local to the visible code.

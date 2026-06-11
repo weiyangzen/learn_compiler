@@ -1,0 +1,136 @@
+## `sources/llvm-project/llvm/lib/CodeGen/TargetLoweringObjectFileImpl.cpp`
+- Purpose: implements object-file-format-specific lowering for LLVM codegen, mainly section selection, metadata emission, EH encoding, ctor/dtor section selection, and symbol/reference lowering across ELF, Mach-O, COFF, Wasm, XCOFF, and GOFF.
+- Important symbols/configuration:
+  - `JumpTableInFunctionSection`: hidden CLI override for COFF/x86_64 jump table placement.
+  - `GetObjCImageInfo`: extracts Objective-C and Swift-related module flags into emitted image info records.
+  - `TargetLoweringObjectFileELF::Initialize`: arch-specific DWARF EH encoding setup (`PersonalityEncoding`, `LSDAEncoding`, `TTypeEncoding`, `CallSiteEncoding`).
+  - ELF helpers: `getELFKindForNamedSection`, `getELFSectionType`, `getELFSectionFlags`, `getELFComdat`, `calcUniqueIDUpdateFlagsAndSize`, `selectExplicitSectionGlobal`, `selectELFSectionForGlobal`.
+  - Mach-O/COFF/Wasm/XCOFF/GOFF each override `Initialize`, `SelectSectionForGlobal`, explicit section handling, jump table/LSDA/ctor/dtor policies, and some symbol lowering hooks.
+- Dependencies:
+  - Heavy interaction with `MCContext`, `MCSection*` subclasses, `MCStreamer`, `MCSymbol*`, `TargetMachine`, `MachineModuleInfo*`, `SectionKind`, IR `Module` metadata, and binary-format enums (`ELF`, `COFF`, `MachO`, `Wasm`, `XCOFF`, `GOFF`).
+  - Uses frontend/IR metadata contracts such as `llvm.linker.options`, `llvm.dependent-libraries`, `llvm.stats`, `llvm.used`, `MD_associated`, and `MD_elf_section_properties`.
+- Integration role:
+  - This is the main bridge from IR/global-object properties to concrete assembler/object-file sections and auxiliary records.
+  - It also feeds later asm emission by creating/staging stubs, COMDAT associations, linker directives, ObjC image info, CG profile metadata, pseudo-probe metadata, and EH personality/type references.
+- Risks:
+  - Many target/format conditionals encode ABI rules; small changes can silently break linkers, GC-sections, COMDAT semantics, unwind tables, or metadata consumers.
+  - ELF unique-section logic depends on assembler/binutils capabilities; fallback paths may disable `SHF_MERGE` or diagnose incompatible explicit section assignments.
+  - Several paths `report_fatal_error` on unsupported COMDAT kinds, invalid section specifiers, unsupported XCOFF features, or wasm limitations.
+  - Mach-O and COFF contain special linker-behavior workarounds; regressions are likely if refactored without target-specific tests.
+- Study notes:
+  - Read per format, not top-to-bottom. ELF is the densest and establishes common patterns: infer `SectionKind` -> flags/type -> group/comdat/unique-id -> `MCSection`.
+  - Pay attention to retention and GC interactions: `Used`, `SHF_LINK_ORDER`, `SHF_GNU_RETAIN`, COFF associative COMDATs, wasm retain flag.
+  - EH lowering is spread across initialization plus per-format personality/type-reference hooks.
+
+## `sources/llvm-project/llvm/lib/CodeGen/TargetOptionsImpl.cpp`
+- Purpose: implements small target-independent `TargetOptions` policy queries used during frame lowering and debug-info emission.
+- Important symbols/configuration:
+  - `DisableFramePointerElim`: derives frame-pointer elimination policy from `MachineFrameInfo::getFramePointerPolicy()` and call presence.
+  - `FramePointerIsReserved`: similar policy check, but for reserving the frame-pointer register.
+  - `HonorSignDependentRoundingFPMath`: thin accessor over `HonorSignDependentRoundingFPMathOption`.
+  - `ShouldEmitDebugEntryValues`: emits entry values only when target support is enabled and debugger tuning is not `SCE`, unless forcibly enabled by `EnableDebugEntryValues`.
+- Dependencies:
+  - Uses `MachineFunction`, `MachineFrameInfo`, and `DebuggerKind` from `TargetOptions`.
+- Integration role:
+  - Provides centralized policy used by frame lowering / prolog-epilog logic and debug-info generation without duplicating option decoding in targets.
+- Risks:
+  - Semantics rely on `FramePointerKind`; adding enum values requires updating both switches.
+  - `ShouldEmitDebugEntryValues` intentionally mixes support gating with a testing override; callers should not assume emitted entry values imply full target/debugger support.
+- Study notes:
+  - This file is small but policy-critical: it translates stored options into backend behavior rather than owning the options themselves.
+
+## `sources/llvm-project/llvm/lib/CodeGen/TargetPassConfig.cpp`
+- Purpose: defines the target-independent codegen pass pipeline and pass-override machinery for the legacy pass manager, including IR prep, instruction selection, register allocation, and post-RA machine passes.
+- Important symbols/configuration:
+  - Large set of hidden CLI toggles controls or suppresses pipeline stages: e.g. `enable-ipra`, `disable-post-ra`, `fast-isel`, `global-isel`, `verify-machineinstrs`, `start-after`, `stop-before`, `enable-split-machine-functions`, `split-static-data`.
+  - `overridePass`/`applyDisable`: map standard pass IDs to disabled/replaced implementations based on CLI.
+  - `PassConfigImpl`: stores explicit substitutions and “insert after pass X” requests.
+  - `TargetPassConfig::setStartStopPasses` and static `getStartStopInfo`: parse and validate pass slicing options with optional instance numbers.
+  - `getCGPassBuilderOption`: exports legacy CLI state into `CGPassBuilderOption`.
+  - `registerCodeGenCallback`: hooks new pass instrumentation to disable optional passes based on the same CLI flags.
+  - Core pipeline builders: `addIRPasses`, `addPassesToHandleExceptions`, `addISelPrepare`, `addCoreISelPasses`, `addMachinePasses`, `addMachineSSAOptimization`, `addOptimizedRegAlloc`, `addMachineLateOptimization`, `addBlockPlacement`.
+- Dependencies:
+  - Ties together `TargetMachine`, pass registry/creation APIs, alias analyses, EH lowering, target-specific hooks, MIR profile loading, GlobalISel/SelectionDAG/FastISel, register allocator registry, and many codegen pass IDs.
+- Integration role:
+  - This is the central scheduler for LLVM backend codegen passes. Targets customize behavior via virtual hooks, pass substitution, inserted passes, and `TargetMachine` options, but the default order lives here.
+  - It also mediates between old PM, command-line debugging/testing knobs, and target defaults.
+- Risks:
+  - Pipeline order is highly coupled. Reordering even “simple” passes can invalidate analyses, break debugify assumptions, or change code quality.
+  - Pass slicing (`start-*`/`stop-*`) can produce intentionally partial pipelines; code relying on full-codegen invariants must check `willCompleteCodeGenPipeline()`.
+  - GlobalISel fallback/debugify behavior is subtle; `DebugifyIsSafe` is deliberately disabled in some mixed pipelines.
+  - Many flags are testing/debug options; accidental exposure in production configs would create hard-to-diagnose backend differences.
+- Study notes:
+  - Best read as stages: IR cleanup -> exception prep -> ISel choice -> machine SSA optimization -> RA -> post-RA cleanup -> block/layout/emit passes.
+  - Distinguish three customization layers: CLI overrides, target pass substitution/insertion, and target virtual hook overrides.
+  - `addPass(Pass*)` is the enforcement point for start/stop slicing, machine-pass debugify/verify wrapping, and inserted-pass expansion.
+
+## `sources/llvm-project/llvm/lib/CodeGen/TargetRegisterInfo.cpp`
+- Purpose: implements target-independent pieces of `TargetRegisterInfo`, including register-class reasoning, allocatable-set construction, printing helpers, hint handling, and various subregister/register-allocation utilities.
+- Important symbols/configuration:
+  - `HugeSizeForSplit`: hidden threshold used by `shouldRegionSplitForVirtReg` to avoid expensive global splitting for huge trivially rematerializable live ranges.
+  - Printing helpers: `printReg`, `printRegUnit`, `printVRegOrUnit`, `printRegClassOrBank`, `dumpReg`.
+  - Register-class queries: `getAllocatableClass`, `getMinimalPhysRegClass`, `getCommonMinimalPhysRegClass`, `getCommonSubClass`, `getMatchingSuperRegClass`, `getCommonSuperRegClass`, `findCommonRegClass`.
+  - Allocation support: `getAllocatableSet`, `getRegAllocationHints`, `isCalleeSavedPhysReg`.
+  - Subregister/lane utilities: `getCoveringSubRegIndexes`, `checkSubRegInterference`, `getSubRegIdxSize`, `getSubRegIdxOffset`.
+  - Copy-chain walkers: `lookThruCopyLike`, `lookThruSingleUseCopyChain`.
+  - Debug expression helpers: `getOffsetOpcodes`, `prependOffsetExpression`.
+- Dependencies:
+  - Uses `MachineFunction`, `MachineRegisterInfo`, `MachineFrameInfo`, `LiveInterval`, `VirtRegMap`, `LiveRegMatrix`, `TargetInstrInfo`, `DIExpression`, and register metadata tables from generated target descriptions.
+- Integration role:
+  - Supplies shared backend logic for register allocators, spill/reload heuristics, copy coalescing, debug location materialization, and MIR diagnostics/printing.
+  - Many target backends inherit these defaults and only override the target-specific edge cases.
+- Risks:
+  - Some algorithms assume generated register-class/subregister metadata is internally consistent; malformed target descriptions will trip asserts or give poor allocation behavior.
+  - `checkAllSuperRegsMarked` and subreg covering logic are compile-time safeguards, but only in debugging/assert builds.
+  - Mixed physical/virtual register interference is explicitly unsupported and will `llvm_unreachable`.
+- Study notes:
+  - Separate the file into four themes: diagnostics/printing, register-class lattice queries, allocator helpers, and debug-info expression helpers.
+  - The templated minimal/common physreg-class helpers are key to understanding how LLVM infers class information for physical registers when the IR/MIR type is partial or absent.
+
+## `sources/llvm-project/llvm/lib/CodeGen/TargetSchedule.cpp`
+- Purpose: implements `TargetSchedModel`, a higher-level wrapper over `MCSchedModel`/itineraries that computes latency, grouping, throughput, and resource-scaling information using both MC tables and target instruction hooks.
+- Important symbols/configuration:
+  - `ForceEnableIntervals`: hidden override for enabling resource intervals.
+  - `init`: captures `TargetSubtargetInfo`, `TargetInstrInfo`, scheduling model/itineraries, and precomputes `ResourceLCM`, `MicroOpFactor`, and per-resource scaling factors.
+  - `mustBeginGroup` / `mustEndGroup`: expose sched-class begin/end-group bits.
+  - `getNumMicroOps`: prefers itineraries, then sched model, then falls back to transient/non-transient defaults.
+  - `resolveSchedClass`: repeatedly resolves variant sched classes through `TargetSubtargetInfo::resolveSchedClass`.
+  - Operand helpers `findDefIdx` / `findUseIdx` feed `computeOperandLatency`.
+  - Latency/throughput APIs: `computeOperandLatency`, `computeInstrLatency` overloads, `computeOutputLatency`, `computeReciprocalThroughput`, `enableIntervals`.
+- Dependencies:
+  - Uses `MachineInstr`, `MachineOperand`, `MCInst`, `MCSchedClassDesc`, itineraries, proc-resource tables, and target-provided instruction latency/read-advance hooks.
+- Integration role:
+  - Provides a common interface for schedulers and other machine-model consumers to query latency/throughput without directly reimplementing sched-class resolution and fallback policy.
+- Risks:
+  - Variant sched-class resolution is bounded only by an assert-only nesting guard.
+  - Incomplete scheduling models may fall back to defaults or assert in debug builds when explicit defs exceed modeled writes.
+  - `capLatency` turns negative/invalid latency into `1000`; that preserves safety but can hide modeling problems behind “large but finite” values.
+  - `computeOutputLatency` contains special handling for predication and unbuffered resources; those semantics are easy to break if refactored mechanically.
+- Study notes:
+  - The main design split is “itineraries vs modern sched model”; many functions implement both paths explicitly.
+  - `computeOperandLatency` is the most behavior-rich method and worth tracing carefully.
+
+## `sources/llvm-project/llvm/lib/CodeGen/TargetSubtargetInfo.cpp`
+- Purpose: supplies default target-independent implementations for a few `TargetSubtargetInfo` feature toggles.
+- Important symbols/configuration:
+  - Constructor forwards MC scheduling/subtarget tables to `MCSubtargetInfo`.
+  - Defaults:
+    - `enableAtomicExpand() -> true`
+    - `enableIndirectBrExpand() -> false`
+    - `enableMachineScheduler() -> false`
+    - `enableJoinGlobalCopies() -> enableMachineScheduler()`
+    - `enableRALocalReassignment() -> true`
+    - `enablePostRAScheduler() -> getSchedModel().PostRAScheduler`
+    - `enablePostRAMachineScheduler() -> enableMachineScheduler() && enablePostRAScheduler()`
+    - `useAA() -> false`
+    - `mirFileLoaded()` is a no-op hook.
+- Dependencies:
+  - Minimal; mostly defers to inherited `MCSubtargetInfo` data and `MachineFunction`.
+- Integration role:
+  - Establishes conservative baseline behavior for targets that do not override these scheduling/codegen capability hooks.
+  - `TargetPassConfig` and other pipeline code rely on these methods when deciding whether to enable scheduler-related passes or expansion behavior.
+- Risks:
+  - Defaults are intentionally conservative; targets that forget to override may silently miss scheduler or AA-based optimizations.
+  - `enablePostRAMachineScheduler` depends on both the target hook and the MC schedule model bit, so behavior can differ if only one side is configured.
+- Study notes:
+  - Small file, but important as the policy root for target subclasses. It is best read alongside callers such as `TargetPassConfig`.

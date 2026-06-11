@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/vega10_enum.h`
+
+**Purpose:** This header is an AMD Vega10 hardware enum definition file. The visible chunk maps many GPU/display/audio register field values to C `typedef enum` names, so driver code can use symbolic constants instead of raw bitfield values when programming hardware registers.
+
+**Important symbols/configuration:** It starts with include guard `_vega10_ENUM_HEADER`. There is a conditional non-driver compatibility block mapping `GL__*` blend aliases to `BLEND_*` constants when `_DRIVER_BUILD` and `GL_ZERO` are not defined. The rest is almost entirely register-domain enum declarations, grouped by comments: GDS perf counters, chip/memory tiling, AZSTREAM, BLNDV, LBV, CRTC, FMT, HPD, LB, DIG/HDMI/TMDS/AFMT, DCP, DC_PERFMON, SCL/SCLV, DPRX_SD, AZF0STREAM, BLND, AZF0ENDPOINT, and AZF0INPUTENDPOINT.
+
+**Dependencies:** This chunk has no includes. It depends only on C enum syntax, but the optional `GL__*` compatibility aliases depend on external `BLEND_*` definitions if that block is active. Consumers are expected to include this alongside Vega10 register headers that define register addresses, masks, and shifts.
+
+**Integration role:** The file is ABI/binary-tooling-relevant because the numeric enum values are hardware contract values. Many enums encode exact bitfield payloads for graphics formats (`ColorFormat`, `SurfaceFormat`, `IMG_DATA_FORMAT`, `BUF_DATA_FORMAT`), tiling/swizzle modes (`ArrayMode`, `SWIZZLE_MODE_ENUM`, `PipeConfig`), display timing/control (`CRTC_*`), HDMI/TMDS/audio packet controls, scaler controls, cursor/plane controls, CRC/perf counters, and Azalia codec capability fields.
+
+**Risks:** Values must not be renumbered or “cleaned up”; gaps, duplicate values, reserved entries, misspellings, and unusual names may mirror hardware specs. Examples visible here include duplicate `MTYPE_WC`/`MTYPE_RW = 1`, sparse enums like `DCP_GRPH_SW_MODE`, typo-like names such as `PAHSE`, `MOME`, `PROGRASSIVE`, and `ENANBLE`, and reserved constants occupying real encodings. The chunk ends mid-definition at `AZALIA_F0_CODEC_INPUT_PIN_PARAME`, so the file is incomplete in this prompt.
+
+**Study notes:** Treat this as generated hardware vocabulary rather than business logic. When reading driver code, look for these enum names being shifted/masked into register writes. The key learning value is understanding how AMD display/GPU blocks expose register fields: format selection, memory layout, synchronization, packet generation, interrupt ack/mask bits, update locks, CRC/perf modes, and audio endpoint capabilities are all represented as fixed numeric encodings.

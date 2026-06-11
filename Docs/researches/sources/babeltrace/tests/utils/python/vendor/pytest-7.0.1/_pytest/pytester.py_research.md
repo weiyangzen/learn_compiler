@@ -1,0 +1,12 @@
+# Research: sources/babeltrace/tests/utils/python/vendor/pytest-7.0.1/_pytest/pytester.py
+
+Source group: `group-000050-5782a3e8f87c`
+Grouped report: `Docs/researches/groups/group-000050-5782a3e8f87c_research.md`
+
+## `sources/babeltrace/tests/utils/python/vendor/pytest-7.0.1/_pytest/pytester.py`
+- Purpose: vendored `pytester` support for black-box testing pytest itself and pytest plugins by creating isolated temp trees, mutating process state safely, running inner pytest sessions, and matching output/hook activity.
+- Important symbols: `pytest_addoption` adds `--lsof`, `--runpytest`, and `pytester_example_dir`; `LsofFdLeakChecker` wraps `pytest_runtest_protocol` to compare open FDs before/after each test; `HookRecorder` and `RecordedHookCall` capture plugin hook traffic; `RunResult` normalizes stdout/stderr/exit-code parsing; `Pytester` is the core helper with file creation, collection helpers, in-process/subprocess execution, environment isolation, and `pexpect` spawning; `LineMatcher`/`LineComp` implement ordered/unordered glob/regex matching for output.
+- Dependencies/configuration: heavy coupling to `_pytest.config`, `_pytest.main.Session`, `_pytest.capture`, `_pytest.pathlib`, `_pytest.reports`, `TempPathFactory`, `MonkeyPatch`, `Source`, and `iniconfig`; subprocess mode shells through `sys.executable -m pytest`; example copying depends on ini `pytester_example_dir` and marker `pytester_example_path`.
+- Integration role: central test utility layer for pytest’s own suite and plugin ecosystem, bridging collection/reporting internals with a higher-level API that can synthesize tests, inspect hooks, and assert CLI-visible outcomes.
+- Risks: global-state mutation is extensive (`cwd`, `sys.path`, `sys.modules`, env vars, capture); partial cleanup bugs would contaminate later tests; `HookRecorder.assert_contains` uses `eval` against caller locals and recorded kwargs; summary parsing depends on terminal output regexes; subprocess helpers assume filesystem-visible stdout/stderr temp files and platform-specific behavior; `runpytest_subprocess` only injects the first string plugin from `self.plugins`.
+- Study notes: follow the isolation lifecycle in `Pytester.__init__`/`_finalize`; compare `inline_run`, `runpytest_inprocess`, and `runpytest_subprocess`; note how collection helpers (`getnode`, `getmodulecol`, `collect_by_name`) reuse real pytest session machinery rather than mocking it.

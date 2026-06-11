@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/gpu/drm/radeon/radeon.h
+
+Source group: `group-001785-c5883f3f13ed`
+Grouped report: `Docs/researches/groups/group-001785-c5883f3f13ed_research.md`
+
+## `sources/bpf-next/drivers/gpu/drm/radeon/radeon.h`
+- Purpose: primary internal Radeon DRM driver header. It declares module parameters, core structs, subsystem APIs, ASIC dispatch tables, MMIO helpers, ring/IB/VM/fence interfaces, PM/DPM state, UVD/VCE state, and the top-level `struct radeon_device`.
+- Important symbols/configuration: global limits like `RADEON_NUM_RINGS`, `RADEON_NUM_VM`, timeout constants, reset/clock-gating/power-gating flags, `struct radeon_ring`, `radeon_ib`, `radeon_fence`, `radeon_bo`, `radeon_vm`, `radeon_irq`, `radeon_pm`, `radeon_uvd`, `radeon_vce`, and the vtables `struct radeon_asic` / `struct radeon_asic_ring`. The MMIO macros (`RREG32`, `WREG32`, `RREG32_PLL`, `WREG32_P`, etc.) are the common access layer used across the driver.
+- Dependencies: pulls in Linux kernel headers, DRM/TTM infrastructure, audio component support, local family/mode/register headers, and feature-gated kernel services like MMU notifier, AGP, and ACPI. The whole driver compiles around the contracts defined here.
+- Integration role: this header is the driver’s central wiring point. Per-ASIC implementations plug into `radeon_asic`; memory management uses `radeon_bo`/TTM plus VM/GART structs; command submission flows through `radeon_cs_parser` to `radeon_ib` and `radeon_ring`; synchronization hinges on `radeon_fence`, `radeon_sync`, and semaphores; power/display/audio paths all anchor in `radeon_device`.
+- Risks: very high coupling and macro indirection make misuse easy. Correct behavior depends on external locking rules that are mostly documented by comments and naming, not types. Configuration-dependent fields and stubs (`CONFIG_MMU_NOTIFIER`, `CONFIG_AGP`, `CONFIG_ACPI`) change behavior at build time. Two visible review hotspots are the duplicated prototype for `radeon_atom_get_max_vddc()` and the `REG_GET` macro, which appears to shift left rather than extract a field.
+- Study notes: start from `struct radeon_device`, then trace major subsystems outward: rings/IB/fences, BO/TTM/VM, PM/DPM, display/IRQ, and multimedia engines. The inline helpers `radeon_ring_write`, `radeon_fence_later`, `radeon_fence_is_earlier`, and the `radeon_*` dispatch macros show the intended control flow between generic code and ASIC-specific backends.

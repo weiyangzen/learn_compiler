@@ -1,0 +1,7 @@
+# Research: sources/llvm-project/llvm/include/llvm/CodeGen/TargetRegisterInfo.h
+
+Source group: `group-006182-8a8b2e69370d`
+Grouped report: `Docs/researches/groups/group-006182-8a8b2e69370d_research.md`
+
+## `sources/llvm-project/llvm/include/llvm/CodeGen/TargetRegisterInfo.h`
+Purpose: provides the core target register-file abstraction used by register allocation, frame lowering, scheduling, debug info, and subregister reasoning. Important symbols/configuration: `TargetRegisterClass` metadata and helpers; `TargetRegisterInfoDesc`; `TargetRegisterInfo` virtual API for callee-saved masks, reserved regs, spill sizes/alignments, subregister composition, allocation hints, frame-index elimination, pressure sets, scavenging, and debug register mapping; plus iterators `SuperRegClassIterator` and `BitMaskClassIterator`, and printable helpers like `printReg`. Dependencies span MC register metadata, MIR (`MachineFunction`, `MachineInstr`, `MachineRegisterInfo`), lane masks, `LLT`/`MVT`, and register allocation structures (`VirtRegMap`, `LiveIntervals`, `RegScavenger`). Integration role: this is one of the most central backend contracts; most target backends must implement a large subset correctly for codegen to function. Risks/study notes: many defaults are conservative or `llvm_unreachable`, so missing overrides become hard failures or silent quality regressions; subregister/lane-mask APIs are especially delicate because incorrect coverage or composition can corrupt liveness and RA decisions.

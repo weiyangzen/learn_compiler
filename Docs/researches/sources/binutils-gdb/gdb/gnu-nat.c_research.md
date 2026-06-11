@@ -1,0 +1,12 @@
+# Research: sources/binutils-gdb/gdb/gnu-nat.c
+
+Source group: `group-000312-b6eb4dd60fbd`
+Grouped report: `Docs/researches/groups/group-000312-b6eb4dd60fbd_research.md`
+
+## `sources/binutils-gdb/gdb/gnu-nat.c`
+- Purpose: native target backend for GNU/Hurd/Mach. It manages inferior tasks/threads, exception ports, suspend counts, signal delivery, wait/event handling, memory transfer, and Hurd-specific CLI controls.
+- Important symbols/configuration: global target state (`gnu_target`, `gnu_current_inf`, `proc_server`, `waiting_inf`, `proc_wait_pid`, `proc_waits_pending`, `gnu_debug_flag`); per-inferior state `struct inf`; RPC macros `INF_MSGPORT_RPC` / `INF_RESUME_MSGPORT_RPC`; lifecycle/scheduling methods (`inf_startup`, `inf_attach`, `inf_detach`, `inf_resume`, `inf_suspend`, `inf_update_suspends`, `inf_validate_procs`); thread/task helpers (`make_proc`, `proc_update_sc`, `proc_abort`, `proc_get_state`, exception-port steal/restore, `proc_trace`); event path (`wait`, `S_exception_raise_request`, `do_mach_notify_dead_name`, `S_proc_wait_reply`, `S_msg_sig_post_untraced_reply`); memory/AUXV transport (`gnu_read_inferior`, `gnu_write_inferior`, `gnu_xfer_memory`, `gnu_xfer_auxv`); command registration in `INIT_GDB_FILE (gnu_nat)`.
+- Dependencies: extensive Mach/Hurd C APIs and MIG stubs, ptrace/fork-inferior support, GDB target/inferior/thread/core headers, `portinfo.h`, ELF auxv types, target terminal and CLI registration helpers.
+- Integration role: concrete implementation of `target_ops` for Hurd, translating GDB operations into Mach task/thread RPCs. It also exposes maintenance/user commands for suspend-count, exception-port, signal-thread, and port-right inspection.
+- Risks: heavy reliance on global singleton state and one outstanding proc wait; suspend-count bookkeeping is delicate and split across task/thread layers; exception-port stealing/restoration can interfere with external handlers; signal-thread selection is heuristic (`second thread` assumption); memory writes temporarily change region protections and assume mappings stay stable; message handling and thread discovery are race-prone when the inferior runs.
+- Study notes: read in this order: `struct inf` state model, `proc_update_sc`/resume-suspend logic, `wait` plus MIG callback handlers, attach/create-inferior flow, then memory transfer helpers. The CLI half is secondary but shows the intended operational knobs for this backend.

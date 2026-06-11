@@ -1,0 +1,13 @@
+## `sources/bpf-next/fs/nls/nls_cp950.c`
+
+**Purpose:** This chunk is the beginning and most of the static data for Linux kernel NLS charset `cp950`, mapping between CP950/Big5-style byte sequences and Unicode `wchar_t` values. The file is generated from Microsoft charset data per the header comment.
+
+**Important symbols/configuration:** It defines many `static const wchar_t c2u_XX[256]` tables, where `XX` is a CP950 lead byte page such as `A1` through `F9`. Entries are Unicode code points; `0x0000` marks unmapped/invalid slots. `page_charset2uni[256]` indexes those page tables by lead byte and leaves unsupported pages as `NULL`, including visible holes such as `C7`, `C8`, and `FA`-`FF`. Reverse mapping starts with `static const unsigned char u2c_XX[512]` tables, where each Unicode page table stores 256 two-byte CP950 outputs as byte pairs; zero pairs indicate no mapping. Visible reverse pages include symbols/punctuation pages `02`, `03`, `20`-`26`, CJK/symbol pages `30`-`33`, and CJK ideograph pages beginning `4E`-`53` with `u2c_53` truncated in this chunk.
+
+**Dependencies:** Includes kernel module/NLS headers: `<linux/module.h>`, `<linux/kernel.h>`, `<linux/string.h>`, `<linux/nls.h>`, and `<linux/errno.h>`. This chunk shows data only; conversion functions and NLS registration, if present, are outside the visible portion.
+
+**Integration role:** These tables are the ABI-relevant lookup data used by CP950 filesystem filename encoding conversion. `page_charset2uni` is the forward dispatch table for multibyte CP950 to Unicode. The `u2c_*` arrays are reverse lookup pages for Unicode to CP950 byte sequences.
+
+**Risks:** The file is generated and table-heavy, so small manual edits are hard to review and can silently corrupt filename conversion. `0x0000` is overloaded as “unmapped” in tables, so conversion code must distinguish actual NUL handling elsewhere. Reverse mappings may encode compatibility or duplicate choices, so round-trip behavior is table-defined rather than algorithmic. The visible chunk is partial: no conversion routines, module metadata, registration, or complete reverse table set are visible here.
+
+**Study notes:** Read the table layout as byte-page dispatch, not ordinary code flow. For forward lookup, high byte selects `c2u_XX` through `page_charset2uni`; low byte indexes the selected 256-entry table. For reverse lookup, Unicode high byte selects `u2c_XX`; Unicode low byte indexes a two-byte pair. The early `A1`-`A3` pages cover punctuation, fullwidth forms, Greek, bopomofo, and symbols; later pages are mostly CJK ideographs, with CP950 extension mappings visible in `C9` onward.

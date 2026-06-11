@@ -1,0 +1,94 @@
+## `sources/bpf-next/drivers/net/wireless/realtek/rtlwifi/btcoexist/halbtc8723b2ant.c`
+- Purpose: RTL8723B 2-antenna Bluetooth/Wi-Fi coexistence policy engine. It translates Wi-Fi/BT runtime state into firmware H2C commands, register programming, RF settings, and power-save/TDMA/coexist-table choices.
+- Important symbols/configuration:
+  - Global state lives in `coex_dm` and `coex_sta`, backed by file-static `glcoex_dm_8723b_2ant` and `glcoex_sta_8723b_2ant`.
+  - RSSI hysteresis helpers `btc8723b2ant_bt_rssi_state()` and `btc8723b2ant_wifi_rssi_state()` gate many decisions using threshold/tolerance logic.
+  - Core policy selectors are `btc8723b2ant_action_algorithm()` and `btc8723b2ant_run_coexist_mechanism()`.
+  - Firmware programming is concentrated in helpers for H2C IDs `0x60`/`0x61`/`0x62`/`0x63`/`0x64`/`0x65`/`0x66`/`0x68`/`0x69`/`0x6E`.
+  - Hardware tuning relies on many fixed registers, especially coexist table `0x6c0`..`0x6cc`, BT counters `0x770/0x774`, RF reg `BTC_RF_A:0x1`, antenna control `0x948`, and statistics/reset registers like `0x76e`, `0xf16`.
+- Dependencies:
+  - Entire file is built around the `struct btc_coexist` callback surface from `halbt_precomp.h`: `btc_get`, `btc_set`, `btc_fill_h2c`, register read/write helpers, and nested state like `bt_link_info`, `board_info`, `stack_info`.
+  - Uses kernel timing/debug primitives such as `mdelay()` and `rtl_dbg()`.
+  - Consumes constants and struct layouts from the paired header, especially BT profile/status/algo enums and RSSI thresholds.
+- Integration role:
+  - `ex_btc8723b2ant_*` functions are the driver-facing entrypoints for lifecycle events: init, firmware preload, IPS/LPS, scan/connect/media notifications, BT info C2H handling, halt/PNP, periodic polling, and debug dump.
+  - `ex_btc8723b2ant_bt_info_notify()` is the main state ingestion path from BT firmware; it updates profile/status fields then immediately reruns coexistence policy.
+  - `ex_btc8723b2ant_periodical()` refreshes counters and opportunistically reruns policy when Wi-Fi status or auto-TDMA state changes.
+- Risks:
+  - This is heavily table- and magic-number-driven; behavior depends on undocumented register values and H2C payload formats, so small edits can silently alter RF arbitration.
+  - State is global and mutable, with many “pre/current” caches used to suppress writes; missed resets can preserve stale coexistence decisions across mode changes.
+  - `struct coex_dm_8723b_2ant` stores `pre_dec_bt_pwr_lvl`/`cur_dec_bt_pwr_lvl` as `bool` in the header but this C file treats them as multi-level numeric power settings, which is an obvious type-model mismatch.
+  - `btc8723b2ant_sw_mechanism()` currently ignores most of its parameters and only applies low-penalty retry; callers appear to assume more software knobs exist than are actually implemented here.
+  - Large decision trees such as `btc8723b2ant_ps_tdma()` and `btc8723b2ant_tdma_duration_adjust()` are hard to validate and contain repeated case mappings, making regressions easy.
+- Study notes:
+  - Read in this order: BT info parsing -> `btc8723b2ant_update_bt_link_info()` -> `btc8723b2ant_action_algorithm()` -> per-profile `btc8723b2ant_action_*()` functions.
+  - The strongest mental model is “event-driven state machine plus cached hardware programming,” not a generic scheduler.
+  - The `display_coex_info` dump is a useful map of which fields/registers the authors considered operationally important.
+
+## `sources/bpf-next/drivers/net/wireless/realtek/rtlwifi/btcoexist/halbtc8723b2ant.h`
+- Purpose: public definitions for RTL8723B 2-antenna coexistence, including BT info bitfields, policy enums, persistent state structs, and driver entrypoint prototypes.
+- Important symbols/configuration:
+  - BT info bits: `BT_INFO_8723B_2ANT_B_*` encode profile/activity flags from BT C2H messages.
+  - Thresholds: `BTC_RSSI_COEX_THRESH_TOL_8723B_2ANT`, `BT_8723B_2ANT_WIFI_RSSI_COEXSWITCH_THRES`, and `BT_8723B_2ANT_BT_RSSI_COEXSWITCH_THRES`.
+  - Enums classify BT info sources, BT status, and coexistence algorithms; the `.c` file switches extensively on these values.
+  - `struct coex_dm_8723b_2ant` stores firmware/software coexistence knobs, cached register/H2C state, algorithm selection, and LPS/RPWM state.
+  - `struct coex_sta_8723b_2ant` stores observed BT/Wi-Fi runtime state, parsed C2H buffers, retry/RSSI data, scan density, CRC counters, and flags like `force_lps_on`.
+- Dependencies:
+  - Requires macros like `BITx`, integer types, `struct btc_coexist`, and `struct seq_file` from surrounding driver/kernel headers.
+  - This header is consumed by the implementation file and likely by the generic coexistence dispatcher.
+- Integration role:
+  - Defines the ABI between the generic coexistence framework and the 8723B-2ant implementation through `ex_btc8723b2ant_*` function prototypes.
+  - Struct field names are tightly coupled to the caching and debug/reporting logic in the `.c` file.
+- Risks:
+  - `pre_dec_bt_pwr_lvl` and `cur_dec_bt_pwr_lvl` are declared `bool` although the implementation uses numeric levels beyond 0/1; this is the clearest structural defect in the visible subset.
+  - Many struct fields are policy-internal rather than hardware-neutral, so any layout changes can break assumptions across the C file’s cached-write logic.
+- Study notes:
+  - This header is best read alongside the `.c` file; most fields map directly to one decision path or one debug print.
+  - The enum names give a compact outline of all coexistence modes the implementation knows about.
+
+## `sources/bpf-next/drivers/net/wireless/realtek/rtlwifi/btcoexist/halbtc8821a1ant.c`
+- Purpose: RTL8821A 1-antenna coexistence implementation. Compared with 8723B 2-ant, it leans more on antenna-path steering, PS-TDMA presets, TX/RX limiting, and 5 GHz short-circuit behavior.
+- Important symbols/configuration:
+  - File-static `coex_dm`/`coex_sta` hold persistent policy and observed state.
+  - RSSI helpers `btc8821a1ant_bt_rssi_state()` and `btc8821a1ant_wifi_rssi_state()` again provide hysteretic thresholding.
+  - TX shaping helpers `btc8821a1ant_update_ra_mask()`, `btc8821a1ant_auto_rate_fb_retry()`, `btc8821a1ant_retry_limit()`, and `btc8821a1ant_ampdu_max_time()` directly reprogram Wi-Fi retry/rate behavior.
+  - `btc8821a1ant_ps_tdma()` is the central preset dispatcher; it maps many numeric “type” codes to H2C `0x60` payloads and antenna path choices.
+  - `btc8821a1ant_set_ant_path()` is especially important in 1-ant mode, controlling PTA/Wi-Fi/BT ownership via registers like `0x4c`, `0xcb4`, `0xcb7`, and `0x765`.
+- Dependencies:
+  - Same `btc_coexist` abstraction layer as the 8723B file: state queries, actions, H2C filling, and register access all go through callbacks.
+  - Relies on header-defined enums and bitfields for BT profile/status interpretation.
+  - Uses debug output heavily; `display_coex_info` also reads many hardware/debug registers directly.
+- Integration role:
+  - `ex_btc8821a1ant_*` event handlers plug into the generic coexistence framework for init, power transitions, scan/connect/media/special-packet events, BT C2H info, halt/PNP, and periodic servicing.
+  - `ex_btc8821a1ant_bt_info_notify()` is again the main BT-to-policy bridge, parsing profile bits, retry count, RSSI, ext flags, and then rerunning coexistence.
+  - `btc8821a1ant_run_coexist_mechanism()` is the main coordinator: it handles manual/stop/IPS/5G exit paths, multi-port logic, TX/RX limitation setup, software coexistence hints, and then full TDMA/table selection.
+- Risks:
+  - The implementation mixes “software coexistence” and “non-software coexistence” phases, so behavior is distributed across multiple passes and can be hard to reason about after changes.
+  - PS-TDMA type numbers are opaque and numerous; correctness depends on preserving exact byte sequences and side effects like RSSI adjustment values.
+  - There are several state short-circuits (`manual_control`, `stop_coex_dm`, `bt_disabled`, `wifi_under_5g`) that can leave hardware in different ownership modes depending on call order.
+  - The condition `((bt_rssi_state != BTC_RSSI_STATE_HIGH) && (bt_rssi_state == BTC_RSSI_STATE_STAY_HIGH))` in `btc8821a1ant_act_wifi_con_bt_acl_busy()` is unsatisfiable, so that branch is effectively dead.
+  - `ex_btc8821a1ant_periodical()` mostly increments counters and queries BT info; unlike the 8723B code it does not actively rerun policy from periodic sampling, so behavior depends more on event notifications.
+- Study notes:
+  - A useful reading path is: header enums/structs -> `bt_info_notify` parser -> `run_coexist_mechanism` -> `action_wifi_*` and `act_wifi_*` helpers -> `ps_tdma`.
+  - The main conceptual difference from 2-ant is that 1-ant policy must explicitly arbitrate antenna ownership and tune Wi-Fi retry/aggregation more aggressively.
+
+## `sources/bpf-next/drivers/net/wireless/realtek/rtlwifi/btcoexist/halbtc8821a1ant.h`
+- Purpose: declarations and state definitions for RTL8821A 1-antenna coexistence.
+- Important symbols/configuration:
+  - BT info bits `BT_INFO_8821A_1ANT_B_*` and helper macro `BT_INFO_8821A_1ANT_A2DP_BASIC_RATE`.
+  - Enums for BT info source, BT status, Wi-Fi status classification, and coexistence algorithm.
+  - `struct coex_dm_8821a_1ant` captures firmware state, TDMA parameters, cached coexist table values, backed-up Wi-Fi rate-control registers, algorithm selection, and counters like `arp_cnt`.
+  - `struct coex_sta_8821a_1ant` tracks BT disable/link/profile state, power-state flags, packet-period counter, RSSI/retry fields, BT info buffers, and “Wi-Fi high priority task” state.
+- Dependencies:
+  - Depends on surrounding coexistence framework types/macros (`struct btc_coexist`, `BITx`, fixed-width ints, `struct seq_file`).
+  - The implementation file assumes field names and enum values exactly as declared here.
+- Integration role:
+  - Exposes the 8821A-1ant event API through `ex_btc8821a1ant_*` prototypes, including init, lifecycle notifications, diagnostics, and debug control.
+  - The header’s Wi-Fi status enum is mainly used as internal policy labels passed among helper functions in the C file.
+- Risks:
+  - Prototype duplication: `ex_btc8821a1ant_pnp_notify()` is declared twice at the end of the header.
+  - `ex_btc8821a1ant_dbg_control()` is declared here but no implementation is visible in the provided C chunk, so this subset alone does not show where that ABI is satisfied.
+  - As with the 8723B header, many fields are implicit cache/state-machine internals, so maintenance requires matching C-side reset behavior carefully.
+- Study notes:
+  - This header is a concise index to the implementation’s policy vocabulary: status, Wi-Fi phase, and coexistence algorithm names align closely with the main switch statements.
+  - The backed-up ARFR/retry/AMPDU fields are a clue that 1-ant mode actively modifies core Wi-Fi transmit behavior, not just PTA/TDMA settings.

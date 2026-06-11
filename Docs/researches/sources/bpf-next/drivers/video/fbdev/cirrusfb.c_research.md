@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/video/fbdev/cirrusfb.c
+
+Source group: `group-003482-16b20b8a5e95`
+Grouped report: `Docs/researches/groups/group-003482-16b20b8a5e95_research.md`
+
+## `sources/bpf-next/drivers/video/fbdev/cirrusfb.c`
+Purpose: monolithic fbdev driver for multiple Cirrus Logic VGA-era chipsets across PCI and Amiga Zorro buses, including mode programming, palette setup, panning, blanking, and optional 2D accel. Important symbols/config: `enum cirrus_board`, `cirrusfb_board_info[]`, PCI/Zorro ID tables, `struct cirrusfb_info`, `cirrusfb_set_par_foo()`, `init_vgachip()`, BLT helpers, module params `mode_option` and `noaccel`; build is heavily gated by `CONFIG_PCI`, `CONFIG_ZORRO`, `CONFIG_AMIGA`, and optional debug macros. Dependencies/integration: uses core fbdev APIs (`fb_ops`, cmap, mode parsing, registration), VGA/Cirrus register macros from `<video/vga.h>` and `<video/cirrus.h>`, PCI/Zorro resource management, and generic `cfb_*` software fallbacks when accel is disabled. Risks: extremely hardware-specific register sequencing, global `opencount` and Zorro-side `IsOn` are not per-device, many magic values and chipset branches are hard to audit, there is at least one suspicious cleanup bug (`if (cinfo->laguna_mmio == NULL) iounmap(...)`), and several comments note incomplete or TODO handling. Study notes: center review on mode validation vs. hardware programming (`check_var` -> `set_par`), Laguna-vs-non-Laguna divergence, memory-size probing, and the double-write requirement in `cirrusfb_set_par()`.

@@ -1,0 +1,63 @@
+## `sources/mold/third-party/tbb/test/tbb/test_limiter_node.cpp`
+- Purpose/coverage: exhaustive `tbb::flow::limiter_node` regression/spec test covering serial and parallel acceptance limits, decrementer semantics, copy construction, lost-message recovery, no-successor behavior, `try_put_and_wait`, node-set APIs, deduction guides, and a deallocation regression involving `small_object_pool`.
+- Key symbols/integration/risk notes: helper receivers (`serial_receiver`, `parallel_receiver`), `empty_sender`, `put_body`/`put_dec_body`, `test_multifunction_to_limiter`, `test_decrementer`, `test_decrement_while_try_put_task`; depends on `tbb/flow_graph.h`, `task_arena`, preview macros, and common harnesses. Risks probed are counter overflow/underflow, decrement-before-put races, dropped buffered messages after successor removal, graph reset behavior, and cancellation/finalization edge cases. Study `decrementer()` as the main control surface and the tests using custom decrement types (`int`, `long long`).
+
+## `sources/mold/third-party/tbb/test/tbb/test_multifunction_node.cpp`
+- Purpose/coverage: validates `tbb::flow::multifunction_node` buffering, rejecting vs queueing policies, bounded/unbounded concurrency, body copying via `copy_body`, multi-output routing, follows/precedes constructors, deduction/constraints, and port reference behavior.
+- Key symbols/integration/risk notes: central drivers are `buffered_levels`, `concurrency_levels`, `unlimited_concurrency`, `oddEvenBody`, and `run_multiport_test`; heavily depends on `common/graph_utils.h`, `harness_graph_multifunction_executor`, counting senders/receivers, and `spin_rw_mutex` to force in-flight saturation. Main risks are concurrency-limit violations, dropped/duplicated outputs across multiple predecessors/successors, incorrect copied-body state, and constructor/body concept regressions.
+
+## `sources/mold/third-party/tbb/test/tbb/test_mutex.cpp`
+- Purpose/coverage: top-level mutex test driver for TBB mutex families, including native-thread correctness, RW upgrade/downgrade, `scoped_lock::is_writer`, C++20 lockability concepts, and TSX transaction-attempt checks for speculative mutexes when supported.
+- Key symbols/integration/risk notes: `have_TSX`, `AddOne_CheckTransaction`, `TestTransaction`, and `TEST_CASE`s dispatch into helpers from `test_mutex.h`; depends on many mutex headers plus low-level `_utils.h`/`_machine.h` and compiler/OS feature macros. Risks include platform-specific TSX detection/asm breakage, speculative mutex silently not attempting transactions, and API drift between legacy `tbb::` and `oneapi::tbb::` mutex types.
+
+## `sources/mold/third-party/tbb/test/tbb/test_mutex.h`
+- Purpose/coverage: reusable native-thread mutex harness implementing simple counter tests, RW invariant tests with upgrade/downgrade paths, work distribution across threads, and `TestIsWriter` validation including a `null_rw_mutex` specialization.
+- Key symbols/integration/risk notes: `test_with_native_threads::Counter`, `Invariant`, `Work`, `test_basic`, `test_rw_basic`, and `TestIsWriter`; depends on `utils::NativeParallelFor`, concurrency-range helpers, and `common/rwm_upgrade_downgrade.h`. Main risks are incorrect lock state transitions, failed invariant preservation during upgrade/downgrade, and special-case semantics for no-op mutexes differing from real RW locks.
+
+## `sources/mold/third-party/tbb/test/tbb/test_numa_dist.cpp`
+- Purpose/coverage: Windows-only internal NUMA/processor-group distribution test that checks how TBB spreads workers within the master thread’s processor group, overflows into other groups, and scales to all processors or double the processor count.
+- Key symbols/integration/risk notes: `numa` snapshots processor-group topology via `GetMaximumProcessorGroupCount`/`GetActiveProcessorCount`; `TestNumaDistribution` uses `global_control`, `task_arena`, `parallel_for`, ETS, and `SpinBarrier` to record `PROCESSOR_NUMBER`. Risks are high platform dependence, assumptions about Windows ideal-processor placement, and brittle equality checks if OS scheduling policy changes.
+
+## `sources/mold/third-party/tbb/test/tbb/test_openmp.cpp`
+- Purpose/coverage: interoperability test for nesting OpenMP around TBB and TBB around OpenMP using convolution workloads, plus Intel-compiler-only initialization/thread-count sanity checking.
+- Key symbols/integration/risk notes: `SerialConvolve` is the oracle; `OpenMP_TBB_Convolve` uses OpenMP outer loops with TBB `parallel_reduce`, while `TBB_OpenMP_Convolve` flips the nesting with `parallel_for` and OpenMP reduction. Dependencies are OpenMP runtime, `tbb/global_control`, `blocked_range`, and concurrency helpers. Risks are runtime oversubscription, OpenMP/TBB initialization interference, and sanitizer false positives noted by the TSAN guard.
+
+## `sources/mold/third-party/tbb/test/tbb/test_overwrite_node.cpp`
+- Purpose/coverage: spec/regression tests for `tbb::flow::overwrite_node`, focusing on overwrite semantics, `is_valid`/`try_get`/`clear`, parallel puts, reserving-node behavior, cancellation during predecessor registration, follows/precedes, deduction guides, and `try_put_and_wait`.
+- Key symbols/integration/risk notes: `simple_read_write_tests`, `parallel_read_write_tests`, `native_body`, and `test_overwrite_node_try_put_and_wait`; depends on `flow_graph`, graph test harness receivers, and shared helper `test_buffering_try_put_and_wait.h`. Risks include stale-value exposure after `clear`, lost messages when successors are detached or rejecting, infinite pull loops unless the buffer is explicitly cleared, and cancellation of internally spawned edge-reversal tasks.
+
+## `sources/mold/third-party/tbb/test/tbb/test_parallel_for.cpp`
+- Purpose/coverage: broad `tbb::parallel_for` test suite covering vector/SIMD-friendly value types, `simple_partitioner` reproducibility, unusual range implementations, cancellation across overloads/partitioners, worker sleep behavior, and C++20 concept constraints for ranges, bodies, functions, and indices.
+- Key symbols/integration/risk notes: `TestVectorTypes`, `TestSimplePartitionerStability`, `various_range_implementations::test`, and `test_cancellation::ParallelForRunner`; depends on `test_partitioner.h`, exception/cancellation harnesses, `SpinBarrier`, and `global_control`. Risks targeted are unstable splitting, hangs with misbehaving custom ranges, overload-specific cancellation bugs, and signature/constraint regressions in newer APIs.
+
+## `sources/mold/third-party/tbb/test/tbb/test_parallel_for_each.cpp`
+- Purpose/coverage: validates `parallel_for_each` over forward/random-access/container-based sequences, work-item conversion and feeder bodies, worker sleep behavior, C++20 constraint enforcement, and support for iterators whose real category is exposed through `iterator_concept`.
+- Key symbols/integration/risk notes: relies on `common/parallel_for_each_common.h` test generators plus local `cpp20_iterator` and `test_with_cpp20_iterator`; dependencies include `global_control`, iterator utilities, and concept helpers. Risks are incorrect iterator-category detection, accidental requirement for move/copy on forward-or-better iterators, and body-signature acceptance problems for feeder/non-feeder forms.
+
+## `sources/mold/third-party/tbb/test/tbb/test_parallel_invoke.cpp`
+- Purpose/coverage: compact test for `parallel_invoke` correctness with 2–10 callables, lambda and function-pointer support, worker sleep behavior, and long-run memory stability under repeated invoke-tree execution.
+- Key symbols/integration/risk notes: `test_from_2_to_10_arguments`, shared `invoke_tree` from `parallel_invoke_common.h`, and `utils::GetMemoryUsage`; depends on `global_control` for limiting concurrency during the leak check. Risks are heap growth across repeated tree creation, arity-handling regressions in variadic overloads, and incorrect task teardown after deep nested invocation.
+
+## `sources/mold/third-party/tbb/test/tbb/test_parallel_phase.cpp`
+- Purpose/coverage: preview-only performance/behavior test for `task_arena` parallel phases and leave policies, measuring worker start-latency under normal, `fast`, scoped, and one-shot phase configurations.
+- Key symbols/integration/risk notes: `measure_median_start_time` and the `start_time_collection*` class family wrap `start_parallel_phase`, `end_parallel_phase(with_fast_leave)`, and `scoped_parallel_phase`; depends on `task_arena`, `this_task_arena::enqueue`, `SpinBarrier`, and median helpers. Risks are timing sensitivity and noisy `WARN_MESSAGE` expectations rather than hard correctness checks; study this as behavioral benchmarking of worker retention, not strict functional verification.
+
+## `sources/mold/third-party/tbb/test/tbb/test_parallel_pipeline.cpp`
+- Purpose/coverage: deep `parallel_pipeline` test matrix across filter mode combinations, pointer/non-pointer specialization paths, lambda and composed-filter syntax, task-group-context overloads, filter copy/move lifetime, and leak accounting for internal `filter_node` allocations.
+- Key symbols/integration/risk notes: global counters plus `input_filter`, `middle_filter`, `output_filter`, `free_on_scope_exit`, `fill_chain`, `run_filter_set`, and `run_lambdas_test`; depends on `parallel_pipeline.h`, `flow_control`, placement-new buffer recycling, and `DestroyedTracker`/`CheckType` harness types. Risks include filter lifetime bugs from chaining temporaries, incorrect specialization dispatch for pointer pipelines, buffer exhaustion/leaks, and token-count assumptions under concurrent execution.
+
+## `sources/mold/third-party/tbb/test/tbb/test_parallel_reduce.cpp`
+- Purpose/coverage: tests `parallel_reduce` and `parallel_deterministic_reduce` for numeric correctness, body/range splitting semantics, unsupported-partitioner exclusion, cancellation across overloads, and C++20 constraints for imperative and functional forms.
+- Key symbols/integration/risk notes: `ParallelSumTester`, `MinimalRange`/`FooBody`, and cancellation runners `ParallelReduceRunner`/`ParallelDeterministicReduceRunner`; depends on shared `parallel_reduce_common.h`, cancellation harnesses, partitioners, and `global_control`. Risks are improper body lifecycle on split/join, accidental support for forbidden partitioners in deterministic reduce, and overload-specific cancellation inconsistencies.
+
+## `sources/mold/third-party/tbb/test/tbb/test_parallel_scan.cpp`
+- Purpose/coverage: comprehensive `parallel_scan` validation for imperative and functional APIs, simple/auto partitioners, final vs prescan sequencing, storage lifetime, correctness of prefix sums, and C++20 constraints for range/body/function/combine concepts.
+- Key symbols/integration/risk notes: `Storage`, `JoinStorages`, `Accumulator`, `ScanBody`, `ParallelScanFunctionalInvoker`, and multiple wrapper functors/lambdas; depends on `blocked_range`, `global_control`, CPU-idle checks, and a detailed `AddendHistory` oracle. Risks include incorrect final-scan ordering, premature destruction/bitwise copying of body state (`self` sentinel), leaked temporary storage, and partitioner-specific behavioral drift.
+
+## `sources/mold/third-party/tbb/test/tbb/test_parallel_sort.cpp`
+- Purpose/coverage: tests `parallel_sort` across vectors, `concurrent_vector`, C arrays, span-like containers, custom minimal value/comparator types, default and stateful comparators, worker sleep behavior, and C++20 constraints for iterators, comparators, and container-based sequences.
+- Key symbols/integration/risk notes: `Minimal`, `MinimalLessCompare`, `fill_ranges`, `parallel_sort_test_suite`, `minimal_span`, and `sort_array_test`; depends on `global_control`, iterator/concept helpers, and standard sorting as oracle. Risks are hidden reliance on more-than-minimal iterator/value operations, comparator forwarding issues for rvalue containers, and container overload acceptance for const/span-like wrappers.
+
+## `sources/mold/third-party/tbb/test/tbb/test_partitioner.cpp`
+- Purpose/coverage: internal partitioner tests focused on static partitioner affinity retention across repeated runs and custom-range splitting behavior with and without `proportional_split`.
+- Key symbols/integration/risk notes: `task_affinity_retention::leaving_observer`, `task_affinity_retention::test`, and `test_custom_range`; depends on `task_scheduler_observer`, `task_arena`, `parallel_for`, `global_control`, `SpinBarrier`, and `oneapi::tbb::mutex`. Risks are scheduler-timing sensitivity and debug-only warnings in affinity tests; the custom-range section is useful for understanding how `static_partitioner` interprets user-provided split constructors.

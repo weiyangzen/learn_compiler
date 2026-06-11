@@ -1,0 +1,68 @@
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/umlsll.s`
+Exhaustive MC encoding/decoding test for `umlsll` in SME2, covering many operand shapes: direct Z operands, indexed lanes, ZA `s` and `d` tiles, and `vgx2`/`vgx4` grouped vector-list forms. Important configuration is `-mattr=+sme2,+sme-i16i64`; the extra `sme-i16i64` gate matters here and distinguishes this file from simpler SME2-only tests. It depends on `llvm-mc`, `llvm-objdump`, `sed`, and `FileCheck`, and its role is to lock assembler spelling, exact encodings, round-trip disassembly, and `<unknown>` fallback when SME2 is disabled. Main risk is brittleness from the very large enumerated matrix: aliases like `{z0.b-z1.b}` vs explicit lists and wraparound lists such as `{z31.b, z0.b}` must stay synchronized with parser/printer behavior.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/umopa-diagnostics.s`
+Negative test for `umopa` parser diagnostics. It targets invalid ZA tile numbers, predicate forms (`p0/z`, `p15/m`), and suffix mismatches such as `za0.d` or mixed `z0.s`/`z0.d`, with `FileCheck` verifying exact error text and source echoing. Integration-wise this is assembler validation coverage rather than encoding coverage. Study note: the file makes visible that `umopa` expects `za[0-3].s`, restricted predicates `p0..p7`, and width-consistent source vectors.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/umopa.s`
+Positive MC test for `umopa`, a compact set of encodings over `za0.s`..`za3.s`, restricted predicates, and halfword vector operands. The `RUN` lines cover assembly, object disassembly, disabled-feature rejection, and round-trip encoding printing, so this file anchors both encoder and pretty-printer behavior. Dependencies are standard MC test tools with only `+sme2` required. Risk/study note: coverage is intentionally narrow compared with the instruction space; it exercises representative predicate/register combinations but not diagnostics or aliasing.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/umops-diagnostics.s`
+Diagnostic coverage for `umops`, mirroring the structure of `umopa-diagnostics.s`. It checks invalid ZA tiles, illegal predicate modifiers and ranges, and invalid suffix/element-width combinations. The integration role is to freeze parser error wording for a sibling opcode with the same operand contract. Study note: the repeated shape suggests shared validation logic between `umopa` and `umops`.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/umops.s`
+Positive encoding/disassembly test for `umops`. Like `umopa.s`, it uses a compact representative sample over `za?.s`, `p?/m`, and `z?.h` operands, but with different opcode bit patterns and expected encodings. It depends only on SME2 support in the MC layer and validates exact bytes plus unknown-disassembly behavior when `-sme2` is forced. Risk is limited breadth: this is a spot-check file, not an exhaustive operand-cross-product.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/uqcvt-diagnostics.s`
+Negative test for conversion instruction diagnostics, although the body uses `sqcvt` mnemonics despite the filename. It focuses on vector-list structural validation and element-width rejection: wrong list lengths, non-aligned starting registers, mismatched source element types, and an invalid destination suffix. This integrates with the assembler’s SVE/SME vector-list parser rather than opcode encoding. Study note: the expected text exposes two legal source-list families here, `{z?.s-z?.s}` lists of 2 or 4 depending on destination width.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/uqcvt.s`
+Positive test for `uqcvt`, covering narrowing-style conversions from `{z?.s,z?.s}` to `z?.h`, `{z?.s-z?.s}` to `z?.b`, and `{z?.d-z?.d}` to `z?.h`. The file’s purpose is to pin the encoding distinction between 2-register and 4-register list forms and to ensure the disassembler prints canonical spaced list syntax. It uses the standard MC/FileCheck round-trip pattern with `+sme2`. Risk/study note: because the file is small, the operand alignment rules are better documented by the paired diagnostics file than by the positive cases alone.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/uqcvtn-diagnostics.s`
+Negative coverage for `uqcvtn`, centered on bad list cardinality/alignment and invalid source suffixes. `FileCheck` locks both generic errors like “invalid number of vectors” and the more specific aligned-consecutive-list diagnostic. Its integration role is to keep the vector-list parser and operand matcher consistent for the `uqcvtn` narrowing form. Study note: unlike `uqcvt`, this mnemonic only accepts the 4-register narrowing families shown here.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/uqcvtn.s`
+Positive MC test for `uqcvtn`, with two legal forms: `z?.b` from `{z?.s-z?.s}` and `z?.h` from `{z?.d-z?.d}`. The important symbols are the vector-list ranges and destination element widths; no predicates or immediates are involved. Standard SME2 assembly/disassembly/unknown-feature checks make this an encoder/printer anchor for the mnemonic. Risk is that only a few aligned register starts are sampled, so parser corner cases live mostly in the diagnostics companion.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/uqrshr-diagnostics.s`
+Negative test for `uqrshr`, targeting three validation axes: vector-list shape, immediate range, and element-width legality. The checked messages show immediate bounds depend on source width and result width, e.g. `[1,16]`, `[1,32]`, `[1,64]`. Integration-wise this protects both immediate decoding rules and SVE list parsing. Study note: the invalid cases make the operand contract clearer than the positive file by exposing alignment requirements for 2-register vs 4-register lists.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/uqrshr.s`
+Positive encoding/disassembly test for `uqrshr`, covering `z.h <- {z.s-z.s}` with immediates, `z.b <- {z.s-z.s}` 4-register forms, and `z.h <- {z.d-z.d}` 4-register forms. Important configuration includes `llvm-objdump --no-print-imm-hex`, which stabilizes printed immediates for `FileCheck`. The file integrates immediate encoding, list parsing, and canonical disassembly formatting. Risk/study note: the immediate values are chosen as boundary-ish representatives but not a full range sweep.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/uqrshrn-diagnostics.s`
+Diagnostic coverage for `uqrshrn`, structurally similar to `uqrshr-diagnostics.s` but for the narrowing mnemonic. It validates list size/alignment, immediate upper bounds, and invalid destination width usage. The exact checked messages matter because these diagnostics are shared user-facing assembler behavior. Study note: the file implies `uqrshrn` supports only the narrowing list families shown in the positive file.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/uqrshrn.s`
+Positive test for `uqrshrn`, encoding narrowing right-shift-round variants from `{z?.s-z?.s}` to `z?.b` and `{z?.d-z?.d}` to `z?.h`. Like the sibling `uqrshr.s`, it relies on stable decimal immediate printing and full MC round-trip coverage. Its integration role is to lock opcode bits distinct from `uqrshr` while reusing the same parser shape. Risk is modest redundancy: much semantic validation is delegated to the diagnostics file.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/urshl-diagnostics.s`
+Negative parser test for `urshl`, which has richer operand structure than the conversion files. It validates fixed-size vector lists, list alignment, restricted single shift-register ranges (`z0..z15` of matching type), and suffix correctness across byte/halfword/word/dword forms. Integration role is substantial because `urshl` accepts both scalar shift-register and vector-list shift operands, so parser ambiguity is higher. Study note: the explicit messages reveal separate rules for 2-register and 4-register grouped forms.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/urshl.s`
+Large positive test for `urshl`, spanning element widths `.h/.s/.d/.b`, two operand modes (single shift register vs shift vector list), and both 2-register and 4-register list groupings. The file’s purpose is to pin canonical disassembly for both brace-list syntaxes and exact opcode-field placement across the width/grouping matrix. It depends on the standard SME2 MC toolchain and serves as broad integration coverage for vector-list parsing plus encoder/decoder symmetry. Risk is mechanical maintenance cost: many nearly identical cases can drift if printer formatting or grouping aliases change.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/usdot-diagnostics.s`
+Negative test for `usdot`, focused on ZA tile selector validation. It checks the restricted W-register window (`w8`..`w11`), tile offset range, lane-index range for indexed source forms, and restricted Z register range for indexed operands. This file integrates parser checks specific to SME tile addressing and indexed-lane dot-product forms rather than generic SVE lists alone. Study note: the diagnostics show the mnemonic supports both `vgx2` and `vgx4` groupings, each sharing the same W-register/tile-offset constraints.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/usdot.s`
+Extensive positive encoding test for `usdot`, covering `vgx2` and `vgx4`, unindexed and indexed-lane forms, and source operands as single lists or paired lists. Important symbols are the ZA slice selectors like `za.s[w8, 0, vgx2]`, grouped vector lists, and lane forms `z?.b[n]`; aliases without explicit `vgxN` are also verified to print canonically with `vgx2`/`vgx4`. It integrates encoder, parser, alias normalization, disassembler, and unknown-feature fallback. Main risk is the large alias surface: canonical printing must stay consistent across shorthand and explicit grouping syntax.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/usmlall-diagnostics.s`
+Negative coverage for `usmlall`, with emphasis on vector-list legality, ZA slice selector correctness, indexed-source register restrictions, slice-offset form `immf:imml`, matrix suffix validation, and lane bounds. This is one of the richer diagnostics files because `usmlall` supports plain Z operands, indexed lanes, and grouped lists on one opcode family. Integration role is to lock parser behavior for many overlapping operand shapes that could otherwise misdiagnose. Study note: the checked messages explicitly document the `4:7`-style slice syntax and its requirement that the upper bound be `immf + 3`.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/usmlall.s`
+Very large positive test for `usmlall`, effectively a matrix over plain Z sources, indexed lanes, `vgx2`/`vgx4` grouped lists, and paired-list forms targeting `za.s[...]`. Important configuration is standard SME2 MC round-tripping; canonical printer behavior is exercised heavily through equivalent spellings like `{z0.b-z1.b}` and explicit lists. Its integration role is broad: this is both opcode-bit coverage and parser/printer normalization coverage for a complex widening multiply-accumulate family. Risk is high maintenance load and hidden gaps: exhaustive-looking data may still omit malformed-but-nearby cases, so the paired diagnostics file is essential.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/usvdot-diagnostics.s`
+Negative parser test for `usvdot`, focused on the `vgx4` tile form. It validates tile offset range, restricted W-register window, exact 4-register list shape/alignment, required `.s` ZA suffix, invalid grouping (`vgx2` rejected here), and lane bounds `[0,3]`. Integration-wise this freezes the operand contract for a more specialized dot-product variant than `usdot`. Study note: the invalid grouping case shows `usvdot` is intentionally narrower than the more general `usdot`.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/usvdot.s`
+Positive encoding/disassembly test for `usvdot`, sampling `vgx4` ZA selectors, 4-register byte lists, and indexed byte lanes. The file verifies both explicit `vgx4` and shorthand slice syntax print canonically as `vgx4`, and it uses aligned list starts like `{z0.b-z3.b}` or `{z28.b-z31.b}` to cover boundary cases. Dependencies are the usual MC tools with `+sme2`. Risk/study note: compared with `usdot.s`, operand space is intentionally smaller, so this file mostly documents the specialized `vgx4` form.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/uunpk-diagnostics.s`
+Negative test for `uunpk`, aimed at grouped-destination and grouped-source list parsing. It checks invalid destination list lengths/alignment, invalid grouped-source counts, and illegal suffix combinations. This file integrates the unpack instruction with the same vector-list validator used across SME2 but in a distinctive dest-list-plus-source-list shape. Study note: the diagnostics imply legal forms are either dest pair from a single lower-width source register or dest 4-list from a 2-register grouped source.
+
+## `sources/llvm-project/llvm/test/MC/AArch64/SME2/uunpk.s`
+Positive MC test for `uunpk`, covering widening unpack from single source registers (`z.b -> {z.h,z.h}`, `z.h -> {z.s,z.s}`, `z.s -> {z.d,z.d}`) and grouped-source forms (`{z?.b-z?.b} -> {z?.h-z?.h}`, etc.). The important symbols are the paired destination lists and the width progression across `.b/.h/.s/.d`. Integration role is to lock canonical brace-list printing and exact opcode changes for single-source versus grouped-source variants. Risk/study note: because the file covers each width family systematically, it is a good reference for the mnemonic’s legal widening ladder even without backend implementation files.

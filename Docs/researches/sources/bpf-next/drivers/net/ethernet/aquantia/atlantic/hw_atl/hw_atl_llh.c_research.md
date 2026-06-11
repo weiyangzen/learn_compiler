@@ -1,0 +1,10 @@
+# Research: sources/bpf-next/drivers/net/ethernet/aquantia/atlantic/hw_atl/hw_atl_llh.c
+
+Source group: `group-002393-d1a6661e5084`
+Grouped report: `Docs/researches/groups/group-002393-d1a6661e5084_research.md`
+
+## `sources/bpf-next/drivers/net/ethernet/aquantia/atlantic/hw_atl/hw_atl_llh.c`
+- **Purpose:** low-level Atlantic register access layer. Nearly every function is a thin semantic wrapper around `aq_hw_write_reg*`, `aq_hw_read_reg*`, or `aq_hw_read_reg64`, grouped by hardware block (`ts`, `smb0`, `glb`, `itr`, `rdm`, `rpf`, `rpo`, `tdm`, `tpb`, `tpo`, `tps`, `msm`, `pcs`, `mdio`).
+- **Important symbols/config:** queue/filter programming is mostly one-register-per-concept, but some layouts are encoded with local lookup tables instead of pure macros: IRQ RX/TX mapping helpers, user-priority to traffic-class mapping, and LRO descriptor-limit selection. Convenience helpers such as `hw_atl_sem_*_get`, `hw_atl_scrpad*`, and `hw_atl_glb_mdio_iface[1-5]_{get,set}` expose firmware-facing semaphores/scratchpads/MDIO windows.
+- **Dependencies/integration:** depends directly on `hw_atl_llh_internal.h` for address/mask/shift macros and on `aq_hw_utils.h` for actual MMIO helpers. Higher layers can program hardware without embedding register constants; `hw_atl_utils.c` already consumes several of these wrappers for reset, statistics, and firmware mailbox flows.
+- **Risks/study notes:** almost no bounds/type validation exists; callers must honor documented ranges for `rx`, `tx`, `filter`, `descriptor`, `buffer`, `tc`, and `dca`. The file mixes generated-style one-liners with manually maintained lookup tables, which raises drift risk against the macro layer. A few functions are worth special attention when reading call sites: `hw_atl_rdm_rx_dma_desc_cache_init_tgl()` flips the entire cached-init register value, IPv6 setters reverse word order (`ipv6_[src|dest][3 - i]`), and `hw_atl_rpo_outer_vlan_tag_mode_{get,set}` use `void *context` instead of `struct aq_hw_s *`, reducing type safety.

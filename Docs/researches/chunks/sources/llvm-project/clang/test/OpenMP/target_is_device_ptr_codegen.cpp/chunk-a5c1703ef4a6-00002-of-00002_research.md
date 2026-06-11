@@ -1,0 +1,19 @@
+## `sources/llvm-project/clang/test/OpenMP/target_is_device_ptr_codegen.cpp`
+
+This chunk is FileCheck expectation output for Clang OpenMP code generation around `target is_device_ptr` behavior. It verifies generated LLVM IR for multiple target/check prefixes: `CK12`, `CK13`, `SIMD-ONLY00..03`, `CK20..23`, `SIMD-ONLY10..13`, `CK30..33`, and `SIMD-ONLY20..23`.
+
+Important visible symbols include `_Z3barRPfRPi`, `_Z3fooIiEvRPfRPT_`, `_Z3barPd`, `_ZN2STIdE3fooERPd`, constructors `_ZN2STIdEC1ERPd` / `_ZN2STIdEC2ERPd`, and generated outlined OpenMP target regions named like `__omp_offloading_..._l37`, `_l43`, `_l49`, `_l55`, `_l61`, `_l67`, `_l74`, `_l112`, `_l118`, `_l125`, and `_l159`.
+
+The core dependency being checked is the OpenMP offload runtime ABI. Host-side code builds `__tgt_kernel_arguments` structures, populates base pointer arrays, pointer arrays, mapper arrays, size arrays, map-type globals like `@.offload_maptypes.*`, and calls `@__tgt_target_kernel`. Each offload call checks the return value and branches to `omp_offload.failed*`, where it invokes the outlined region directly as host fallback.
+
+The first visible test family validates pointer/reference arguments in templated `foo<int>(float *&, int *&)`. Generated regions increment different pointer kinds: global `g` as `double*`, local `L` as `float*`, template `T`/`TR` as `int*`, reference `LR` as `float*&`, and combined `TR`/`LR` regions. `is_device_ptr` lowering is reflected by passing the pointer value itself into the outlined function plus a trailing `dyn_ptr` parameter that is checked as `noalias` and often passed as `null` in fallback paths.
+
+The `SIMD-ONLY` variants show the same semantic pointer increments without OpenMP target runtime calls. They emit direct loads, `getelementptr inbounds nuw`, and stores inside the regular function body. This contrasts with `CK` variants, which materialize target-launch machinery. The chunk also compares 64-bit and 32-bit pointer/ABI layouts through alignments such as `align 8` vs `align 4`, and through `ptrtoaddr` to `i64` or `i32`.
+
+The `ST<double>` test family checks member pointer handling. Visible struct fields are accessed as field `0` / `A` and field `1` / `B`; constructor code initializes `A` to null and stores the referenced pointer into `B`. Member function `ST<double>::foo(double *&)` creates target regions that increment `this->a`, `*this->b`, or both. For mapped structure sections, the host code computes dynamic sizes using pointer-address subtraction between struct fields, copies template size arrays with `llvm.memcpy`, and passes adjusted size arrays into `__tgt_kernel_arguments`.
+
+The final `bar()` family checks an aligned local pointer allocation: `ptr` is `alloca ptr, align 64`, then target code passes the loaded pointer as an `is_device_ptr` argument to an outlined region that stores `0.0` through it. SIMD-only equivalents perform the store directly and validate target-dependent store alignment.
+
+Risks in this test are mostly brittleness from exact IR matching. It depends on precise temporary numbering patterns, alignment choices, `__tgt_kernel_arguments` field order, generated region line suffixes, metadata numbering, and ABI-specific pointer width behavior. Any legitimate Clang IR cleanup, OpenMP runtime ABI change, or DataLayout change can require widespread FileCheck updates even when semantics are unchanged.
+
+Study notes: read each prefix as a separate compilation/configuration expectation. The important semantic invariant is whether `is_device_ptr` values are passed as device pointers directly, while ordinary target lowering still constructs base/ptr/size/maptype arrays for the runtime launch. The `SIMD-ONLY` sections are useful controls because they show the same source operations without target offload wrapping.

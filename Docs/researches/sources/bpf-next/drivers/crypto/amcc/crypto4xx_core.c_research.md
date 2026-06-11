@@ -1,0 +1,7 @@
+# Research: sources/bpf-next/drivers/crypto/amcc/crypto4xx_core.c
+
+Source group: `group-001221-eb236b6163f5`
+Grouped report: `Docs/researches/groups/group-001221-eb236b6163f5_research.md`
+
+## `sources/bpf-next/drivers/crypto/amcc/crypto4xx_core.c`
+Purpose: main PPC4xx accelerator driver: hardware init/reset, DMA ring allocation, packet descriptor building, interrupt/tasklet completion, algorithm registration, CryptoAPI PRNG, and optional TRNG hookup. Important symbols: `crypto4xx_hw_init()` programs ring bases, PRNG seeds, thresholds, and interrupt policy; `crypto4xx_build_pd()` is the central request-submission path that reserves PD/GD/SD ring space, builds gather/scatter descriptors, copies SA/state, and kicks the engine; `crypto4xx_bh_tasklet_cb()` retires completed PDs from tail order and dispatches to `crypto4xx_cipher_done()`/`crypto4xx_aead_done()`. Dependencies/integration: uses hardware register/descriptor definitions from `crypto4xx_reg_def.h`, SA layouts from `crypto4xx_sa.h`, Linux tasklets and CryptoAPI async completion, and `crypto4xx_trng.c` for optional `hwrng`. Risks/study notes: `crypto4xx_register_alg()` records per-alg registration state but returns `0` even if one registration failed, so probe can appear successful after partial failure; `crypto4xx_build_pd()` maps some destination buffers with `DMA_TO_DEVICE` while completion unmaps with `DMA_FROM_DEVICE`, which deserves scrutiny; visible completion paths do not obviously unmap source/gather mappings, so DMA lifetime should be verified carefully in the wider driver.

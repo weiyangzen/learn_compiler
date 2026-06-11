@@ -1,0 +1,13 @@
+## `sources/bpf-next/drivers/gpu/drm/amd/include/asic_reg/nbio/nbio_2_3_sh_mask.h`
+
+This chunk is a generated-style AMDGPU NBIO 2.3 register bitfield header. It defines `_SHIFT` and `_MASK` macros for PCI/PCIe configuration-space fields exposed through NBIF/BIF config decode blocks for SR-IOV virtual functions, primarily `BIF_CFG_DEV0_EPF0_VF12_0`, `VF13_0`, `VF14_0`, and part of `VF15_0`.
+
+Important symbol pattern: each register field is named like `BIF_CFG_DEV0_EPF0_VF13_0_DEVICE_CNTL__MAX_PAYLOAD_SIZE__SHIFT` and paired with `..._MASK`. The visible blocks cover standard PCI header fields (`VENDOR_ID`, `DEVICE_ID`, `COMMAND`, `STATUS`, class/revision/header/BIST, BARs, subsystem ID, ROM, interrupt fields), PCIe capability fields (`PCIE_CAP`, `DEVICE_CAP`, `DEVICE_CNTL`, `LINK_CAP`, `LINK_CNTL`, status variants), MSI/MSI-X configuration, vendor-specific extended capability headers, AER status/mask/severity/control/log registers, ATS capability/control, and ARI capability/control.
+
+Dependencies are purely preprocessor-level: there are no includes, types, functions, or data objects in this chunk. Consumers are expected to combine these constants with register read/write helpers elsewhere, using masks and shifts to extract or set bitfields. The `L` suffix on masks makes these long integer constants, matching common kernel register-header conventions.
+
+Integration role: this file is part of the AMD DRM register-definition surface. It gives driver code stable symbolic access to ASIC-specific NBIO/PCIe config fields without embedding magic bit positions. The repeated VF12/VF13/VF14/VF15 register maps suggest identical PCIe config layouts are generated per virtual function instance.
+
+Risks: the file is highly repetitive and likely generated, so hand edits are error-prone. A single incorrect mask/shift can silently corrupt PCIe capability reporting, link control, MSI/MSI-X setup, AER handling, ATS/ARI behavior, or FLR control for a specific VF. The chunk starts after an incomplete previous line and ends mid-definition at `BIF_CFG_DEV0_EPF0_VF15_0_PCIE_VENDOR_SPECIFIC_HDR__VSEC_LENGTH__SHIFT`, so this is not a complete view of the header.
+
+Study notes: read these macros by register group first, then by VF number. VF13 and VF14 visibly mirror VF12 for most PCIe capability/AER/ATS/ARI fields. Key operational fields include `COMMAND__MEM_ACCESS_EN`, `COMMAND__BUS_MASTER_EN`, `DEVICE_CNTL__INITIATE_FLR`, `LINK_CNTL__RETRAIN_LINK`, `LINK_STATUS__CURRENT_LINK_SPEED`, MSI/MSI-X enable bits, AER uncorrectable/correctable status and masks, `PCIE_ATS_CNTL__ATC_ENABLE`, and ARI forwarding/function-group controls.

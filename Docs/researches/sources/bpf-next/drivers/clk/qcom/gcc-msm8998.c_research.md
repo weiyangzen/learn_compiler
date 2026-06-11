@@ -1,0 +1,12 @@
+# Research: sources/bpf-next/drivers/clk/qcom/gcc-msm8998.c
+
+Source group: `group-001141-31954c2a72e6`
+Grouped report: `Docs/researches/groups/group-001141-31954c2a72e6_research.md`
+
+## `sources/bpf-next/drivers/clk/qcom/gcc-msm8998.c`
+- Purpose: GCC driver for MSM8998, again using static descriptor tables, but with a newer PLL topology and a narrower visible clock subset than the MSM8996 file.
+- Important symbols/configuration: FABIA PLLs `gpll0`-`gpll4` plus their `*_out_even/main/odd/test` post-dividers are the top-level roots. Core RCGs include BLSP QUP/UART sources, `gp[1-3]_clk_src`, `hmss_ahb_clk_src`, `pcie_aux_clk_src`, `pdm2_clk_src`, `sdcc[2,4]_apps_clk_src`, `tsif_ref_clk_src`, `ufs_axi_clk_src`, `ufs_unipro_core_clk_src`, and `usb30_master_clk_src`. Probe-time register constants `GCC_MMSS_MISC` and `GCC_GPU_MISC` are used to write `0x10003`.
+- Dependencies: same Qualcomm clock framework pieces as MSM8996, plus `clk-pll.h`; exported IDs come from `dt-bindings/clock/qcom,gcc-msm8998.h`. External parents are simpler here (`xo`, `sleep_clk`, `aud_ref_clk`), and many branch clocks are pure gates with no visible parent assignment in this file.
+- Integration role: `gcc_msm8998_desc` aggregates the clock/reset/GDSC tables and is passed to `qcom_cc_map()` and `qcom_cc_really_probe()`. `gcc_msm8998_probe()` performs two hardware-specific fixups before registration: it enables HMSS AHB sleep gating at `0x52008` bit 21 and disables GPLL0 active input to MMSS/GPU by writing both MISC registers. Binding is via `qcom,gcc-msm8998` and `core_initcall`.
+- Risks: the parent maps `gcc_parent_map_0`/`_2` include selector value `P_PLL0_EARLY_DIV_CLK_SRC`, but the corresponding `clk_parent_data` points back to `gpll0_out_main` rather than a distinct early-div clock object in this file; that compression may be easy to misunderstand when tracing hardware mux values. Critical clocks such as `gcc_gpu_cfg_ahb_clk`, `gcc_mmss_noc_cfg_ahb_clk`, and `gcc_mss_q6_bimc_axi_clk` show areas where disabling a gate can crash the SoC. As in MSM8996, the long hand-written tables are vulnerable to copy/paste register mistakes.
+- Study notes: compared with MSM8996, this file shifts more logic into FABIA PLL outputs and uses fewer helper `clk_hw` registrations. A good mental model is PLL/postdiv roots -> RCG sources -> branch gates -> registration arrays, with the probe routine carrying the board/SoC-specific policy that is not representable in static tables.

@@ -1,0 +1,17 @@
+# Research: sources/binutils-gdb/gas/config/tc-i386-intel.c
+
+Source group: `group-000183-c5ddccf35026`
+Grouped report: `Docs/researches/groups/group-000183-c5ddccf35026_research.md`
+
+## `sources/binutils-gdb/gas/config/tc-i386-intel.c`
+Purpose: Intel-syntax operand parsing and normalization for ix86/x86-64 GAS. The file converts Intel-style expressions and addressing forms into the assembler’s internal operand/displacement/immediate/register state (`i.*`), including operand-size modifiers, jump semantics, segment overrides, and bracketed addressing.
+
+Important symbols/configuration: `intel_state` is the central parse-state accumulator, tracking operator/type modifier, memory vs indirect flags, offset context, bracket nesting, scale parsing, relocation types, base/index registers, scale factor, and segment override symbol. Operator/type vocabularies are in `i386_operators[]` and `i386_types[]`, with custom md operators like `O_offset`, `O_near_ptr`, `O_qword_ptr`, etc. Main entry points are `i386_operator()`, `i386_intel_parse_name()`, `i386_intel_simplify()`, and `i386_intel_operand()`.
+
+Dependencies: tightly coupled to GAS expression parsing (`expression()`, `expressionS`, `resolve_expression()`), symbol utilities (`symbol_equated_to`, `symbol_get_value_expression`, `make_expr_symbol`), global parser state (`input_line_pointer`, `this_operand`, `current_templates`, `i`, `flag_code`, `intel_syntax`), x86 register metadata (`i386_regtab`, `check_register()`), relocation parsing (`lex_got()`), operand finalizers (`i386_finalize_immediate`, `i386_finalize_displacement`), addressing checks (`i386_addressing_mode`, `i386_index_check`), and vector/rounding helpers.
+
+Integration role: this file is the Intel frontend before template matching and encoding. `i386_intel_simplify()` recursively rewrites parsed expressions into a form the generic x86 backend understands, while `i386_intel_operand()` classifies each operand as register, memory, or immediate; applies suffix/type inference; handles jump/call absolute vs memory interpretation; and populates `i.op[]`, `i.types[]`, `i.base_reg`, `i.index_reg`, displacement/immediate arrays, and segment overrides.
+
+Risks: correctness depends on mutable global state and careful bracket/offset nesting discipline; the code uses many side effects while recursively simplifying expressions. Address parsing has several fallback/error encodings, including forcing invalid ESP-as-index to signal bad scales or register placement. Operand-size inference is template-sensitive and can conflict with existing suffixes. Jump/call handling is especially subtle: the code distinguishes memory-indirect, far/near pointer syntax, segment-immediate pairs, and absolute jumps with multiple heuristics. Symbol simplification intentionally copies expressions to avoid mutating equates, which suggests prior bug sensitivity around symbol aliasing.
+
+Study notes: follow the control flow in `i386_intel_operand()` after simplification; that function is the best summary of how Intel syntax becomes internal operands. `i386_intel_simplify_register()` and the `O_add`/`O_multiply` cases in `i386_intel_simplify()` are the key pieces for understanding bracketed base/index/scale extraction. The file mixes syntax recognition, semantic validation, and partial instruction selection hints, so reading it alongside the `i` operand structure definitions would clarify many side effects.

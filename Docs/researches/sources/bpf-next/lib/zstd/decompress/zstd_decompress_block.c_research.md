@@ -1,0 +1,13 @@
+# Research: sources/bpf-next/lib/zstd/decompress/zstd_decompress_block.c
+
+Source group: `group-003994-ec6b14c4742b`
+Grouped report: `Docs/researches/groups/group-003994-ec6b14c4742b_research.md`
+
+## `sources/bpf-next/lib/zstd/decompress/zstd_decompress_block.c`
+- Purpose: core compressed-block decoder for kernel zstd decompression. It parses literal sections, sequence headers, FSE/HUF tables, executes LZ-style sequences, and maintains decompression window continuity and dictionary interaction.
+- Important symbols: `ZSTD_getcBlockSize()` parses 3-byte block headers; `ZSTD_decodeLiteralsBlock()` handles `set_repeat`, `set_compressed`, `set_basic`, and `set_rle` literal encodings; `ZSTD_buildFSETable()` and `ZSTD_decodeSeqHeaders()` construct sequence decoders; `ZSTD_decodeSequence()` decodes one `{litLength, matchLength, offset}` triple; `ZSTD_execSequence*()` copies literals/matches with overlap and ext-dict handling; `ZSTD_decompressBlock_internal()` is the main dispatcher.
+- Configuration/perf knobs: compile-time switches `ZSTD_FORCE_DECOMPRESS_SEQUENCES_SHORT` and `..._LONG`; `DYNAMIC_BMI2` selects BMI2-specialized paths; `FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION` enables sequence assertions; x86-64 inline asm alignment and AArch64 prefetch/copy hacks target decoder throughput; `ddictIsCold` and long-offset heuristics choose the prefetching decoder.
+- Dependencies: heavy use of `../common/*` primitives (`BIT_*`, `FSE_*`, `HUF_*`, `MEM_*`, `ZSTD_wildcopy`, `PREFETCH_*`), plus `ZSTD_DCtx` and tables from `zstd_decompress_internal.h`. It also relies on dictionary/window fields like `prefixStart`, `virtualStart`, `dictEnd`, and entropy state in `dctx`.
+- Integration role: this is the hot path beneath higher-level frame/stream decompression. `ZSTD_decompressBlock()` wraps the deprecated internal entrypoint for ABI compatibility; `zstd_decompress_sources.h` later folds this file into a single kernel decompression translation unit.
+- Risks: dense pointer arithmetic and intentional overread/overwrite allowances (`WILDCOPY_OVERLENGTH`) make correctness rely on exact bounds checks; split literal-buffer mode is delicate because output can overtake literal storage; long-offset decoding differs on 32-bit vs 64-bit; behavior is highly macro- and architecture-dependent, so small changes can cause silent perf or safety regressions.
+- Study notes: trace the pipeline as block header -> literals -> seq headers/FSE tables -> sequence loop -> trailing literals. Pay special attention to `litBufferLocation` transitions (`ZSTD_in_dst`, `ZSTD_not_in_dst`, `ZSTD_split`) and to how rep offsets are updated across sequences and blocks.

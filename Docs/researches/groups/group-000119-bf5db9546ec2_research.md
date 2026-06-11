@@ -1,0 +1,118 @@
+## `sources/binutils-gdb/bfd/elf32-tic6x.c`
+- Purpose: BFD ELF backend for 32-bit TI C6X, covering relocation decoding, dynamic linking/PLT/GOT/DSBT handling, object attribute merging, section hooks, garbage collection support for unwind sections, and `.c6xabi.exidx` post-processing.
+- Important symbols/config:
+  - `struct elf32_tic6x_link_hash_table` extends `elf_link_hash_table` with backend params (`dsbt_index`, `dsbt_size`), output BFD, and `.dsbt` section pointer.
+  - `struct elf32_tic6x_obj_tdata` stores per-object `use_rela_p`; backend supports both RELA and REL, with dual tables `elf32_tic6x_howto_table` and `elf32_tic6x_howto_table_rel`.
+  - Constants drive ABI layout: `ELF_DYNAMIC_INTERPRETER`, `DEFAULT_STACK_SIZE`, `PLT_ENTRY_SIZE`.
+  - `_tic6x_elf_section_data` attaches per-section unwind metadata and backlinks between text and `SHT_C6000_UNWIND` sections.
+- Dependencies/integration:
+  - Built on generic BFD/ELF hooks from `elf-bfd.h`, `libbfd.h`, `elf/tic6x.h`, and emits backend behavior via many `#define elf_backend_*` bindings before repeated inclusion of `elf32-target.h`.
+  - Integrates with linker-wide features: dynamic symbol adjustment, GOT/PLT sizing, copy reloc generation, section GC, object attribute merging, stack segment sizing, and final dynamic section filling.
+  - Produces three target variants from one implementation: generic TIC6X ELF, Linux ABI, and C6000 ELF ABI, each via redefined target macros and `ELF_OSABI`.
+- Relocation handling:
+  - `elf32_tic6x_reloc_type_lookup`, `elf32_tic6x_reloc_name_lookup`, `elf32_tic6x_info_to_howto[_rel]` map BFD reloc codes and ELF relocation records into howto entries.
+  - `elf32_tic6x_relocate_section` is the core linker relocation pass. It handles PLT redirection, DSBT-relative relocations, GOT materialization, dynamic relocation emission for PIC/DSBT outputs, explicit overflow checks for ABI edge cases, and several special encodings (`PCR_*`, `SBR_*`, `PREL31`, `EHTYPE`).
+  - `elf32_tic6x_check_relocs` is the first-pass scanner that counts PLT/GOT/dynamic reloc needs and adds implicit `__c6xabi_DSBT_BASE` references for SB-relative relocations.
+- Dynamic linking role:
+  - `elf32_tic6x_create_dynamic_sections`, `elf32_tic6x_allocate_dynrelocs`, `elf32_tic6x_late_size_sections`, `elf32_tic6x_finish_dynamic_symbol`, and `elf32_tic6x_finish_dynamic_sections` allocate/fill `.plt`, `.got`, `.got.plt`, `.rela.*`, `.dynbss`, `.dynrelro`, and `.dsbt`.
+  - PLT entries are emitted as literal instruction sequences with DSBT/GOT-relative addressing; `.dynamic` receives TI-specific tags `DT_C6000_DSBT_BASE/SIZE/INDEX`.
+- Unwind and ABI handling:
+  - `elf32_tic6x_gc_mark_extra_sections`, `elf32_tic6x_fake_sections`, `elf32_tic6x_fix_exidx_coverage`, and `elf32_tic6x_write_section` manage `SHT_C6000_UNWIND` sections, deduplicate EXIDX entries, synthesize `EXIDX_CANTUNWIND`, and rewrite PREL31 offsets after edits.
+  - `elf32_tic6x_merge_attributes` merges TI ABI attributes, including stack alignment, array alignment policy, DSBT/PIC/PID flags, conformance strings, and ISA family merges via `elf32_tic6x_merge_arch_attributes`.
+- Risks:
+  - Backend is stateful and tightly coupled to BFD conventions; wrong `use_rela_p` or section hook ordering can silently select the wrong relocation table.
+  - Many paths rely on implicit invariants (`abort()`, `BFD_ASSERT`) around PLT/GOT offsets, dynamic section existence, and DSBT base symbol availability.
+  - EXIDX rewriting mutates section sizes and contents late; offset math and rawsize/size dual use are easy regression points.
+  - Attribute merging issues may surface only at link time and include hard errors and warnings with asymmetric rules.
+- Study notes:
+  - Read in phases: relocation tables and maps; first-pass sizing (`check_relocs`/`allocate_dynrelocs`); main relocation application; unwind-table rewriting; backend macro registration.
+  - The RELA vs REL split is central: same target supports both primarily for assembler/linker testcase flexibility, not equal feature coverage.
+
+## `sources/binutils-gdb/bfd/elf32-tic6x.h`
+- Purpose: public header for the TI C6X 32-bit ELF backend, exposing assembler/linker-facing entry points and backend parameter structs.
+- Important symbols/config:
+  - `elf32_tic6x_merge_arch_attributes(int, int)` exposes ISA attribute merge policy.
+  - `elf32_tic6x_set_use_rela_p(bfd *, bool)` lets the assembler/backend choose RELA vs REL generation per object.
+  - `struct elf32_tic6x_params` carries `dsbt_index` and `dsbt_size` into linker backend state.
+  - `elf32_tic6x_setup(...)` passes those params into the link hash table.
+  - `elf32_tic6x_fix_exidx_coverage(...)` exposes unwind-table post-processing over ordered text sections.
+- Dependencies/integration:
+  - Depends on BFD types (`bfd`, `bfd_link_info`, `bfd_section`) and is consumed by assembler/linker code that needs to configure the backend.
+- Risks:
+  - Small API surface but highly stateful: callers must provide consistent DSBT parameters and relocation mode, or later link-time behavior in `elf32-tic6x.c` diverges.
+- Study notes:
+  - This header is the control-plane summary of the C6X backend: RELA selection, DSBT configuration, and EXIDX repair are the externally visible knobs.
+
+## `sources/binutils-gdb/bfd/elf32-tilegx.c`
+- Purpose: thin 32-bit ELF BFD target wrapper for TILE-Gx, mostly binding shared TILE-Gx backend logic from `elfxx-tilegx.h` into the 32-bit target and adding Linux core-note decoding.
+- Important symbols/config:
+  - `tilegx_elf_grok_prstatus` and `tilegx_elf_grok_psinfo` parse core dump NOTE payloads into BFD core fields and create `.reg` pseudosections.
+  - Target constants set architecture/machine/page sizes and endianness variants: `bfd_arch_tilegx`, `EM_TILEGX`, `ELF_MAXPAGESIZE`, `ELF_COMMONPAGESIZE`, big/little target names.
+  - Backend wiring delegates almost everything substantive to shared helpers such as `tilegx_reloc_type_class`, `tilegx_elf_check_relocs`, `tilegx_elf_relocate_section`, `tilegx_elf_finish_dynamic_sections`, and `tilegx_additional_program_headers`.
+- Dependencies/integration:
+  - Directly depends on `elfxx-tilegx.h` for shared relocation/linker implementation and `elf32-tilegx.h` for Linux core-note structure layout constants.
+  - Integration is through `elf32-target.h` plus BFD backend macro contracts.
+- Risks:
+  - Core-note decoding trusts exact structure sizes/offsets from the paired header; ABI drift in note layouts would make parsing silently fail.
+  - Since almost all logic is delegated, behavior understanding requires reading the shared `elfxx-tilegx` implementation; this file alone is mostly binding glue.
+- Study notes:
+  - Treat this as a target registration file, not the main algorithmic backend. The only local logic of interest is NOTE parsing.
+
+## `sources/binutils-gdb/bfd/elf32-tilegx.h`
+- Purpose: constant definitions for Linux TILE-Gx core dump note layouts used by the 32-bit ELF backend.
+- Important symbols/config:
+  - `TILEGX_PRSTATUS_*` define size and offsets for `pr_cursig`, `pr_pid`, and `pr_reg`.
+  - `TILEGX_PRPSINFO_*` define size and offsets for filename and argv text.
+  - `ELF_PR_PSARGS_SIZE` and `TILEGX_GREGSET_T_SIZE` size the copied strings and register block.
+- Dependencies/integration:
+  - Consumed by `elf32-tilegx.c` NOTE decoders; these constants are ABI-sensitive.
+- Risks:
+  - Pure offset table: correctness entirely depends on matching the kernel/user-space core dump ABI.
+- Study notes:
+  - Minimal but important for postmortem tooling; no linker logic here.
+
+## `sources/binutils-gdb/bfd/elf32-tilepro.c`
+- Purpose: full 32-bit ELF backend for TILEPro, including relocation definitions, relocation application, GOT/PLT generation, TLS model transitions, dynamic relocation/copy-reloc handling, core-note parsing, section GC support, and target registration.
+- Important symbols/config:
+  - Large `tilepro_elf_howto_table` and `tilepro_elf_howto_table2` define base relocations plus GNU vtable extensions.
+  - `tilepro_reloc_map`, `tilepro_reloc_type_lookup`, `tilepro_reloc_name_lookup`, `tilepro_info_to_howto_rela` provide relocation lookup and ELF->BFD translation.
+  - `struct tilepro_elf_link_hash_entry` adds `tls_type` state (`GOT_NORMAL`, `GOT_TLS_GD`, `GOT_TLS_IE`) to each symbol.
+  - `_bfd_tilepro_elf_obj_tdata` stores per-object local GOT TLS typing.
+  - PLT/GOT constants and literal instruction templates (`tilepro_plt0_entry`, `tilepro_short_plt_entry`, `tilepro_long_plt_entry`) encode ABI-specific lazy-binding stubs.
+- Dependencies/integration:
+  - Depends on generic BFD/ELF machinery plus `elf/tilepro.h`, `opcode/tilepro.h`, and helper constructors like `create_Imm16_X0`.
+  - Registers itself via `elf32-target.h` using backend hook macros for relocation, dynamic linking, GC, NOTE parsing, and program-header count adjustment.
+  - Core-note parsing uses `elf32-tilepro.h` layout constants.
+- Relocation and TLS role:
+  - `tilepro_elf_check_relocs` performs first-pass accounting for GOT/PLT/dynamic relocations and determines TLS access mode requirements.
+  - TLS transitions are explicit: `tilepro_elf_tls_transition`, `tilepro_tls_translate_to_le`, and `tilepro_tls_translate_to_ie` rewrite GD/IE references toward LE/IE in executable links when possible.
+  - `tilepro_elf_relocate_section` is the main relocation engine. It rewrites instructions for TLS optimizations, materializes GOT/TLS descriptors, emits runtime relocations when necessary, handles PLT indirection, and patches bundle-encoded immediate operands via `reloc_to_create_func`.
+- Dynamic linking role:
+  - `tilepro_elf_create_got_section`, `tilepro_elf_create_dynamic_sections`, `allocate_dynrelocs`, `tilepro_elf_finish_dynamic_symbol`, and `tilepro_elf_finish_dynamic_sections` allocate/fill `.got`, `.got.plt`, `.plt`, `.rela.*`, `.dynbss`, and `.dynrelro`.
+  - `tilepro_plt_entry_build` computes short vs long PLT entries depending on GOT distance, so PLT encoding depends on final layout.
+  - `tilepro_finish_dyn` backfills dynamic tags like `DT_PLTGOT`, `DT_JMPREL`, and `DT_PLTRELSZ`.
+- GC and ABI/tooling extras:
+  - `tilepro_elf_gc_mark_hook` adds implicit `__tls_get_addr` reachability for TLS GD call relocations.
+  - `tilepro_additional_program_headers` reserves extra PT_LOAD headers for `.intrpt0`-`.intrpt3` and four padding headers to tolerate custom linker scripts.
+  - `tilepro_elf_grok_prstatus` / `tilepro_elf_grok_psinfo` decode core dump notes.
+- Risks:
+  - TLS handling is intricate and distributed across first-pass accounting, symbol typing, instruction rewriting, GOT initialization, and runtime reloc emission; mismatches can easily produce subtle runtime TLS failures.
+  - Bundle relocation uses bit masks and instruction constructors instead of generic `_bfd_final_link_relocate`; operand encoding bugs would be architecture-specific and hard to diagnose.
+  - PLT/GOT logic assumes exact layout constraints and uses flag bits in GOT offsets as internal state.
+  - Many fallback/error paths rely on BFD invariants or `abort()`, so malformed state is not always gracefully handled.
+- Study notes:
+  - Best reading order: howto tables and reloc map; TLS typing and transitions; `check_relocs`; GOT/PLT creation/allocation; `relocate_section`; finish-dynamic hooks.
+  - This file contains both linker policy and instruction encoding policy; `opcode/tilepro.h` operand constructors are key to understanding nontrivial reloc writes.
+
+## `sources/binutils-gdb/bfd/elf32-tilepro.h`
+- Purpose: Linux core-dump ABI constants for TILEPro, used by the 32-bit backend NOTE decoders.
+- Important symbols/config:
+  - `TILEPRO_PRSTATUS_*` define descriptor size and offsets for signal, pid, and register image.
+  - `TILEPRO_PRPSINFO_*` plus `ELF_PR_PSARGS_SIZE` define process name/args extraction layout.
+  - `TILEPRO_GREGSET_T_SIZE` sizes the `.reg` pseudosection payload.
+- Dependencies/integration:
+  - Consumed by `tilepro_elf_grok_prstatus` and `tilepro_elf_grok_psinfo` in `elf32-tilepro.c`.
+- Risks:
+  - Like the TILE-Gx header, correctness depends on exact agreement with Linux core-note struct layout.
+- Study notes:
+  - Simple ABI constant table; useful mainly when validating core-file parser behavior.

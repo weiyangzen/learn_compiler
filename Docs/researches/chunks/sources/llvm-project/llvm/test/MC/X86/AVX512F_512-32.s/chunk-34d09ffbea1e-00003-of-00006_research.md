@@ -1,0 +1,13 @@
+## `sources/llvm-project/llvm/test/MC/X86/AVX512F_512-32.s`
+
+This chunk is a partial view of a large LLVM MC X86 assembly test for AVX-512F 512-bit encodings in 32-bit addressing mode. It consists of instruction lines paired with `// CHECK:` expectations for disassembly text and exact machine-code bytes, so its purpose is to pin assembler/disassembler behavior rather than implement runtime logic.
+
+Important visible instruction families include `vfnmsub132/213/231pd/ps`, `vgatherdpd/dps/qpd/qps`, `vgetexppd/ps`, `vgetmantpd/ps`, `vinsertf32x4/x8`, `vinserti32x4/x8`, `vmaxpd/ps`, `vminpd/ps`, `vmov*`, `vmulpd/ps`, `vpabsd/q`, `vpaddd/q`, `vpand*`, `vpblendmd/mq`, and the start of `vpbroadcastd`. The test repeatedly covers register, memory, absolute displacement, base/index/scale addressing, compressed displacement candidates, broadcast forms like `{1to8}` and `{1to16}`, opmask forms like `{%k2}`/`{%k3}`, zeroing `{z}`, SAE and rounding modifiers, and immediate operands such as `$0`.
+
+Dependencies are implicit LLVM test tooling: the source relies on LLVM MC parsing and FileCheck-style `CHECK:` comments. The visible assembly uses AT&T syntax with 32-bit addressing registers such as `%edx` and `%eax`, vector registers `%xmm`, `%ymm`, `%zmm`, and AVX-512 mask registers `%k2`/`%k3`.
+
+Its integration role is regression coverage for X86 EVEX encoding details: prefix bytes, opcode selection, ModRM/SIB bytes, signed 32-bit displacements, compressed disp8 scaling, memory broadcast, gather index register classes, masking/zeroing bits, SAE/rounding bits, and immediate-byte placement. The `.s` suffixed forms such as `vmovapd.s` and `vmovdqa32.s` appear to force a store-form opcode for otherwise ambiguous register-register moves, while the checked disassembly normalizes back to the unsuffixed mnemonic.
+
+Risks are mostly maintenance risks from generated repetition: a single incorrect byte, missing `{z}` case, wrong broadcast scale, or copy/paste mismatch between the source line and `CHECK` line can silently weaken coverage or create misleading failures. Because this is a chunk, the file header, RUN lines, target triple/options, and final test coverage are not visible; the chunk begins and ends mid-file, with the last `vpbroadcastd` encoding truncated.
+
+Study notes: focus on how EVEX prefix byte changes encode mask and zeroing, and how `{1to8}` vs `{1to16}` corresponds to element width. The repeated positive/negative `485498096` displacement cases are useful for validating little-endian signed displacement emission. The `4096`, `2048`, `1024`, `512`, and `256` cases exercise compressed displacement scaling for different vector element widths and tuple types.

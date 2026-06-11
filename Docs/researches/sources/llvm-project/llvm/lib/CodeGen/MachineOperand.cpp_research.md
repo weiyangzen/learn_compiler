@@ -1,0 +1,12 @@
+# Research: sources/llvm-project/llvm/lib/CodeGen/MachineOperand.cpp
+
+Source group: `group-006292-606115aa9f21`
+Grouped report: `Docs/researches/groups/group-006292-606115aa9f21_research.md`
+
+## `sources/llvm-project/llvm/lib/CodeGen/MachineOperand.cpp`
+- **Purpose:** Implements the mutable behavior, equality/hash semantics, and MIR/debug printing for `MachineOperand`, plus the visible `MachinePointerInfo` and `MachineMemOperand` helpers used to describe memory accesses in machine IR.
+- **Important symbols/configuration:** `PrintRegMaskNumRegs` limits regmask dump verbosity; `getMFIfAvailable`/`tryToGetTargetInfo` recover `MachineFunction`/`TRI` context; mutation APIs such as `setReg`, `setIsDef`, `ChangeTo*`, and `ChangeToRegister` all normalize operand state and update register use-def lists when the operand is embedded in a `MachineFunction`.
+- **Key invariants:** `isIdenticalTo` and `hash_value` are explicitly required to stay in sync; register mutations clear `IsRenamable` conservatively; `setIsDef` forbids dead/kill state flips in place; `ChangeTo*` rejects tied register operands; `MachineMemOperand` constructors assert that the pointer payload is either null, a `PseudoSourceValue`, or a pointer-typed IR value, and that the MMO is a load/store.
+- **Dependencies/integration:** This code sits at the center of codegen object modeling and depends on `MachineInstr`/`MachineBasicBlock`/`MachineFunction`, `MachineRegisterInfo`, `TargetInstrInfo`, `TargetRegisterInfo`, `MIRFormatter`, `ModuleSlotTracker`, `MCCFIInstruction`, and pseudo-source-value infrastructure. Printing paths serialize target flags, frame indices, CFI directives, intrinsic IDs, predicates, shuffle/lane masks, and memory operands into MIR-like text.
+- **Risks:** Many behaviors depend on parent context existing; without an attached `MachineFunction`, regmask equality/hashing and target-flag naming degrade or assert. MIR printing is intentionally imperfect in some cases (`addrspace` noted as not parseable, custom pseudo source values only “best effort”). Register-use-list correctness is easy to break if future mutations bypass the helper methods.
+- **Study notes:** The operand printers are highly context-sensitive: virtual-register class/bank info, frame object names, target index names, regmask expansion, and CFI register names only appear when `MF`/`TRI`/`MFI`/`TII` are recoverable. `MachinePointerInfo::isDereferenceable` forwards to IR-level pointer analysis, so machine memory metadata still reuses LLVM IR alias/dereferenceability reasoning.
