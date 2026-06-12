@@ -1,0 +1,87 @@
+# Folder Research: sources/linux/drivers/hwmon/pmbus
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 76
+- recursive_file_count: 76
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/hwmon/pmbus/Kconfig
+- sources/linux/drivers/hwmon/pmbus/Makefile
+- sources/linux/drivers/hwmon/pmbus/acbel-fsg032.c
+- sources/linux/drivers/hwmon/pmbus/adm1266.c
+- sources/linux/drivers/hwmon/pmbus/adm1275.c
+- sources/linux/drivers/hwmon/pmbus/adp1050.c
+- sources/linux/drivers/hwmon/pmbus/aps-379.c
+- sources/linux/drivers/hwmon/pmbus/bel-pfe.c
+- sources/linux/drivers/hwmon/pmbus/bpa-rs600.c
+- sources/linux/drivers/hwmon/pmbus/crps.c
+- sources/linux/drivers/hwmon/pmbus/delta-ahe50dc-fan.c
+- sources/linux/drivers/hwmon/pmbus/dps920ab.c
+- sources/linux/drivers/hwmon/pmbus/fsp-3y.c
+- sources/linux/drivers/hwmon/pmbus/hac300s.c
+- sources/linux/drivers/hwmon/pmbus/ibm-cffps.c
+- sources/linux/drivers/hwmon/pmbus/ina233.c
+- sources/linux/drivers/hwmon/pmbus/inspur-ipsps.c
+- sources/linux/drivers/hwmon/pmbus/ir35221.c
+- sources/linux/drivers/hwmon/pmbus/ir36021.c
+- sources/linux/drivers/hwmon/pmbus/ir38064.c
+- sources/linux/drivers/hwmon/pmbus/irps5401.c
+- sources/linux/drivers/hwmon/pmbus/isl68137.c
+- sources/linux/drivers/hwmon/pmbus/lm25066.c
+- sources/linux/drivers/hwmon/pmbus/lt3074.c
+- sources/linux/drivers/hwmon/pmbus/lt7182s.c
+- sources/linux/drivers/hwmon/pmbus/ltc2978.c
+- sources/linux/drivers/hwmon/pmbus/ltc3815.c
+- sources/linux/drivers/hwmon/pmbus/ltc4286.c
+- sources/linux/drivers/hwmon/pmbus/max15301.c
+- sources/linux/drivers/hwmon/pmbus/max16064.c
+- sources/linux/drivers/hwmon/pmbus/max16601.c
+- sources/linux/drivers/hwmon/pmbus/max17616.c
+- sources/linux/drivers/hwmon/pmbus/max20730.c
+- sources/linux/drivers/hwmon/pmbus/max20751.c
+- sources/linux/drivers/hwmon/pmbus/max31785.c
+- sources/linux/drivers/hwmon/pmbus/max34440.c
+- sources/linux/drivers/hwmon/pmbus/max8688.c
+- sources/linux/drivers/hwmon/pmbus/mp2856.c
+- sources/linux/drivers/hwmon/pmbus/mp2869.c
+- sources/linux/drivers/hwmon/pmbus/mp2888.c
+- sources/linux/drivers/hwmon/pmbus/mp2891.c
+- sources/linux/drivers/hwmon/pmbus/mp2925.c
+- sources/linux/drivers/hwmon/pmbus/mp29502.c
+- sources/linux/drivers/hwmon/pmbus/mp2975.c
+- sources/linux/drivers/hwmon/pmbus/mp2993.c
+- sources/linux/drivers/hwmon/pmbus/mp5023.c
+- sources/linux/drivers/hwmon/pmbus/mp5920.c
+- sources/linux/drivers/hwmon/pmbus/mp5926.c
+- sources/linux/drivers/hwmon/pmbus/mp5990.c
+- sources/linux/drivers/hwmon/pmbus/mp9941.c
+- sources/linux/drivers/hwmon/pmbus/mp9945.c
+- sources/linux/drivers/hwmon/pmbus/mpq7932.c
+- sources/linux/drivers/hwmon/pmbus/mpq8785.c
+- sources/linux/drivers/hwmon/pmbus/pim4328.c
+- sources/linux/drivers/hwmon/pmbus/pli1209bc.c
+- sources/linux/drivers/hwmon/pmbus/pm6764tr.c
+- sources/linux/drivers/hwmon/pmbus/pmbus.c
+- sources/linux/drivers/hwmon/pmbus/pmbus.h
+- sources/linux/drivers/hwmon/pmbus/pmbus_core.c
+- sources/linux/drivers/hwmon/pmbus/pxe1610.c
+- sources/linux/drivers/hwmon/pmbus/q54sj108a2.c
+- sources/linux/drivers/hwmon/pmbus/stef48h28.c
+- sources/linux/drivers/hwmon/pmbus/stpddc60.c
+- sources/linux/drivers/hwmon/pmbus/tda38640.c
+- sources/linux/drivers/hwmon/pmbus/tps25990.c
+- sources/linux/drivers/hwmon/pmbus/tps40422.c
+- sources/linux/drivers/hwmon/pmbus/tps53679.c
+- sources/linux/drivers/hwmon/pmbus/tps546d24.c
+- sources/linux/drivers/hwmon/pmbus/ucd9000.c
+- sources/linux/drivers/hwmon/pmbus/ucd9200.c
+- sources/linux/drivers/hwmon/pmbus/xdp710.c
+- sources/linux/drivers/hwmon/pmbus/xdp720.c
+- sources/linux/drivers/hwmon/pmbus/xdpe12284.c
+- sources/linux/drivers/hwmon/pmbus/xdpe152c4.c
+- sources/linux/drivers/hwmon/pmbus/xdpe1a2g7b.c
+- sources/linux/drivers/hwmon/pmbus/zl6100.c
+
+## Child Folders

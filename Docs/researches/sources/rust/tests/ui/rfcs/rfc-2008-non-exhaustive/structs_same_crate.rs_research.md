@@ -1,0 +1,30 @@
+# Research: sources/rust/tests/ui/rfcs/rfc-2008-non-exhaustive/structs_same_crate.rs
+
+## Purpose
+- This Rust UI test focuses on non-exhaustive struct, enum, variant, and uninhabited-type semantics. It is expected to compile and run successfully, using a compact crate to pin compiler behavior for `structs_same_crate.rs`.
+
+## Important APIs/Data Structures
+- Declared items include 3 structs, 1 fn: `struct NormalStruct`, `struct UnitStruct`, `struct TupleStruct`, `fn main`.
+- Notable crate/item attributes: `#![allow(unused_variables)]`, `#[non_exhaustive]`.
+
+## Control Flow
+- Execution or checking is rooted at `main`, which invokes the local test functions and/or constructs the values needed to trigger the compiler behavior.
+
+## Dependencies
+- The file depends primarily on the Rust standard prelude and compiletest harness directives in its own source.
+
+## Integration Points
+- Integrated through Rust's UI compiletest suite at its source path; the harness interprets `//@` directives and inline `//~` annotations directly from this file.
+- Harness directives present: `run-pass`.
+
+## Risks
+- Runtime assertions or drop-order checks can become flaky only if evaluation order, optimization, or panic location behavior changes.
+
+## Test/Build Signals
+- Compiletest directives: `run-pass`.
+- No inline `//~` diagnostics were found; success is judged by compile/run mode and assertions.
+
+## Source-Local Evidence
+- Line count: 32; non-empty lines: 22.
+- Item count by scan: 4; inline diagnostic count: 0; directive count: 1.
+- Research scope was limited to this listed source file; no external stderr baselines or unrelated project files were consulted.

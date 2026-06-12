@@ -1,0 +1,114 @@
+# Folder Research: sources/linux/drivers/tty/serial
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 101
+- recursive_file_count: 159
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/linux/drivers/tty/serial/21285.c
+- sources/linux/drivers/tty/serial/Kconfig
+- sources/linux/drivers/tty/serial/Makefile
+- sources/linux/drivers/tty/serial/altera_jtaguart.c
+- sources/linux/drivers/tty/serial/altera_uart.c
+- sources/linux/drivers/tty/serial/amba-pl010.c
+- sources/linux/drivers/tty/serial/amba-pl011.c
+- sources/linux/drivers/tty/serial/apbuart.c
+- sources/linux/drivers/tty/serial/apbuart.h
+- sources/linux/drivers/tty/serial/ar933x_uart.c
+- sources/linux/drivers/tty/serial/arc_uart.c
+- sources/linux/drivers/tty/serial/atmel_serial.c
+- sources/linux/drivers/tty/serial/atmel_serial.h
+- sources/linux/drivers/tty/serial/bcm63xx_uart.c
+- sources/linux/drivers/tty/serial/clps711x.c
+- sources/linux/drivers/tty/serial/cpm_uart.c
+- sources/linux/drivers/tty/serial/cpm_uart.h
+- sources/linux/drivers/tty/serial/digicolor-usart.c
+- sources/linux/drivers/tty/serial/dz.c
+- sources/linux/drivers/tty/serial/dz.h
+- sources/linux/drivers/tty/serial/earlycon-riscv-sbi.c
+- sources/linux/drivers/tty/serial/earlycon-semihost.c
+- sources/linux/drivers/tty/serial/earlycon.c
+- sources/linux/drivers/tty/serial/fsl_linflexuart.c
+- sources/linux/drivers/tty/serial/fsl_lpuart.c
+- sources/linux/drivers/tty/serial/icom.c
+- sources/linux/drivers/tty/serial/imx.c
+- sources/linux/drivers/tty/serial/imx_earlycon.c
+- sources/linux/drivers/tty/serial/ip22zilog.c
+- sources/linux/drivers/tty/serial/ip22zilog.h
+- sources/linux/drivers/tty/serial/kgdboc.c
+- sources/linux/drivers/tty/serial/lantiq.c
+- sources/linux/drivers/tty/serial/liteuart.c
+- sources/linux/drivers/tty/serial/lpc32xx_hs.c
+- sources/linux/drivers/tty/serial/ma35d1_serial.c
+- sources/linux/drivers/tty/serial/max3100.c
+- sources/linux/drivers/tty/serial/max310x.c
+- sources/linux/drivers/tty/serial/mcf.c
+- sources/linux/drivers/tty/serial/men_z135_uart.c
+- sources/linux/drivers/tty/serial/meson_uart.c
+- sources/linux/drivers/tty/serial/milbeaut_usio.c
+- sources/linux/drivers/tty/serial/mpc52xx_uart.c
+- sources/linux/drivers/tty/serial/mps2-uart.c
+- sources/linux/drivers/tty/serial/msm_serial.c
+- sources/linux/drivers/tty/serial/mux.c
+- sources/linux/drivers/tty/serial/mvebu-uart.c
+- sources/linux/drivers/tty/serial/mxs-auart.c
+- sources/linux/drivers/tty/serial/omap-serial.c
+- sources/linux/drivers/tty/serial/owl-uart.c
+- sources/linux/drivers/tty/serial/pch_uart.c
+- sources/linux/drivers/tty/serial/pic32_uart.c
+- sources/linux/drivers/tty/serial/pmac_zilog.c
+- sources/linux/drivers/tty/serial/pmac_zilog.h
+- sources/linux/drivers/tty/serial/pxa.c
+- sources/linux/drivers/tty/serial/qcom_geni_serial.c
+- sources/linux/drivers/tty/serial/rda-uart.c
+- sources/linux/drivers/tty/serial/rp2.c
+- sources/linux/drivers/tty/serial/rsci.c
+- sources/linux/drivers/tty/serial/rsci.h
+- sources/linux/drivers/tty/serial/sa1100.c
+- sources/linux/drivers/tty/serial/samsung_tty.c
+- sources/linux/drivers/tty/serial/sb1250-duart.c
+- sources/linux/drivers/tty/serial/sc16is7xx.c
+- sources/linux/drivers/tty/serial/sc16is7xx.h
+- sources/linux/drivers/tty/serial/sc16is7xx_i2c.c
+- sources/linux/drivers/tty/serial/sc16is7xx_spi.c
+- sources/linux/drivers/tty/serial/sccnxp.c
+- sources/linux/drivers/tty/serial/serial-tegra.c
+- sources/linux/drivers/tty/serial/serial_base.h
+- sources/linux/drivers/tty/serial/serial_base_bus.c
+- sources/linux/drivers/tty/serial/serial_core.c
+- sources/linux/drivers/tty/serial/serial_ctrl.c
+- sources/linux/drivers/tty/serial/serial_mctrl_gpio.c
+- sources/linux/drivers/tty/serial/serial_mctrl_gpio.h
+- sources/linux/drivers/tty/serial/serial_port.c
+- sources/linux/drivers/tty/serial/serial_txx9.c
+- sources/linux/drivers/tty/serial/sh-sci-common.h
+- sources/linux/drivers/tty/serial/sh-sci.c
+- sources/linux/drivers/tty/serial/sifive.c
+- sources/linux/drivers/tty/serial/sprd_serial.c
+- sources/linux/drivers/tty/serial/st-asc.c
+- sources/linux/drivers/tty/serial/stm32-usart.c
+- sources/linux/drivers/tty/serial/stm32-usart.h
+- sources/linux/drivers/tty/serial/suncore.c
+- sources/linux/drivers/tty/serial/sunhv.c
+- sources/linux/drivers/tty/serial/sunplus-uart.c
+- sources/linux/drivers/tty/serial/sunsab.c
+- sources/linux/drivers/tty/serial/sunsab.h
+- sources/linux/drivers/tty/serial/sunsu.c
+- sources/linux/drivers/tty/serial/sunzilog.c
+- sources/linux/drivers/tty/serial/sunzilog.h
+- sources/linux/drivers/tty/serial/tegra-tcu.c
+- sources/linux/drivers/tty/serial/tegra-utc.c
+- sources/linux/drivers/tty/serial/timbuart.c
+- sources/linux/drivers/tty/serial/timbuart.h
+- sources/linux/drivers/tty/serial/uartlite.c
+- sources/linux/drivers/tty/serial/ucc_uart.c
+- sources/linux/drivers/tty/serial/vt8500_serial.c
+- sources/linux/drivers/tty/serial/xilinx_uartps.c
+- sources/linux/drivers/tty/serial/zs.c
+- sources/linux/drivers/tty/serial/zs.h
+
+## Child Folders
+- 8250
+- jsm

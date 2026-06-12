@@ -1,0 +1,108 @@
+# Folder Research: sources/rust/tests/ui/const-generics/issues
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 96
+- recursive_file_count: 98
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/rust/tests/ui/const-generics/issues/cg-in-dyn-issue-128176.rs
+- sources/rust/tests/ui/const-generics/issues/index_array_bad_type.rs
+- sources/rust/tests/ui/const-generics/issues/issue-100313.rs
+- sources/rust/tests/ui/const-generics/issues/issue-105037.rs
+- sources/rust/tests/ui/const-generics/issues/issue-105821.rs
+- sources/rust/tests/ui/const-generics/issues/issue-56445-1.rs
+- sources/rust/tests/ui/const-generics/issues/issue-56445-2.rs
+- sources/rust/tests/ui/const-generics/issues/issue-56445-3.rs
+- sources/rust/tests/ui/const-generics/issues/issue-60818-struct-constructors.rs
+- sources/rust/tests/ui/const-generics/issues/issue-61336-1.rs
+- sources/rust/tests/ui/const-generics/issues/issue-61336-2.rs
+- sources/rust/tests/ui/const-generics/issues/issue-61336.rs
+- sources/rust/tests/ui/const-generics/issues/issue-61422.rs
+- sources/rust/tests/ui/const-generics/issues/issue-61432.rs
+- sources/rust/tests/ui/const-generics/issues/issue-62187-encountered-polymorphic-const.rs
+- sources/rust/tests/ui/const-generics/issues/issue-62878.rs
+- sources/rust/tests/ui/const-generics/issues/issue-63322-forbid-dyn.rs
+- sources/rust/tests/ui/const-generics/issues/issue-64519.rs
+- sources/rust/tests/ui/const-generics/issues/issue-66596-impl-trait-for-str-const-arg.rs
+- sources/rust/tests/ui/const-generics/issues/issue-66906.rs
+- sources/rust/tests/ui/const-generics/issues/issue-67185-1.rs
+- sources/rust/tests/ui/const-generics/issues/issue-67185-2.rs
+- sources/rust/tests/ui/const-generics/issues/issue-67375.rs
+- sources/rust/tests/ui/const-generics/issues/issue-67739.rs
+- sources/rust/tests/ui/const-generics/issues/issue-67945-1.rs
+- sources/rust/tests/ui/const-generics/issues/issue-67945-2.rs
+- sources/rust/tests/ui/const-generics/issues/issue-67945-3.rs
+- sources/rust/tests/ui/const-generics/issues/issue-67945-4.rs
+- sources/rust/tests/ui/const-generics/issues/issue-68104-print-stack-overflow.rs
+- sources/rust/tests/ui/const-generics/issues/issue-68366.rs
+- sources/rust/tests/ui/const-generics/issues/issue-68596.rs
+- sources/rust/tests/ui/const-generics/issues/issue-68615-adt.rs
+- sources/rust/tests/ui/const-generics/issues/issue-68615-array.rs
+- sources/rust/tests/ui/const-generics/issues/issue-69654-run-pass.rs
+- sources/rust/tests/ui/const-generics/issues/issue-70125-1.rs
+- sources/rust/tests/ui/const-generics/issues/issue-70125-2.rs
+- sources/rust/tests/ui/const-generics/issues/issue-70167.rs
+- sources/rust/tests/ui/const-generics/issues/issue-70180-1-stalled_on.rs
+- sources/rust/tests/ui/const-generics/issues/issue-70180-2-stalled_on.rs
+- sources/rust/tests/ui/const-generics/issues/issue-70225.rs
+- sources/rust/tests/ui/const-generics/issues/issue-70273-assoc-fn.rs
+- sources/rust/tests/ui/const-generics/issues/issue-71169.rs
+- sources/rust/tests/ui/const-generics/issues/issue-71202.rs
+- sources/rust/tests/ui/const-generics/issues/issue-71381.rs
+- sources/rust/tests/ui/const-generics/issues/issue-71382.rs
+- sources/rust/tests/ui/const-generics/issues/issue-71547.rs
+- sources/rust/tests/ui/const-generics/issues/issue-71611.rs
+- sources/rust/tests/ui/const-generics/issues/issue-71986.rs
+- sources/rust/tests/ui/const-generics/issues/issue-72352.rs
+- sources/rust/tests/ui/const-generics/issues/issue-72845.rs
+- sources/rust/tests/ui/const-generics/issues/issue-73120.rs
+- sources/rust/tests/ui/const-generics/issues/issue-73260.rs
+- sources/rust/tests/ui/const-generics/issues/issue-73491.rs
+- sources/rust/tests/ui/const-generics/issues/issue-73727-static-reference-array-const-param.rs
+- sources/rust/tests/ui/const-generics/issues/issue-74101.rs
+- sources/rust/tests/ui/const-generics/issues/issue-74255.rs
+- sources/rust/tests/ui/const-generics/issues/issue-74906.rs
+- sources/rust/tests/ui/const-generics/issues/issue-74950.rs
+- sources/rust/tests/ui/const-generics/issues/issue-75047.rs
+- sources/rust/tests/ui/const-generics/issues/issue-75299.rs
+- sources/rust/tests/ui/const-generics/issues/issue-76701-ty-param-in-const.rs
+- sources/rust/tests/ui/const-generics/issues/issue-79674.rs
+- sources/rust/tests/ui/const-generics/issues/issue-80062.rs
+- sources/rust/tests/ui/const-generics/issues/issue-80375.rs
+- sources/rust/tests/ui/const-generics/issues/issue-82956.rs
+- sources/rust/tests/ui/const-generics/issues/issue-83249.rs
+- sources/rust/tests/ui/const-generics/issues/issue-83288.rs
+- sources/rust/tests/ui/const-generics/issues/issue-83466.rs
+- sources/rust/tests/ui/const-generics/issues/issue-83765.rs
+- sources/rust/tests/ui/const-generics/issues/issue-84659.rs
+- sources/rust/tests/ui/const-generics/issues/issue-85031-2.rs
+- sources/rust/tests/ui/const-generics/issues/issue-86033.rs
+- sources/rust/tests/ui/const-generics/issues/issue-86530.rs
+- sources/rust/tests/ui/const-generics/issues/issue-86535-2.rs
+- sources/rust/tests/ui/const-generics/issues/issue-86535.rs
+- sources/rust/tests/ui/const-generics/issues/issue-86820.rs
+- sources/rust/tests/ui/const-generics/issues/issue-87076.rs
+- sources/rust/tests/ui/const-generics/issues/issue-87470.rs
+- sources/rust/tests/ui/const-generics/issues/issue-87493.rs
+- sources/rust/tests/ui/const-generics/issues/issue-87964.rs
+- sources/rust/tests/ui/const-generics/issues/issue-88119.rs
+- sources/rust/tests/ui/const-generics/issues/issue-88468.rs
+- sources/rust/tests/ui/const-generics/issues/issue-88997.rs
+- sources/rust/tests/ui/const-generics/issues/issue-89146.rs
+- sources/rust/tests/ui/const-generics/issues/issue-89304.rs
+- sources/rust/tests/ui/const-generics/issues/issue-89320.rs
+- sources/rust/tests/ui/const-generics/issues/issue-89334.rs
+- sources/rust/tests/ui/const-generics/issues/issue-90318.rs
+- sources/rust/tests/ui/const-generics/issues/issue-90364.rs
+- sources/rust/tests/ui/const-generics/issues/issue-90455.rs
+- sources/rust/tests/ui/const-generics/issues/issue-92186.rs
+- sources/rust/tests/ui/const-generics/issues/issue-96654.rs
+- sources/rust/tests/ui/const-generics/issues/issue-97278.rs
+- sources/rust/tests/ui/const-generics/issues/issue-97634.rs
+- sources/rust/tests/ui/const-generics/issues/issue-98629.rs
+- sources/rust/tests/ui/const-generics/issues/issue-99641.rs
+
+## Child Folders
+- auxiliary

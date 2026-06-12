@@ -1,0 +1,115 @@
+# Folder Research: sources/cmake/Tests/RunCMake/ExportPackageInfo
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 103
+- recursive_file_count: 105
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/Appendix-check.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/Appendix.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/Assertions.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/BadArgs0-result.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/BadArgs0-stderr.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/BadArgs0.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/BadArgs1-result.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/BadArgs1-stderr.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/BadArgs1.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/BadArgs2-result.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/BadArgs2-stderr.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/BadArgs2.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/BadArgs3-result.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/BadArgs3-stderr.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/BadArgs3.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/BadDefaultTarget-result.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/BadDefaultTarget-stderr.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/BadDefaultTarget.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/BadName-result.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/BadName-stderr.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/BadName.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/CompileOnly-check.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/CompileOnly.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/CompileOnlyRecursive-result.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/CompileOnlyRecursive-stderr.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/CompileOnlyRecursive.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/Config-check.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/Config.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/DependencyVersionCMake-check.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/DependencyVersionCMake.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/DependencyVersionCps-check.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/DependencyVersionCps.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/DependsMultiple.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/DependsMultipleCommon.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/DependsMultipleDifferentNamespace-result.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/DependsMultipleDifferentNamespace-stderr.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/DependsMultipleDifferentNamespace.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/DependsMultipleDifferentSets-result.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/DependsMultipleDifferentSets-stderr.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/DependsMultipleDifferentSets.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/DuplicateOutput-result.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/DuplicateOutput-stderr.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/DuplicateOutput.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/EmptyConfig-check.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/EmptyConfig.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/ExportSymbolicComponent-check.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/ExportSymbolicComponent.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/FileSetHeaders-check.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/FileSetHeaders.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/InterfaceProperties-check.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/InterfaceProperties.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/LinkDependentLibraries-check.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/LinkDependentLibraries.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/LinkInterfaceGeneratorExpression-result.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/LinkInterfaceGeneratorExpression-stderr.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/LinkInterfaceGeneratorExpression.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/LinkOnly-check.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/LinkOnly.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/LinkOnlyRecursive-result.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/LinkOnlyRecursive-stderr.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/LinkOnlyRecursive.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/LowerCaseFile-check.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/LowerCaseFile.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/Metadata-check.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/Metadata.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/Minimal-check.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/Minimal.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/MinimalVersion-check.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/MinimalVersion.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/NoProjectMetadata-check.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/NoProjectMetadata.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/ProjectMetadata-check.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/ProjectMetadata.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/ReferencesNonExportedTarget-result.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/ReferencesNonExportedTarget-stderr.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/ReferencesNonExportedTarget.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/ReferencesWronglyExportedTarget-result.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/ReferencesWronglyExportedTarget-stderr.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/ReferencesWronglyExportedTarget.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/ReferencesWronglyImportedTarget-result.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/ReferencesWronglyImportedTarget-stderr.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/ReferencesWronglyImportedTarget.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/ReferencesWronglyNamespacedTarget-result.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/ReferencesWronglyNamespacedTarget-stderr.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/ReferencesWronglyNamespacedTarget.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/Requirements-check.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/Requirements.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/TargetTypes-check.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/TargetTypes.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/TransitiveSymbolicComponent-check.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/TransitiveSymbolicComponent.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/VersionCheck.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/VersionCheckError-result.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/VersionCheckError-stderr.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/VersionCheckError.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/VersionCheckWarning-stderr.txt
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/VersionCheckWarning.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/broken-config.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/foo.cxx
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/test-config.cmake
+- sources/cmake/Tests/RunCMake/ExportPackageInfo/test.cxx
+
+## Child Folders
+- config

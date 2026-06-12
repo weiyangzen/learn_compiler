@@ -1,0 +1,93 @@
+# Folder Research: sources/linux/drivers/usb/serial
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 82
+- recursive_file_count: 82
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/usb/serial/Kconfig
+- sources/linux/drivers/usb/serial/Makefile
+- sources/linux/drivers/usb/serial/aircable.c
+- sources/linux/drivers/usb/serial/ark3116.c
+- sources/linux/drivers/usb/serial/belkin_sa.c
+- sources/linux/drivers/usb/serial/belkin_sa.h
+- sources/linux/drivers/usb/serial/bus.c
+- sources/linux/drivers/usb/serial/ch341.c
+- sources/linux/drivers/usb/serial/console.c
+- sources/linux/drivers/usb/serial/cp210x.c
+- sources/linux/drivers/usb/serial/cyberjack.c
+- sources/linux/drivers/usb/serial/cypress_m8.c
+- sources/linux/drivers/usb/serial/cypress_m8.h
+- sources/linux/drivers/usb/serial/digi_acceleport.c
+- sources/linux/drivers/usb/serial/empeg.c
+- sources/linux/drivers/usb/serial/ezusb_convert.pl
+- sources/linux/drivers/usb/serial/f81232.c
+- sources/linux/drivers/usb/serial/f81534.c
+- sources/linux/drivers/usb/serial/ftdi_sio.c
+- sources/linux/drivers/usb/serial/ftdi_sio.h
+- sources/linux/drivers/usb/serial/ftdi_sio_ids.h
+- sources/linux/drivers/usb/serial/garmin_gps.c
+- sources/linux/drivers/usb/serial/generic.c
+- sources/linux/drivers/usb/serial/io_16654.h
+- sources/linux/drivers/usb/serial/io_edgeport.c
+- sources/linux/drivers/usb/serial/io_edgeport.h
+- sources/linux/drivers/usb/serial/io_ionsp.h
+- sources/linux/drivers/usb/serial/io_ti.c
+- sources/linux/drivers/usb/serial/io_ti.h
+- sources/linux/drivers/usb/serial/io_usbvend.h
+- sources/linux/drivers/usb/serial/ipaq.c
+- sources/linux/drivers/usb/serial/ipw.c
+- sources/linux/drivers/usb/serial/ir-usb.c
+- sources/linux/drivers/usb/serial/iuu_phoenix.c
+- sources/linux/drivers/usb/serial/iuu_phoenix.h
+- sources/linux/drivers/usb/serial/keyspan.c
+- sources/linux/drivers/usb/serial/keyspan_pda.c
+- sources/linux/drivers/usb/serial/keyspan_usa26msg.h
+- sources/linux/drivers/usb/serial/keyspan_usa28msg.h
+- sources/linux/drivers/usb/serial/keyspan_usa49msg.h
+- sources/linux/drivers/usb/serial/keyspan_usa67msg.h
+- sources/linux/drivers/usb/serial/keyspan_usa90msg.h
+- sources/linux/drivers/usb/serial/kl5kusb105.c
+- sources/linux/drivers/usb/serial/kl5kusb105.h
+- sources/linux/drivers/usb/serial/kobil_sct.c
+- sources/linux/drivers/usb/serial/kobil_sct.h
+- sources/linux/drivers/usb/serial/mct_u232.c
+- sources/linux/drivers/usb/serial/mct_u232.h
+- sources/linux/drivers/usb/serial/metro-usb.c
+- sources/linux/drivers/usb/serial/mos7720.c
+- sources/linux/drivers/usb/serial/mos7840.c
+- sources/linux/drivers/usb/serial/mxuport.c
+- sources/linux/drivers/usb/serial/navman.c
+- sources/linux/drivers/usb/serial/omninet.c
+- sources/linux/drivers/usb/serial/opticon.c
+- sources/linux/drivers/usb/serial/option.c
+- sources/linux/drivers/usb/serial/oti6858.c
+- sources/linux/drivers/usb/serial/oti6858.h
+- sources/linux/drivers/usb/serial/pl2303.c
+- sources/linux/drivers/usb/serial/pl2303.h
+- sources/linux/drivers/usb/serial/qcaux.c
+- sources/linux/drivers/usb/serial/qcserial.c
+- sources/linux/drivers/usb/serial/quatech2.c
+- sources/linux/drivers/usb/serial/safe_serial.c
+- sources/linux/drivers/usb/serial/sierra.c
+- sources/linux/drivers/usb/serial/spcp8x5.c
+- sources/linux/drivers/usb/serial/ssu100.c
+- sources/linux/drivers/usb/serial/symbolserial.c
+- sources/linux/drivers/usb/serial/ti_usb_3410_5052.c
+- sources/linux/drivers/usb/serial/upd78f0730.c
+- sources/linux/drivers/usb/serial/usb-serial-simple.c
+- sources/linux/drivers/usb/serial/usb-serial.c
+- sources/linux/drivers/usb/serial/usb-wwan.h
+- sources/linux/drivers/usb/serial/usb_debug.c
+- sources/linux/drivers/usb/serial/usb_wwan.c
+- sources/linux/drivers/usb/serial/visor.c
+- sources/linux/drivers/usb/serial/visor.h
+- sources/linux/drivers/usb/serial/whiteheat.c
+- sources/linux/drivers/usb/serial/whiteheat.h
+- sources/linux/drivers/usb/serial/wishbone-serial.c
+- sources/linux/drivers/usb/serial/xr_serial.c
+- sources/linux/drivers/usb/serial/xsens_mt.c
+
+## Child Folders

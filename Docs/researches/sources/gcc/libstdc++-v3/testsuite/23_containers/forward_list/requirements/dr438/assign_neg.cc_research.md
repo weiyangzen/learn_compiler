@@ -1,0 +1,37 @@
+# Research: sources/gcc/libstdc++-v3/testsuite/23_containers/forward_list/requirements/dr438/assign_neg.cc
+
+## Purpose
+- This file is a negative compile test for std::forward_list. It intentionally triggers an ill-formed
+use so the testsuite can confirm libstdc++ rejects the misuse with diagnostics instead of accepting
+ambiguous or non-conforming code.
+
+## Important APIs/Data Structures
+- Key APIs and hooks in this file are `std::forward_list`, `assign`.
+- Locally declared helper types include `A`.
+
+## Control Flow
+- The translation unit relies on the compiler and DejaGnu directives as the control flow: it
+instantiates or calls the problematic expression and expects compilation to fail with matching
+diagnostics.
+
+## Dependencies
+- Header dependencies are centered on `<forward_list>`.
+- Build behavior is further constrained by DejaGnu directives such as `{ dg-do compile { target c++11
+} }`, `{ dg-prune-output "iterator_traits" }`.
+
+## Integration Points
+- The file integrates with the libstdc++ testsuite rather than the end-user library surface alone;
+pass or fail is interpreted through DejaGnu directives and the semantics of std::forward_list.
+
+## Risks
+- If the implementation starts accepting the invalid construct, this test loses coverage quickly
+unless the diagnostic directives still force failure; relaxed overload resolution is the main false-
+positive risk.
+
+## Test/Build Signals
+- Direct test-driver signals: `{ dg-do compile { target c++11 } }`, `{ dg-prune-output
+"iterator_traits" }`.
+- Failure diagnostics are part of the expected outcome, so build logs themselves are a conformance
+signal for this case.
+- The file mostly acts as a compile-only or instantiation-only probe, so successful compilation is the
+primary signal.

@@ -1,0 +1,25 @@
+# Research: sources/llvm-project/compiler-rt/lib/builtins/atomic_flag_clear.c
+
+## Purpose
+Provides the C11 `atomic_flag_clear` wrapper when `<stdatomic.h>` is available.
+
+## Important APIs/Data Structures
+Defines `atomic_flag_clear` after undefining the standard macro. It operates on `atomic_flag` storage or emits the requested fence builtin depending on the file.
+
+## Control Flow
+The function stores zero to `object->_Value`; the non-explicit variant uses sequential consistency, while the explicit variant forwards the caller-provided `memory_order`.
+
+## Dependencies
+Includes `stdatomic.h` only when `__has_include(<stdatomic.h>)` succeeds.
+
+## Integration Points
+These wrappers provide callable library definitions for C11 atomic APIs that are often macros or builtins in headers.
+
+## Risks
+Risks are dependence on the implementation-specific `atomic_flag` `_Value` member, missing definitions when `<stdatomic.h>` is unavailable, and forwarding invalid memory orders without extra validation.
+
+## Test/Build Signals
+Build signals are compilation both with and without `<stdatomic.h>`. Runtime tests should verify clear/test-and-set state transitions or fence calls across supported memory orders.
+
+## Source Notes
+This report is based on the listed file only. The file has 26 source lines. Exported or macro-level symbols detected here: `atomic_flag_clear`. Includes detected here: `stdatomic.h`.

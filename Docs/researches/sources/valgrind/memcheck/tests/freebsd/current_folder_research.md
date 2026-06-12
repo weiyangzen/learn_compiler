@@ -1,0 +1,90 @@
+# Folder Research: sources/valgrind/memcheck/tests/freebsd
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 79
+- recursive_file_count: 79
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/valgrind/memcheck/tests/freebsd/Makefile.am
+- sources/valgrind/memcheck/tests/freebsd/access.c
+- sources/valgrind/memcheck/tests/freebsd/aio.c
+- sources/valgrind/memcheck/tests/freebsd/aio_read.c
+- sources/valgrind/memcheck/tests/freebsd/aiov.c
+- sources/valgrind/memcheck/tests/freebsd/aligned_alloc.c
+- sources/valgrind/memcheck/tests/freebsd/bug464476.cpp
+- sources/valgrind/memcheck/tests/freebsd/bug470713.cpp
+- sources/valgrind/memcheck/tests/freebsd/bug483786.c
+- sources/valgrind/memcheck/tests/freebsd/capsicum.c
+- sources/valgrind/memcheck/tests/freebsd/chflags.c
+- sources/valgrind/memcheck/tests/freebsd/chmod_chown.c
+- sources/valgrind/memcheck/tests/freebsd/clock_nanosleep1.c
+- sources/valgrind/memcheck/tests/freebsd/clock_nanosleep2.c
+- sources/valgrind/memcheck/tests/freebsd/delete_sized_mismatch.cpp
+- sources/valgrind/memcheck/tests/freebsd/dump_stdout
+- sources/valgrind/memcheck/tests/freebsd/errno_aligned_allocs.c
+- sources/valgrind/memcheck/tests/freebsd/eventfd1.c
+- sources/valgrind/memcheck/tests/freebsd/eventfd2.c
+- sources/valgrind/memcheck/tests/freebsd/extattr.c
+- sources/valgrind/memcheck/tests/freebsd/exterrctl.cpp
+- sources/valgrind/memcheck/tests/freebsd/fbsd278566.c
+- sources/valgrind/memcheck/tests/freebsd/fchroot.cpp
+- sources/valgrind/memcheck/tests/freebsd/fexecve.c
+- sources/valgrind/memcheck/tests/freebsd/file_locking_wait6.c
+- sources/valgrind/memcheck/tests/freebsd/filter_context
+- sources/valgrind/memcheck/tests/freebsd/filter_eventfd2
+- sources/valgrind/memcheck/tests/freebsd/filter_frame
+- sources/valgrind/memcheck/tests/freebsd/filter_fstat
+- sources/valgrind/memcheck/tests/freebsd/filter_getfsstat
+- sources/valgrind/memcheck/tests/freebsd/filter_heap_usage
+- sources/valgrind/memcheck/tests/freebsd/filter_kenv
+- sources/valgrind/memcheck/tests/freebsd/filter_pts
+- sources/valgrind/memcheck/tests/freebsd/filter_realpathat
+- sources/valgrind/memcheck/tests/freebsd/filter_scalar
+- sources/valgrind/memcheck/tests/freebsd/filter_sigwait
+- sources/valgrind/memcheck/tests/freebsd/filter_stderr
+- sources/valgrind/memcheck/tests/freebsd/filter_supp
+- sources/valgrind/memcheck/tests/freebsd/get_set_context.c
+- sources/valgrind/memcheck/tests/freebsd/get_set_login.c
+- sources/valgrind/memcheck/tests/freebsd/getfh.c
+- sources/valgrind/memcheck/tests/freebsd/getfsstat.c
+- sources/valgrind/memcheck/tests/freebsd/getrlimitusage.c
+- sources/valgrind/memcheck/tests/freebsd/inlinfo.c
+- sources/valgrind/memcheck/tests/freebsd/inlinfo_nested.c
+- sources/valgrind/memcheck/tests/freebsd/kenv.cpp
+- sources/valgrind/memcheck/tests/freebsd/kqueue.c
+- sources/valgrind/memcheck/tests/freebsd/kqueuex.c
+- sources/valgrind/memcheck/tests/freebsd/linkat.c
+- sources/valgrind/memcheck/tests/freebsd/lsframe1.c
+- sources/valgrind/memcheck/tests/freebsd/lsframe2.c
+- sources/valgrind/memcheck/tests/freebsd/memalign.c
+- sources/valgrind/memcheck/tests/freebsd/misc.c
+- sources/valgrind/memcheck/tests/freebsd/openpty.c
+- sources/valgrind/memcheck/tests/freebsd/pdfork_pdkill.c
+- sources/valgrind/memcheck/tests/freebsd/realpathat.c
+- sources/valgrind/memcheck/tests/freebsd/revoke.c
+- sources/valgrind/memcheck/tests/freebsd/scalar.c
+- sources/valgrind/memcheck/tests/freebsd/scalar.h
+- sources/valgrind/memcheck/tests/freebsd/scalar_abort2.c
+- sources/valgrind/memcheck/tests/freebsd/scalar_fork.c
+- sources/valgrind/memcheck/tests/freebsd/scalar_pdfork.c
+- sources/valgrind/memcheck/tests/freebsd/scalar_thr_exit.c
+- sources/valgrind/memcheck/tests/freebsd/scalar_vfork.c
+- sources/valgrind/memcheck/tests/freebsd/sctp.c
+- sources/valgrind/memcheck/tests/freebsd/sctp2.c
+- sources/valgrind/memcheck/tests/freebsd/setcred.cpp
+- sources/valgrind/memcheck/tests/freebsd/setproctitle.c
+- sources/valgrind/memcheck/tests/freebsd/sigwait.c
+- sources/valgrind/memcheck/tests/freebsd/stat.c
+- sources/valgrind/memcheck/tests/freebsd/statfs.c
+- sources/valgrind/memcheck/tests/freebsd/static_allocs.c
+- sources/valgrind/memcheck/tests/freebsd/strlcat_strlcpy.c
+- sources/valgrind/memcheck/tests/freebsd/timerfd.c
+- sources/valgrind/memcheck/tests/freebsd/timing_safe.c
+- sources/valgrind/memcheck/tests/freebsd/toucher1
+- sources/valgrind/memcheck/tests/freebsd/toucher2
+- sources/valgrind/memcheck/tests/freebsd/utimens.c
+- sources/valgrind/memcheck/tests/freebsd/utimes.c
+
+## Child Folders

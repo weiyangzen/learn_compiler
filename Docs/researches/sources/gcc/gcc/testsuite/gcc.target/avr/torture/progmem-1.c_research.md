@@ -1,0 +1,25 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/avr/torture/progmem-1.c
+
+## Purpose
+This file is a runtime validation test under GCC's AVR target testsuite. It is wired around local helper content from "../exit-abort.h", "../progmem.h". The executable logic centers on main. The pass/fail contract is a runtime result, typically through abort/exit behavior. The filename indicates it preserves behavior for the regression tracked by `progmem-1.c`.
+
+## Important APIs/Data Structures
+`main(void/unspecified)`: returns/operates as `int` and is part of the test surface.
+Global/static state used by the test: `const char strA[] PROGMEM = "@A"`; `const char strc PROGMEM = 'c'`; `unsigned int volatile s = 2`.
+
+## Control Flow
+Execution is single-entry through `main`, with success/failure usually expressed by returning 0 or calling an abort/exit builtin.
+Conditional branches are present and are part of the optimization/codegen scenario under test.
+
+## Dependencies
+Direct includes: `"../exit-abort.h"`, `"../progmem.h"`.
+
+## Integration Points
+The file plugs into the testsuite torture machinery, meaning it is expected to survive multiple optimization settings and still preserve observable behavior.
+Local headers tie this file to shared test fixtures, so behavior is partly centralized outside the translation unit while options remain local.
+
+## Risks
+Primary risks: torture tests can fail only at certain optimization levels, making reproduction harder if the failing option set is not preserved.
+
+## Test/Build Signals
+Harness configuration: mode=`run`.

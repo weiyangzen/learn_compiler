@@ -1,0 +1,110 @@
+# Folder Research: sources/cmake/Tests/RunCMake/execute_process
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 99
+- recursive_file_count: 99
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/execute_process/AnyCommandAbnormalExit-result.txt
+- sources/cmake/Tests/RunCMake/execute_process/AnyCommandAbnormalExit-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/AnyCommandAbnormalExit.cmake
+- sources/cmake/Tests/RunCMake/execute_process/AnyCommandError-result.txt
+- sources/cmake/Tests/RunCMake/execute_process/AnyCommandError-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/AnyCommandError.cmake
+- sources/cmake/Tests/RunCMake/execute_process/AnyCommandErrorVar-result.txt
+- sources/cmake/Tests/RunCMake/execute_process/AnyCommandErrorVar-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/AnyCommandErrorVar.cmake
+- sources/cmake/Tests/RunCMake/execute_process/AnyCommandErrorVarIgnore-result.txt
+- sources/cmake/Tests/RunCMake/execute_process/AnyCommandErrorVarIgnore.cmake
+- sources/cmake/Tests/RunCMake/execute_process/AnyCommandGood.cmake
+- sources/cmake/Tests/RunCMake/execute_process/AnyCommandTimeout-result.txt
+- sources/cmake/Tests/RunCMake/execute_process/AnyCommandTimeout-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/AnyCommandTimeout.cmake
+- sources/cmake/Tests/RunCMake/execute_process/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/execute_process/CommandError-result.txt
+- sources/cmake/Tests/RunCMake/execute_process/CommandError-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/CommandError.cmake
+- sources/cmake/Tests/RunCMake/execute_process/CommandErrorVar-result.txt
+- sources/cmake/Tests/RunCMake/execute_process/CommandErrorVar-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/CommandErrorVar.cmake
+- sources/cmake/Tests/RunCMake/execute_process/ConfigureErrorANY.cmake
+- sources/cmake/Tests/RunCMake/execute_process/EchoCommand-result.txt
+- sources/cmake/Tests/RunCMake/execute_process/EchoCommand-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/EchoCommand-stdout.txt
+- sources/cmake/Tests/RunCMake/execute_process/EchoCommand.cmake
+- sources/cmake/Tests/RunCMake/execute_process/EchoCommand2-result.txt
+- sources/cmake/Tests/RunCMake/execute_process/EchoCommand2-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/EchoCommand2-stdout.txt
+- sources/cmake/Tests/RunCMake/execute_process/EchoCommand3-result.txt
+- sources/cmake/Tests/RunCMake/execute_process/EchoCommand3-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/EchoVariable-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/EchoVariable-stdout.txt
+- sources/cmake/Tests/RunCMake/execute_process/EchoVariable.cmake
+- sources/cmake/Tests/RunCMake/execute_process/EchoVariableOutput.cmake
+- sources/cmake/Tests/RunCMake/execute_process/Encoding-common.cmake
+- sources/cmake/Tests/RunCMake/execute_process/Encoding-windows.cmake
+- sources/cmake/Tests/RunCMake/execute_process/Encoding.cmake
+- sources/cmake/Tests/RunCMake/execute_process/EncodingAUTO-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/EncodingAUTO.cmake
+- sources/cmake/Tests/RunCMake/execute_process/EncodingCMP0176-NEW-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/EncodingCMP0176-NEW.cmake
+- sources/cmake/Tests/RunCMake/execute_process/EncodingCMP0176-OLD-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/EncodingCMP0176-OLD.cmake
+- sources/cmake/Tests/RunCMake/execute_process/EncodingMissing-result.txt
+- sources/cmake/Tests/RunCMake/execute_process/EncodingMissing-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/EncodingMissing.cmake
+- sources/cmake/Tests/RunCMake/execute_process/EncodingUTF-8-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/EncodingUTF-8.cmake
+- sources/cmake/Tests/RunCMake/execute_process/EncodingUTF8-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/EncodingUTF8.cmake
+- sources/cmake/Tests/RunCMake/execute_process/EncodingUnknown-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/EncodingUnknown.cmake
+- sources/cmake/Tests/RunCMake/execute_process/Environment-stdout.txt
+- sources/cmake/Tests/RunCMake/execute_process/Environment.cmake
+- sources/cmake/Tests/RunCMake/execute_process/EnvironmentModification-stdout.txt
+- sources/cmake/Tests/RunCMake/execute_process/EnvironmentModification.cmake
+- sources/cmake/Tests/RunCMake/execute_process/EnvironmentModificationError-result.txt
+- sources/cmake/Tests/RunCMake/execute_process/EnvironmentModificationError-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/EnvironmentModificationError.cmake
+- sources/cmake/Tests/RunCMake/execute_process/ExitValues-stdout.txt
+- sources/cmake/Tests/RunCMake/execute_process/ExitValues.cmake
+- sources/cmake/Tests/RunCMake/execute_process/InOutErrDirectory.cmake
+- sources/cmake/Tests/RunCMake/execute_process/LastCommandAbnormalExit-1.cmake
+- sources/cmake/Tests/RunCMake/execute_process/LastCommandAbnormalExit-2-result.txt
+- sources/cmake/Tests/RunCMake/execute_process/LastCommandAbnormalExit-2-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/LastCommandAbnormalExit-2.cmake
+- sources/cmake/Tests/RunCMake/execute_process/LastCommandError-result.txt
+- sources/cmake/Tests/RunCMake/execute_process/LastCommandError-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/LastCommandError.cmake
+- sources/cmake/Tests/RunCMake/execute_process/LastCommandGood.cmake
+- sources/cmake/Tests/RunCMake/execute_process/LastCommandGoodVar.cmake
+- sources/cmake/Tests/RunCMake/execute_process/LastCommandTimeout-result.txt
+- sources/cmake/Tests/RunCMake/execute_process/LastCommandTimeout-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/LastCommandTimeout.cmake
+- sources/cmake/Tests/RunCMake/execute_process/MergeOutput-stdout.txt
+- sources/cmake/Tests/RunCMake/execute_process/MergeOutput.cmake
+- sources/cmake/Tests/RunCMake/execute_process/MergeOutputFile-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/MergeOutputFile.cmake
+- sources/cmake/Tests/RunCMake/execute_process/MergeOutputVars-stderr.txt
+- sources/cmake/Tests/RunCMake/execute_process/MergeOutputVars.cmake
+- sources/cmake/Tests/RunCMake/execute_process/NoneCommandError.cmake
+- sources/cmake/Tests/RunCMake/execute_process/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/execute_process/StartupInfo.cmake
+- sources/cmake/Tests/RunCMake/execute_process/StderrNoexist.cmake
+- sources/cmake/Tests/RunCMake/execute_process/Stdin-stdin.txt
+- sources/cmake/Tests/RunCMake/execute_process/Stdin-stdout.txt
+- sources/cmake/Tests/RunCMake/execute_process/Stdin.cmake
+- sources/cmake/Tests/RunCMake/execute_process/StdinNoexist.cmake
+- sources/cmake/Tests/RunCMake/execute_process/StdouStderrNoexist.cmake
+- sources/cmake/Tests/RunCMake/execute_process/StdoutNoexist.cmake
+- sources/cmake/Tests/RunCMake/execute_process/WindowsBatch-stdout.txt
+- sources/cmake/Tests/RunCMake/execute_process/WindowsBatch.cmake
+- sources/cmake/Tests/RunCMake/execute_process/WindowsNoExtension-build-stdout.txt
+- sources/cmake/Tests/RunCMake/execute_process/WindowsNoExtension.cmake
+- sources/cmake/Tests/RunCMake/execute_process/WindowsNoExtensionRunScript.cmake
+- sources/cmake/Tests/RunCMake/execute_process/exe_extension.c
+- sources/cmake/Tests/RunCMake/execute_process/exe_no_extension.c
+
+## Child Folders

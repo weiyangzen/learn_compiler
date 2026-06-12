@@ -1,0 +1,86 @@
+# Folder Research: sources/rust/tests/ui/async-await/async-closures
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 74
+- recursive_file_count: 76
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/rust/tests/ui/async-await/async-closures/ambiguous-arg.rs
+- sources/rust/tests/ui/async-await/async-closures/arg-mismatch.rs
+- sources/rust/tests/ui/async-await/async-closures/async-fn-mut-for-async-fn.rs
+- sources/rust/tests/ui/async-await/async-closures/async-fn-mut-impl-fn-once.rs
+- sources/rust/tests/ui/async-await/async-closures/async-fn-once-for-async-fn.rs
+- sources/rust/tests/ui/async-await/async-closures/async-future-out-must-be-sized.rs
+- sources/rust/tests/ui/async-await/async-closures/await-inference-guidance.rs
+- sources/rust/tests/ui/async-await/async-closures/body-check-on-non-fnmut.rs
+- sources/rust/tests/ui/async-await/async-closures/box-deref-in-debuginfo.rs
+- sources/rust/tests/ui/async-await/async-closures/brand.rs
+- sources/rust/tests/ui/async-await/async-closures/by-move-body-inlined-attrs.rs
+- sources/rust/tests/ui/async-await/async-closures/call-once-deduction.rs
+- sources/rust/tests/ui/async-await/async-closures/captures.rs
+- sources/rust/tests/ui/async-await/async-closures/clone-closure.rs
+- sources/rust/tests/ui/async-await/async-closures/closure-shim-borrowck-error.rs
+- sources/rust/tests/ui/async-await/async-closures/constrained-but-no-upvars-yet.rs
+- sources/rust/tests/ui/async-await/async-closures/debuginfo-by-move-body.rs
+- sources/rust/tests/ui/async-await/async-closures/def-path.rs
+- sources/rust/tests/ui/async-await/async-closures/different-projection-lengths-for-different-upvars.rs
+- sources/rust/tests/ui/async-await/async-closures/dont-ice-when-body-tainted-by-errors.rs
+- sources/rust/tests/ui/async-await/async-closures/drop.rs
+- sources/rust/tests/ui/async-await/async-closures/fn-exception-target-features.rs
+- sources/rust/tests/ui/async-await/async-closures/fn-exception.rs
+- sources/rust/tests/ui/async-await/async-closures/force-move-due-to-actually-fnonce.rs
+- sources/rust/tests/ui/async-await/async-closures/force-move-due-to-inferred-kind.rs
+- sources/rust/tests/ui/async-await/async-closures/foreign.rs
+- sources/rust/tests/ui/async-await/async-closures/higher-ranked-return.rs
+- sources/rust/tests/ui/async-await/async-closures/higher-ranked.rs
+- sources/rust/tests/ui/async-await/async-closures/ice-async-closure-variance-issue-148488.rs
+- sources/rust/tests/ui/async-await/async-closures/imm-deref-lending.rs
+- sources/rust/tests/ui/async-await/async-closures/imm-deref-not-lending.rs
+- sources/rust/tests/ui/async-await/async-closures/implements-fnmut.rs
+- sources/rust/tests/ui/async-await/async-closures/inline-body.rs
+- sources/rust/tests/ui/async-await/async-closures/is-fn.rs
+- sources/rust/tests/ui/async-await/async-closures/is-not-fn.rs
+- sources/rust/tests/ui/async-await/async-closures/kind-due-to-arg-with-box-wrap.rs
+- sources/rust/tests/ui/async-await/async-closures/kind-due-to-rpit.rs
+- sources/rust/tests/ui/async-await/async-closures/lint-closure-returning-async-block.rs
+- sources/rust/tests/ui/async-await/async-closures/mac-body.rs
+- sources/rust/tests/ui/async-await/async-closures/mangle.rs
+- sources/rust/tests/ui/async-await/async-closures/moro-example.rs
+- sources/rust/tests/ui/async-await/async-closures/move-consuming-capture.rs
+- sources/rust/tests/ui/async-await/async-closures/move-from-async-fn-bound.rs
+- sources/rust/tests/ui/async-await/async-closures/move-is-async-fn.rs
+- sources/rust/tests/ui/async-await/async-closures/move-out-of-ref.rs
+- sources/rust/tests/ui/async-await/async-closures/mut-ref-reborrow.rs
+- sources/rust/tests/ui/async-await/async-closures/mutate.rs
+- sources/rust/tests/ui/async-await/async-closures/no-borrow-from-env.rs
+- sources/rust/tests/ui/async-await/async-closures/non-copy-arg-does-not-force-inner-move.rs
+- sources/rust/tests/ui/async-await/async-closures/not-clone-closure.rs
+- sources/rust/tests/ui/async-await/async-closures/not-fn.rs
+- sources/rust/tests/ui/async-await/async-closures/not-lending.rs
+- sources/rust/tests/ui/async-await/async-closures/once.rs
+- sources/rust/tests/ui/async-await/async-closures/overlapping-projs.rs
+- sources/rust/tests/ui/async-await/async-closures/post-mono-higher-ranked-hang-2.rs
+- sources/rust/tests/ui/async-await/async-closures/post-mono-higher-ranked-hang.rs
+- sources/rust/tests/ui/async-await/async-closures/precise-captures.rs
+- sources/rust/tests/ui/async-await/async-closures/pretty-async-fn-opaque.rs
+- sources/rust/tests/ui/async-await/async-closures/promote-in-body.rs
+- sources/rust/tests/ui/async-await/async-closures/refd.rs
+- sources/rust/tests/ui/async-await/async-closures/return-type-mismatch.rs
+- sources/rust/tests/ui/async-await/async-closures/sig-from-bare-fn.rs
+- sources/rust/tests/ui/async-await/async-closures/signature-deduction.rs
+- sources/rust/tests/ui/async-await/async-closures/signature-inference-from-two-part-bound.rs
+- sources/rust/tests/ui/async-await/async-closures/suggest-async-block-issue-140265.rs
+- sources/rust/tests/ui/async-await/async-closures/suggest-impl-async-fn-issue-148493.rs
+- sources/rust/tests/ui/async-await/async-closures/tainted-body-2.rs
+- sources/rust/tests/ui/async-await/async-closures/tainted-body.rs
+- sources/rust/tests/ui/async-await/async-closures/truncated-fields-when-imm.rs
+- sources/rust/tests/ui/async-await/async-closures/type-name.rs
+- sources/rust/tests/ui/async-await/async-closures/unifying-function-types-involving-hrtb.rs
+- sources/rust/tests/ui/async-await/async-closures/validate-synthetic-body.rs
+- sources/rust/tests/ui/async-await/async-closures/without-precise-captures-we-are-powerless.rs
+- sources/rust/tests/ui/async-await/async-closures/wrong-fn-kind.rs
+
+## Child Folders
+- auxiliary

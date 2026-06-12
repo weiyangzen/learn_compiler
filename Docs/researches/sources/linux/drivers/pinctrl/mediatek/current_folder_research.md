@@ -1,0 +1,82 @@
+# Folder Research: sources/linux/drivers/pinctrl/mediatek
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 71
+- recursive_file_count: 71
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/pinctrl/mediatek/Kconfig
+- sources/linux/drivers/pinctrl/mediatek/Makefile
+- sources/linux/drivers/pinctrl/mediatek/mtk-eint.c
+- sources/linux/drivers/pinctrl/mediatek/mtk-eint.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-airoha.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-moore.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-moore.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt2701.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt2712.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt6397.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt6765.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt6779.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt6795.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt6797.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt6878.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt6893.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt7620.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt7621.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt7622.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt7623.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt7629.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt76x8.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt7981.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt7986.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt7988.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt8127.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt8135.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt8167.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt8173.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt8183.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt8186.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt8188.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt8189.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt8192.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt8195.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt8196.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt8365.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mt8516.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-common.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-common.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt2701.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt2712.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt6397.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt6765.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt6779.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt6795.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt6797.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt6878.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt6893.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt8127.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt8135.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt8167.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt8173.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt8183.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt8186.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt8188.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt8189.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt8192.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt8195.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt8196.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt8365.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtk-mt8516.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtmips.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-mtmips.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-paris.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-paris.h
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-rt2880.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-rt305x.c
+- sources/linux/drivers/pinctrl/mediatek/pinctrl-rt3883.c
+
+## Child Folders

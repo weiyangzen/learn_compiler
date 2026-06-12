@@ -1,0 +1,106 @@
+# Folder Research: sources/llvm-project/libcxx/test/support
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 92
+- recursive_file_count: 108
+- direct_child_folder_count: 3
+
+## Direct Files
+- sources/llvm-project/libcxx/test/support/Counter.h
+- sources/llvm-project/libcxx/test/support/DefaultOnly.h
+- sources/llvm-project/libcxx/test/support/MinSequenceContainer.h
+- sources/llvm-project/libcxx/test/support/MoveOnly.h
+- sources/llvm-project/libcxx/test/support/allocators.h
+- sources/llvm-project/libcxx/test/support/almost_satisfies_types.h
+- sources/llvm-project/libcxx/test/support/any_helpers.h
+- sources/llvm-project/libcxx/test/support/archetypes.h
+- sources/llvm-project/libcxx/test/support/asan_testing.h
+- sources/llvm-project/libcxx/test/support/assert_macros.h
+- sources/llvm-project/libcxx/test/support/atomic_helpers.h
+- sources/llvm-project/libcxx/test/support/boolean_testable.h
+- sources/llvm-project/libcxx/test/support/callable_types.h
+- sources/llvm-project/libcxx/test/support/charconv_test_helpers.h
+- sources/llvm-project/libcxx/test/support/check_assertion.h
+- sources/llvm-project/libcxx/test/support/checking_mutex.h
+- sources/llvm-project/libcxx/test/support/cmpxchg_loop.h
+- sources/llvm-project/libcxx/test/support/compare_types.h
+- sources/llvm-project/libcxx/test/support/concat_macros.h
+- sources/llvm-project/libcxx/test/support/constexpr_char_traits.h
+- sources/llvm-project/libcxx/test/support/constexpr_random.h
+- sources/llvm-project/libcxx/test/support/container_debug_tests.h
+- sources/llvm-project/libcxx/test/support/container_test_types.h
+- sources/llvm-project/libcxx/test/support/controlled_allocators.h
+- sources/llvm-project/libcxx/test/support/copy_move_types.h
+- sources/llvm-project/libcxx/test/support/count_new.h
+- sources/llvm-project/libcxx/test/support/counting_predicates.h
+- sources/llvm-project/libcxx/test/support/counting_projection.h
+- sources/llvm-project/libcxx/test/support/deduction_guides_sfinae_checks.h
+- sources/llvm-project/libcxx/test/support/deleter_types.h
+- sources/llvm-project/libcxx/test/support/double_move_tracker.h
+- sources/llvm-project/libcxx/test/support/emplace_constructible.h
+- sources/llvm-project/libcxx/test/support/filesystem_test_helper.h
+- sources/llvm-project/libcxx/test/support/floating_pointer_helpers.h
+- sources/llvm-project/libcxx/test/support/format.functions.common.h
+- sources/llvm-project/libcxx/test/support/format_string.h
+- sources/llvm-project/libcxx/test/support/fp_compare.h
+- sources/llvm-project/libcxx/test/support/hexfloat.h
+- sources/llvm-project/libcxx/test/support/increasing_allocator.h
+- sources/llvm-project/libcxx/test/support/indirectly_readable.h
+- sources/llvm-project/libcxx/test/support/invocable_with_telemetry.h
+- sources/llvm-project/libcxx/test/support/is_transparent.h
+- sources/llvm-project/libcxx/test/support/iterator_traits_cpp17_iterators.h
+- sources/llvm-project/libcxx/test/support/locale_helpers.h
+- sources/llvm-project/libcxx/test/support/make_implicit.h
+- sources/llvm-project/libcxx/test/support/make_string.h
+- sources/llvm-project/libcxx/test/support/make_test_thread.h
+- sources/llvm-project/libcxx/test/support/maths.h
+- sources/llvm-project/libcxx/test/support/min_allocator.h
+- sources/llvm-project/libcxx/test/support/msvc_stdlib_force_include.h
+- sources/llvm-project/libcxx/test/support/nasty_containers.h
+- sources/llvm-project/libcxx/test/support/nasty_string.h
+- sources/llvm-project/libcxx/test/support/operator_hijacker.h
+- sources/llvm-project/libcxx/test/support/parse_integer.h
+- sources/llvm-project/libcxx/test/support/platform_support.h
+- sources/llvm-project/libcxx/test/support/pointer_comparison_test_helper.h
+- sources/llvm-project/libcxx/test/support/poisoned_hash_helper.h
+- sources/llvm-project/libcxx/test/support/private_constructor.h
+- sources/llvm-project/libcxx/test/support/propagate_const_helpers.h
+- sources/llvm-project/libcxx/test/support/propagate_value_category.hpp
+- sources/llvm-project/libcxx/test/support/read_write.h
+- sources/llvm-project/libcxx/test/support/set_windows_crt_report_mode.h
+- sources/llvm-project/libcxx/test/support/sized_allocator.h
+- sources/llvm-project/libcxx/test/support/stream_types.h
+- sources/llvm-project/libcxx/test/support/string_literal.h
+- sources/llvm-project/libcxx/test/support/template_cost_testing.h
+- sources/llvm-project/libcxx/test/support/test_allocator.h
+- sources/llvm-project/libcxx/test/support/test_basic_format_arg.h
+- sources/llvm-project/libcxx/test/support/test_chrono_leap_second.h
+- sources/llvm-project/libcxx/test/support/test_comparisons.h
+- sources/llvm-project/libcxx/test/support/test_constexpr_container.h
+- sources/llvm-project/libcxx/test/support/test_container_comparisons.h
+- sources/llvm-project/libcxx/test/support/test_convertible.h
+- sources/llvm-project/libcxx/test/support/test_execution_policies.h
+- sources/llvm-project/libcxx/test/support/test_format_context.h
+- sources/llvm-project/libcxx/test/support/test_format_string.h
+- sources/llvm-project/libcxx/test/support/test_iterators.h
+- sources/llvm-project/libcxx/test/support/test_macros.h
+- sources/llvm-project/libcxx/test/support/test_range.h
+- sources/llvm-project/libcxx/test/support/test_std_memory_resource.h
+- sources/llvm-project/libcxx/test/support/test_transparent_unordered.h
+- sources/llvm-project/libcxx/test/support/test_tzdb.h
+- sources/llvm-project/libcxx/test/support/test_workarounds.h
+- sources/llvm-project/libcxx/test/support/truncate_fp.h
+- sources/llvm-project/libcxx/test/support/type_algorithms.h
+- sources/llvm-project/libcxx/test/support/type_id.h
+- sources/llvm-project/libcxx/test/support/unique_ptr_test_helper.h
+- sources/llvm-project/libcxx/test/support/unwrap_container_adaptor.h
+- sources/llvm-project/libcxx/test/support/user_defined_integral.h
+- sources/llvm-project/libcxx/test/support/uses_alloc_types.h
+- sources/llvm-project/libcxx/test/support/variant_test_helpers.h
+- sources/llvm-project/libcxx/test/support/wide_temp_file.h
+
+## Child Folders
+- test.support
+- test.workarounds
+- type_classification

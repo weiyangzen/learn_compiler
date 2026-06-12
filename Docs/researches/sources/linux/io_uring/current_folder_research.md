@@ -1,0 +1,99 @@
+# Folder Research: sources/linux/io_uring
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 88
+- recursive_file_count: 88
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/io_uring/Kconfig
+- sources/linux/io_uring/Makefile
+- sources/linux/io_uring/advise.c
+- sources/linux/io_uring/advise.h
+- sources/linux/io_uring/alloc_cache.c
+- sources/linux/io_uring/alloc_cache.h
+- sources/linux/io_uring/bpf-ops.c
+- sources/linux/io_uring/bpf-ops.h
+- sources/linux/io_uring/bpf_filter.c
+- sources/linux/io_uring/bpf_filter.h
+- sources/linux/io_uring/cancel.c
+- sources/linux/io_uring/cancel.h
+- sources/linux/io_uring/cmd_net.c
+- sources/linux/io_uring/epoll.c
+- sources/linux/io_uring/epoll.h
+- sources/linux/io_uring/eventfd.c
+- sources/linux/io_uring/eventfd.h
+- sources/linux/io_uring/fdinfo.c
+- sources/linux/io_uring/fdinfo.h
+- sources/linux/io_uring/filetable.c
+- sources/linux/io_uring/filetable.h
+- sources/linux/io_uring/fs.c
+- sources/linux/io_uring/fs.h
+- sources/linux/io_uring/futex.c
+- sources/linux/io_uring/futex.h
+- sources/linux/io_uring/io-wq.c
+- sources/linux/io_uring/io-wq.h
+- sources/linux/io_uring/io_uring.c
+- sources/linux/io_uring/io_uring.h
+- sources/linux/io_uring/kbuf.c
+- sources/linux/io_uring/kbuf.h
+- sources/linux/io_uring/loop.c
+- sources/linux/io_uring/loop.h
+- sources/linux/io_uring/memmap.c
+- sources/linux/io_uring/memmap.h
+- sources/linux/io_uring/mock_file.c
+- sources/linux/io_uring/msg_ring.c
+- sources/linux/io_uring/msg_ring.h
+- sources/linux/io_uring/napi.c
+- sources/linux/io_uring/napi.h
+- sources/linux/io_uring/net.c
+- sources/linux/io_uring/net.h
+- sources/linux/io_uring/nop.c
+- sources/linux/io_uring/nop.h
+- sources/linux/io_uring/notif.c
+- sources/linux/io_uring/notif.h
+- sources/linux/io_uring/opdef.c
+- sources/linux/io_uring/opdef.h
+- sources/linux/io_uring/openclose.c
+- sources/linux/io_uring/openclose.h
+- sources/linux/io_uring/poll.c
+- sources/linux/io_uring/poll.h
+- sources/linux/io_uring/query.c
+- sources/linux/io_uring/query.h
+- sources/linux/io_uring/refs.h
+- sources/linux/io_uring/register.c
+- sources/linux/io_uring/register.h
+- sources/linux/io_uring/rsrc.c
+- sources/linux/io_uring/rsrc.h
+- sources/linux/io_uring/rw.c
+- sources/linux/io_uring/rw.h
+- sources/linux/io_uring/slist.h
+- sources/linux/io_uring/splice.c
+- sources/linux/io_uring/splice.h
+- sources/linux/io_uring/sqpoll.c
+- sources/linux/io_uring/sqpoll.h
+- sources/linux/io_uring/statx.c
+- sources/linux/io_uring/statx.h
+- sources/linux/io_uring/sync.c
+- sources/linux/io_uring/sync.h
+- sources/linux/io_uring/tctx.c
+- sources/linux/io_uring/tctx.h
+- sources/linux/io_uring/timeout.c
+- sources/linux/io_uring/timeout.h
+- sources/linux/io_uring/truncate.c
+- sources/linux/io_uring/truncate.h
+- sources/linux/io_uring/tw.c
+- sources/linux/io_uring/tw.h
+- sources/linux/io_uring/uring_cmd.c
+- sources/linux/io_uring/uring_cmd.h
+- sources/linux/io_uring/wait.c
+- sources/linux/io_uring/wait.h
+- sources/linux/io_uring/waitid.c
+- sources/linux/io_uring/waitid.h
+- sources/linux/io_uring/xattr.c
+- sources/linux/io_uring/xattr.h
+- sources/linux/io_uring/zcrx.c
+- sources/linux/io_uring/zcrx.h
+
+## Child Folders

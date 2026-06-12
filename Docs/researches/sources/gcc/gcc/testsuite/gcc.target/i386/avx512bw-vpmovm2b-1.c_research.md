@@ -1,0 +1,29 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/i386/avx512bw-vpmovm2b-1.c
+
+## Purpose
+This file is a compile-only encoding test that verifies GCC emits the expected AVX-512BW instruction forms and masking variants in assembly. The main surface area is `_mm256_movm_epi8` and related intrinsics.
+
+## Important APIs/Data Structures
+- Mask types/macros in play: `__mmask16`, `__mmask32`, `__mmask64`.
+- Defined functions: `avx512bw_test`.
+- Key intrinsics: `_mm256_movm_epi8`, `_mm512_movm_epi8`, `_mm_movm_epi8`.
+
+## Control Flow
+- The synthetic test entrypoint performs intrinsic calls on volatile operands so GCC must materialize the requested instruction forms instead of optimizing them away.
+- The implementation is mostly straight-line code with no dynamic control flow beyond returns.
+- After code generation, DejaGnu matches the emitted assembly against explicit regex patterns so encoding shape is part of the observable behavior.
+
+## Dependencies
+- `<immintrin.h>` for AVX-512BW/AVX-512VL intrinsic declarations
+
+## Integration Points
+- Compiler integration depends on the requested options: `-mavx512bw -mavx512vl -O2`.
+- Successful integration is judged by compilation artifacts, dump output, or assembler acceptance rather than by runtime execution.
+
+## Risks
+- The main risk is brittle instruction selection: GCC could still compute the right value while regressing to a different opcode, extra move, or missing mask form that this test is meant to catch.
+
+## Test/Build Signals
+- Primary mode: `compile`.
+- Build flags: `-mavx512bw -mavx512vl -O2`.
+- Post-build checks: assembler-times: `vpmovm2b\[ \\t\]+\[^\{\n\]*%k\[0-7\]\[^\n\]*%xmm\[0-9\]+(?:\n|\[ \\t\]+#)`; assembler-times: `vpmovm2b\[ \\t\]+\[^\{\n\]*%k\[0-7\]\[^\n\]*%ymm\[0-9\]+(?:\n|\[ \\t\]+#)`; assembler-times: `vpmovm2b\[ \\t\]+\[^\{\n\]*%k\[0-7\]\[^\n\]*%zmm\[0-9\]+(?:\n|\[ \\t\]+#)`.

@@ -1,0 +1,24 @@
+# Research: sources/llvm-project/flang/lib/Frontend/CompilerInvocation.cpp
+
+## Purpose
+This implementation turns `flang -fc1` command-line arguments into a populated `CompilerInvocation`. It owns most frontend option deserialization: diagnostics, frontend action selection, input classification, preprocessing, semantic/module settings, Fortran dialect features, OpenMP/offload language state, target options, code generation options, linker/LTO options, macro predefinitions, semantic context creation, and lowering-option derivation.
+
+## Important APIs/Data Structures
+`CompilerInvocationBase` constructs and copies `clang::DiagnosticOptions` plus `PreprocessorOptions`. `CompilerInvocation::createFromArgs()` is the central parser. Helper parsers fill option aggregates: `parseFrontendArgs`, `parseTargetArgs`, `parsePreprocessorArgs`, `parseCodeGenArgs`, `parseDebugArgs`, `parseSemaArgs`, `parseDiagArgs`, `parseDialectArgs`, `parseOpenMPArgs`, `parseLangOptionsArgs`, and `parseLinkerOptionsArgs`. `FrontendOptions::inputs`, `FrontendOptions::programAction`, `CodeGenOptions`, `TargetOptions`, `Fortran::common::LangOptions`, parser `Options`, default kind tables, and lowering options are the main data structures affected.
+
+## Control Flow
+`createFromArgs()` sets a default target triple, parses FC1-visible Clang options, diagnoses missing and unknown arguments, records warning and remark groups, handles selected lowering defaults, then calls each domain-specific parser. Frontend parsing selects a `ProgramAction`, validates action exclusivity, handles plugin names, output/help/version flags, `-x`, inputs, source form, fixed columns, input encoding, and feature flags. Later phases parse target, preprocessor, codegen, debug, semantic, dialect, OpenMP, language, and linker settings, then capture compiler option text and timer flags.
+
+After parsing, instance setup calls derive runtime state: `collectMacroDefinitions()` converts `-D`/`-U` pairs into parser predefinitions, `setDefaultFortranOpts()` seeds search paths and fixed-form defaults, `setDefaultPredefinitions()` emits built-in macros from Flang version, PIC/PIE, OpenACC/OpenMP/CUDA, OS, and architecture, `setFortranOpts()` copies frontend/preprocessor choices into parser options, `getSemanticsCtx()` builds a configured semantic context, and `setLoweringOptions()` maps codegen/lang options to lowering math, overflow, transpose, underscoring, and complex-division behavior.
+
+## Dependencies
+The file depends on Flang frontend option headers, lowering/codegen option support, parser and semantic option types, Fortran feature controls, OpenMP feature helpers, target setup, and Flang version macros. It uses Clang's driver option table, diagnostic IDs, diagnostic option processing, and common argument parsers. It also uses LLVM option parsing, triples, host target discovery, virtual filesystems, process color support, regex-backed optimization remarks, relocation/code model utilities, and path helpers for intrinsic module/OpenMP header defaults.
+
+## Integration Points
+`CompilerInstance` consumes the resulting invocation when creating parser options, target machines, semantic contexts, and output streams. `ExecuteCompilerInvocation.cpp` uses `FrontendOptions::programAction`, plugin paths, LLVM/MLIR passthrough args, and diagnostic remark settings. `FrontendAction.cpp` uses preprocessor macro flags, file-form defaults, and parser options during per-input setup. `FrontendActions.cpp` uses codegen, OpenMP, target, lowering, save-temp, offload, LTO, profiling, and dependent-library settings to build lowering and backend pipelines.
+
+## Risks
+Many options are mirrored across Clang, Flang frontend, parser, semantics, lang, codegen, and lowering objects; missed propagation can make an accepted command-line option ineffective. Several parsers report diagnostics but continue so callers must respect the aggregate `success` and `hasUncompilableErrorOccurred()` checks. Action parsing rejects multiple actions, unlike Clang's rightmost-action behavior, which is deliberate but test-sensitive. OpenMP parsing combines host/device target checks, version warnings, target triples, and GPU-only constraints; regressions here can fail before lowering. Path defaults for intrinsic modules and OpenMP headers are derived from `argv0`, so install-tree layout assumptions matter.
+
+## Test/Build Signals
+Good tests include `flang -fc1` option parsing for every action, invalid/missing/unknown arguments, input-kind detection, fixed/free form suffixes, macro preprocessing flags, module directory conflicts, warning and remark controls, default kind flags, OpenMP versions and target triples, CUDA `-x cuda`, fast-math flags, vscale validation, LTO/dependent-lib restrictions, and lowering-option side effects. Build signals include compatibility with Clang option IDs and diagnostics, Flang version macros, LLVM target enums, and runtime module/header install layout.

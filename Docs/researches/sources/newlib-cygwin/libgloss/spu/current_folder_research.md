@@ -1,0 +1,81 @@
+# Folder Research: sources/newlib-cygwin/libgloss/spu
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 70
+- recursive_file_count: 70
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/newlib-cygwin/libgloss/spu/Makefile.in
+- sources/newlib-cygwin/libgloss/spu/access.c
+- sources/newlib-cygwin/libgloss/spu/chdir.c
+- sources/newlib-cygwin/libgloss/spu/chmod.c
+- sources/newlib-cygwin/libgloss/spu/chown.c
+- sources/newlib-cygwin/libgloss/spu/close.c
+- sources/newlib-cygwin/libgloss/spu/conv_stat.c
+- sources/newlib-cygwin/libgloss/spu/crt0.S
+- sources/newlib-cygwin/libgloss/spu/crti.S
+- sources/newlib-cygwin/libgloss/spu/crtn.S
+- sources/newlib-cygwin/libgloss/spu/dirfuncs.c
+- sources/newlib-cygwin/libgloss/spu/dup.c
+- sources/newlib-cygwin/libgloss/spu/dup2.c
+- sources/newlib-cygwin/libgloss/spu/exit.c
+- sources/newlib-cygwin/libgloss/spu/fchdir.c
+- sources/newlib-cygwin/libgloss/spu/fchmod.c
+- sources/newlib-cygwin/libgloss/spu/fchown.c
+- sources/newlib-cygwin/libgloss/spu/fdatasync.c
+- sources/newlib-cygwin/libgloss/spu/fstat.c
+- sources/newlib-cygwin/libgloss/spu/fsync.c
+- sources/newlib-cygwin/libgloss/spu/ftruncate.c
+- sources/newlib-cygwin/libgloss/spu/getcwd.c
+- sources/newlib-cygwin/libgloss/spu/getitimer.c
+- sources/newlib-cygwin/libgloss/spu/getpagesize.c
+- sources/newlib-cygwin/libgloss/spu/getpid.c
+- sources/newlib-cygwin/libgloss/spu/gettimeofday.c
+- sources/newlib-cygwin/libgloss/spu/isatty.c
+- sources/newlib-cygwin/libgloss/spu/jsre.h
+- sources/newlib-cygwin/libgloss/spu/kill.c
+- sources/newlib-cygwin/libgloss/spu/lchown.c
+- sources/newlib-cygwin/libgloss/spu/link.c
+- sources/newlib-cygwin/libgloss/spu/linux_getpid.c
+- sources/newlib-cygwin/libgloss/spu/linux_gettid.c
+- sources/newlib-cygwin/libgloss/spu/linux_syscalls.c
+- sources/newlib-cygwin/libgloss/spu/lockf.c
+- sources/newlib-cygwin/libgloss/spu/lseek.c
+- sources/newlib-cygwin/libgloss/spu/lstat.c
+- sources/newlib-cygwin/libgloss/spu/mkdir.c
+- sources/newlib-cygwin/libgloss/spu/mknod.c
+- sources/newlib-cygwin/libgloss/spu/mkstemp.c
+- sources/newlib-cygwin/libgloss/spu/mktemp.c
+- sources/newlib-cygwin/libgloss/spu/mmap_eaddr.c
+- sources/newlib-cygwin/libgloss/spu/mremap_eaddr.c
+- sources/newlib-cygwin/libgloss/spu/msync_eaddr.c
+- sources/newlib-cygwin/libgloss/spu/munmap_eaddr.c
+- sources/newlib-cygwin/libgloss/spu/nanosleep.c
+- sources/newlib-cygwin/libgloss/spu/open.c
+- sources/newlib-cygwin/libgloss/spu/pread.c
+- sources/newlib-cygwin/libgloss/spu/pwrite.c
+- sources/newlib-cygwin/libgloss/spu/read.c
+- sources/newlib-cygwin/libgloss/spu/readlink.c
+- sources/newlib-cygwin/libgloss/spu/readv.c
+- sources/newlib-cygwin/libgloss/spu/rmdir.c
+- sources/newlib-cygwin/libgloss/spu/sbrk.c
+- sources/newlib-cygwin/libgloss/spu/sched_yield.c
+- sources/newlib-cygwin/libgloss/spu/setitimer.c
+- sources/newlib-cygwin/libgloss/spu/shm_open.c
+- sources/newlib-cygwin/libgloss/spu/shm_unlink.c
+- sources/newlib-cygwin/libgloss/spu/stat.c
+- sources/newlib-cygwin/libgloss/spu/symlink.c
+- sources/newlib-cygwin/libgloss/spu/sync.c
+- sources/newlib-cygwin/libgloss/spu/syscalls.c
+- sources/newlib-cygwin/libgloss/spu/times.c
+- sources/newlib-cygwin/libgloss/spu/truncate.c
+- sources/newlib-cygwin/libgloss/spu/umask.c
+- sources/newlib-cygwin/libgloss/spu/unlink.c
+- sources/newlib-cygwin/libgloss/spu/utime.c
+- sources/newlib-cygwin/libgloss/spu/utimes.c
+- sources/newlib-cygwin/libgloss/spu/write.c
+- sources/newlib-cygwin/libgloss/spu/writev.c
+
+## Child Folders

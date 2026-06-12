@@ -1,0 +1,28 @@
+# Research: sources/linux/drivers/gpu/drm/amd/display/dc/hwss/dcn20/dcn20_hwseq.c
+
+## Purpose
+This file implements DCN2.x hardware sequencer overrides and extensions on top of the DCN1 baseline. It adds DCN20 color paths, ODM/multi-OPP programming, display-pattern-generator blanking, pipe-diff based front-end programming, DSC and expanded power gating, writeback control, DMData, VM context setup, DP HPO/128b132b clock sequencing, SubVP phantom-pipe handling, and bandwidth/compbuf updates.
+
+## Important APIs/Data Structures
+Major exported functions include `dcn20_program_front_end_for_ctx()`, `dcn20_post_unlock_program_front_end()`, `dcn20_enable_stream_timing()`, `dcn20_enable_stream()`, `dcn20_unblank_stream()`, `dcn20_reset_hw_ctx_wrap()`, `dcn20_reset_back_end_for_pipe()`, `dcn20_update_dchubp_dpp()`, `dcn20_update_mpcc()`, `dcn20_update_odm()`, `dcn20_detect_pipe_changes()`, `dcn20_pipe_control_lock()`, `dcn20_prepare_bandwidth()`, `dcn20_optimize_bandwidth()`, `dcn20_update_bandwidth()`, `dcn20_update_plane_addr()`, color transfer/LUT helpers, power-gating helpers, writeback helpers, DMData helpers, VM context helpers, and FPGA init.
+
+The central structures are `struct dc`, `struct dc_state`, `struct pipe_ctx`, `struct dc_stream_state`, `struct dc_plane_state`, `struct dce_hwseq`, `struct hubp`, `struct dpp`, `struct mpc`, `struct output_pixel_processor`, `struct timing_generator`, `struct dccg`, `struct dwbc`, `struct mcif_wb`, `struct gsl_params`, `struct dtbclk_dto_params`, and update flag fields embedded in `pipe_ctx`, stream state, and plane state.
+
+## Control Flow
+Front-end programming begins by detecting topology changes and disabling triple-buffer state for full updates. `dcn20_detect_pipe_changes()` compares old/new pipe state and sets granular update flags for enable, disable, ODM, global sync, DET, MPCC, DPPCLK, HUBP DLG/TTU/RQ, scaler, viewport, test pattern, and SubVP phantom transitions. The main programming path blanks OTGs before disable, disconnects MPCCs, updates ODM for blanked masters, programs active pipe trees in top-to-bottom order, and defers phantom-pipe programming to the post-unlock sequence to avoid underflow during transitions.
+
+Pipe programming first handles DPG blank/unblank on OTG masters, then global sync, ODM, plane enable, DET allocation, HUBP/DPP/scaler/viewport/color/surface/address programming, transfer functions, output formatter setup, ABM, and test patterns. Stream timing enable programs pixel-rate dividers, ODM combine topology, pixel clock, DP HPO DTBCLK DTOs for 128b132b links, TMDS symbol-clock state, timing registers, MPC out-rate control, OPP clocks and extra-pixel settings, initial blanking, CRTC enable, DRR/static-screen triggers, and phantom CRTC post-enable when applicable.
+
+Post-unlock cleanup waits for OPP-head MPCC disconnect and DSC disconnect where needed, disables removed planes, waits for enable flips and ODM double-buffer transitions, releases forced pstate control, programs deferred phantom pipes, updates forced pstate/MALL configuration, applies watermarks workarounds, and temporarily disables self-refresh during some MPO transitions. Bandwidth prepare programs clocks/watermarks and may shrink compbuf; optimize restores watermarks, applies softmax memory clock, grows compbuf, delegates firmware-based MCLK switching to DMUB, updates clocks, and may program extended blank.
+
+## Dependencies
+The file depends on DC core/resource helpers, DCN20 resources, DCE hwseq, DCN20 DSC/OPTC headers, ABM/DMCU/clock manager, HUBP/HUBBUB/DCHUBBUB, timing generator, OPP/IPP/MPC/MCIF_WB, VM helper, DCCG, DMUB services and hardware locks, generic hw sequencer helpers, DPCD definitions, link encoder configuration, link HWSS/link services, and `dc_state_priv.h`. It also uses Linux delay helpers and register helper macros.
+
+## Integration Points
+DCN20 and later constructor tables install these functions into `dc->hwss` and `dc->hwseq->funcs`, and DCN10 also reuses `dcn20_program_front_end_for_ctx()` through its constructor. The file integrates with resource topology helpers for pipe type, ODM slice data, writeback trees, and SubVP classification. It talks to link HWSS for encoder setup/disable, to DMUB for pstate delegation and hardware locks, to DCCG for clock DTOs, to hubbub for watermarks/compbuf/DET/MALL-related behavior, and to block vtables for register programming.
+
+## Risks
+The update-flag system is powerful but fragile: missing a flag can skip required double-buffered programming, while extra flags can disturb active pipes. ODM, pipe split, writeback, and phantom-pipe ordering is underflow-sensitive. GSL-based immediate flip locking assumes scarce group allocation and proper release. Power-gating has ASIC-specific exceptions for pipe 5 and DSC domains. DP HPO/128b132b paths depend on correct DCCG DTO and symbol-clock sequencing. Post-unlock waits use polling timeouts; failure can leave flips pending or clocks lowered too early. The file is also shared by DCN10 for front-end orchestration, so changes can have cross-generation effects.
+
+## Test/Build Signals
+Build signals include all referenced block callbacks, resource helpers, DMUB helpers, DCCG functions, DSC/OPP/HUBP capabilities, and update flag fields being available. Runtime signals include clean topology-change logs, no MPCC disconnect timeouts, no flip-pending stalls on enable, correct ODM combine/bypass transitions, stable SubVP phantom/main transitions, functional writeback enable/disable, correct dynamic metadata delivery, correct DP HPO and legacy DP unblank, no underflows during MPO/ODM transitions, expected watermark/compbuf changes, and successful DSC/plane power-gating behavior on supported domains.

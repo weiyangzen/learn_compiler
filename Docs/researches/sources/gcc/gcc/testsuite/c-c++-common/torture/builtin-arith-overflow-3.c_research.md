@@ -1,0 +1,26 @@
+# Research: sources/gcc/gcc/testsuite/c-c++-common/torture/builtin-arith-overflow-3.c
+
+## Purpose
+- Exercises runtime behavior under the GCC testsuite harness.
+- The file targets arithmetic-overflow builtins across type combinations and constant/runtime forms.
+
+## Important APIs/Data Structures
+- Locally defined functions: `main`.
+- Preprocessor macros: `U`, `T`.
+
+## Control Flow
+- Local function flow summary: `main`: calls `TESTS`, `U`.
+
+## Dependencies
+- Local includes: `builtin-arith-overflow-1.h` (also listed).
+- Target/harness gating appears via directives such as `dg-skip-if "" { ! run_expensive_tests`.
+
+## Integration Points
+- The file integrates with DejaGnu through directives including `dg-do run`; `dg-skip-if "" { ! run_expensive_tests`.
+
+## Risks
+- The file is target- or mode-sensitive; behavior can differ with ABI, PIE/PIC mode, available runtime support, or effective-target predicates.
+
+## Test/Build Signals
+- Declared test action: `run`.
+- Environment gating: `dg-skip-if "" { ! run_expensive_tests`.

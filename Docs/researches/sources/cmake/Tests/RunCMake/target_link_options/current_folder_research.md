@@ -1,0 +1,95 @@
+# Folder Research: sources/cmake/Tests/RunCMake/target_link_options
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 84
+- recursive_file_count: 84
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/target_link_options/CMP0099-NEW-basic-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/CMP0099-NEW-basic-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/CMP0099-NEW.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/CMP0099-OLD-basic-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/CMP0099-OLD-basic-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/CMP0099-OLD.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/CMP0099.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/target_link_options/LINKER_expansion-LINKER-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/LINKER_expansion-LINKER_NESTED-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/LINKER_expansion-LINKER_NESTED_SHELL-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/LINKER_expansion-LINKER_SHELL-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/LINKER_expansion-validation.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/LINKER_expansion.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/LINK_OPTIONS-basic-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/LINK_OPTIONS-basic-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/LINK_OPTIONS-dollar-option-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/LINK_OPTIONS-dollar-option-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/LINK_OPTIONS-exe-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/LINK_OPTIONS-exe-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/LINK_OPTIONS-interface-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/LINK_OPTIONS-interface-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/LINK_OPTIONS-interface-static-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/LINK_OPTIONS-interface-static-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/LINK_OPTIONS-mod-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/LINK_OPTIONS-mod-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/LINK_OPTIONS-shared-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/LINK_OPTIONS-shared-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/LINK_OPTIONS-static-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/LINK_OPTIONS-static-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/LINK_OPTIONS.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/LinkOptionsExe.c
+- sources/cmake/Tests/RunCMake/target_link_options/LinkOptionsLib.c
+- sources/cmake/Tests/RunCMake/target_link_options/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/bad_SHELL_usage-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/bad_SHELL_usage-stderr.txt
+- sources/cmake/Tests/RunCMake/target_link_options/bad_SHELL_usage.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/dump.c
+- sources/cmake/Tests/RunCMake/target_link_options/empty_keyword_args.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_DEVICE_LINK-CMP0105_NEW-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_DEVICE_LINK-CMP0105_NEW-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/genex_DEVICE_LINK-device-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_DEVICE_LINK-device-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/genex_DEVICE_LINK-host_link_options-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_DEVICE_LINK-host_link_options-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/genex_DEVICE_LINK-interface-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_DEVICE_LINK-interface-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/genex_DEVICE_LINK-no_device-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_DEVICE_LINK-no_device-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/genex_DEVICE_LINK-private-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_DEVICE_LINK-private-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/genex_DEVICE_LINK-validation.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_DEVICE_LINK.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANGUAGE-LINKER_LANGUAGE-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANGUAGE-LINKER_LANGUAGE-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANGUAGE-exe-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANGUAGE-exe-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANGUAGE-interface-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANGUAGE-interface-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANGUAGE-mod-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANGUAGE-mod-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANGUAGE-shared_c-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANGUAGE-shared_c-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANGUAGE-validation.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANGUAGE.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANG_AND_ID-LINKER_LANGUAGE-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANG_AND_ID-LINKER_LANGUAGE-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANG_AND_ID-exe-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANG_AND_ID-exe-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANG_AND_ID-interface-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANG_AND_ID-interface-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANG_AND_ID-mod-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANG_AND_ID-mod-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANG_AND_ID-shared_c-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANG_AND_ID-shared_c-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANG_AND_ID-validation.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/genex_LINK_LANG_AND_ID.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/position_LINK_OPTIONS-framework-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/position_LINK_OPTIONS-framework-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/position_LINK_OPTIONS-module-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/position_LINK_OPTIONS-module-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/position_LINK_OPTIONS-shared-check.cmake
+- sources/cmake/Tests/RunCMake/target_link_options/position_LINK_OPTIONS-shared-result.txt
+- sources/cmake/Tests/RunCMake/target_link_options/position_LINK_OPTIONS.cmake
+
+## Child Folders

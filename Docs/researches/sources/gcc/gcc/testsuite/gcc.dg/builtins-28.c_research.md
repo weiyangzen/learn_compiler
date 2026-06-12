@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.dg/builtins-28.c
+
+## Purpose
+Covers recognition, folding, diagnostics, or code generation for GCC builtins; each numbered testcase targets a narrow regression or builtin family. File banner: Test that creal and cimag built-in functions do not return lvalues.
+
+## Important APIs/Data Structures
+Locally defined functions that encode the testcase: `foo`.
+
+## Control Flow
+Because the testcase is compile-only, the interesting path is front-end parsing plus middle-end warning emission rather than runtime behavior.
+
+## Dependencies
+The file is largely self-contained and leans on GCC builtins or plain declarations instead of external headers. DejaGnu drives it with option sets such as ``.
+
+## Integration Points
+Its integration point is mostly through the C front end, standard library pattern recognition, or optimizer transformations rather than an explicit `__builtin_*` call. The harness judges success from diagnostics or execution outcome without extra artifact scans.
+
+## Risks
+This file is sensitive to wording and placement of diagnostics; legitimate compiler refactors can break the test if messages or warning timing shift.
+
+## Test/Build Signals
+Harness mode is `compile` with options ``. Inline expectations record 0 warnings, 6 errors, 0 final scans, and 0 skip directives. 0 expected warning annotations, 6 expected error annotations, and 0 `dg-final` post-checks are embedded in the source.

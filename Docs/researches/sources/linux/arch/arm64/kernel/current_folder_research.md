@@ -1,0 +1,104 @@
+# Folder Research: sources/linux/arch/arm64/kernel
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 89
+- recursive_file_count: 118
+- direct_child_folder_count: 4
+
+## Direct Files
+- sources/linux/arch/arm64/kernel/Makefile
+- sources/linux/arch/arm64/kernel/Makefile.syscalls
+- sources/linux/arch/arm64/kernel/acpi.c
+- sources/linux/arch/arm64/kernel/acpi_numa.c
+- sources/linux/arch/arm64/kernel/acpi_parking_protocol.c
+- sources/linux/arch/arm64/kernel/alternative.c
+- sources/linux/arch/arm64/kernel/armv8_deprecated.c
+- sources/linux/arch/arm64/kernel/asm-offsets.c
+- sources/linux/arch/arm64/kernel/cacheinfo.c
+- sources/linux/arch/arm64/kernel/compat_alignment.c
+- sources/linux/arch/arm64/kernel/cpu-reset.S
+- sources/linux/arch/arm64/kernel/cpu_errata.c
+- sources/linux/arch/arm64/kernel/cpu_ops.c
+- sources/linux/arch/arm64/kernel/cpufeature.c
+- sources/linux/arch/arm64/kernel/cpuinfo.c
+- sources/linux/arch/arm64/kernel/crash_dump.c
+- sources/linux/arch/arm64/kernel/debug-monitors.c
+- sources/linux/arch/arm64/kernel/efi-header.S
+- sources/linux/arch/arm64/kernel/efi-rt-wrapper.S
+- sources/linux/arch/arm64/kernel/efi.c
+- sources/linux/arch/arm64/kernel/elfcore.c
+- sources/linux/arch/arm64/kernel/entry-common.c
+- sources/linux/arch/arm64/kernel/entry-fpsimd.S
+- sources/linux/arch/arm64/kernel/entry-ftrace.S
+- sources/linux/arch/arm64/kernel/entry.S
+- sources/linux/arch/arm64/kernel/fpsimd.c
+- sources/linux/arch/arm64/kernel/ftrace.c
+- sources/linux/arch/arm64/kernel/head.S
+- sources/linux/arch/arm64/kernel/hibernate-asm.S
+- sources/linux/arch/arm64/kernel/hibernate.c
+- sources/linux/arch/arm64/kernel/hw_breakpoint.c
+- sources/linux/arch/arm64/kernel/hyp-stub.S
+- sources/linux/arch/arm64/kernel/idle.c
+- sources/linux/arch/arm64/kernel/image-vars.h
+- sources/linux/arch/arm64/kernel/image.h
+- sources/linux/arch/arm64/kernel/io.c
+- sources/linux/arch/arm64/kernel/irq.c
+- sources/linux/arch/arm64/kernel/jump_label.c
+- sources/linux/arch/arm64/kernel/kaslr.c
+- sources/linux/arch/arm64/kernel/kexec_image.c
+- sources/linux/arch/arm64/kernel/kgdb.c
+- sources/linux/arch/arm64/kernel/kuser32.S
+- sources/linux/arch/arm64/kernel/machine_kexec.c
+- sources/linux/arch/arm64/kernel/machine_kexec_file.c
+- sources/linux/arch/arm64/kernel/module-plts.c
+- sources/linux/arch/arm64/kernel/module.c
+- sources/linux/arch/arm64/kernel/mpam.c
+- sources/linux/arch/arm64/kernel/mte.c
+- sources/linux/arch/arm64/kernel/paravirt.c
+- sources/linux/arch/arm64/kernel/patching.c
+- sources/linux/arch/arm64/kernel/pci.c
+- sources/linux/arch/arm64/kernel/perf_callchain.c
+- sources/linux/arch/arm64/kernel/perf_regs.c
+- sources/linux/arch/arm64/kernel/pointer_auth.c
+- sources/linux/arch/arm64/kernel/process.c
+- sources/linux/arch/arm64/kernel/proton-pack.c
+- sources/linux/arch/arm64/kernel/psci.c
+- sources/linux/arch/arm64/kernel/ptrace.c
+- sources/linux/arch/arm64/kernel/reloc_test_core.c
+- sources/linux/arch/arm64/kernel/reloc_test_syms.S
+- sources/linux/arch/arm64/kernel/relocate_kernel.S
+- sources/linux/arch/arm64/kernel/return_address.c
+- sources/linux/arch/arm64/kernel/rsi.c
+- sources/linux/arch/arm64/kernel/sdei.c
+- sources/linux/arch/arm64/kernel/setup.c
+- sources/linux/arch/arm64/kernel/signal.c
+- sources/linux/arch/arm64/kernel/signal32.c
+- sources/linux/arch/arm64/kernel/sigreturn32.S
+- sources/linux/arch/arm64/kernel/sleep.S
+- sources/linux/arch/arm64/kernel/smccc-call.S
+- sources/linux/arch/arm64/kernel/smp.c
+- sources/linux/arch/arm64/kernel/smp_spin_table.c
+- sources/linux/arch/arm64/kernel/stacktrace.c
+- sources/linux/arch/arm64/kernel/static_call.c
+- sources/linux/arch/arm64/kernel/suspend.c
+- sources/linux/arch/arm64/kernel/sys.c
+- sources/linux/arch/arm64/kernel/sys32.c
+- sources/linux/arch/arm64/kernel/sys_compat.c
+- sources/linux/arch/arm64/kernel/syscall.c
+- sources/linux/arch/arm64/kernel/time.c
+- sources/linux/arch/arm64/kernel/topology.c
+- sources/linux/arch/arm64/kernel/trace-events-emulation.h
+- sources/linux/arch/arm64/kernel/traps.c
+- sources/linux/arch/arm64/kernel/vdso-wrap.S
+- sources/linux/arch/arm64/kernel/vdso.c
+- sources/linux/arch/arm64/kernel/vdso32-wrap.S
+- sources/linux/arch/arm64/kernel/vmcore_info.c
+- sources/linux/arch/arm64/kernel/vmlinux.lds.S
+- sources/linux/arch/arm64/kernel/watchdog_hld.c
+
+## Child Folders
+- pi
+- probes
+- vdso
+- vdso32

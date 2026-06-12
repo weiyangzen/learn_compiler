@@ -1,0 +1,65 @@
+{
+  "generated_date": "2026-06-12",
+  "last_verified": "2026-06-12T12:10:43+08:00",
+  "git": {
+    "remote": "git@github.com:weiyangzen/learn_compiler.git",
+    "branch": "main",
+    "fetch_all_prune": "completed",
+    "merge_ff_only_origin_main": "fast_forward",
+    "head": "545c4024016c2c7c2f1ac5c16325246a0bd9baf1",
+    "origin_main": "545c4024016c2c7c2f1ac5c16325246a0bd9baf1",
+    "conflicts": 0,
+    "local_research_backup": ".tmp_remote_merge_backup_20260612T115915"
+  },
+  "subset_a": {
+    "artifact_root": "Docs/researches",
+    "source": "tracked_origin_main",
+    "work_items_total": 12801,
+    "work_items_accepted": 12801,
+    "work_items_not_researched": 0,
+    "work_items_worker_produced_pending_master": 0,
+    "produced_progress": "12801/12801 (100.00%)",
+    "acceptance_progress": "12801/12801 (100.00%)",
+    "file_index_rows": 157279,
+    "file_index_bad_rows": 0,
+    "folder_index_rows": 12297,
+    "folder_index_bad_rows": 0,
+    "missing_or_tiny_file_reports": 0,
+    "missing_or_tiny_folder_reports": 0,
+    "source_roots_total": 19,
+    "source_roots_present": 19
+  },
+  "subset_b": {
+    "artifact_root": "Docs/researches",
+    "source": "local_master_worker_reports_merged_from_backup",
+    "work_items_total": 11064,
+    "work_items_accepted": 11064,
+    "work_items_not_researched": 0,
+    "work_items_worker_produced_pending_master": 0,
+    "produced_progress": "11064/11064 (100.00%)",
+    "acceptance_progress": "11064/11064 (100.00%)",
+    "file_index_rows": 313461,
+    "file_index_bad_rows": 0,
+    "folder_index_rows": 28793,
+    "folder_index_bad_rows": 0,
+    "missing_or_tiny_file_reports": 0,
+    "missing_or_tiny_folder_reports": 0
+  },
+  "combined_closeout": {
+    "proven": true,
+    "combined_source_paths": 470740,
+    "source_path_overlap": 0,
+    "combined_work_items_total": 23865,
+    "combined_work_items_accepted": 23865,
+    "combined_produced_progress": "23865/23865 (100.00%)",
+    "combined_acceptance_progress": "23865/23865 (100.00%)",
+    "combined_file_index": "Docs/researches/combined_file_research_index.tsv",
+    "combined_folder_index": "Docs/researches/combined_folder_research_index.tsv",
+    "combined_folder_rows": 41090
+  },
+  "runtime": {
+    "learn_compiler_research_cron_entries": 0,
+    "learn_compiler_research_tmux_sessions": 0,
+    "learn_compiler_research_worker_processes": 0
+  }
+}

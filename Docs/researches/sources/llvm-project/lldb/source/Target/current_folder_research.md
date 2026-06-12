@@ -1,0 +1,87 @@
+# Folder Research: sources/llvm-project/lldb/source/Target
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 76
+- recursive_file_count: 76
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/lldb/source/Target/ABI.cpp
+- sources/llvm-project/lldb/source/Target/AssertFrameRecognizer.cpp
+- sources/llvm-project/lldb/source/Target/BorrowedStackFrame.cpp
+- sources/llvm-project/lldb/source/Target/CMakeLists.txt
+- sources/llvm-project/lldb/source/Target/CoreFileMemoryRanges.cpp
+- sources/llvm-project/lldb/source/Target/DynamicRegisterInfo.cpp
+- sources/llvm-project/lldb/source/Target/ExecutionContext.cpp
+- sources/llvm-project/lldb/source/Target/InstrumentationRuntime.cpp
+- sources/llvm-project/lldb/source/Target/InstrumentationRuntimeStopInfo.cpp
+- sources/llvm-project/lldb/source/Target/JITLoader.cpp
+- sources/llvm-project/lldb/source/Target/JITLoaderList.cpp
+- sources/llvm-project/lldb/source/Target/Language.cpp
+- sources/llvm-project/lldb/source/Target/LanguageRuntime.cpp
+- sources/llvm-project/lldb/source/Target/Memory.cpp
+- sources/llvm-project/lldb/source/Target/MemoryHistory.cpp
+- sources/llvm-project/lldb/source/Target/MemoryRegionInfo.cpp
+- sources/llvm-project/lldb/source/Target/MemoryTagMap.cpp
+- sources/llvm-project/lldb/source/Target/ModuleCache.cpp
+- sources/llvm-project/lldb/source/Target/OperatingSystem.cpp
+- sources/llvm-project/lldb/source/Target/PathMappingList.cpp
+- sources/llvm-project/lldb/source/Target/Platform.cpp
+- sources/llvm-project/lldb/source/Target/Process.cpp
+- sources/llvm-project/lldb/source/Target/ProcessTrace.cpp
+- sources/llvm-project/lldb/source/Target/Queue.cpp
+- sources/llvm-project/lldb/source/Target/QueueItem.cpp
+- sources/llvm-project/lldb/source/Target/QueueList.cpp
+- sources/llvm-project/lldb/source/Target/RegisterContext.cpp
+- sources/llvm-project/lldb/source/Target/RegisterContextUnwind.cpp
+- sources/llvm-project/lldb/source/Target/RegisterFlags.cpp
+- sources/llvm-project/lldb/source/Target/RegisterNumber.cpp
+- sources/llvm-project/lldb/source/Target/RemoteAwarePlatform.cpp
+- sources/llvm-project/lldb/source/Target/ScriptedThreadPlan.cpp
+- sources/llvm-project/lldb/source/Target/SectionLoadHistory.cpp
+- sources/llvm-project/lldb/source/Target/SectionLoadList.cpp
+- sources/llvm-project/lldb/source/Target/StackFrame.cpp
+- sources/llvm-project/lldb/source/Target/StackFrameList.cpp
+- sources/llvm-project/lldb/source/Target/StackFrameRecognizer.cpp
+- sources/llvm-project/lldb/source/Target/StackID.cpp
+- sources/llvm-project/lldb/source/Target/Statistics.cpp
+- sources/llvm-project/lldb/source/Target/StopInfo.cpp
+- sources/llvm-project/lldb/source/Target/StructuredDataPlugin.cpp
+- sources/llvm-project/lldb/source/Target/SyntheticFrameProvider.cpp
+- sources/llvm-project/lldb/source/Target/SystemRuntime.cpp
+- sources/llvm-project/lldb/source/Target/Target.cpp
+- sources/llvm-project/lldb/source/Target/TargetList.cpp
+- sources/llvm-project/lldb/source/Target/TargetProperties.td
+- sources/llvm-project/lldb/source/Target/Thread.cpp
+- sources/llvm-project/lldb/source/Target/ThreadCollection.cpp
+- sources/llvm-project/lldb/source/Target/ThreadList.cpp
+- sources/llvm-project/lldb/source/Target/ThreadPlan.cpp
+- sources/llvm-project/lldb/source/Target/ThreadPlanBase.cpp
+- sources/llvm-project/lldb/source/Target/ThreadPlanCallFunction.cpp
+- sources/llvm-project/lldb/source/Target/ThreadPlanCallFunctionUsingABI.cpp
+- sources/llvm-project/lldb/source/Target/ThreadPlanCallOnFunctionExit.cpp
+- sources/llvm-project/lldb/source/Target/ThreadPlanCallUserExpression.cpp
+- sources/llvm-project/lldb/source/Target/ThreadPlanRunToAddress.cpp
+- sources/llvm-project/lldb/source/Target/ThreadPlanShouldStopHere.cpp
+- sources/llvm-project/lldb/source/Target/ThreadPlanSingleThreadTimeout.cpp
+- sources/llvm-project/lldb/source/Target/ThreadPlanStack.cpp
+- sources/llvm-project/lldb/source/Target/ThreadPlanStepInRange.cpp
+- sources/llvm-project/lldb/source/Target/ThreadPlanStepInstruction.cpp
+- sources/llvm-project/lldb/source/Target/ThreadPlanStepOut.cpp
+- sources/llvm-project/lldb/source/Target/ThreadPlanStepOverBreakpoint.cpp
+- sources/llvm-project/lldb/source/Target/ThreadPlanStepOverRange.cpp
+- sources/llvm-project/lldb/source/Target/ThreadPlanStepRange.cpp
+- sources/llvm-project/lldb/source/Target/ThreadPlanStepThrough.cpp
+- sources/llvm-project/lldb/source/Target/ThreadPlanStepUntil.cpp
+- sources/llvm-project/lldb/source/Target/ThreadPlanTracer.cpp
+- sources/llvm-project/lldb/source/Target/ThreadSpec.cpp
+- sources/llvm-project/lldb/source/Target/Trace.cpp
+- sources/llvm-project/lldb/source/Target/TraceCursor.cpp
+- sources/llvm-project/lldb/source/Target/TraceDumper.cpp
+- sources/llvm-project/lldb/source/Target/TraceExporter.cpp
+- sources/llvm-project/lldb/source/Target/UnixSignals.cpp
+- sources/llvm-project/lldb/source/Target/UnwindAssembly.cpp
+- sources/llvm-project/lldb/source/Target/UnwindLLDB.cpp
+
+## Child Folders

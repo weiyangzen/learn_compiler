@@ -1,0 +1,119 @@
+# Folder Research: sources/cmake/Tests/RunCMake/string
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 105
+- recursive_file_count: 108
+- direct_child_folder_count: 3
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/string/Append.cmake
+- sources/cmake/Tests/RunCMake/string/AppendNoArgs-result.txt
+- sources/cmake/Tests/RunCMake/string/AppendNoArgs-stderr.txt
+- sources/cmake/Tests/RunCMake/string/AppendNoArgs.cmake
+- sources/cmake/Tests/RunCMake/string/CMP0186.cmake
+- sources/cmake/Tests/RunCMake/string/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/string/CaseUTF-8.cmake
+- sources/cmake/Tests/RunCMake/string/Concat.cmake
+- sources/cmake/Tests/RunCMake/string/ConcatNoArgs-result.txt
+- sources/cmake/Tests/RunCMake/string/ConcatNoArgs-stderr.txt
+- sources/cmake/Tests/RunCMake/string/ConcatNoArgs.cmake
+- sources/cmake/Tests/RunCMake/string/GenexpStrip.cmake
+- sources/cmake/Tests/RunCMake/string/Hex.cmake
+- sources/cmake/Tests/RunCMake/string/HexNotEnoughArgs-result.txt
+- sources/cmake/Tests/RunCMake/string/HexNotEnoughArgs-stderr.txt
+- sources/cmake/Tests/RunCMake/string/HexNotEnoughArgs.cmake
+- sources/cmake/Tests/RunCMake/string/HexTooManyArgs-result.txt
+- sources/cmake/Tests/RunCMake/string/HexTooManyArgs-stderr.txt
+- sources/cmake/Tests/RunCMake/string/HexTooManyArgs.cmake
+- sources/cmake/Tests/RunCMake/string/JSON.cmake
+- sources/cmake/Tests/RunCMake/string/JSONBadJson-result.txt
+- sources/cmake/Tests/RunCMake/string/JSONBadJson-stderr.txt
+- sources/cmake/Tests/RunCMake/string/JSONBadJson.cmake
+- sources/cmake/Tests/RunCMake/string/JSONNoArgs-result.txt
+- sources/cmake/Tests/RunCMake/string/JSONNoArgs-stderr.txt
+- sources/cmake/Tests/RunCMake/string/JSONNoArgs.cmake
+- sources/cmake/Tests/RunCMake/string/JSONNoJson-result.txt
+- sources/cmake/Tests/RunCMake/string/JSONNoJson-stderr.txt
+- sources/cmake/Tests/RunCMake/string/JSONNoJson.cmake
+- sources/cmake/Tests/RunCMake/string/JSONOneArg-result.txt
+- sources/cmake/Tests/RunCMake/string/JSONOneArg-stderr.txt
+- sources/cmake/Tests/RunCMake/string/JSONOneArg.cmake
+- sources/cmake/Tests/RunCMake/string/JSONWrongMode-result.txt
+- sources/cmake/Tests/RunCMake/string/JSONWrongMode-stderr.txt
+- sources/cmake/Tests/RunCMake/string/JSONWrongMode.cmake
+- sources/cmake/Tests/RunCMake/string/Join.cmake
+- sources/cmake/Tests/RunCMake/string/JoinNoArgs-result.txt
+- sources/cmake/Tests/RunCMake/string/JoinNoArgs-stderr.txt
+- sources/cmake/Tests/RunCMake/string/JoinNoArgs.cmake
+- sources/cmake/Tests/RunCMake/string/JoinNoVar-result.txt
+- sources/cmake/Tests/RunCMake/string/JoinNoVar-stderr.txt
+- sources/cmake/Tests/RunCMake/string/JoinNoVar.cmake
+- sources/cmake/Tests/RunCMake/string/Prepend.cmake
+- sources/cmake/Tests/RunCMake/string/PrependNoArgs-result.txt
+- sources/cmake/Tests/RunCMake/string/PrependNoArgs-stderr.txt
+- sources/cmake/Tests/RunCMake/string/PrependNoArgs.cmake
+- sources/cmake/Tests/RunCMake/string/RegexClear-stderr.txt
+- sources/cmake/Tests/RunCMake/string/RegexClear.cmake
+- sources/cmake/Tests/RunCMake/string/RegexEmptyMatch.cmake
+- sources/cmake/Tests/RunCMake/string/RegexMatch.cmake
+- sources/cmake/Tests/RunCMake/string/RegexMultiMatchClear-stderr.txt
+- sources/cmake/Tests/RunCMake/string/RegexMultiMatchClear.cmake
+- sources/cmake/Tests/RunCMake/string/Repeat.cmake
+- sources/cmake/Tests/RunCMake/string/RepeatNegativeCount-result.txt
+- sources/cmake/Tests/RunCMake/string/RepeatNegativeCount-stderr.txt
+- sources/cmake/Tests/RunCMake/string/RepeatNegativeCount.cmake
+- sources/cmake/Tests/RunCMake/string/RepeatNoArgs-result.txt
+- sources/cmake/Tests/RunCMake/string/RepeatNoArgs-stderr.txt
+- sources/cmake/Tests/RunCMake/string/RepeatNoArgs.cmake
+- sources/cmake/Tests/RunCMake/string/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/string/Timestamp-result.txt
+- sources/cmake/Tests/RunCMake/string/Timestamp-stderr.txt
+- sources/cmake/Tests/RunCMake/string/Timestamp.cmake
+- sources/cmake/Tests/RunCMake/string/Timestamp2038-stderr.txt
+- sources/cmake/Tests/RunCMake/string/Timestamp2038.cmake
+- sources/cmake/Tests/RunCMake/string/TimestampEmpty-result.txt
+- sources/cmake/Tests/RunCMake/string/TimestampEmpty-stderr.txt
+- sources/cmake/Tests/RunCMake/string/TimestampEmpty.cmake
+- sources/cmake/Tests/RunCMake/string/TimestampInvalid-result.txt
+- sources/cmake/Tests/RunCMake/string/TimestampInvalid-stderr.txt
+- sources/cmake/Tests/RunCMake/string/TimestampInvalid.cmake
+- sources/cmake/Tests/RunCMake/string/TimestampInvalid2-result.txt
+- sources/cmake/Tests/RunCMake/string/TimestampInvalid2-stderr.txt
+- sources/cmake/Tests/RunCMake/string/TimestampInvalid2.cmake
+- sources/cmake/Tests/RunCMake/string/UTF-16BE-stderr.txt
+- sources/cmake/Tests/RunCMake/string/UTF-16BE.cmake
+- sources/cmake/Tests/RunCMake/string/UTF-16BE.txt
+- sources/cmake/Tests/RunCMake/string/UTF-16LE-stderr.txt
+- sources/cmake/Tests/RunCMake/string/UTF-16LE.cmake
+- sources/cmake/Tests/RunCMake/string/UTF-16LE.txt
+- sources/cmake/Tests/RunCMake/string/UTF-32BE-stderr.txt
+- sources/cmake/Tests/RunCMake/string/UTF-32BE.cmake
+- sources/cmake/Tests/RunCMake/string/UTF-32BE.txt
+- sources/cmake/Tests/RunCMake/string/UTF-32LE-stderr.txt
+- sources/cmake/Tests/RunCMake/string/UTF-32LE.cmake
+- sources/cmake/Tests/RunCMake/string/UTF-32LE.txt
+- sources/cmake/Tests/RunCMake/string/Uuid.cmake
+- sources/cmake/Tests/RunCMake/string/UuidBadNamespace-result.txt
+- sources/cmake/Tests/RunCMake/string/UuidBadNamespace-stderr.txt
+- sources/cmake/Tests/RunCMake/string/UuidBadNamespace.cmake
+- sources/cmake/Tests/RunCMake/string/UuidBadType-result.txt
+- sources/cmake/Tests/RunCMake/string/UuidBadType-stderr.txt
+- sources/cmake/Tests/RunCMake/string/UuidBadType.cmake
+- sources/cmake/Tests/RunCMake/string/UuidMissingNameValue-result.txt
+- sources/cmake/Tests/RunCMake/string/UuidMissingNameValue-stderr.txt
+- sources/cmake/Tests/RunCMake/string/UuidMissingNameValue.cmake
+- sources/cmake/Tests/RunCMake/string/UuidMissingNamespace-result.txt
+- sources/cmake/Tests/RunCMake/string/UuidMissingNamespace-stderr.txt
+- sources/cmake/Tests/RunCMake/string/UuidMissingNamespace.cmake
+- sources/cmake/Tests/RunCMake/string/UuidMissingNamespaceValue-result.txt
+- sources/cmake/Tests/RunCMake/string/UuidMissingNamespaceValue-stderr.txt
+- sources/cmake/Tests/RunCMake/string/UuidMissingNamespaceValue.cmake
+- sources/cmake/Tests/RunCMake/string/UuidMissingTypeValue-result.txt
+- sources/cmake/Tests/RunCMake/string/UuidMissingTypeValue-stderr.txt
+- sources/cmake/Tests/RunCMake/string/UuidMissingTypeValue.cmake
+
+## Child Folders
+- cmake
+- json
+- subdir

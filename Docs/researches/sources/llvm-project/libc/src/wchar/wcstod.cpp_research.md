@@ -1,0 +1,22 @@
+# Research: sources/llvm-project/libc/src/wchar/wcstod.cpp
+
+## Purpose
+Implements `wcstod`, which parses a wide string as double, inside `LIBC_NAMESPACE_DECL` using the LLVM libc entrypoint macro.
+
+## Important APIs/Data Structures
+Primary callable(s): `double wcstod(const wchar_t *__restrict str, wchar_t **__restrict str_end)`.
+
+## Control Flow
+delegates to internal::strtofloatingpoint<double>, propagates any parsing error to libc_errno, updates str_end from parsed_len, and returns result.value. Error paths update `libc_errno` before returning the public failure value.
+
+## Dependencies
+Includes: `src/wchar/wcstod.h`, `src/__support/common.h`, `src/__support/libc_errno.h`, `src/__support/macros/config.h`, `src/__support/str_to_float.h`.
+
+## Integration Points
+Pairs with `sources/llvm-project/libc/src/wchar/wcstod.h`; the symbol is built as a libc wchar entrypoint and may be referenced by generated public `<wchar.h>` declarations.
+
+## Risks
+Main risks are C/POSIX semantic edge cases: NUL handling, truncation return values, restartable conversion state, errno propagation, and overlap or buffer-size assumptions.
+
+## Test/Build Signals
+Expected signals are libc wchar unit tests plus successful entrypoint compilation. Boundary tests should cover empty strings, zero sizes, null-state conversions, errno paths, and exact truncation behavior where applicable.

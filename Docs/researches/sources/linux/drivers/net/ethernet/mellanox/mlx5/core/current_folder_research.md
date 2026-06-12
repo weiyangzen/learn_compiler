@@ -1,0 +1,98 @@
+# Folder Research: sources/linux/drivers/net/ethernet/mellanox/mlx5/core
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 77
+- recursive_file_count: 410
+- direct_child_folder_count: 10
+
+## Direct Files
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/Kconfig
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/Makefile
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/alloc.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/cmd.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/cq.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/debugfs.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/dev.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/devlink.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/devlink.h
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/dpll.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/ecpf.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/ecpf.h
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/en.h
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/en_arfs.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/en_common.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/en_dcbnl.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/en_dim.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/en_ethtool.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/en_fs.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/en_fs_ethtool.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/en_main.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/en_rep.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/en_rep.h
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/en_rx.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/en_selftest.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/en_stats.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/en_stats.h
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/en_tc.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/en_tc.h
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/en_tx.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/en_txrx.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/eq.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/eswitch.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/eswitch.h
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/eswitch_offloads.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/eswitch_offloads_termtbl.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/events.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/fs_cmd.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/fs_cmd.h
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/fs_core.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/fs_core.h
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/fs_counters.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/fs_ft_pool.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/fs_ft_pool.h
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/fs_pool.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/fs_pool.h
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/fw.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/fw_reset.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/fw_reset.h
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/health.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/hwmon.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/hwmon.h
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/irq_affinity.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/main.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/mcg.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/mlx5_core.h
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/mlx5_irq.h
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/mr.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/pagealloc.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/pci_irq.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/pci_irq.h
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/pd.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/port.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/qos.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/qos.h
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/rdma.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/rdma.h
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/rl.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/sh_devlink.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/sh_devlink.h
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/sriov.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/transobj.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/uar.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/vport.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/wc.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/wq.c
+- sources/linux/drivers/net/ethernet/mellanox/mlx5/core/wq.h
+
+## Child Folders
+- diag
+- en
+- en_accel
+- esw
+- fpga
+- ipoib
+- lag
+- lib
+- sf
+- steering

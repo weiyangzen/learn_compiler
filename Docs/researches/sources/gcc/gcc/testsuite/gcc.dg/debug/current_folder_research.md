@@ -1,0 +1,91 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.dg/debug
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 76
+- recursive_file_count: 336
+- direct_child_folder_count: 4
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.dg/debug/20000503-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/20010207-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/20011223-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/20020104-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/20020220-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/20020224-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/20020327-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/20030605-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/20031231-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/20041023-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/20041219-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/20050907-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/const-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/const-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/const-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/crash1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/debug-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/debug-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/debug-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/debug-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/debug-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/debug-6.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/debug-7.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/dwarf2-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/dwarf2-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/enum-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr104337.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr112718.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr16676.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr26881.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr29558.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr29609-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr29609-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr32610.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr33316.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr36690-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr36690-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr36690-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr37616.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr39412.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr41264-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr41343-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr41717.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr41893-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr41893-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr42244.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr42767.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr43972.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr45849.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr46409.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr46782.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr47498.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr47501.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr49032.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr49294.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr49522.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr55730.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr57351.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr65771.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr66068.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr66432.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr78587.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr80321.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr85252.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr89704.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/pr97714.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/redecl-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/redecl-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/redecl-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/redecl-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/redecl-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/tls-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/trivial.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/vta-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/vta-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/vta-3.c
+
+## Child Folders
+- btf
+- codeview
+- ctf
+- dwarf2

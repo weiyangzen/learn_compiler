@@ -1,0 +1,93 @@
+# Folder Research: sources/linux/drivers/pwm
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 82
+- recursive_file_count: 82
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/pwm/Kconfig
+- sources/linux/drivers/pwm/Makefile
+- sources/linux/drivers/pwm/core.c
+- sources/linux/drivers/pwm/pwm-ab8500.c
+- sources/linux/drivers/pwm/pwm-adp5585.c
+- sources/linux/drivers/pwm/pwm-airoha.c
+- sources/linux/drivers/pwm/pwm-apple.c
+- sources/linux/drivers/pwm/pwm-argon-fan-hat.c
+- sources/linux/drivers/pwm/pwm-atmel-hlcdc.c
+- sources/linux/drivers/pwm/pwm-atmel-tcb.c
+- sources/linux/drivers/pwm/pwm-atmel.c
+- sources/linux/drivers/pwm/pwm-axi-pwmgen.c
+- sources/linux/drivers/pwm/pwm-bcm-iproc.c
+- sources/linux/drivers/pwm/pwm-bcm-kona.c
+- sources/linux/drivers/pwm/pwm-bcm2835.c
+- sources/linux/drivers/pwm/pwm-berlin.c
+- sources/linux/drivers/pwm/pwm-brcmstb.c
+- sources/linux/drivers/pwm/pwm-clk.c
+- sources/linux/drivers/pwm/pwm-clps711x.c
+- sources/linux/drivers/pwm/pwm-crc.c
+- sources/linux/drivers/pwm/pwm-cros-ec.c
+- sources/linux/drivers/pwm/pwm-dwc-core.c
+- sources/linux/drivers/pwm/pwm-dwc.c
+- sources/linux/drivers/pwm/pwm-dwc.h
+- sources/linux/drivers/pwm/pwm-ep93xx.c
+- sources/linux/drivers/pwm/pwm-fsl-ftm.c
+- sources/linux/drivers/pwm/pwm-gpio.c
+- sources/linux/drivers/pwm/pwm-hibvt.c
+- sources/linux/drivers/pwm/pwm-img.c
+- sources/linux/drivers/pwm/pwm-imx-tpm.c
+- sources/linux/drivers/pwm/pwm-imx1.c
+- sources/linux/drivers/pwm/pwm-imx27.c
+- sources/linux/drivers/pwm/pwm-intel-lgm.c
+- sources/linux/drivers/pwm/pwm-iqs620a.c
+- sources/linux/drivers/pwm/pwm-jz4740.c
+- sources/linux/drivers/pwm/pwm-keembay.c
+- sources/linux/drivers/pwm/pwm-loongson.c
+- sources/linux/drivers/pwm/pwm-lp3943.c
+- sources/linux/drivers/pwm/pwm-lpc18xx-sct.c
+- sources/linux/drivers/pwm/pwm-lpc32xx.c
+- sources/linux/drivers/pwm/pwm-lpss-pci.c
+- sources/linux/drivers/pwm/pwm-lpss-platform.c
+- sources/linux/drivers/pwm/pwm-lpss.c
+- sources/linux/drivers/pwm/pwm-lpss.h
+- sources/linux/drivers/pwm/pwm-max7360.c
+- sources/linux/drivers/pwm/pwm-mc33xs2410.c
+- sources/linux/drivers/pwm/pwm-mediatek.c
+- sources/linux/drivers/pwm/pwm-meson.c
+- sources/linux/drivers/pwm/pwm-microchip-core.c
+- sources/linux/drivers/pwm/pwm-mtk-disp.c
+- sources/linux/drivers/pwm/pwm-mxs.c
+- sources/linux/drivers/pwm/pwm-ntxec.c
+- sources/linux/drivers/pwm/pwm-omap-dmtimer.c
+- sources/linux/drivers/pwm/pwm-pca9685.c
+- sources/linux/drivers/pwm/pwm-pxa.c
+- sources/linux/drivers/pwm/pwm-raspberrypi-poe.c
+- sources/linux/drivers/pwm/pwm-rcar.c
+- sources/linux/drivers/pwm/pwm-renesas-tpu.c
+- sources/linux/drivers/pwm/pwm-rockchip.c
+- sources/linux/drivers/pwm/pwm-rz-mtu3.c
+- sources/linux/drivers/pwm/pwm-rzg2l-gpt.c
+- sources/linux/drivers/pwm/pwm-samsung.c
+- sources/linux/drivers/pwm/pwm-sifive.c
+- sources/linux/drivers/pwm/pwm-sl28cpld.c
+- sources/linux/drivers/pwm/pwm-sophgo-sg2042.c
+- sources/linux/drivers/pwm/pwm-spear.c
+- sources/linux/drivers/pwm/pwm-sprd.c
+- sources/linux/drivers/pwm/pwm-sti.c
+- sources/linux/drivers/pwm/pwm-stm32-lp.c
+- sources/linux/drivers/pwm/pwm-stm32.c
+- sources/linux/drivers/pwm/pwm-stmpe.c
+- sources/linux/drivers/pwm/pwm-sun4i.c
+- sources/linux/drivers/pwm/pwm-sunplus.c
+- sources/linux/drivers/pwm/pwm-tegra.c
+- sources/linux/drivers/pwm/pwm-tiecap.c
+- sources/linux/drivers/pwm/pwm-tiehrpwm.c
+- sources/linux/drivers/pwm/pwm-twl-led.c
+- sources/linux/drivers/pwm/pwm-twl.c
+- sources/linux/drivers/pwm/pwm-visconti.c
+- sources/linux/drivers/pwm/pwm-vt8500.c
+- sources/linux/drivers/pwm/pwm-xilinx.c
+- sources/linux/drivers/pwm/pwm_th1520.rs
+
+## Child Folders

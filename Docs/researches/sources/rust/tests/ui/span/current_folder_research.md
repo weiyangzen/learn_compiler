@@ -1,0 +1,111 @@
+# Folder Research: sources/rust/tests/ui/span
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 99
+- recursive_file_count: 101
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/rust/tests/ui/span/E0046.rs
+- sources/rust/tests/ui/span/E0072.rs
+- sources/rust/tests/ui/span/E0204.rs
+- sources/rust/tests/ui/span/E0493.rs
+- sources/rust/tests/ui/span/E0537.rs
+- sources/rust/tests/ui/span/E0539.rs
+- sources/rust/tests/ui/span/E0805.rs
+- sources/rust/tests/ui/span/borrowck-borrow-overloaded-auto-deref-mut.rs
+- sources/rust/tests/ui/span/borrowck-borrow-overloaded-deref-mut.rs
+- sources/rust/tests/ui/span/borrowck-call-is-borrow-issue-12224.rs
+- sources/rust/tests/ui/span/borrowck-call-method-from-mut-aliasable.rs
+- sources/rust/tests/ui/span/borrowck-fn-in-const-b.rs
+- sources/rust/tests/ui/span/borrowck-let-suggestion-suffixes.rs
+- sources/rust/tests/ui/span/borrowck-object-mutability.rs
+- sources/rust/tests/ui/span/borrowck-ref-into-rvalue.rs
+- sources/rust/tests/ui/span/coerce-suggestions.rs
+- sources/rust/tests/ui/span/destructor-restrictions.rs
+- sources/rust/tests/ui/span/drop-location-span-error-rust-2021-incompatible-closure-captures-93117.rs
+- sources/rust/tests/ui/span/drop-location-span-error-rust-2021-incompatible-closure-captures-96258.rs
+- sources/rust/tests/ui/span/dropck-object-cycle.rs
+- sources/rust/tests/ui/span/dropck_arr_cycle_checked.rs
+- sources/rust/tests/ui/span/dropck_direct_cycle_with_drop.rs
+- sources/rust/tests/ui/span/dropck_misc_variants.rs
+- sources/rust/tests/ui/span/dropck_vec_cycle_checked.rs
+- sources/rust/tests/ui/span/gated-features-attr-spans.rs
+- sources/rust/tests/ui/span/impl-wrong-item-for-trait.rs
+- sources/rust/tests/ui/span/import-ty-params.rs
+- sources/rust/tests/ui/span/issue-107353.rs
+- sources/rust/tests/ui/span/issue-11925.rs
+- sources/rust/tests/ui/span/issue-23338-locals-die-before-temps-of-body.rs
+- sources/rust/tests/ui/span/issue-23729.rs
+- sources/rust/tests/ui/span/issue-23827.rs
+- sources/rust/tests/ui/span/issue-24356.rs
+- sources/rust/tests/ui/span/issue-24690.rs
+- sources/rust/tests/ui/span/issue-24805-dropck-child-has-items-via-parent.rs
+- sources/rust/tests/ui/span/issue-24805-dropck-trait-has-items.rs
+- sources/rust/tests/ui/span/issue-24895-copy-clone-dropck.rs
+- sources/rust/tests/ui/span/issue-25199.rs
+- sources/rust/tests/ui/span/issue-26656.rs
+- sources/rust/tests/ui/span/issue-27522.rs
+- sources/rust/tests/ui/span/issue-29106.rs
+- sources/rust/tests/ui/span/issue-29595.rs
+- sources/rust/tests/ui/span/issue-33884.rs
+- sources/rust/tests/ui/span/issue-34264.rs
+- sources/rust/tests/ui/span/issue-35987.rs
+- sources/rust/tests/ui/span/issue-36537.rs
+- sources/rust/tests/ui/span/issue-37767.rs
+- sources/rust/tests/ui/span/issue-39018.rs
+- sources/rust/tests/ui/span/issue-39698.rs
+- sources/rust/tests/ui/span/issue-40157.rs
+- sources/rust/tests/ui/span/issue-42234-unknown-receiver-type.rs
+- sources/rust/tests/ui/span/issue-43927-non-ADT-derive.rs
+- sources/rust/tests/ui/span/issue-71363.rs
+- sources/rust/tests/ui/span/issue-81800.rs
+- sources/rust/tests/ui/span/issue28498-reject-ex1.rs
+- sources/rust/tests/ui/span/issue28498-reject-lifetime-param.rs
+- sources/rust/tests/ui/span/issue28498-reject-passed-to-fn.rs
+- sources/rust/tests/ui/span/issue28498-reject-trait-bound.rs
+- sources/rust/tests/ui/span/let-offset-of.rs
+- sources/rust/tests/ui/span/lint-unused-unsafe.rs
+- sources/rust/tests/ui/span/macro-span-caller-replacement.rs
+- sources/rust/tests/ui/span/macro-span-replacement.rs
+- sources/rust/tests/ui/span/macro-ty-params.rs
+- sources/rust/tests/ui/span/method-and-field-eager-resolution.rs
+- sources/rust/tests/ui/span/missing-unit-argument.rs
+- sources/rust/tests/ui/span/move-closure.rs
+- sources/rust/tests/ui/span/multiline-span-E0072.rs
+- sources/rust/tests/ui/span/multiline-span-simple.rs
+- sources/rust/tests/ui/span/multispan-import-lint.rs
+- sources/rust/tests/ui/span/mut-arg-hint.rs
+- sources/rust/tests/ui/span/mut-ptr-cant-outlive-ref.rs
+- sources/rust/tests/ui/span/mutability-suggestion-fullwidth-ampersand.rs
+- sources/rust/tests/ui/span/non-existing-module-import.rs
+- sources/rust/tests/ui/span/pub-struct-field.rs
+- sources/rust/tests/ui/span/range-2.rs
+- sources/rust/tests/ui/span/recursive-type-field.rs
+- sources/rust/tests/ui/span/regionck-unboxed-closure-lifetimes.rs
+- sources/rust/tests/ui/span/regions-close-over-borrowed-ref-in-obj.rs
+- sources/rust/tests/ui/span/regions-close-over-type-parameter-2.rs
+- sources/rust/tests/ui/span/regions-escape-loop-via-variable.rs
+- sources/rust/tests/ui/span/regions-escape-loop-via-vec.rs
+- sources/rust/tests/ui/span/regions-infer-borrow-scope-within-loop.rs
+- sources/rust/tests/ui/span/send-is-not-static-ensures-scoping.rs
+- sources/rust/tests/ui/span/send-is-not-static-std-sync-2.rs
+- sources/rust/tests/ui/span/send-is-not-static-std-sync.rs
+- sources/rust/tests/ui/span/slice-borrow.rs
+- sources/rust/tests/ui/span/span-extend-prev-while-multibyte.rs
+- sources/rust/tests/ui/span/suggestion-non-ascii.rs
+- sources/rust/tests/ui/span/suggestion-raw-68962.rs
+- sources/rust/tests/ui/span/transitive-dep-span.rs
+- sources/rust/tests/ui/span/type-annotations-needed-expr.rs
+- sources/rust/tests/ui/span/type-binding.rs
+- sources/rust/tests/ui/span/typo-suggestion.rs
+- sources/rust/tests/ui/span/unused-warning-point-at-identifier.rs
+- sources/rust/tests/ui/span/vec-macro-outlives-issue-15480.rs
+- sources/rust/tests/ui/span/vec-must-not-hide-type-from-dropck.rs
+- sources/rust/tests/ui/span/vec_refs_data_with_early_death.rs
+- sources/rust/tests/ui/span/visibility-ty-params.rs
+- sources/rust/tests/ui/span/wf-method-late-bound-regions.rs
+
+## Child Folders
+- auxiliary

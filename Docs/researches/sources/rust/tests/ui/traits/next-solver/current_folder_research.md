@@ -1,0 +1,126 @@
+# Folder Research: sources/rust/tests/ui/traits/next-solver
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 100
+- recursive_file_count: 273
+- direct_child_folder_count: 15
+
+## Direct Files
+- sources/rust/tests/ui/traits/next-solver/alias-bound-preference.rs
+- sources/rust/tests/ui/traits/next-solver/alias-bound-unsound.rs
+- sources/rust/tests/ui/traits/next-solver/alias-eq-in-canonical-response.rs
+- sources/rust/tests/ui/traits/next-solver/alias-sub.rs
+- sources/rust/tests/ui/traits/next-solver/ambiguous-impl-in-resolve.rs
+- sources/rust/tests/ui/traits/next-solver/array-default.rs
+- sources/rust/tests/ui/traits/next-solver/async.rs
+- sources/rust/tests/ui/traits/next-solver/auto-with-drop_tracking_mir.rs
+- sources/rust/tests/ui/traits/next-solver/borrowck-error.rs
+- sources/rust/tests/ui/traits/next-solver/builtin-fn-must-return-sized.rs
+- sources/rust/tests/ui/traits/next-solver/cast-checks-handling-projections.rs
+- sources/rust/tests/ui/traits/next-solver/closure-inference-guidance.rs
+- sources/rust/tests/ui/traits/next-solver/closure-signature-inference-2.rs
+- sources/rust/tests/ui/traits/next-solver/closure-signature-inference-hr-ambig-alias-naming-self.rs
+- sources/rust/tests/ui/traits/next-solver/closure-signature-inference.rs
+- sources/rust/tests/ui/traits/next-solver/closure-substs-ambiguity.rs
+- sources/rust/tests/ui/traits/next-solver/const-param-placeholder.rs
+- sources/rust/tests/ui/traits/next-solver/constrain-alias-goals-in-unsize.rs
+- sources/rust/tests/ui/traits/next-solver/coroutine.rs
+- sources/rust/tests/ui/traits/next-solver/deduce-ty-from-object.rs
+- sources/rust/tests/ui/traits/next-solver/dedup-regions.rs
+- sources/rust/tests/ui/traits/next-solver/deeply-nested-stalled-on-coroutines.rs
+- sources/rust/tests/ui/traits/next-solver/destruct.rs
+- sources/rust/tests/ui/traits/next-solver/dont-canonicalize-re-error.rs
+- sources/rust/tests/ui/traits/next-solver/dont-coerce-infer-to-dyn.rs
+- sources/rust/tests/ui/traits/next-solver/dont-elaborate-for-projections.rs
+- sources/rust/tests/ui/traits/next-solver/dont-ice-on-assoc-projection.rs
+- sources/rust/tests/ui/traits/next-solver/dont-ice-on-bad-transmute-in-typeck.rs
+- sources/rust/tests/ui/traits/next-solver/dont-loop-fulfill-on-region-constraints.rs
+- sources/rust/tests/ui/traits/next-solver/dont-normalize-proj-with-error.rs
+- sources/rust/tests/ui/traits/next-solver/dyn-any-dont-prefer-impl.rs
+- sources/rust/tests/ui/traits/next-solver/dyn-incompatibility.rs
+- sources/rust/tests/ui/traits/next-solver/elaborate-item-bounds.rs
+- sources/rust/tests/ui/traits/next-solver/escaping-bound-vars-in-writeback-normalization.rs
+- sources/rust/tests/ui/traits/next-solver/find-param-recursion-issue-152716.rs
+- sources/rust/tests/ui/traits/next-solver/float-canonical.rs
+- sources/rust/tests/ui/traits/next-solver/fn-trait-closure.rs
+- sources/rust/tests/ui/traits/next-solver/fn-trait.rs
+- sources/rust/tests/ui/traits/next-solver/forced-ambiguity-typenum-ice.rs
+- sources/rust/tests/ui/traits/next-solver/gat-wf.rs
+- sources/rust/tests/ui/traits/next-solver/global-cache-and-parallel-frontend.rs
+- sources/rust/tests/ui/traits/next-solver/global-param-env-after-norm.rs
+- sources/rust/tests/ui/traits/next-solver/higher-ranked-dyn-bounds.rs
+- sources/rust/tests/ui/traits/next-solver/int-var-alias-eq.rs
+- sources/rust/tests/ui/traits/next-solver/int-var-is-send.rs
+- sources/rust/tests/ui/traits/next-solver/issue-118950-root-region.rs
+- sources/rust/tests/ui/traits/next-solver/iter-filter-projection.rs
+- sources/rust/tests/ui/traits/next-solver/known-type-outlives-has-constraints.rs
+- sources/rust/tests/ui/traits/next-solver/lazy-nested-obligations-1.rs
+- sources/rust/tests/ui/traits/next-solver/lazy-nested-obligations-2.rs
+- sources/rust/tests/ui/traits/next-solver/lazy-nested-obligations-3.rs
+- sources/rust/tests/ui/traits/next-solver/more-object-bound.rs
+- sources/rust/tests/ui/traits/next-solver/nested-alias-bound.rs
+- sources/rust/tests/ui/traits/next-solver/nested-obligations-with-bound-vars-gat.rs
+- sources/rust/tests/ui/traits/next-solver/no-param-env-const-fold.rs
+- sources/rust/tests/ui/traits/next-solver/non-wf-candidate-behind-stalled-coroutine-1.rs
+- sources/rust/tests/ui/traits/next-solver/non-wf-candidate-behind-stalled-coroutine-2.rs
+- sources/rust/tests/ui/traits/next-solver/non-wf-candidate-behind-stalled-coroutine-3.rs
+- sources/rust/tests/ui/traits/next-solver/non-wf-ret.rs
+- sources/rust/tests/ui/traits/next-solver/normalize-capture-place-151579.rs
+- sources/rust/tests/ui/traits/next-solver/normalize-in-implied_outlives_bounds.rs
+- sources/rust/tests/ui/traits/next-solver/object-projection-with-param-env-bound-1.rs
+- sources/rust/tests/ui/traits/next-solver/object-projection-with-param-env-bound-2.rs
+- sources/rust/tests/ui/traits/next-solver/object-projection-with-unsatisfied-bound-1.rs
+- sources/rust/tests/ui/traits/next-solver/object-soundness-requires-generalization.rs
+- sources/rust/tests/ui/traits/next-solver/opportunistic-region-resolve.rs
+- sources/rust/tests/ui/traits/next-solver/overflow-plus-ambiguity-normalizes-to-response.rs
+- sources/rust/tests/ui/traits/next-solver/param-discr-kind.rs
+- sources/rust/tests/ui/traits/next-solver/pointee.rs
+- sources/rust/tests/ui/traits/next-solver/prefer-candidate-no-constraints.rs
+- sources/rust/tests/ui/traits/next-solver/prefer-param-env-on-ambiguity.rs
+- sources/rust/tests/ui/traits/next-solver/projection-discr-kind.rs
+- sources/rust/tests/ui/traits/next-solver/rpitit-cycle-due-to-rigid.rs
+- sources/rust/tests/ui/traits/next-solver/self-referential-closure-sig-1.rs
+- sources/rust/tests/ui/traits/next-solver/self-referential-closure-sig-3.rs
+- sources/rust/tests/ui/traits/next-solver/slice-match-byte-lit.rs
+- sources/rust/tests/ui/traits/next-solver/specialization-transmute.rs
+- sources/rust/tests/ui/traits/next-solver/specialization-unconstrained.rs
+- sources/rust/tests/ui/traits/next-solver/stall-num-var-auto-trait.rs
+- sources/rust/tests/ui/traits/next-solver/stalled-coroutine-obligations.rs
+- sources/rust/tests/ui/traits/next-solver/structural-resolve-field.rs
+- sources/rust/tests/ui/traits/next-solver/structurally-normalize-in-borrowck-field-projection.rs
+- sources/rust/tests/ui/traits/next-solver/supertrait-alias-1.rs
+- sources/rust/tests/ui/traits/next-solver/supertrait-alias-2.rs
+- sources/rust/tests/ui/traits/next-solver/supertrait-alias-3.rs
+- sources/rust/tests/ui/traits/next-solver/supertrait-alias-4.rs
+- sources/rust/tests/ui/traits/next-solver/transmute-from-async-closure.rs
+- sources/rust/tests/ui/traits/next-solver/try-example.rs
+- sources/rust/tests/ui/traits/next-solver/unevaluated-const-impl-trait-ref.rs
+- sources/rust/tests/ui/traits/next-solver/unevaluated_const_query_cycle.rs
+- sources/rust/tests/ui/traits/next-solver/unsafe-auto-trait-impl.rs
+- sources/rust/tests/ui/traits/next-solver/unsize-although-ambiguous.rs
+- sources/rust/tests/ui/traits/next-solver/unsize-goal-mismatch-2.rs
+- sources/rust/tests/ui/traits/next-solver/unsize-goal-mismatch.rs
+- sources/rust/tests/ui/traits/next-solver/unsize-good.rs
+- sources/rust/tests/ui/traits/next-solver/unsize-overflow.rs
+- sources/rust/tests/ui/traits/next-solver/unsound-region-obligation.rs
+- sources/rust/tests/ui/traits/next-solver/well-formed-in-relate.rs
+- sources/rust/tests/ui/traits/next-solver/winnow-specializing-impls.rs
+- sources/rust/tests/ui/traits/next-solver/writeback-predicate-bound-region.rs
+
+## Child Folders
+- alias-relate
+- assembly
+- canonical
+- coercion
+- coherence
+- cycles
+- diagnostics
+- fudge-inference
+- generalize
+- method
+- normalization-shadowing
+- normalize
+- opaques
+- overflow
+- typeck

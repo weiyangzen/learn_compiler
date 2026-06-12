@@ -1,0 +1,92 @@
+# Folder Research: sources/rust/tests/ui/asm
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 73
+- recursive_file_count: 120
+- direct_child_folder_count: 8
+
+## Direct Files
+- sources/rust/tests/ui/asm/aarch64v8r.rs
+- sources/rust/tests/ui/asm/arm-low-dreg.rs
+- sources/rust/tests/ui/asm/asm-with-nested-closure.rs
+- sources/rust/tests/ui/asm/bad-template.rs
+- sources/rust/tests/ui/asm/binary_asm_labels.rs
+- sources/rust/tests/ui/asm/binary_asm_labels_allowed.rs
+- sources/rust/tests/ui/asm/cfg-parse-error.rs
+- sources/rust/tests/ui/asm/cfg.rs
+- sources/rust/tests/ui/asm/conditionally-sized-ptr-fail.rs
+- sources/rust/tests/ui/asm/conditionally-sized-ptr.rs
+- sources/rust/tests/ui/asm/const-error.rs
+- sources/rust/tests/ui/asm/const-refs-to-static.rs
+- sources/rust/tests/ui/asm/const-resolve-error.rs
+- sources/rust/tests/ui/asm/cortex-r82.rs
+- sources/rust/tests/ui/asm/empty_global_asm.rs
+- sources/rust/tests/ui/asm/fail-const-eval-issue-121099.rs
+- sources/rust/tests/ui/asm/generic-const.rs
+- sources/rust/tests/ui/asm/generic_const_simd_vec_len.rs
+- sources/rust/tests/ui/asm/global-asm-isnt-really-a-mir-body.rs
+- sources/rust/tests/ui/asm/global-asm-mono-sym-fn.rs
+- sources/rust/tests/ui/asm/global-asm-with-error.rs
+- sources/rust/tests/ui/asm/global-asm-with-lifetimes.rs
+- sources/rust/tests/ui/asm/hexagon-register-pairs.rs
+- sources/rust/tests/ui/asm/ice-bad-err-span-in-template-129503.rs
+- sources/rust/tests/ui/asm/inline-asm-with-lifetimes.rs
+- sources/rust/tests/ui/asm/inline-syntax.rs
+- sources/rust/tests/ui/asm/invalid-const-operand.rs
+- sources/rust/tests/ui/asm/invalid-repr-simd-on-enum-148634.rs
+- sources/rust/tests/ui/asm/invalid-sym-operand.rs
+- sources/rust/tests/ui/asm/issue-113788.rs
+- sources/rust/tests/ui/asm/issue-72570.rs
+- sources/rust/tests/ui/asm/issue-85247.rs
+- sources/rust/tests/ui/asm/issue-87802.rs
+- sources/rust/tests/ui/asm/issue-89305.rs
+- sources/rust/tests/ui/asm/issue-92378.rs
+- sources/rust/tests/ui/asm/issue-97490.rs
+- sources/rust/tests/ui/asm/issue-99071.rs
+- sources/rust/tests/ui/asm/issue-99122-2.rs
+- sources/rust/tests/ui/asm/issue-99122.rs
+- sources/rust/tests/ui/asm/label-operand.rs
+- sources/rust/tests/ui/asm/may_unwind.rs
+- sources/rust/tests/ui/asm/may_unwind_ffi_unwind.rs
+- sources/rust/tests/ui/asm/naked-asm-mono-sym-fn.rs
+- sources/rust/tests/ui/asm/naked-asm-outside-naked-fn.rs
+- sources/rust/tests/ui/asm/naked-function-shim.rs
+- sources/rust/tests/ui/asm/naked-functions-ffi.rs
+- sources/rust/tests/ui/asm/naked-functions-inline.rs
+- sources/rust/tests/ui/asm/naked-functions-instruction-set.rs
+- sources/rust/tests/ui/asm/naked-functions-rustic-abi.rs
+- sources/rust/tests/ui/asm/naked-functions-target-feature.rs
+- sources/rust/tests/ui/asm/naked-functions-testattrs.rs
+- sources/rust/tests/ui/asm/naked-functions-unused.rs
+- sources/rust/tests/ui/asm/naked-functions.rs
+- sources/rust/tests/ui/asm/naked-invalid-attr.rs
+- sources/rust/tests/ui/asm/naked-with-invalid-repr-attr.rs
+- sources/rust/tests/ui/asm/named-asm-labels.rs
+- sources/rust/tests/ui/asm/named-asm-labels.s
+- sources/rust/tests/ui/asm/named_const_simd_vec_len.rs
+- sources/rust/tests/ui/asm/non-const.rs
+- sources/rust/tests/ui/asm/noreturn.rs
+- sources/rust/tests/ui/asm/normalizable-asm-ty.rs
+- sources/rust/tests/ui/asm/normalize-offsets-for-crlf.rs
+- sources/rust/tests/ui/asm/normalize-offsets-for-crlf.s
+- sources/rust/tests/ui/asm/parse-error.rs
+- sources/rust/tests/ui/asm/reg-conflict.rs
+- sources/rust/tests/ui/asm/simple_global_asm.rs
+- sources/rust/tests/ui/asm/statement-global-asm-error.rs
+- sources/rust/tests/ui/asm/statement-global-asm.rs
+- sources/rust/tests/ui/asm/tainting-on-error.rs
+- sources/rust/tests/ui/asm/type-check-1.rs
+- sources/rust/tests/ui/asm/type-check-4.rs
+- sources/rust/tests/ui/asm/unpretty-expanded.rs
+- sources/rust/tests/ui/asm/unsupported-option.rs
+
+## Child Folders
+- aarch64
+- hexagon
+- loongarch
+- powerpc
+- riscv
+- s390x
+- sparc
+- x86_64

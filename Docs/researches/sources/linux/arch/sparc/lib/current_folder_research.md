@@ -1,0 +1,91 @@
+# Folder Research: sources/linux/arch/sparc/lib
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 80
+- recursive_file_count: 80
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/arch/sparc/lib/GENbzero.S
+- sources/linux/arch/sparc/lib/GENcopy_from_user.S
+- sources/linux/arch/sparc/lib/GENcopy_to_user.S
+- sources/linux/arch/sparc/lib/GENmemcpy.S
+- sources/linux/arch/sparc/lib/GENpage.S
+- sources/linux/arch/sparc/lib/GENpatch.S
+- sources/linux/arch/sparc/lib/M7copy_from_user.S
+- sources/linux/arch/sparc/lib/M7copy_to_user.S
+- sources/linux/arch/sparc/lib/M7memcpy.S
+- sources/linux/arch/sparc/lib/M7memset.S
+- sources/linux/arch/sparc/lib/M7patch.S
+- sources/linux/arch/sparc/lib/Makefile
+- sources/linux/arch/sparc/lib/Memcpy_utils.S
+- sources/linux/arch/sparc/lib/NG2copy_from_user.S
+- sources/linux/arch/sparc/lib/NG2copy_to_user.S
+- sources/linux/arch/sparc/lib/NG2memcpy.S
+- sources/linux/arch/sparc/lib/NG2patch.S
+- sources/linux/arch/sparc/lib/NG4clear_page.S
+- sources/linux/arch/sparc/lib/NG4copy_from_user.S
+- sources/linux/arch/sparc/lib/NG4copy_page.S
+- sources/linux/arch/sparc/lib/NG4copy_to_user.S
+- sources/linux/arch/sparc/lib/NG4fls.S
+- sources/linux/arch/sparc/lib/NG4memcpy.S
+- sources/linux/arch/sparc/lib/NG4memset.S
+- sources/linux/arch/sparc/lib/NG4patch.S
+- sources/linux/arch/sparc/lib/NGbzero.S
+- sources/linux/arch/sparc/lib/NGcopy_from_user.S
+- sources/linux/arch/sparc/lib/NGcopy_to_user.S
+- sources/linux/arch/sparc/lib/NGmemcpy.S
+- sources/linux/arch/sparc/lib/NGpage.S
+- sources/linux/arch/sparc/lib/NGpatch.S
+- sources/linux/arch/sparc/lib/PeeCeeI.c
+- sources/linux/arch/sparc/lib/U1copy_from_user.S
+- sources/linux/arch/sparc/lib/U1copy_to_user.S
+- sources/linux/arch/sparc/lib/U1memcpy.S
+- sources/linux/arch/sparc/lib/U3copy_from_user.S
+- sources/linux/arch/sparc/lib/U3copy_to_user.S
+- sources/linux/arch/sparc/lib/U3memcpy.S
+- sources/linux/arch/sparc/lib/U3patch.S
+- sources/linux/arch/sparc/lib/VISsave.S
+- sources/linux/arch/sparc/lib/ashldi3.S
+- sources/linux/arch/sparc/lib/ashrdi3.S
+- sources/linux/arch/sparc/lib/atomic32.c
+- sources/linux/arch/sparc/lib/atomic_64.S
+- sources/linux/arch/sparc/lib/bitext.c
+- sources/linux/arch/sparc/lib/bitops.S
+- sources/linux/arch/sparc/lib/blockops.S
+- sources/linux/arch/sparc/lib/bzero.S
+- sources/linux/arch/sparc/lib/checksum_32.S
+- sources/linux/arch/sparc/lib/checksum_64.S
+- sources/linux/arch/sparc/lib/clear_page.S
+- sources/linux/arch/sparc/lib/copy_in_user.S
+- sources/linux/arch/sparc/lib/copy_page.S
+- sources/linux/arch/sparc/lib/copy_user.S
+- sources/linux/arch/sparc/lib/csum_copy.S
+- sources/linux/arch/sparc/lib/csum_copy_from_user.S
+- sources/linux/arch/sparc/lib/csum_copy_to_user.S
+- sources/linux/arch/sparc/lib/divdi3.S
+- sources/linux/arch/sparc/lib/ffs.S
+- sources/linux/arch/sparc/lib/fls.S
+- sources/linux/arch/sparc/lib/fls64.S
+- sources/linux/arch/sparc/lib/hweight.S
+- sources/linux/arch/sparc/lib/iomap.c
+- sources/linux/arch/sparc/lib/ipcsum.S
+- sources/linux/arch/sparc/lib/libgcc.h
+- sources/linux/arch/sparc/lib/locks.S
+- sources/linux/arch/sparc/lib/lshrdi3.S
+- sources/linux/arch/sparc/lib/mcount.S
+- sources/linux/arch/sparc/lib/memcmp.S
+- sources/linux/arch/sparc/lib/memcpy.S
+- sources/linux/arch/sparc/lib/memmove.S
+- sources/linux/arch/sparc/lib/memscan_32.S
+- sources/linux/arch/sparc/lib/memscan_64.S
+- sources/linux/arch/sparc/lib/memset.S
+- sources/linux/arch/sparc/lib/muldi3.S
+- sources/linux/arch/sparc/lib/multi3.S
+- sources/linux/arch/sparc/lib/strlen.S
+- sources/linux/arch/sparc/lib/strncmp_32.S
+- sources/linux/arch/sparc/lib/strncmp_64.S
+- sources/linux/arch/sparc/lib/udivdi3.S
+
+## Child Folders

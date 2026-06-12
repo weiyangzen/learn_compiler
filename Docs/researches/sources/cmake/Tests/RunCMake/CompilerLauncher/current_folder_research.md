@@ -1,0 +1,87 @@
+# Folder Research: sources/cmake/Tests/RunCMake/CompilerLauncher
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 76
+- recursive_file_count: 76
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/CompilerLauncher/C-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/C-common.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/C-env-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/C-env.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/C-launch-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/C-launch-env-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/C-launch-env.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/C-launch.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/C.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/CUDA-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/CUDA-common.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/CUDA-env-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/CUDA-env.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/CUDA-launch-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/CUDA-launch-env-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/CUDA-launch-env.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/CUDA-launch.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/CUDA.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/CXX-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/CXX-common.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/CXX-env-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/CXX-env.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/CXX-launch-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/CXX-launch-env-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/CXX-launch-env.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/CXX-launch.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/CXX.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/Fortran-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/Fortran-common.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/Fortran-env-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/Fortran-env.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/Fortran-launch-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/Fortran-launch-env-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/Fortran-launch-env.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/Fortran-launch.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/Fortran.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/HIP-common.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/HIP-env-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/HIP-env.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/HIP-launch-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/HIP-launch-env-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/HIP-launch-env.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/HIP-launch.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/HIP.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/ISPC-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/ISPC-common.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/ISPC-env-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/ISPC-env.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/ISPC-launch-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/ISPC-launch-env-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/ISPC-launch-env.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/ISPC-launch.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/ISPC.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/OBJC-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/OBJC-common.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/OBJC-env-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/OBJC-env.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/OBJC-launch-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/OBJC-launch-env-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/OBJC-launch-env.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/OBJC-launch.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/OBJC.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/OBJCXX-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/OBJCXX-common.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/OBJCXX-env-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/OBJCXX-env.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/OBJCXX-launch-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/OBJCXX-launch-env-Build-stdout.txt
+- sources/cmake/Tests/RunCMake/CompilerLauncher/OBJCXX-launch-env.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/OBJCXX-launch.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/OBJCXX.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/CompilerLauncher/main.c
+- sources/cmake/Tests/RunCMake/CompilerLauncher/main.cxx
+- sources/cmake/Tests/RunCMake/CompilerLauncher/main.mm
+
+## Child Folders

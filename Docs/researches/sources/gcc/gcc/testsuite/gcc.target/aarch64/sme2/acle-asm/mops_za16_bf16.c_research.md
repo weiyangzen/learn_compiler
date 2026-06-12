@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/aarch64/sme2/acle-asm/mops_za16_bf16.c
+
+## Purpose
+Checks matrix outer-product subtract intrinsics for ZA tile destinations across predicate and element-type variants.
+
+## Important APIs/Data Structures
+Test harness macros: `TEST_UNIFORM_ZA`. ACLE APIs exercised: `svmops_za16_bf16_m`, `svmops_za16_m`. Key data types: `svbfloat16_t`. Assembly shapes under inspection: `bfmops`.
+
+## Control Flow
+The file is declarative: 3 macro-instantiated wrappers are emitted from `TEST_UNIFORM_ZA` and each wrapper is paired with a regex comment that `check-function-bodies` matches against generated assembly. Each wrapper chooses a ZA tile number, two predicates, and two source vectors so the backend must select the correct matrix outer-product opcode and tile encoding. The file-level pragma `+sme-b16b16` requests the feature subset needed for this instruction family.
+
+## Dependencies
+Depends on `test_sme2_acle.h` for test macros, typed aliases, and the assembly-check harness used by every wrapper. Also depends on the compiler accepting the file-local target feature pragma `+sme-b16b16`. The explicit runner dependency in the file body is the standard `check-function-bodies` DejaGnu post-pass embedded in the header comment.
+
+## Integration Points
+This source plugs into the GCC AArch64 testsuite as an instruction-selection oracle: `svmops_za16_bf16_m`, `svmops_za16_m` must lower to `bfmops` while still matching the generic overload spellings embedded beside the typed calls. It therefore checks both intrinsic front-end naming and backend tile/register encoding paths.
+
+## Risks
+The main failure mode is drift between ACLE intrinsic expansion and the regex patterns in the comments, which can hide backend regressions or produce brittle false failures when register allocation strategy changes.
+
+## Test/Build Signals
+The file contains 3 wrapper tests; representative names include `mops_za16_bf16_0_p0_p1_z0_z1`, `mops_za16_bf16_0_p1_p0_z1_z0`, `mops_za16_bf16_1_p0_p1_z0_z1`. Expected instructions seen in the regex bodies are `bfmops`. Build-time feature enablement comes from `+sme-b16b16`. Successful execution signal is a clean `check-function-bodies` match after compilation or assembly.

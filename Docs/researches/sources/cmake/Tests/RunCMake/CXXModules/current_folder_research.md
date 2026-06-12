@@ -1,0 +1,111 @@
+# Folder Research: sources/cmake/Tests/RunCMake/CXXModules
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 98
+- recursive_file_count: 121
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/CXXModules/CMP0155-NEW-with-rule.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/CMP0155-NEW.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/CMP0155-OLD-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModules/CMP0155-OLD.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/CXXModules/CXXImportStdConfig-result.txt
+- sources/cmake/Tests/RunCMake/CXXModules/CXXImportStdConfig-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModules/CXXImportStdConfig.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/CXXImportStdHeadTarget-result.txt
+- sources/cmake/Tests/RunCMake/CXXModules/CXXImportStdHeadTarget-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModules/CXXImportStdHeadTarget.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/CXXImportStdInvalidGenex.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/CXXImportStdLinkLanguage-result.txt
+- sources/cmake/Tests/RunCMake/CXXModules/CXXImportStdLinkLanguage-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModules/CXXImportStdLinkLanguage.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/ExportBuildCxxModules-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/ExportBuildCxxModules.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/ExportBuildCxxModulesTargets-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/ExportBuildCxxModulesTargets.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/ExportInstallCxxModules-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/ExportInstallCxxModules.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/FileSetModulesInterfaceImported.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/FileSetModulesInterfaceOnInterface-result.txt
+- sources/cmake/Tests/RunCMake/CXXModules/FileSetModulesInterfaceOnInterface-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModules/FileSetModulesInterfaceOnInterface.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/FileSetModulesInterfaceOnStatic-result.txt
+- sources/cmake/Tests/RunCMake/CXXModules/FileSetModulesInterfaceOnStatic-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModules/FileSetModulesInterfaceOnStatic.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/FileSetModulesPrivateOnInterface-result.txt
+- sources/cmake/Tests/RunCMake/CXXModules/FileSetModulesPrivateOnInterface-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModules/FileSetModulesPrivateOnInterface.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/FileSetModulesPrivateOnStatic.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/FileSetModulesPublicOnInterface-result.txt
+- sources/cmake/Tests/RunCMake/CXXModules/FileSetModulesPublicOnInterface-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModules/FileSetModulesPublicOnInterface.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/FileSetModulesPublicOnStatic.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/ImplicitCXX20.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/Inspect.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/InstallBMI-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/InstallBMI.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/InstallBMIGenericArgs-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/InstallBMIGenericArgs.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/InstallBMIIgnore-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/InstallBMIIgnore.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NinjaDependInfoBMIInstall-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NinjaDependInfoBMIInstall.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NinjaDependInfoCompileDatabase-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NinjaDependInfoCompileDatabase-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModules/NinjaDependInfoCompileDatabase.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NinjaDependInfoExport-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NinjaDependInfoExport.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NinjaDependInfoExportFilesystemSafe-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NinjaDependInfoExportFilesystemSafe.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NinjaDependInfoFileSet-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NinjaDependInfoFileSet.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NinjaForceResponseFile-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NinjaForceResponseFile.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NoCXX-result.txt
+- sources/cmake/Tests/RunCMake/CXXModules/NoCXX-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModules/NoCXX.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NoCXX20-result.txt
+- sources/cmake/Tests/RunCMake/CXXModules/NoCXX20-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModules/NoCXX20.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NoCXX23TargetNotRequired.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NoCXX23TargetRequired-result.txt
+- sources/cmake/Tests/RunCMake/CXXModules/NoCXX23TargetRequired-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModules/NoCXX23TargetRequired.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NoCXX23TargetUnset.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NoCXX26TargetNotRequired.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NoCXX26TargetRequired-result.txt
+- sources/cmake/Tests/RunCMake/CXXModules/NoCXX26TargetRequired-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModules/NoCXX26TargetRequired.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NoCXX26TargetUnset.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NoDyndepSupport-result.txt
+- sources/cmake/Tests/RunCMake/CXXModules/NoDyndepSupport-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModules/NoDyndepSupport.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NoScanningFileSetProperty-result.txt
+- sources/cmake/Tests/RunCMake/CXXModules/NoScanningFileSetProperty-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModules/NoScanningFileSetProperty.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NoScanningSourceFileProperty-result.txt
+- sources/cmake/Tests/RunCMake/CXXModules/NoScanningSourceFileProperty-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModules/NoScanningSourceFileProperty.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NoScanningTargetProperty-result.txt
+- sources/cmake/Tests/RunCMake/CXXModules/NoScanningTargetProperty-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModules/NoScanningTargetProperty.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NoScanningVariable.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NotCXXSourceModules-result.txt
+- sources/cmake/Tests/RunCMake/CXXModules/NotCXXSourceModules-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModules/NotCXXSourceModules.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/NotCompiledSourceModules-result.txt
+- sources/cmake/Tests/RunCMake/CXXModules/NotCompiledSourceModules-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModules/NotCompiledSourceModules.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/VisualStudioNoSyntheticTargets-result.txt
+- sources/cmake/Tests/RunCMake/CXXModules/VisualStudioNoSyntheticTargets-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModules/VisualStudioNoSyntheticTargets.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/check-json.cmake
+- sources/cmake/Tests/RunCMake/CXXModules/main-no-use.cxx
+
+## Child Folders
+- expect
+- sources

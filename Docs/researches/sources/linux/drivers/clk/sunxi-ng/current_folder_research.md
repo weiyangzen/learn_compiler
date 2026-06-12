@@ -1,0 +1,93 @@
+# Folder Research: sources/linux/drivers/clk/sunxi-ng
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 82
+- recursive_file_count: 82
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/clk/sunxi-ng/Kconfig
+- sources/linux/drivers/clk/sunxi-ng/Makefile
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun20i-d1-r.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun20i-d1-r.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun20i-d1.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun20i-d1.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun4i-a10.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun4i-a10.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun50i-a100-r.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun50i-a100-r.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun50i-a100.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun50i-a100.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun50i-a64.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun50i-a64.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun50i-h6-r.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun50i-h6-r.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun50i-h6.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun50i-h6.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun50i-h616.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun50i-h616.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun55i-a523-mcu.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun55i-a523-r.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun55i-a523-r.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun55i-a523.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun5i.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun5i.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun6i-a31.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun6i-a31.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun6i-rtc.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun6i-rtc.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun8i-a23-a33.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun8i-a23.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun8i-a33.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun8i-a83t.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun8i-a83t.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun8i-de2.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun8i-de2.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun8i-h3.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun8i-h3.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun8i-r.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun8i-r.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun8i-r40.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun8i-r40.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun8i-v3s.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun8i-v3s.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun9i-a80-de.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun9i-a80-de.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun9i-a80-usb.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun9i-a80-usb.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun9i-a80.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-sun9i-a80.h
+- sources/linux/drivers/clk/sunxi-ng/ccu-suniv-f1c100s.c
+- sources/linux/drivers/clk/sunxi-ng/ccu-suniv-f1c100s.h
+- sources/linux/drivers/clk/sunxi-ng/ccu_common.c
+- sources/linux/drivers/clk/sunxi-ng/ccu_common.h
+- sources/linux/drivers/clk/sunxi-ng/ccu_div.c
+- sources/linux/drivers/clk/sunxi-ng/ccu_div.h
+- sources/linux/drivers/clk/sunxi-ng/ccu_frac.c
+- sources/linux/drivers/clk/sunxi-ng/ccu_frac.h
+- sources/linux/drivers/clk/sunxi-ng/ccu_gate.c
+- sources/linux/drivers/clk/sunxi-ng/ccu_gate.h
+- sources/linux/drivers/clk/sunxi-ng/ccu_mmc_timing.c
+- sources/linux/drivers/clk/sunxi-ng/ccu_mp.c
+- sources/linux/drivers/clk/sunxi-ng/ccu_mp.h
+- sources/linux/drivers/clk/sunxi-ng/ccu_mult.c
+- sources/linux/drivers/clk/sunxi-ng/ccu_mult.h
+- sources/linux/drivers/clk/sunxi-ng/ccu_mux.c
+- sources/linux/drivers/clk/sunxi-ng/ccu_mux.h
+- sources/linux/drivers/clk/sunxi-ng/ccu_nk.c
+- sources/linux/drivers/clk/sunxi-ng/ccu_nk.h
+- sources/linux/drivers/clk/sunxi-ng/ccu_nkm.c
+- sources/linux/drivers/clk/sunxi-ng/ccu_nkm.h
+- sources/linux/drivers/clk/sunxi-ng/ccu_nkmp.c
+- sources/linux/drivers/clk/sunxi-ng/ccu_nkmp.h
+- sources/linux/drivers/clk/sunxi-ng/ccu_nm.c
+- sources/linux/drivers/clk/sunxi-ng/ccu_nm.h
+- sources/linux/drivers/clk/sunxi-ng/ccu_phase.c
+- sources/linux/drivers/clk/sunxi-ng/ccu_phase.h
+- sources/linux/drivers/clk/sunxi-ng/ccu_reset.c
+- sources/linux/drivers/clk/sunxi-ng/ccu_reset.h
+- sources/linux/drivers/clk/sunxi-ng/ccu_sdm.c
+- sources/linux/drivers/clk/sunxi-ng/ccu_sdm.h
+
+## Child Folders

@@ -1,0 +1,90 @@
+# Folder Research: sources/musl/src/network
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 79
+- recursive_file_count: 79
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/musl/src/network/accept.c
+- sources/musl/src/network/accept4.c
+- sources/musl/src/network/bind.c
+- sources/musl/src/network/connect.c
+- sources/musl/src/network/dn_comp.c
+- sources/musl/src/network/dn_expand.c
+- sources/musl/src/network/dn_skipname.c
+- sources/musl/src/network/dns_parse.c
+- sources/musl/src/network/ent.c
+- sources/musl/src/network/ether.c
+- sources/musl/src/network/freeaddrinfo.c
+- sources/musl/src/network/gai_strerror.c
+- sources/musl/src/network/getaddrinfo.c
+- sources/musl/src/network/gethostbyaddr.c
+- sources/musl/src/network/gethostbyaddr_r.c
+- sources/musl/src/network/gethostbyname.c
+- sources/musl/src/network/gethostbyname2.c
+- sources/musl/src/network/gethostbyname2_r.c
+- sources/musl/src/network/gethostbyname_r.c
+- sources/musl/src/network/getifaddrs.c
+- sources/musl/src/network/getnameinfo.c
+- sources/musl/src/network/getpeername.c
+- sources/musl/src/network/getservbyname.c
+- sources/musl/src/network/getservbyname_r.c
+- sources/musl/src/network/getservbyport.c
+- sources/musl/src/network/getservbyport_r.c
+- sources/musl/src/network/getsockname.c
+- sources/musl/src/network/getsockopt.c
+- sources/musl/src/network/h_errno.c
+- sources/musl/src/network/herror.c
+- sources/musl/src/network/hstrerror.c
+- sources/musl/src/network/htonl.c
+- sources/musl/src/network/htons.c
+- sources/musl/src/network/if_freenameindex.c
+- sources/musl/src/network/if_indextoname.c
+- sources/musl/src/network/if_nameindex.c
+- sources/musl/src/network/if_nametoindex.c
+- sources/musl/src/network/in6addr_any.c
+- sources/musl/src/network/in6addr_loopback.c
+- sources/musl/src/network/inet_addr.c
+- sources/musl/src/network/inet_aton.c
+- sources/musl/src/network/inet_legacy.c
+- sources/musl/src/network/inet_ntoa.c
+- sources/musl/src/network/inet_ntop.c
+- sources/musl/src/network/inet_pton.c
+- sources/musl/src/network/listen.c
+- sources/musl/src/network/lookup.h
+- sources/musl/src/network/lookup_ipliteral.c
+- sources/musl/src/network/lookup_name.c
+- sources/musl/src/network/lookup_serv.c
+- sources/musl/src/network/netlink.c
+- sources/musl/src/network/netlink.h
+- sources/musl/src/network/netname.c
+- sources/musl/src/network/ns_parse.c
+- sources/musl/src/network/ntohl.c
+- sources/musl/src/network/ntohs.c
+- sources/musl/src/network/proto.c
+- sources/musl/src/network/recv.c
+- sources/musl/src/network/recvfrom.c
+- sources/musl/src/network/recvmmsg.c
+- sources/musl/src/network/recvmsg.c
+- sources/musl/src/network/res_init.c
+- sources/musl/src/network/res_mkquery.c
+- sources/musl/src/network/res_msend.c
+- sources/musl/src/network/res_query.c
+- sources/musl/src/network/res_querydomain.c
+- sources/musl/src/network/res_send.c
+- sources/musl/src/network/res_state.c
+- sources/musl/src/network/resolvconf.c
+- sources/musl/src/network/send.c
+- sources/musl/src/network/sendmmsg.c
+- sources/musl/src/network/sendmsg.c
+- sources/musl/src/network/sendto.c
+- sources/musl/src/network/serv.c
+- sources/musl/src/network/setsockopt.c
+- sources/musl/src/network/shutdown.c
+- sources/musl/src/network/sockatmark.c
+- sources/musl/src/network/socket.c
+- sources/musl/src/network/socketpair.c
+
+## Child Folders

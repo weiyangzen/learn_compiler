@@ -1,0 +1,81 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.dg/asan
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 70
+- recursive_file_count: 70
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.dg/asan/has-feature-asan.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/nested-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/nosanitize-and-inline.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr104449.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr105214.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr105396.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr105714.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr106190.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr107317.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr108777-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr108777-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr108777-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr108777-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr108777-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr108777-6.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr110027.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr110676.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr112709-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr112709-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr114687.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr114956.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr115172.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr117209.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr119582.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr56417.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr63845.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr64170.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr64981.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr66314.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr78106.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr78270-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr78270.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr78541-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr78541.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr78832.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr79196.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr80166.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr80168.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr80659.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr81186.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr81224.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr81460.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr81923.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr82484.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr82517.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr82545.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr83185.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr86962.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr87930.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr95033.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr95051.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr97294.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/pr99673.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/sancov-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/use-after-scope-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/use-after-scope-10.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/use-after-scope-11.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/use-after-scope-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/use-after-scope-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/use-after-scope-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/use-after-scope-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/use-after-scope-6.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/use-after-scope-7.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/use-after-scope-9.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/use-after-scope-goto-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/use-after-scope-goto-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/use-after-scope-switch-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/use-after-scope-switch-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/use-after-scope-switch-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/asan/use-after-scope-switch-4.c
+
+## Child Folders

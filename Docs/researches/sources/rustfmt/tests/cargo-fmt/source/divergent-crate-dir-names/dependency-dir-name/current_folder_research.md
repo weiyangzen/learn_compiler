@@ -1,0 +1,14 @@
+# Folder Research: sources/rustfmt/tests/cargo-fmt/source/divergent-crate-dir-names/dependency-dir-name
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 1
+- recursive_file_count: 4
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/rustfmt/tests/cargo-fmt/source/divergent-crate-dir-names/dependency-dir-name/Cargo.toml
+
+## Child Folders
+- src
+- subdep-dir-name

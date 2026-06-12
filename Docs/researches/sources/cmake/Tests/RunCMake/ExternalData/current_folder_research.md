@@ -1,0 +1,123 @@
+# Folder Research: sources/cmake/Tests/RunCMake/ExternalData
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 107
+- recursive_file_count: 112
+- direct_child_folder_count: 5
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/ExternalData/BadAlgoMap1-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadAlgoMap1-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadAlgoMap1.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/BadAlgoMap2-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadAlgoMap2-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadAlgoMap2.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/BadArguments-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadArguments.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/BadCustom1-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadCustom1-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadCustom1.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/BadCustom2-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadCustom2-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadCustom2.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/BadCustom3-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadCustom3-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadCustom3.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/BadCustom4-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadCustom4-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadCustom4.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/BadHashAlgo1-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadHashAlgo1-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadHashAlgo1.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/BadHashAlgo1.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadLinkMode-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadLinkMode-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadLinkModeNoSymlinks-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadLinkModeNoSymlinks-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadOption1-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadOption1-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadOption1.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/BadOption2-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadOption2-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadOption2.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/BadRecurse1-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadRecurse1-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadRecurse1.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/BadRecurse2-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadRecurse2-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadRecurse2.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/BadRecurse3-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadRecurse3-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadRecurse3.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/BadSeries1-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadSeries1-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadSeries1.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/BadSeries2-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadSeries2-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadSeries2.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/BadSeries3-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadSeries3-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/BadSeries3.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/ExternalData/Directory1-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/Directory1-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/Directory1.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/Directory2-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/Directory2-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/Directory2.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/Directory3-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/Directory3.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/Directory4-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/Directory4-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/Directory4.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/Directory5-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/Directory5-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/Directory5.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/GoodLinkModeList-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/LinkContentMD5-stdout.txt
+- sources/cmake/Tests/RunCMake/ExternalData/LinkContentMD5.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/LinkContentSHA1-stdout.txt
+- sources/cmake/Tests/RunCMake/ExternalData/LinkContentSHA1.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/LinkDirectory1-stdout.txt
+- sources/cmake/Tests/RunCMake/ExternalData/LinkDirectory1.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/MissingData-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/MissingData-stdout.txt
+- sources/cmake/Tests/RunCMake/ExternalData/MissingData.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/MissingDataWithAssociated-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/MissingDataWithAssociated-stdout.txt
+- sources/cmake/Tests/RunCMake/ExternalData/MissingDataWithAssociated.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/NoLinkInSource-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/NoLinkInSource-stdout.txt
+- sources/cmake/Tests/RunCMake/ExternalData/NoLinkInSource.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/NoURLTemplates-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/NoURLTemplates-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/NoURLTemplates.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/NormalData1-stdout.txt
+- sources/cmake/Tests/RunCMake/ExternalData/NormalData1.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/NormalData2-stdout.txt
+- sources/cmake/Tests/RunCMake/ExternalData/NormalData2.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/NormalData3-stdout.txt
+- sources/cmake/Tests/RunCMake/ExternalData/NormalData3.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/NormalDataSub1-stdout.txt
+- sources/cmake/Tests/RunCMake/ExternalData/NormalDataSub1.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/NotUnderRoot-result.txt
+- sources/cmake/Tests/RunCMake/ExternalData/NotUnderRoot-stderr.txt
+- sources/cmake/Tests/RunCMake/ExternalData/NotUnderRoot.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/ObjectStoreOnly.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/Semicolon1-stdout.txt
+- sources/cmake/Tests/RunCMake/ExternalData/Semicolon1.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/Semicolon2-stdout.txt
+- sources/cmake/Tests/RunCMake/ExternalData/Semicolon2.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/Semicolon3-stdout.txt
+- sources/cmake/Tests/RunCMake/ExternalData/Semicolon3.cmake
+- sources/cmake/Tests/RunCMake/ExternalData/SubDirectory1-stdout.txt
+- sources/cmake/Tests/RunCMake/ExternalData/SubDirectory1.cmake
+
+## Child Folders
+- Directory1
+- Directory2
+- Directory3
+- Directory4
+- SubDirectory1

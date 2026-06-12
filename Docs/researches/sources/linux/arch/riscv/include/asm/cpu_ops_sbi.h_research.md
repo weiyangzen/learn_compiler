@@ -1,0 +1,23 @@
+# Research: sources/linux/arch/riscv/include/asm/cpu_ops_sbi.h
+
+## Purpose
+This header provides CPU control and execution context for the RISC-V Linux port, with its visible interface centered on `__ASM_CPU_OPS_SBI_H`. Most of its value is in defining architecture contracts that surrounding kernel code consumes.
+
+## Important APIs and Data Structures
+- Important data shapes include structs `struct cpu_operations`, `struct sbi_hart_boot_data`.
+- Notable macros/constants: `__ASM_CPU_OPS_SBI_H`.
+
+## Control Flow
+This file does not own a large standalone execution pipeline; its behavior is exposed through declarations, macros, or inline helpers that surrounding kernel code invokes. The main control split is compile-time selection through ifndef  __ASM_CPU_OPS_SBI_H, ifndef  __ASSEMBLER__.
+
+## Dependencies
+- Direct includes: `linux/init.h`, `linux/sched.h`, `linux/threads.h`.
+
+## Integration Points
+Integration happens through neighbor headers such as `linux/init.h`, `linux/sched.h`, `linux/threads.h`; type contracts like `struct cpu_operations`, `struct sbi_hart_boot_data`; macro-based inclusion sites using `__ASM_CPU_OPS_SBI_H`. In practice this places the file inside the RISC-V CPU control and execution context layer.
+
+## Risks
+- The dominant risk is contract drift: most of the surface here is consumed indirectly through inlining, macro expansion, or transitive inclusion.
+
+## Test and Build Signals
+- Build signal: because much of the interface is inline or macro-based, broad RISC-V kernel builds are often the strongest immediate validation.

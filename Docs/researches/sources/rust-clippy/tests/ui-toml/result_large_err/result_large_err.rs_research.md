@@ -1,0 +1,22 @@
+# Research: sources/rust-clippy/tests/ui-toml/result_large_err/result_large_err.rs
+
+## Purpose
+UI-TOML fixture that exercises Clippy behavior under the local `clippy.toml` configuration for this test directory; directly names Clippy lints such as `result_large_err`, and `large_enum_variant`.
+
+## Important APIs/Data Structures
+functions: `f`, `f2`, `f3`, `f4`, and `main`; structs: `IgnoredError`; enums: `IgnoredErrorEnum`; macro invocations/definitions: `todo!`; crate/item attributes include `warn(clippy::result_large_err)`, and `allow(clippy::large_enum_variant)`.
+
+## Control Flow
+`main` is the primary compile-test entry point; it sequences representative expressions rather than implementing runtime behavior; helper functions provide alternate lint contexts, generic signatures, trait methods, or suppression cases.
+
+## Dependencies
+depends mainly on the Rust standard library and the compile-test harness.
+
+## Integration Points
+compile-test directives are embedded, including `//@compile-flags: --crate-name result_large_err`, and `//~^ ERROR: the `Err`-variant returned from this function is very large`; runs with a colocated `clippy.toml` or inherited UI-TOML fixture configuration; integrates with Clippy UI testing through expected diagnostics, revisions, and stderr normalization.
+
+## Risks
+renaming or reclassifying the referenced lint names would require fixture and expected-output updates; configuration key defaults or TOML parsing changes can change whether diagnostics are emitted; small syntax edits may intentionally affect exact diagnostic spans and suggestion applicability.
+
+## Test/Build Signals
+the `//@` and `//~` comments are compile-test signals for revisions, auxiliary builds, and diagnostic expectations; crate-level lint attributes configure which Clippy or rustc diagnostics should be active; passing behavior is checked by the Clippy UI-TOML test harness using this source plus directory configuration; source size is 530 bytes across 30 lines.

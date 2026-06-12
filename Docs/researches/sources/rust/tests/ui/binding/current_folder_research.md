@@ -1,0 +1,118 @@
+# Folder Research: sources/rust/tests/ui/binding
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 107
+- recursive_file_count: 107
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/rust/tests/ui/binding/ambiguity-item.rs
+- sources/rust/tests/ui/binding/bind-field-short-with-modifiers.rs
+- sources/rust/tests/ui/binding/borrowed-ptr-pattern-2.rs
+- sources/rust/tests/ui/binding/borrowed-ptr-pattern-3.rs
+- sources/rust/tests/ui/binding/borrowed-ptr-pattern-infallible.rs
+- sources/rust/tests/ui/binding/borrowed-ptr-pattern-option.rs
+- sources/rust/tests/ui/binding/borrowed-ptr-pattern.rs
+- sources/rust/tests/ui/binding/const-param.rs
+- sources/rust/tests/ui/binding/empty-types-in-patterns.rs
+- sources/rust/tests/ui/binding/exhaustive-bool-match-sanity.rs
+- sources/rust/tests/ui/binding/expr-match-generic-unique1.rs
+- sources/rust/tests/ui/binding/expr-match-generic-unique2.rs
+- sources/rust/tests/ui/binding/expr-match-generic.rs
+- sources/rust/tests/ui/binding/expr-match-panic-all.rs
+- sources/rust/tests/ui/binding/expr-match-panic.rs
+- sources/rust/tests/ui/binding/expr-match-unique.rs
+- sources/rust/tests/ui/binding/expr-match.rs
+- sources/rust/tests/ui/binding/fat-arrow-match.rs
+- sources/rust/tests/ui/binding/fn-arg-incomplete-pattern-drop-order.rs
+- sources/rust/tests/ui/binding/fn-pattern-expected-type-2.rs
+- sources/rust/tests/ui/binding/fn-pattern-expected-type.rs
+- sources/rust/tests/ui/binding/func-arg-incomplete-pattern.rs
+- sources/rust/tests/ui/binding/func-arg-ref-pattern.rs
+- sources/rust/tests/ui/binding/func-arg-wild-pattern.rs
+- sources/rust/tests/ui/binding/if-let.rs
+- sources/rust/tests/ui/binding/inconsistent-lifetime-mismatch.rs
+- sources/rust/tests/ui/binding/inferred-suffix-in-pattern-range.rs
+- sources/rust/tests/ui/binding/invalid-assignment-in-while-77218.rs
+- sources/rust/tests/ui/binding/irrefutable-if-let-without-else.rs
+- sources/rust/tests/ui/binding/irrefutable-in-let-chains.rs
+- sources/rust/tests/ui/binding/irrefutable-slice-patterns.rs
+- sources/rust/tests/ui/binding/issue-40402-1.rs
+- sources/rust/tests/ui/binding/issue-40402-2.rs
+- sources/rust/tests/ui/binding/issue-53114-borrow-checks.rs
+- sources/rust/tests/ui/binding/issue-53114-safety-checks.rs
+- sources/rust/tests/ui/binding/let-assignability.rs
+- sources/rust/tests/ui/binding/let-destruct-ref.rs
+- sources/rust/tests/ui/binding/let-var-hygiene.rs
+- sources/rust/tests/ui/binding/match-arm-statics.rs
+- sources/rust/tests/ui/binding/match-beginning-vert.rs
+- sources/rust/tests/ui/binding/match-borrowed_str.rs
+- sources/rust/tests/ui/binding/match-bot-2.rs
+- sources/rust/tests/ui/binding/match-bot.rs
+- sources/rust/tests/ui/binding/match-byte-array-patterns.rs
+- sources/rust/tests/ui/binding/match-enum-struct-0.rs
+- sources/rust/tests/ui/binding/match-enum-struct-1.rs
+- sources/rust/tests/ui/binding/match-implicit-copy-unique.rs
+- sources/rust/tests/ui/binding/match-in-macro.rs
+- sources/rust/tests/ui/binding/match-join.rs
+- sources/rust/tests/ui/binding/match-larger-const.rs
+- sources/rust/tests/ui/binding/match-naked-record-expr.rs
+- sources/rust/tests/ui/binding/match-path.rs
+- sources/rust/tests/ui/binding/match-pattern-bindings.rs
+- sources/rust/tests/ui/binding/match-pattern-lit.rs
+- sources/rust/tests/ui/binding/match-pattern-no-type-params.rs
+- sources/rust/tests/ui/binding/match-pattern-simple.rs
+- sources/rust/tests/ui/binding/match-phi.rs
+- sources/rust/tests/ui/binding/match-pipe-binding.rs
+- sources/rust/tests/ui/binding/match-range-infer.rs
+- sources/rust/tests/ui/binding/match-range-static.rs
+- sources/rust/tests/ui/binding/match-range.rs
+- sources/rust/tests/ui/binding/match-reassign.rs
+- sources/rust/tests/ui/binding/match-ref-binding-in-guard-3256.rs
+- sources/rust/tests/ui/binding/match-ref-binding-mut-option.rs
+- sources/rust/tests/ui/binding/match-ref-binding-mut.rs
+- sources/rust/tests/ui/binding/match-ref-binding.rs
+- sources/rust/tests/ui/binding/match-ref-unsized.rs
+- sources/rust/tests/ui/binding/match-str.rs
+- sources/rust/tests/ui/binding/match-struct-0.rs
+- sources/rust/tests/ui/binding/match-tag.rs
+- sources/rust/tests/ui/binding/match-unsized.rs
+- sources/rust/tests/ui/binding/match-value-binding-in-guard-3291.rs
+- sources/rust/tests/ui/binding/match-var-hygiene.rs
+- sources/rust/tests/ui/binding/match-vec-alternatives.rs
+- sources/rust/tests/ui/binding/match-vec-rvalue.rs
+- sources/rust/tests/ui/binding/match-with-at-binding-8391.rs
+- sources/rust/tests/ui/binding/match-with-ret-arm.rs
+- sources/rust/tests/ui/binding/method-call-nonsensical-pattern-binding-7092.rs
+- sources/rust/tests/ui/binding/multi-let.rs
+- sources/rust/tests/ui/binding/mut-in-ident-patterns.rs
+- sources/rust/tests/ui/binding/nested-matchs.rs
+- sources/rust/tests/ui/binding/nested-pattern.rs
+- sources/rust/tests/ui/binding/nil-pattern.rs
+- sources/rust/tests/ui/binding/nullary-or-pattern.rs
+- sources/rust/tests/ui/binding/optional_comma_in_match_arm.rs
+- sources/rust/tests/ui/binding/or-pattern.rs
+- sources/rust/tests/ui/binding/order-drop-with-match.rs
+- sources/rust/tests/ui/binding/pat-ranges.rs
+- sources/rust/tests/ui/binding/pat-tuple-1.rs
+- sources/rust/tests/ui/binding/pat-tuple-2.rs
+- sources/rust/tests/ui/binding/pat-tuple-3.rs
+- sources/rust/tests/ui/binding/pat-tuple-4.rs
+- sources/rust/tests/ui/binding/pat-tuple-5.rs
+- sources/rust/tests/ui/binding/pat-tuple-6.rs
+- sources/rust/tests/ui/binding/pat-tuple-7.rs
+- sources/rust/tests/ui/binding/pattern-bound-var-in-for-each.rs
+- sources/rust/tests/ui/binding/pattern-in-closure.rs
+- sources/rust/tests/ui/binding/range-inclusive-pattern-precedence.rs
+- sources/rust/tests/ui/binding/ref-in-let-lhs-in-field.rs
+- sources/rust/tests/ui/binding/ref-pattern-drop-behavior-8860.rs
+- sources/rust/tests/ui/binding/shadow.rs
+- sources/rust/tests/ui/binding/simple-generic-match.rs
+- sources/rust/tests/ui/binding/struct-destructuring-repeated-bindings-9725.rs
+- sources/rust/tests/ui/binding/underscore-prefixed-function-argument.rs
+- sources/rust/tests/ui/binding/use-uninit-match.rs
+- sources/rust/tests/ui/binding/use-uninit-match2.rs
+- sources/rust/tests/ui/binding/zero_sized_subslice_match.rs
+
+## Child Folders

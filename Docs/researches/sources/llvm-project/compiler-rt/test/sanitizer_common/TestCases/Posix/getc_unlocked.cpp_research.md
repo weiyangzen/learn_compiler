@@ -1,0 +1,22 @@
+# Research: sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/getc_unlocked.cpp
+
+## Purpose
+This file is a sanitizer_common test/configuration unit for `getc unlocked`. Its own leading comment states: the file should be at least one character long, always
+
+## Important APIs/Data Structures
+The file includes `<assert.h>`, `<stdio.h>`; defines functions `main`.
+
+## Control Flow
+Execution starts in `main`. The primary lit command is `%clangxx -g %s -o %t && %run %t`
+
+## Dependencies
+header dependencies: `<assert.h>`, `<stdio.h>`.
+
+## Integration Points
+Integrates through lit RUN lines that compile and execute the test under the sanitizer_common runtime on Posix; representative commands: `%clangxx -g %s -o %t && %run %t`. Success is generally a zero exit status unless the RUN line uses `not` or explicit FileCheck patterns.
+
+## Risks
+the main risk is silent drift between harness configuration and the runtime/library behavior being asserted Posix-specific headers or syscalls limit portability
+
+## Test/Build Signals
+RUN directives: 1; first is `%clangxx -g %s -o %t && %run %t`

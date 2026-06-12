@@ -1,0 +1,27 @@
+# Research: sources/rust/tests/ui/lint/lint-ffi-safety-all-phantom.rs
+
+## Purpose
+lint-ffi-safety-all-phantom.rs is a check-pass UI test for Rust UI lint coverage. It exercises check_pass behavior using a compact Rust crate whose comments and attributes define the expected compiler lint behavior.
+
+## Important APIs/Data Structures
+- item attributes: #[repr(transparent)], #[derive(Copy, Clone)], #[repr(C)], #[derive(Copy, Clone)]
+- referenced APIs/types: PhantomData, extern
+- declared items: struct MyPhantom, struct Bar, fn foo, fn main
+
+## Control Flow
+- Source-level flow centers on looping/control-flow constructs, FFI declarations.
+- Key declarations encountered by the compiler include struct MyPhantom, struct Bar, fn foo, fn main.
+- Because there are no inline expected diagnostics, the test primarily verifies that compilation reaches the requested pass/run mode without unexpected lint failures.
+
+## Dependencies
+- standard library/core APIs are referenced directly
+
+## Integration Points
+- Compiled by the Rust UI test harness from `tests/ui/lint`, with `//@` directives controlling revisions, flags, auxiliary crates, run mode, and annotation requirements.
+
+## Risks
+- main risk is drift between the encoded lint expectation and rustc diagnostic behavior
+
+## Test/Build Signals
+- UI directives: //@ check-pass
+- No inline `//~` diagnostics; success is inferred from check-pass/run-pass or absence of unexpected lint output.

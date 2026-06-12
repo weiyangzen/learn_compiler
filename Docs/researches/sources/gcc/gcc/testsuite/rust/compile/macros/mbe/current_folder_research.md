@@ -1,0 +1,100 @@
+# Folder Research: sources/gcc/gcc/testsuite/rust/compile/macros/mbe
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 89
+- recursive_file_count: 89
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-delim.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-duplicate-binding.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-expand-module.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue1053-2.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue1053.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue1224.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue1233.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue1395-2.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue1395.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue1400-2.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue1400.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue2092.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue2192.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue2194.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue2229.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue2264.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue2268.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue2273.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue2653.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue2983_2984.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue3608.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue3693.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue3708.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue3709-1.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue3709-2.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro-issue4054.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro1.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro10.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro11.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro12.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro13.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro14.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro15.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro16.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro17.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro18.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro19.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro2.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro20.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro21.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro22.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro23.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro25.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro26.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro27.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro28.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro29.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro3.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro30.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro31.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro32.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro33.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro34.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro35.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro36.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro37.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro38.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro39.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro4.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro40.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro41.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro42.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro43.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro44.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro45.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro46.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro47.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro48.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro49.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro5.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro50.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro51.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro52.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro53.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro54.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro55.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro56.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro57.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro58.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro6.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro7.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro8.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro9.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro_call_statement.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro_export_1.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro_return.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro_rules_macro_rules.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/macro_use1.rs
+- sources/gcc/gcc/testsuite/rust/compile/macros/mbe/meta-param.rs
+
+## Child Folders

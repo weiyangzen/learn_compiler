@@ -1,0 +1,25 @@
+# Research: sources/rust/tests/ui/type-alias/type-param.rs
+
+## Purpose
+This Rust UI test covers type alias checking and diagnostics. Top-level comments frame the case as: `This is a smoke test to ensure that type aliases with type parameters`; `are accepted by the compiler and that the parameters are correctly`; `resolved in the aliased item type.`.
+
+## Important APIs/Data Structures
+- Important declarations include `type Foo` at line 8; `type Bar` at line 9; `fn main` at line 11.
+
+## Control Flow
+The test is driven from `main`, which constructs the key expressions that force type checking, inference, or diagnostic emission.
+
+## Dependencies
+UI-test directives `@ run-pass`.
+
+## Integration Points
+- Integrated directly into Rust compiletest as a standalone UI test file.
+- Compiletest directives in the source select revisions, editions, flags, pass/fail mode, or environment setup.
+
+## Risks
+- The main risk is accidentally broadening or narrowing the type-checking scenario so it no longer exercises the intended compiler path.
+
+## Test/Build Signals
+- Directives: `@ run-pass`.
+- Inline diagnostic signal: no inline `//~` diagnostics in this source file.
+- The file is expected to compile and run successfully under compiletest.

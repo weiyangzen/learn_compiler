@@ -1,0 +1,88 @@
+# Folder Research: sources/rust/src/tools/miri/tests/fail
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 57
+- recursive_file_count: 512
+- direct_child_folder_count: 20
+
+## Direct Files
+- sources/rust/src/tools/miri/tests/fail/async-shared-mutable.rs
+- sources/rust/src/tools/miri/tests/fail/box-cell-alias.rs
+- sources/rust/src/tools/miri/tests/fail/branchless-select-i128-pointer.rs
+- sources/rust/src/tools/miri/tests/fail/breakpoint.rs
+- sources/rust/src/tools/miri/tests/fail/c-variadic-mismatch-count.rs
+- sources/rust/src/tools/miri/tests/fail/c-variadic-mismatch.rs
+- sources/rust/src/tools/miri/tests/fail/c-variadic.rs
+- sources/rust/src/tools/miri/tests/fail/const-ub-checks.rs
+- sources/rust/src/tools/miri/tests/fail/coroutine-pinned-moved.rs
+- sources/rust/src/tools/miri/tests/fail/deny_lint.rs
+- sources/rust/src/tools/miri/tests/fail/dyn-call-trait-mismatch.rs
+- sources/rust/src/tools/miri/tests/fail/dyn-upcast-nop-wrong-trait.rs
+- sources/rust/src/tools/miri/tests/fail/dyn-upcast-trait-mismatch.rs
+- sources/rust/src/tools/miri/tests/fail/enum-set-discriminant-niche-variant-wrong.rs
+- sources/rust/src/tools/miri/tests/fail/enum-untagged-variant-invalid-encoding.rs
+- sources/rust/src/tools/miri/tests/fail/environ-gets-deallocated.rs
+- sources/rust/src/tools/miri/tests/fail/erroneous_const.rs
+- sources/rust/src/tools/miri/tests/fail/erroneous_const2.rs
+- sources/rust/src/tools/miri/tests/fail/extern-type-field-offset.rs
+- sources/rust/src/tools/miri/tests/fail/extern_static.rs
+- sources/rust/src/tools/miri/tests/fail/extern_static_in_const.rs
+- sources/rust/src/tools/miri/tests/fail/extern_static_wrong_size.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsic_fallback_is_spec.rs
+- sources/rust/src/tools/miri/tests/fail/issue-miri-1112.rs
+- sources/rust/src/tools/miri/tests/fail/issue-miri-3288-ice-symbolic-alignment-extern-static.rs
+- sources/rust/src/tools/miri/tests/fail/layout_cycle.rs
+- sources/rust/src/tools/miri/tests/fail/memleak.rs
+- sources/rust/src/tools/miri/tests/fail/memleak_no_backtrace.rs
+- sources/rust/src/tools/miri/tests/fail/memleak_rc.rs
+- sources/rust/src/tools/miri/tests/fail/miri_start_wrong_sig.rs
+- sources/rust/src/tools/miri/tests/fail/modifying_constants.rs
+- sources/rust/src/tools/miri/tests/fail/never_match_never.rs
+- sources/rust/src/tools/miri/tests/fail/never_say_never.rs
+- sources/rust/src/tools/miri/tests/fail/never_transmute_humans.rs
+- sources/rust/src/tools/miri/tests/fail/never_transmute_void.rs
+- sources/rust/src/tools/miri/tests/fail/no_main.rs
+- sources/rust/src/tools/miri/tests/fail/overlapping_assignment.rs
+- sources/rust/src/tools/miri/tests/fail/overlapping_assignment_aggregate.rs
+- sources/rust/src/tools/miri/tests/fail/ptr_swap_nonoverlapping.rs
+- sources/rust/src/tools/miri/tests/fail/rc_as_ptr.rs
+- sources/rust/src/tools/miri/tests/fail/read_from_trivial_switch.rs
+- sources/rust/src/tools/miri/tests/fail/reading_half_a_pointer.rs
+- sources/rust/src/tools/miri/tests/fail/rustc-error.rs
+- sources/rust/src/tools/miri/tests/fail/rustc-error2.rs
+- sources/rust/src/tools/miri/tests/fail/static_memory_modification1.rs
+- sources/rust/src/tools/miri/tests/fail/static_memory_modification2.rs
+- sources/rust/src/tools/miri/tests/fail/static_memory_modification3.rs
+- sources/rust/src/tools/miri/tests/fail/storage-live-dead-var.rs
+- sources/rust/src/tools/miri/tests/fail/storage-live-resets-var.rs
+- sources/rust/src/tools/miri/tests/fail/terminate-terminator.rs
+- sources/rust/src/tools/miri/tests/fail/tls_macro_leak.rs
+- sources/rust/src/tools/miri/tests/fail/tls_static_leak.rs
+- sources/rust/src/tools/miri/tests/fail/type-too-large.rs
+- sources/rust/src/tools/miri/tests/fail/unreachable.rs
+- sources/rust/src/tools/miri/tests/fail/unsupported_foreign_function.rs
+- sources/rust/src/tools/miri/tests/fail/unwind-action-terminate.rs
+- sources/rust/src/tools/miri/tests/fail/zst_local_oob.rs
+
+## Child Folders
+- alloc
+- both_borrows
+- concurrency
+- dangling_pointers
+- data_race
+- function_calls
+- function_pointers
+- intrinsics
+- match
+- panic
+- provenance
+- shims
+- stacked_borrows
+- tail_calls
+- tls
+- tree_borrows
+- unaligned_pointers
+- uninit
+- validity
+- weak_memory

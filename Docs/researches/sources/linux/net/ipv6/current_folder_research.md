@@ -1,0 +1,84 @@
+# Folder Research: sources/linux/net/ipv6
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 71
+- recursive_file_count: 106
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/linux/net/ipv6/Kconfig
+- sources/linux/net/ipv6/Makefile
+- sources/linux/net/ipv6/addrconf.c
+- sources/linux/net/ipv6/addrconf_core.c
+- sources/linux/net/ipv6/addrlabel.c
+- sources/linux/net/ipv6/af_inet6.c
+- sources/linux/net/ipv6/ah6.c
+- sources/linux/net/ipv6/anycast.c
+- sources/linux/net/ipv6/calipso.c
+- sources/linux/net/ipv6/datagram.c
+- sources/linux/net/ipv6/esp6.c
+- sources/linux/net/ipv6/esp6_offload.c
+- sources/linux/net/ipv6/exthdrs.c
+- sources/linux/net/ipv6/exthdrs_core.c
+- sources/linux/net/ipv6/exthdrs_offload.c
+- sources/linux/net/ipv6/fib6_notifier.c
+- sources/linux/net/ipv6/fib6_rules.c
+- sources/linux/net/ipv6/fou6.c
+- sources/linux/net/ipv6/icmp.c
+- sources/linux/net/ipv6/inet6_connection_sock.c
+- sources/linux/net/ipv6/inet6_hashtables.c
+- sources/linux/net/ipv6/ioam6.c
+- sources/linux/net/ipv6/ioam6_iptunnel.c
+- sources/linux/net/ipv6/ip6_checksum.c
+- sources/linux/net/ipv6/ip6_fib.c
+- sources/linux/net/ipv6/ip6_flowlabel.c
+- sources/linux/net/ipv6/ip6_gre.c
+- sources/linux/net/ipv6/ip6_icmp.c
+- sources/linux/net/ipv6/ip6_input.c
+- sources/linux/net/ipv6/ip6_offload.c
+- sources/linux/net/ipv6/ip6_offload.h
+- sources/linux/net/ipv6/ip6_output.c
+- sources/linux/net/ipv6/ip6_tunnel.c
+- sources/linux/net/ipv6/ip6_udp_tunnel.c
+- sources/linux/net/ipv6/ip6_vti.c
+- sources/linux/net/ipv6/ip6mr.c
+- sources/linux/net/ipv6/ipcomp6.c
+- sources/linux/net/ipv6/ipv6_sockglue.c
+- sources/linux/net/ipv6/mcast.c
+- sources/linux/net/ipv6/mcast_snoop.c
+- sources/linux/net/ipv6/mip6.c
+- sources/linux/net/ipv6/ndisc.c
+- sources/linux/net/ipv6/netfilter.c
+- sources/linux/net/ipv6/output_core.c
+- sources/linux/net/ipv6/ping.c
+- sources/linux/net/ipv6/proc.c
+- sources/linux/net/ipv6/protocol.c
+- sources/linux/net/ipv6/raw.c
+- sources/linux/net/ipv6/reassembly.c
+- sources/linux/net/ipv6/route.c
+- sources/linux/net/ipv6/rpl.c
+- sources/linux/net/ipv6/rpl_iptunnel.c
+- sources/linux/net/ipv6/seg6.c
+- sources/linux/net/ipv6/seg6_hmac.c
+- sources/linux/net/ipv6/seg6_iptunnel.c
+- sources/linux/net/ipv6/seg6_local.c
+- sources/linux/net/ipv6/sit.c
+- sources/linux/net/ipv6/syncookies.c
+- sources/linux/net/ipv6/sysctl_net_ipv6.c
+- sources/linux/net/ipv6/tcp_ao.c
+- sources/linux/net/ipv6/tcp_ipv6.c
+- sources/linux/net/ipv6/tcpv6_offload.c
+- sources/linux/net/ipv6/tunnel6.c
+- sources/linux/net/ipv6/udp.c
+- sources/linux/net/ipv6/udp_offload.c
+- sources/linux/net/ipv6/xfrm6_input.c
+- sources/linux/net/ipv6/xfrm6_output.c
+- sources/linux/net/ipv6/xfrm6_policy.c
+- sources/linux/net/ipv6/xfrm6_protocol.c
+- sources/linux/net/ipv6/xfrm6_state.c
+- sources/linux/net/ipv6/xfrm6_tunnel.c
+
+## Child Folders
+- ila
+- netfilter

@@ -1,0 +1,90 @@
+# Folder Research: sources/rust/compiler/rustc_mir_transform/src
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 75
+- recursive_file_count: 92
+- direct_child_folder_count: 4
+
+## Direct Files
+- sources/rust/compiler/rustc_mir_transform/src/abort_unwinding_calls.rs
+- sources/rust/compiler/rustc_mir_transform/src/add_call_guards.rs
+- sources/rust/compiler/rustc_mir_transform/src/add_moves_for_packed_drops.rs
+- sources/rust/compiler/rustc_mir_transform/src/add_subtyping_projections.rs
+- sources/rust/compiler/rustc_mir_transform/src/check_alignment.rs
+- sources/rust/compiler/rustc_mir_transform/src/check_call_recursion.rs
+- sources/rust/compiler/rustc_mir_transform/src/check_const_item_mutation.rs
+- sources/rust/compiler/rustc_mir_transform/src/check_enums.rs
+- sources/rust/compiler/rustc_mir_transform/src/check_inline.rs
+- sources/rust/compiler/rustc_mir_transform/src/check_null.rs
+- sources/rust/compiler/rustc_mir_transform/src/check_packed_ref.rs
+- sources/rust/compiler/rustc_mir_transform/src/check_pointers.rs
+- sources/rust/compiler/rustc_mir_transform/src/cleanup_post_borrowck.rs
+- sources/rust/compiler/rustc_mir_transform/src/copy_prop.rs
+- sources/rust/compiler/rustc_mir_transform/src/coroutine.rs
+- sources/rust/compiler/rustc_mir_transform/src/cost_checker.rs
+- sources/rust/compiler/rustc_mir_transform/src/cross_crate_inline.rs
+- sources/rust/compiler/rustc_mir_transform/src/ctfe_limit.rs
+- sources/rust/compiler/rustc_mir_transform/src/dataflow_const_prop.rs
+- sources/rust/compiler/rustc_mir_transform/src/dead_store_elimination.rs
+- sources/rust/compiler/rustc_mir_transform/src/deduce_param_attrs.rs
+- sources/rust/compiler/rustc_mir_transform/src/deref_separator.rs
+- sources/rust/compiler/rustc_mir_transform/src/dest_prop.rs
+- sources/rust/compiler/rustc_mir_transform/src/early_otherwise_branch.rs
+- sources/rust/compiler/rustc_mir_transform/src/elaborate_box_derefs.rs
+- sources/rust/compiler/rustc_mir_transform/src/elaborate_drop.rs
+- sources/rust/compiler/rustc_mir_transform/src/elaborate_drops.rs
+- sources/rust/compiler/rustc_mir_transform/src/erase_deref_temps.rs
+- sources/rust/compiler/rustc_mir_transform/src/errors.rs
+- sources/rust/compiler/rustc_mir_transform/src/ffi_unwind_calls.rs
+- sources/rust/compiler/rustc_mir_transform/src/function_item_references.rs
+- sources/rust/compiler/rustc_mir_transform/src/gvn.rs
+- sources/rust/compiler/rustc_mir_transform/src/impossible_predicates.rs
+- sources/rust/compiler/rustc_mir_transform/src/inline.rs
+- sources/rust/compiler/rustc_mir_transform/src/instsimplify.rs
+- sources/rust/compiler/rustc_mir_transform/src/jump_threading.rs
+- sources/rust/compiler/rustc_mir_transform/src/known_panics_lint.rs
+- sources/rust/compiler/rustc_mir_transform/src/large_enums.rs
+- sources/rust/compiler/rustc_mir_transform/src/lib.rs
+- sources/rust/compiler/rustc_mir_transform/src/lint.rs
+- sources/rust/compiler/rustc_mir_transform/src/lint_tail_expr_drop_order.rs
+- sources/rust/compiler/rustc_mir_transform/src/liveness.rs
+- sources/rust/compiler/rustc_mir_transform/src/lower_intrinsics.rs
+- sources/rust/compiler/rustc_mir_transform/src/lower_slice_len.rs
+- sources/rust/compiler/rustc_mir_transform/src/match_branches.rs
+- sources/rust/compiler/rustc_mir_transform/src/mentioned_items.rs
+- sources/rust/compiler/rustc_mir_transform/src/multiple_return_terminators.rs
+- sources/rust/compiler/rustc_mir_transform/src/pass_manager.rs
+- sources/rust/compiler/rustc_mir_transform/src/patch.rs
+- sources/rust/compiler/rustc_mir_transform/src/post_analysis_normalize.rs
+- sources/rust/compiler/rustc_mir_transform/src/post_drop_elaboration.rs
+- sources/rust/compiler/rustc_mir_transform/src/prettify.rs
+- sources/rust/compiler/rustc_mir_transform/src/promote_consts.rs
+- sources/rust/compiler/rustc_mir_transform/src/ref_prop.rs
+- sources/rust/compiler/rustc_mir_transform/src/remove_noop_landing_pads.rs
+- sources/rust/compiler/rustc_mir_transform/src/remove_place_mention.rs
+- sources/rust/compiler/rustc_mir_transform/src/remove_storage_markers.rs
+- sources/rust/compiler/rustc_mir_transform/src/remove_uninit_drops.rs
+- sources/rust/compiler/rustc_mir_transform/src/remove_unneeded_drops.rs
+- sources/rust/compiler/rustc_mir_transform/src/remove_zsts.rs
+- sources/rust/compiler/rustc_mir_transform/src/required_consts.rs
+- sources/rust/compiler/rustc_mir_transform/src/sanity_check.rs
+- sources/rust/compiler/rustc_mir_transform/src/shim.rs
+- sources/rust/compiler/rustc_mir_transform/src/simplify.rs
+- sources/rust/compiler/rustc_mir_transform/src/simplify_branches.rs
+- sources/rust/compiler/rustc_mir_transform/src/simplify_comparison_integral.rs
+- sources/rust/compiler/rustc_mir_transform/src/single_use_consts.rs
+- sources/rust/compiler/rustc_mir_transform/src/sroa.rs
+- sources/rust/compiler/rustc_mir_transform/src/ssa.rs
+- sources/rust/compiler/rustc_mir_transform/src/ssa_range_prop.rs
+- sources/rust/compiler/rustc_mir_transform/src/strip_debuginfo.rs
+- sources/rust/compiler/rustc_mir_transform/src/trivial_const.rs
+- sources/rust/compiler/rustc_mir_transform/src/unreachable_enum_branching.rs
+- sources/rust/compiler/rustc_mir_transform/src/unreachable_prop.rs
+- sources/rust/compiler/rustc_mir_transform/src/validate.rs
+
+## Child Folders
+- coroutine
+- coverage
+- inline
+- shim

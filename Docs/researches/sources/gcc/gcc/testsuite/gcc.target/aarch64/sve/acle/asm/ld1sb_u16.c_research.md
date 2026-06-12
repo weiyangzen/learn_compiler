@@ -1,0 +1,35 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/aarch64/sve/acle/asm/ld1sb_u16.c
+
+## Purpose
+This file covers sign-extending byte loads for the `ld1sb_u16` family. It checks that GCC emits the correct sign-extending load mnemonic (`ld1sb`) while preserving lane width, VL-scaled addressing, and `vnum` forms.
+
+## Important APIs/Data Structures
+- The file uses `TEST_LOAD` wrappers to define small compile-only functions that each exercise one addressing form.
+- Wrapper signatures expose result types `svuint16_t`; source/base element types `int8_t`.
+- Intrinsic families exercised in the file include `svld1sb_u16`, `svcnth`, `svld1sb_vnum_u16`.
+- Expected backend mnemonics captured by the regex comments are `ld1sb`.
+- Representative wrapper names are `ld1sb_u16_base`, `ld1sb_u16_index`, `ld1sb_u16_1`, `ld1sb_u16_7`, `ld1sb_u16_8`, `ld1sb_u16_m1`, `... (+10 more)`.
+
+## Control Flow
+The file is a flat sequence of 16 macro-generated wrapper functions. Each wrapper has no internal branching: it prepares the result lvalue, invokes one ACLE spelling selected by the macro mode, returns the vector result, and relies on the immediately preceding comment block for the expected assembly contract.
+Addressing and lowering coverage in this file includes direct base-pointer/base-vector forms; indexed address forms; `vnum` vector-number addressing; VL-scaled pointer arithmetic via `svcnt*`; positive boundary constants 0, 1, 7, 8; negative boundary constants -9, -8, -1.
+
+## Dependencies
+- Includes `test_sve_acle.h` for the shared SVE ACLE test macros and compile-mode selection logic.
+- DejaGnu directives in this file: `{ dg-final { check-function-bodies "**" "" "-DCHECK_ASM" { target { ! ilp32 } } } }`.
+- Depends on AArch64 SVE ACLE types such as `svbool_t` and the vector/scalar element types named in the wrapper macros.
+
+## Integration Points
+- Fits into GCC's `gcc.target/aarch64/sve/acle/asm` testsuite, where each wrapper function is compiled and its body is regex-matched against the adjacent comment block.
+- Uses the same intrinsic spelling in both macro branches, so the test is focused on code generation and assembly shape rather than overload resolution.
+- Serves as a regression point for contiguous-load instruction selection, especially when pointer arithmetic is rewritten by middle-end optimizations before final code generation.
+- Defines 16 wrapper functions, giving downstream maintainers a compact matrix of address forms without introducing runtime harness code.
+
+## Risks
+- The test is assembly-regex based, so harmless instruction scheduling or register-allocation changes can break it if the regexes are narrower than the backend's legal output space.
+- Address-boundary cases are sensitive to immediate-range rules; a backend change may force register materialization and invalidate the expected mnemonic or addressing form.
+- There is no runtime verification, so semantic bugs that still happen to print the expected mnemonic sequence would not be caught by this file alone.
+
+## Test/Build Signals
+- Primary signal: successful compilation plus `check-function-bodies` matching for all 16 generated wrappers.
+- The file is compile-only; there are no runtime assertions, so build/test health is inferred entirely from target selection and assembly matching.

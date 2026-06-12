@@ -1,0 +1,33 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/arm/mve/intrinsics/vshlq_s32.c
+
+## Purpose
+tests shift-left intrinsics across immediate, runtime-count, masked, and predicate forms.
+
+## Important APIs/Data Structures
+- `vshlq_s32`
+- `vshlq`
+- `int32x4_t`
+- `int32x4_t foo (int32x4_t a, int32x4_t b)`
+- `int32x4_t foo1 (int32x4_t a, int32x4_t b)`
+
+## Control Flow
+The file defines 2 thin wrapper function(s) (`foo`, `foo1`) that pass their parameters almost directly into the target intrinsic family. This keeps optimization noise low and makes backend lowering easy to inspect.
+Inline `check-function-bodies` expectations anchor the emitted assembly shape, including both the primary MVE opcode and any required predication scaffolding such as `vmsr p0` and `vpst`.
+A negative assembler scan rejects `__ARM_undef`, guarding against fallback or unsupported lowering paths.
+
+## Dependencies
+- `arm_mve.h` supplies the MVE intrinsic declarations, overloaded aliases, vector typedefs, and predicate typedefs used by the test.
+- Effective-target gate: `dg-require-effective-target arm_v8_1m_mve_ok `.
+- Compile options: `dg-add-options arm_v8_1m_mve `; `dg-additional-options "-O2" `.
+
+## Integration Points
+- The file participates in the GCC DejaGnu `gcc.target/arm/mve/intrinsics` compile-test matrix for Arm MVE.
+- It cross-checks the typed intrinsic spellings and, where present, the overloaded alias forms: `vshlq_s32`, `vshlq`.
+
+## Risks
+- The test is tightly coupled to exact assembler regexes. Backend refactors that preserve semantics but change mnemonic spelling, predication scaffolding, or formatting can still fail it.
+
+## Test/Build Signals
+- Variant classification: direct overload/codegen form.
+- Wrapper count: 2; intrinsic call count: 2.
+- Primary signals: `" "" } } */`; `vshl.s32	q[0-9]+, q[0-9]+, q[0-9]+(?:	@.*|)`; `check-function-bodies "**" ""`; `scan-assembler-not "__ARM_undef"`.

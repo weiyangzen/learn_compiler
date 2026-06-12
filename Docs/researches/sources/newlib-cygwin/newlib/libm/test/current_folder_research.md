@@ -1,0 +1,92 @@
+# Folder Research: sources/newlib-cygwin/newlib/libm/test
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 81
+- recursive_file_count: 81
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/newlib-cygwin/newlib/libm/test/Makefile.inc
+- sources/newlib-cygwin/newlib/libm/test/acos_vec.c
+- sources/newlib-cygwin/newlib/libm/test/acosf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/acosh_vec.c
+- sources/newlib-cygwin/newlib/libm/test/acoshf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/asin_vec.c
+- sources/newlib-cygwin/newlib/libm/test/asinf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/asinh_vec.c
+- sources/newlib-cygwin/newlib/libm/test/asinhf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/atan2_vec.c
+- sources/newlib-cygwin/newlib/libm/test/atan2f_vec.c
+- sources/newlib-cygwin/newlib/libm/test/atan_vec.c
+- sources/newlib-cygwin/newlib/libm/test/atanf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/atanh_vec.c
+- sources/newlib-cygwin/newlib/libm/test/atanhf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/ceil_vec.c
+- sources/newlib-cygwin/newlib/libm/test/ceilf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/conv_vec.c
+- sources/newlib-cygwin/newlib/libm/test/convert.c
+- sources/newlib-cygwin/newlib/libm/test/cos_vec.c
+- sources/newlib-cygwin/newlib/libm/test/cosf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/cosh_vec.c
+- sources/newlib-cygwin/newlib/libm/test/coshf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/dcvt.c
+- sources/newlib-cygwin/newlib/libm/test/dvec.c
+- sources/newlib-cygwin/newlib/libm/test/erf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/erfc_vec.c
+- sources/newlib-cygwin/newlib/libm/test/erfcf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/erff_vec.c
+- sources/newlib-cygwin/newlib/libm/test/exp_vec.c
+- sources/newlib-cygwin/newlib/libm/test/expf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/fabs_vec.c
+- sources/newlib-cygwin/newlib/libm/test/fabsf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/floor_vec.c
+- sources/newlib-cygwin/newlib/libm/test/floorf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/fmod_vec.c
+- sources/newlib-cygwin/newlib/libm/test/fmodf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/gamma_vec.c
+- sources/newlib-cygwin/newlib/libm/test/gammaf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/hypot_vec.c
+- sources/newlib-cygwin/newlib/libm/test/hypotf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/iconv_vec.c
+- sources/newlib-cygwin/newlib/libm/test/j0_vec.c
+- sources/newlib-cygwin/newlib/libm/test/j0f_vec.c
+- sources/newlib-cygwin/newlib/libm/test/j1_vec.c
+- sources/newlib-cygwin/newlib/libm/test/j1f_vec.c
+- sources/newlib-cygwin/newlib/libm/test/jn_vec.c
+- sources/newlib-cygwin/newlib/libm/test/jnf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/log10_vec.c
+- sources/newlib-cygwin/newlib/libm/test/log10f_vec.c
+- sources/newlib-cygwin/newlib/libm/test/log1p_vec.c
+- sources/newlib-cygwin/newlib/libm/test/log1pf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/log2_vec.c
+- sources/newlib-cygwin/newlib/libm/test/log2f_vec.c
+- sources/newlib-cygwin/newlib/libm/test/log_vec.c
+- sources/newlib-cygwin/newlib/libm/test/logf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/math.c
+- sources/newlib-cygwin/newlib/libm/test/math2.c
+- sources/newlib-cygwin/newlib/libm/test/sin_vec.c
+- sources/newlib-cygwin/newlib/libm/test/sinf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/sinh_vec.c
+- sources/newlib-cygwin/newlib/libm/test/sinhf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/sprint_ivec.c
+- sources/newlib-cygwin/newlib/libm/test/sprint_vec.c
+- sources/newlib-cygwin/newlib/libm/test/sqrt_vec.c
+- sources/newlib-cygwin/newlib/libm/test/sqrtf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/string.c
+- sources/newlib-cygwin/newlib/libm/test/tan_vec.c
+- sources/newlib-cygwin/newlib/libm/test/tanf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/tanh_vec.c
+- sources/newlib-cygwin/newlib/libm/test/tanhf_vec.c
+- sources/newlib-cygwin/newlib/libm/test/test.c
+- sources/newlib-cygwin/newlib/libm/test/test.h
+- sources/newlib-cygwin/newlib/libm/test/test_ieee.c
+- sources/newlib-cygwin/newlib/libm/test/test_is.c
+- sources/newlib-cygwin/newlib/libm/test/y0_vec.c
+- sources/newlib-cygwin/newlib/libm/test/y0f_vec.c
+- sources/newlib-cygwin/newlib/libm/test/y1_vec.c
+- sources/newlib-cygwin/newlib/libm/test/y1f_vec.c
+- sources/newlib-cygwin/newlib/libm/test/yn_vec.c
+- sources/newlib-cygwin/newlib/libm/test/ynf_vec.c
+
+## Child Folders

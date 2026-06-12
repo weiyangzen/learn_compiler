@@ -1,0 +1,45 @@
+# Research: sources/rust/tests/rustdoc-html/merge-cross-crate-info/overwrite/auxiliary/tango.rs
+
+## Purpose
+
+`sources/rust/tests/rustdoc-html/merge-cross-crate-info/overwrite/auxiliary/tango.rs` is a Rust rustdoc HTML test fixture for cross-crate info merge, centered on the `tango` case. It is an auxiliary crate or module fixture used by another rustdoc test.
+
+## Important APIs/Data Structures
+
+Declared Rust items observed in the fixture:
+- trait Tango
+
+Compiletest directives are part of the test API:
+- //@ aux-build:quebec.rs
+- //@ build-aux-docs
+- //@ doc-flags:--merge=finalize
+- //@ doc-flags:--enable-index-page
+- //@ doc-flags:-Zunstable-options
+
+## Control Flow
+
+Compiletest feeds this crate to rustdoc using the file-local `//@` directives. Auxiliary crates named by `aux-build` are built first and then supplied to rustdoc for cross-crate behavior. Rustdoc parses the declared items, expands macros where applicable, resolves links/imports/impls, and emits crate HTML plus support data. The observable control path is the rustdoc pipeline for cross-crate info merge, not runtime execution of a binary.
+
+## Dependencies
+
+Dependencies and imports visible in the fixture:
+- //@ aux-build:quebec.rs
+- extern crate quebec
+
+## Integration Points
+
+`sources/rust/tests/rustdoc-html/merge-cross-crate-info/overwrite/auxiliary/tango.rs` integrates with the Rust repository's `rustdoc-html` test suite. The report target is `Docs/researches/sources/rust/tests/rustdoc-html/merge-cross-crate-info/overwrite/auxiliary/tango.rs_research.md`, while the source file itself is the authoritative fixture used by compiletest. Category-level integration is cross-crate info merge; neighboring files in the same directory usually exercise adjacent rustdoc regressions.
+
+## Risks
+
+Because this is a cross-crate info merge fixture, small changes in rustdoc item classification, URL generation, CSS class names, or HTML structure can break expectations even when Rust code still compiles. The merge tests are sensitive to crate names, output directories, and whether rustdoc reads, writes, overwrites, or finalizes cross-crate caches.
+
+## Test/Build Signals
+
+Primary signals are the file-local rustdoc/compiletest directives:
+- //@ aux-build:quebec.rs
+- //@ build-aux-docs
+- //@ doc-flags:--merge=finalize
+- //@ doc-flags:--enable-index-page
+- //@ doc-flags:-Zunstable-options
+A passing run means rustdoc produced the expected HTML, source pages, redirects, diagnostics, or search-index artifacts for this fixture.

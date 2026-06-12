@@ -1,0 +1,115 @@
+# Folder Research: sources/rust/tests/pretty
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 101
+- recursive_file_count: 109
+- direct_child_folder_count: 3
+
+## Direct Files
+- sources/rust/tests/pretty/asm-operand-order.rs
+- sources/rust/tests/pretty/asm.rs
+- sources/rust/tests/pretty/ast-stmt-expr-attr.rs
+- sources/rust/tests/pretty/async.rs
+- sources/rust/tests/pretty/attr-derive.rs
+- sources/rust/tests/pretty/attr-fn-inner.rs
+- sources/rust/tests/pretty/attr-literals.rs
+- sources/rust/tests/pretty/attr-tokens-raw-ident.rs
+- sources/rust/tests/pretty/auto-trait.rs
+- sources/rust/tests/pretty/blank-lines.rs
+- sources/rust/tests/pretty/block-comment-multiple-asterisks.rs
+- sources/rust/tests/pretty/block-comment-trailing-whitespace.rs
+- sources/rust/tests/pretty/block-comment-trailing-whitespace2.rs
+- sources/rust/tests/pretty/block-comment-wchar.rs
+- sources/rust/tests/pretty/block-disambig.rs
+- sources/rust/tests/pretty/block-index-or-call-paren.rs
+- sources/rust/tests/pretty/cast-lt.rs
+- sources/rust/tests/pretty/closure-reform-pretty.rs
+- sources/rust/tests/pretty/delegation-impl-reuse.rs
+- sources/rust/tests/pretty/delegation-inherit-attributes.rs
+- sources/rust/tests/pretty/delegation-inline-attribute.rs
+- sources/rust/tests/pretty/delegation-self-rename.rs
+- sources/rust/tests/pretty/delegation.rs
+- sources/rust/tests/pretty/delimited-token-groups.rs
+- sources/rust/tests/pretty/disamb-stmt-expr.rs
+- sources/rust/tests/pretty/do1.rs
+- sources/rust/tests/pretty/doc-comments.rs
+- sources/rust/tests/pretty/dollar-crate.rs
+- sources/rust/tests/pretty/empty-impl.rs
+- sources/rust/tests/pretty/empty-lines.rs
+- sources/rust/tests/pretty/enum-variant-vis.rs
+- sources/rust/tests/pretty/example1.rs
+- sources/rust/tests/pretty/example2.rs
+- sources/rust/tests/pretty/expanded-and-path-remap-80832.rs
+- sources/rust/tests/pretty/float-trailing-dot.rs
+- sources/rust/tests/pretty/fn-return.rs
+- sources/rust/tests/pretty/fn-types.rs
+- sources/rust/tests/pretty/fn-variadic.rs
+- sources/rust/tests/pretty/for-comment.rs
+- sources/rust/tests/pretty/format-args-str-escape.rs
+- sources/rust/tests/pretty/gat-bounds.rs
+- sources/rust/tests/pretty/hir-delegation.rs
+- sources/rust/tests/pretty/hir-fn-params.rs
+- sources/rust/tests/pretty/hir-fn-variadic.rs
+- sources/rust/tests/pretty/hir-if-else.rs
+- sources/rust/tests/pretty/hir-lifetimes.rs
+- sources/rust/tests/pretty/hir-pretty-attr.rs
+- sources/rust/tests/pretty/hir-pretty-loop.rs
+- sources/rust/tests/pretty/hir-struct-expr.rs
+- sources/rust/tests/pretty/if-attr.rs
+- sources/rust/tests/pretty/if-else.rs
+- sources/rust/tests/pretty/import-renames.rs
+- sources/rust/tests/pretty/issue-12590-a.rs
+- sources/rust/tests/pretty/issue-12590-b.rs
+- sources/rust/tests/pretty/issue-12590-c.rs
+- sources/rust/tests/pretty/issue-19077.rs
+- sources/rust/tests/pretty/issue-25031.rs
+- sources/rust/tests/pretty/issue-30731.rs
+- sources/rust/tests/pretty/issue-31073.rs
+- sources/rust/tests/pretty/issue-4264.rs
+- sources/rust/tests/pretty/issue-68710-field-attr-proc-mac-lost.rs
+- sources/rust/tests/pretty/issue-73626.rs
+- sources/rust/tests/pretty/issue-74745.rs
+- sources/rust/tests/pretty/issue-85089.rs
+- sources/rust/tests/pretty/let.rs
+- sources/rust/tests/pretty/lifetime.rs
+- sources/rust/tests/pretty/macro-fragment-specifier-whitespace.rs
+- sources/rust/tests/pretty/macro.rs
+- sources/rust/tests/pretty/macro_rules.rs
+- sources/rust/tests/pretty/match-block-expr.rs
+- sources/rust/tests/pretty/match-naked-expr-medium.rs
+- sources/rust/tests/pretty/match-naked-expr.rs
+- sources/rust/tests/pretty/nested-item-vis-defaultness.rs
+- sources/rust/tests/pretty/never-pattern.rs
+- sources/rust/tests/pretty/offset_of.rs
+- sources/rust/tests/pretty/or-pattern-paren.rs
+- sources/rust/tests/pretty/paren-trait-bound.rs
+- sources/rust/tests/pretty/path-type-bounds.rs
+- sources/rust/tests/pretty/pin-ergonomics-hir.rs
+- sources/rust/tests/pretty/pin-ergonomics.rs
+- sources/rust/tests/pretty/postfix-yield.rs
+- sources/rust/tests/pretty/qpath-associated-type-bound.rs
+- sources/rust/tests/pretty/raw-address-of.rs
+- sources/rust/tests/pretty/raw-str-nonexpr.rs
+- sources/rust/tests/pretty/shebang-at-top.rs
+- sources/rust/tests/pretty/stmt_expr_attributes.rs
+- sources/rust/tests/pretty/struct-pattern.rs
+- sources/rust/tests/pretty/struct-tuple.rs
+- sources/rust/tests/pretty/tag-blank-lines.rs
+- sources/rust/tests/pretty/tests-are-sorted.rs
+- sources/rust/tests/pretty/top-level-doc-comments.rs
+- sources/rust/tests/pretty/trait-inner-attr.rs
+- sources/rust/tests/pretty/trait-polarity.rs
+- sources/rust/tests/pretty/trait-safety.rs
+- sources/rust/tests/pretty/try-blocks.rs
+- sources/rust/tests/pretty/unary-op-disambig.rs
+- sources/rust/tests/pretty/use-self-braces.rs
+- sources/rust/tests/pretty/use-tree.rs
+- sources/rust/tests/pretty/vec-comments.rs
+- sources/rust/tests/pretty/where-clauses.rs
+- sources/rust/tests/pretty/yeet-expr.rs
+
+## Child Folders
+- autodiff
+- auxiliary
+- postfix-match

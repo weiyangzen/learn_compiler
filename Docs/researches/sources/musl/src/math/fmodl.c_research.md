@@ -1,0 +1,22 @@
+# Research: sources/musl/src/math/fmodl.c
+
+## Purpose
+This long-double source implements floating remainder with the sign of the dividend.
+
+## Important APIs/Data Structures
+Functions/symbols: `fmodl`. Precision/family: long-double `fmod`. no large local data tables; behavior is encoded directly in control flow or x87 instructions.
+
+## Control Flow
+The function classifies operands, rejects invalid divisors, normalizes significands, repeatedly subtracts or shifts the divisor from the dividend mantissa, then restores the dividend sign.
+
+## Dependencies
+Direct includes: `libm.h`. Internal/helper references observed: primarily local arithmetic, bit operations, and the exported entry point.
+
+## Integration Points
+exports or defines `fmodl`; relies on musl `libm.h` bit helpers and internal kernels
+
+## Risks
+Bit-field mistakes can break signed zero, subnormal normalization, infinity/NaN classification, or ABI-visible legacy behavior.
+
+## Test/Build Signals
+build this file through the musl libm target for the relevant precision and architecture; compare against known libm edge cases for zero, subnormal, infinity, NaN, and sign preservation; run cross-precision conformance checks against the neighboring float/double/long-double implementation. Source size signal: 105 lines, so review depth should match the concentrated numerical surface rather than raw file size.

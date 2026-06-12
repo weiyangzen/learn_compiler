@@ -1,0 +1,31 @@
+# Research: sources/rust/tests/ui/borrowck/borrowck-closures-two-mut.rs
+
+## Purpose
+
+`sources/rust/tests/ui/borrowck/borrowck-closures-two-mut.rs` is a negative compiler UI case for borrow checker ownership, move, lifetime, mutability, and initialization rules, centered on borrowck closures two mut. It records a focused Rust compiler regression case rather than a production module, so its purpose is to preserve the exact acceptance, rejection, or runtime behavior visible to the UI test harness.
+
+## Important APIs/data structures
+
+- functions: `to_fn_mut`, `a`, `set`, `b`, `c`, `d`, `g`, `main`.
+- structs: `Foo`.
+
+## Control flow
+
+The test is organized around entry through `main`, auto-deref or overloaded deref adjustment. Representative calls or macros include `FnMut`, `a`, `to_fn_mut`, `drop`, `set`, `b`, `c`, `d`, `g`, `Box::new`, and 1 more. The annotated failing expressions mark the expected compiler rejection points.
+
+## Dependencies
+
+only the Rust prelude and compiler UI harness.
+
+## Integration points
+
+- compiletest consumes the leading `//@` directives to choose pass/fail mode, flags, target filters, or auxiliary crates.
+- inline `//~` annotations connect specific source spans to expected diagnostics.
+
+## Risks
+
+diagnostic wording, span placement, or error ordering can make the UI expectation drift borrow-check changes can alter both acceptance and the primary diagnostic
+
+## Test/build signals
+
+compiletest directives: `edition:2015..2021`; inline expectations: ERROR cannot borrow `x` as mutable more than once, ^ ERROR cannot borrow `x` as mutable more than once.

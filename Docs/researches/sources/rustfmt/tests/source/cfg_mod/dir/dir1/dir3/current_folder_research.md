@@ -1,0 +1,12 @@
+# Folder Research: sources/rustfmt/tests/source/cfg_mod/dir/dir1/dir3
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 1
+- recursive_file_count: 1
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/rustfmt/tests/source/cfg_mod/dir/dir1/dir3/wasm32.rs
+
+## Child Folders

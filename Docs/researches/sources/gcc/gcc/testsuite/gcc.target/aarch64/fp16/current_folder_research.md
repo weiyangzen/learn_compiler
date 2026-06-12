@@ -1,0 +1,14 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.target/aarch64/fp16
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 3
+- recursive_file_count: 3
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/fp16/f16_convs_1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/fp16/f16_convs_2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/fp16/set_zero_1.c
+
+## Child Folders

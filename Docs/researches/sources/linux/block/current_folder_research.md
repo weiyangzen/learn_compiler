@@ -1,0 +1,88 @@
+# Folder Research: sources/linux/block
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 76
+- recursive_file_count: 101
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/linux/block/Kconfig
+- sources/linux/block/Kconfig.iosched
+- sources/linux/block/Makefile
+- sources/linux/block/badblocks.c
+- sources/linux/block/bdev.c
+- sources/linux/block/bfq-cgroup.c
+- sources/linux/block/bfq-iosched.c
+- sources/linux/block/bfq-iosched.h
+- sources/linux/block/bfq-wf2q.c
+- sources/linux/block/bio-integrity-auto.c
+- sources/linux/block/bio-integrity-fs.c
+- sources/linux/block/bio-integrity.c
+- sources/linux/block/bio.c
+- sources/linux/block/blk-cgroup-fc-appid.c
+- sources/linux/block/blk-cgroup-rwstat.c
+- sources/linux/block/blk-cgroup-rwstat.h
+- sources/linux/block/blk-cgroup.c
+- sources/linux/block/blk-cgroup.h
+- sources/linux/block/blk-core.c
+- sources/linux/block/blk-crypto-fallback.c
+- sources/linux/block/blk-crypto-internal.h
+- sources/linux/block/blk-crypto-profile.c
+- sources/linux/block/blk-crypto-sysfs.c
+- sources/linux/block/blk-crypto.c
+- sources/linux/block/blk-flush.c
+- sources/linux/block/blk-ia-ranges.c
+- sources/linux/block/blk-integrity.c
+- sources/linux/block/blk-ioc.c
+- sources/linux/block/blk-iocost.c
+- sources/linux/block/blk-iolatency.c
+- sources/linux/block/blk-ioprio.c
+- sources/linux/block/blk-ioprio.h
+- sources/linux/block/blk-lib.c
+- sources/linux/block/blk-map.c
+- sources/linux/block/blk-merge.c
+- sources/linux/block/blk-mq-cpumap.c
+- sources/linux/block/blk-mq-debugfs.c
+- sources/linux/block/blk-mq-debugfs.h
+- sources/linux/block/blk-mq-dma.c
+- sources/linux/block/blk-mq-sched.c
+- sources/linux/block/blk-mq-sched.h
+- sources/linux/block/blk-mq-sysfs.c
+- sources/linux/block/blk-mq-tag.c
+- sources/linux/block/blk-mq.c
+- sources/linux/block/blk-mq.h
+- sources/linux/block/blk-pm.c
+- sources/linux/block/blk-pm.h
+- sources/linux/block/blk-rq-qos.c
+- sources/linux/block/blk-rq-qos.h
+- sources/linux/block/blk-settings.c
+- sources/linux/block/blk-stat.c
+- sources/linux/block/blk-stat.h
+- sources/linux/block/blk-sysfs.c
+- sources/linux/block/blk-throttle.c
+- sources/linux/block/blk-throttle.h
+- sources/linux/block/blk-timeout.c
+- sources/linux/block/blk-wbt.c
+- sources/linux/block/blk-wbt.h
+- sources/linux/block/blk-zoned.c
+- sources/linux/block/blk.h
+- sources/linux/block/bsg-lib.c
+- sources/linux/block/bsg.c
+- sources/linux/block/disk-events.c
+- sources/linux/block/early-lookup.c
+- sources/linux/block/elevator.c
+- sources/linux/block/elevator.h
+- sources/linux/block/fops.c
+- sources/linux/block/genhd.c
+- sources/linux/block/holder.c
+- sources/linux/block/ioctl.c
+- sources/linux/block/ioprio.c
+- sources/linux/block/kyber-iosched.c
+- sources/linux/block/mq-deadline.c
+- sources/linux/block/opal_proto.h
+- sources/linux/block/sed-opal.c
+- sources/linux/block/t10-pi.c
+
+## Child Folders
+- partitions

@@ -1,0 +1,118 @@
+# Folder Research: sources/rust/tests/rustdoc-ui
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 94
+- recursive_file_count: 392
+- direct_child_folder_count: 13
+
+## Direct Files
+- sources/rust/tests/rustdoc-ui/2024-doctests-checks.rs
+- sources/rust/tests/rustdoc-ui/2024-doctests-crate-attribute.rs
+- sources/rust/tests/rustdoc-ui/ambiguous-inherent-assoc-ty.rs
+- sources/rust/tests/rustdoc-ui/apit-46976.rs
+- sources/rust/tests/rustdoc-ui/associated-constant-not-allowed-102467.rs
+- sources/rust/tests/rustdoc-ui/bad-render-options.rs
+- sources/rust/tests/rustdoc-ui/bounded-hr-lifetime.rs
+- sources/rust/tests/rustdoc-ui/cfg-boolean-literal.rs
+- sources/rust/tests/rustdoc-ui/cfg-hide-show-conflict.rs
+- sources/rust/tests/rustdoc-ui/check-cfg.rs
+- sources/rust/tests/rustdoc-ui/check-doc-alias-attr-location.rs
+- sources/rust/tests/rustdoc-ui/check-doc-alias-attr.rs
+- sources/rust/tests/rustdoc-ui/const-evalutation-ice.rs
+- sources/rust/tests/rustdoc-ui/const_arg_in_type_position.rs
+- sources/rust/tests/rustdoc-ui/crate-reference-in-block-module.rs
+- sources/rust/tests/rustdoc-ui/deprecated-attrs.rs
+- sources/rust/tests/rustdoc-ui/disambiguator-macro-endswith-exclamatory.rs
+- sources/rust/tests/rustdoc-ui/diverging-assoc-consts.rs
+- sources/rust/tests/rustdoc-ui/doc-alias-assoc-const.rs
+- sources/rust/tests/rustdoc-ui/doc-alias-crate-level.rs
+- sources/rust/tests/rustdoc-ui/doc-alias-same-name.rs
+- sources/rust/tests/rustdoc-ui/doc-alias.rs
+- sources/rust/tests/rustdoc-ui/doc-attribute-unsupported.rs
+- sources/rust/tests/rustdoc-ui/doc-cfg-2.rs
+- sources/rust/tests/rustdoc-ui/doc-cfg-check-cfg.rs
+- sources/rust/tests/rustdoc-ui/doc-cfg-unstable.rs
+- sources/rust/tests/rustdoc-ui/doc-cfg.rs
+- sources/rust/tests/rustdoc-ui/doc-include-suggestion.rs
+- sources/rust/tests/rustdoc-ui/doctest-output.rs
+- sources/rust/tests/rustdoc-ui/extract-doctests-result.rs
+- sources/rust/tests/rustdoc-ui/extract-doctests.rs
+- sources/rust/tests/rustdoc-ui/feature-gate-doc_cfg.rs
+- sources/rust/tests/rustdoc-ui/hashtag-doctest.rs
+- sources/rust/tests/rustdoc-ui/hidden-trait-method-34423.rs
+- sources/rust/tests/rustdoc-ui/ice-assoc-const-for-primitive-31808.rs
+- sources/rust/tests/rustdoc-ui/ice-assoc-type-loop-102154.rs
+- sources/rust/tests/rustdoc-ui/ice-blanket-impl-119792.rs
+- sources/rust/tests/rustdoc-ui/ice-blanket-impl-52873.rs
+- sources/rust/tests/rustdoc-ui/ice-blanket-impl-selection-55001.rs
+- sources/rust/tests/rustdoc-ui/ice-bug-report-url.rs
+- sources/rust/tests/rustdoc-ui/ice-cross-crate-opaque-assoc-type-73061.rs
+- sources/rust/tests/rustdoc-ui/ice-method-where-clause-circular-100620.rs
+- sources/rust/tests/rustdoc-ui/ice-unresolved-import-100241.rs
+- sources/rust/tests/rustdoc-ui/ignore-block-help.rs
+- sources/rust/tests/rustdoc-ui/impl-fn-nesting.rs
+- sources/rust/tests/rustdoc-ui/infinite-recursive-type.rs
+- sources/rust/tests/rustdoc-ui/inherent-assoc-consts-36031.rs
+- sources/rust/tests/rustdoc-ui/invalid-attribute.rs
+- sources/rust/tests/rustdoc-ui/invalid-cfg.rs
+- sources/rust/tests/rustdoc-ui/invalid-keyword.rs
+- sources/rust/tests/rustdoc-ui/invalid-redundant-explicit-link.rs
+- sources/rust/tests/rustdoc-ui/invalid-syntax.rs
+- sources/rust/tests/rustdoc-ui/invalid-theme-name.rs
+- sources/rust/tests/rustdoc-ui/invalid_const_in_lifetime_position.rs
+- sources/rust/tests/rustdoc-ui/invalid_infered_static_and_const.rs
+- sources/rust/tests/rustdoc-ui/macro-docs.rs
+- sources/rust/tests/rustdoc-ui/mismatched_arg_count.rs
+- sources/rust/tests/rustdoc-ui/multi-par-footnote.rs
+- sources/rust/tests/rustdoc-ui/nested-extern-crate-46271.rs
+- sources/rust/tests/rustdoc-ui/nested-macro-rules-47639.rs
+- sources/rust/tests/rustdoc-ui/normalize-cycle.rs
+- sources/rust/tests/rustdoc-ui/normalize-in-inlined-type-alias.rs
+- sources/rust/tests/rustdoc-ui/normalize-overflow.rs
+- sources/rust/tests/rustdoc-ui/not-wf-ambiguous-normalization.rs
+- sources/rust/tests/rustdoc-ui/output-format-doctest-emit.rs
+- sources/rust/tests/rustdoc-ui/output-format-html-stable.rs
+- sources/rust/tests/rustdoc-ui/output-format-json-emit-html.rs
+- sources/rust/tests/rustdoc-ui/private-type-cycle-110629.rs
+- sources/rust/tests/rustdoc-ui/private-type-cycle-dyn-110629.rs
+- sources/rust/tests/rustdoc-ui/proc_macro_bug.rs
+- sources/rust/tests/rustdoc-ui/projection-as-union-type-error.rs
+- sources/rust/tests/rustdoc-ui/pub-use-primitive-document-private-items-95633.rs
+- sources/rust/tests/rustdoc-ui/range-pattern.rs
+- sources/rust/tests/rustdoc-ui/recursive-type-alias-impl-trait-declaration-too-subtle-2.rs
+- sources/rust/tests/rustdoc-ui/remap-path-prefix-doctest.rs
+- sources/rust/tests/rustdoc-ui/remap-path-prefix-failed-doctest-output.rs
+- sources/rust/tests/rustdoc-ui/remap-path-prefix-invalid-doctest.rs
+- sources/rust/tests/rustdoc-ui/remap-path-prefix-macro-138520.rs
+- sources/rust/tests/rustdoc-ui/remap-path-prefix-passed-doctest-output.rs
+- sources/rust/tests/rustdoc-ui/remap-path-prefix.rs
+- sources/rust/tests/rustdoc-ui/remap-path-scope-invalid.rs
+- sources/rust/tests/rustdoc-ui/remap-path-scope-unstable.rs
+- sources/rust/tests/rustdoc-ui/rustc-check-passes.rs
+- sources/rust/tests/rustdoc-ui/search-index-generics-recursion-bug-issue-59502.rs
+- sources/rust/tests/rustdoc-ui/show-coverage-json-emit-html-non-static.rs
+- sources/rust/tests/rustdoc-ui/show-coverage-json.rs
+- sources/rust/tests/rustdoc-ui/show-coverage.rs
+- sources/rust/tests/rustdoc-ui/super-glob-40936.rs
+- sources/rust/tests/rustdoc-ui/target-feature-stability.rs
+- sources/rust/tests/rustdoc-ui/track-diagnostics.rs
+- sources/rust/tests/rustdoc-ui/tuple-variadic-check.rs
+- sources/rust/tests/rustdoc-ui/unable-fulfill-trait.rs
+- sources/rust/tests/rustdoc-ui/use_both_out_dir_and_output_options.rs
+- sources/rust/tests/rustdoc-ui/wasm-safe.rs
+
+## Child Folders
+- argfile
+- auxiliary
+- coverage
+- deref
+- doctest
+- error-in-impl-trait
+- generate-link-to-definition
+- intra-doc
+- issues
+- lints
+- scrape-examples
+- suggestions
+- synthetic-auto-trait-impls

@@ -1,0 +1,83 @@
+# Folder Research: sources/gcc/fixincludes/tests/base
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 44
+- recursive_file_count: 111
+- direct_child_folder_count: 28
+
+## Direct Files
+- sources/gcc/fixincludes/tests/base/AvailabilityInternal.h
+- sources/gcc/fixincludes/tests/base/AvailabilityMacros.h
+- sources/gcc/fixincludes/tests/base/alloca.h
+- sources/gcc/fixincludes/tests/base/assert.h
+- sources/gcc/fixincludes/tests/base/c_asm.h
+- sources/gcc/fixincludes/tests/base/com_err.h
+- sources/gcc/fixincludes/tests/base/complex.h
+- sources/gcc/fixincludes/tests/base/ctrl-quotes-def-1.h
+- sources/gcc/fixincludes/tests/base/ctype.h
+- sources/gcc/fixincludes/tests/base/curses.h
+- sources/gcc/fixincludes/tests/base/errno.h
+- sources/gcc/fixincludes/tests/base/fcntl.h
+- sources/gcc/fixincludes/tests/base/features.h
+- sources/gcc/fixincludes/tests/base/fixinc-test-limits.h
+- sources/gcc/fixincludes/tests/base/inttypes.h
+- sources/gcc/fixincludes/tests/base/io-quotes-def-1.h
+- sources/gcc/fixincludes/tests/base/ioLib.h
+- sources/gcc/fixincludes/tests/base/locale.h
+- sources/gcc/fixincludes/tests/base/malloc.h
+- sources/gcc/fixincludes/tests/base/math.h
+- sources/gcc/fixincludes/tests/base/obstack.h
+- sources/gcc/fixincludes/tests/base/pthread.h
+- sources/gcc/fixincludes/tests/base/reg_types.h
+- sources/gcc/fixincludes/tests/base/regex.h
+- sources/gcc/fixincludes/tests/base/regexp.h
+- sources/gcc/fixincludes/tests/base/setjmp.h
+- sources/gcc/fixincludes/tests/base/signal.h
+- sources/gcc/fixincludes/tests/base/stdarg.h
+- sources/gcc/fixincludes/tests/base/stdint-aix.h
+- sources/gcc/fixincludes/tests/base/stdint-darwin.h
+- sources/gcc/fixincludes/tests/base/stdint-hpux11.h
+- sources/gcc/fixincludes/tests/base/stdint-newlib.h
+- sources/gcc/fixincludes/tests/base/stdint.h
+- sources/gcc/fixincludes/tests/base/stdio.h
+- sources/gcc/fixincludes/tests/base/stdlib.h
+- sources/gcc/fixincludes/tests/base/string.h
+- sources/gcc/fixincludes/tests/base/strings.h
+- sources/gcc/fixincludes/tests/base/sym.h
+- sources/gcc/fixincludes/tests/base/testing.h
+- sources/gcc/fixincludes/tests/base/tgmath.h
+- sources/gcc/fixincludes/tests/base/time.h
+- sources/gcc/fixincludes/tests/base/tinfo.h
+- sources/gcc/fixincludes/tests/base/unistd.h
+- sources/gcc/fixincludes/tests/base/yvals.h
+
+## Child Folders
+- X11
+- Xm
+- ansi
+- arch
+- architecture
+- bits
+- bsd
+- dispatch
+- hsfs
+- i386
+- ia64
+- iso
+- linux
+- mach-o
+- net
+- netdnet
+- netinet
+- objc
+- os
+- pixrect
+- rpc
+- rpcsvc
+- rtldef
+- sparc
+- sundev
+- sunwindow
+- sys
+- types

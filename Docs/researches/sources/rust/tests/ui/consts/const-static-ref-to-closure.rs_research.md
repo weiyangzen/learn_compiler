@@ -1,0 +1,28 @@
+# Research: sources/rust/tests/ui/consts/const-static-ref-to-closure.rs
+
+## Purpose
+This Rust UI test covers Rust const semantics behavior for `const static ref to closure`. It is scoped to `sources/rust/tests/ui/consts` and records the compiler behavior expected for this focused const-related scenario. The expected outcome is successful type checking.
+
+## Important APIs/Data Structures
+- `const X` is declared in `const X: &'static dyn Fn() = &|| println!("ICE here");`.
+- `fn main` is declared in `fn main() {}`.
+- Named const items feed CTFE, const-prop, pattern, or type-level evaluation paths.
+
+## Control Flow
+- contains `fn main` as the compiletest entry point.
+- defines 1 named const item(s).
+- looping control flow can affect CTFE or const-prop behavior.
+
+## Dependencies
+- uses macro invocation `println!`.
+
+## Integration Points
+- Integrated through Rust compiletest as a `tests/ui` fixture.
+- Expected diagnostics are either inline in this source or in matching compiletest baseline files outside this worker scope.
+
+## Risks
+- Sensitive to CTFE validation rules for undefined behavior and unchecked operations.
+
+## Test/Build Signals
+- Compiletest directives/annotations observed: `//@ check-pass`; `#![allow(dead_code)]`.
+- Presence of `fn main` makes the file suitable for ordinary UI-test compilation/execution modes.

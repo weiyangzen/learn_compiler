@@ -1,0 +1,24 @@
+# Research: sources/gcc/gcc/testsuite/gcc.dg/cpp/vararg2.c
+
+## Purpose
+This file is a GCC `gcc.dg` testcase for variadic macro parsing, argument splicing, and token-preservation edge cases. The primary harness mode is `preprocess`, so success is defined by translation, preprocessing, linking, or expected diagnostics under the DejaGnu harness. The leading comment states the motivating bug or scenario as `Count elements in a list (0 to 10 max).`. The testcase is mostly declaration- or macro-driven, so the important behavior happens before ordinary runtime control flow exists. DejaGnu metadata narrows the contract with dg-do: preprocess, dg-options: -std=gnu99.
+
+## Important APIs/Data Structures
+- Preprocessor helpers or probe macros: dup3, gnu_count, _gnu_count1, _gnu_count2, gnu_tail, _gnu_tail, and 49 more.
+
+## Control Flow
+Control flow is intentionally minimal because the testcase is driven by preprocessing, declaration parsing, or expected diagnostics. Visible control constructs include 6 `if` occurrences, 3 `for` occurrences. The significant flow is token-by-token preprocessing: macro expansion order, spelling preservation, and directive evaluation are the real execution path.
+
+## Dependencies
+- Header dependencies: none; the testcase relies on builtin syntax, implicit testsuite conventions, or local declarations.
+- Library-facing calls visible in the source: none beyond the startup/runtime environment implied by the harness.
+- Harness dependencies from directives: dg-do: preprocess, dg-options: -std=gnu99.
+
+## Integration Points
+The file integrates with GCC's `gcc.dg` harness through inline DejaGnu metadata, with `preprocess` selecting the primary phase under test. The stable source path `sources/gcc/gcc/testsuite/gcc.dg/cpp/vararg2.c` is itself a regression identifier used by GCC maintainers and bug references.
+
+## Risks
+Preprocessor regressions are often whitespace-, spelling-, or header-search-sensitive, so tiny lexer changes can invalidate the expected token stream.
+
+## Test/Build Signals
+Build/test signal summary: 131 source lines, 5133 bytes, 2 directive categories, harness mode `preprocess`.

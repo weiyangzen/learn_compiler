@@ -1,0 +1,22 @@
+# Research: sources/gcc/libstdc++-v3/testsuite/30_threads/headers/future/types_std_c++0x.cc
+
+## Purpose
+This libstdc++ testsuite file targets `headers` and checks its header surface. The file is mostly a compile-only conformance probe, so successful parsing and type-checking are the primary acceptance criteria.
+
+## Important APIs/Data Structures
+The most visible APIs and data structures are `future_errc`, `future_category`, `future_error`, `future`, `shared_future`, `promise`, `packaged_task`, `async`, and 1 more symbols. Locally defined entry points are `test01`. Type aliases and typedef probes such as `std::future_errc`, `std::future_error`, `std::future<int>`, `std::future<int&>`, `std::future<void>`, `std::shared_future<int>` are part of the API surface being validated.
+
+## Control Flow
+Control flow is intentionally minimal because this is a `compile { target c++11 }` test; construction, overload resolution, or the presence of required declarations is enough to validate the property under test.
+
+## Dependencies
+Direct dependencies are the headers `<future>`. Build-time gating comes from directives such as `// { dg-require-gthreads "" }`, which tie the file to a specific language mode, thread backend, OS family, or expected diagnostic contract.
+
+## Integration Points
+The file integrates into the `libstdc++-v3/testsuite/30_threads` subtree as one narrow probe for `headers`. Header tests sit on the exported surface of the library: they verify that declarations, feature-test macros, and namespace-level synopsis items are visible in the right standard modes.
+
+## Risks
+Header and feature-macro tests will fail if declarations move behind the wrong standard-version guard or if synopsis updates are applied inconsistently across headers and `<version>`.
+
+## Test/Build Signals
+DejaGNU marks this as a `compile { target c++11 }` test with target filters `c++11` and 2 directive line(s) controlling expectations. The strongest local signals are 0 compile-time assertion(s). Successful coverage therefore depends primarily on the selected standard mode, thread backend availability, and the specific synchronization or shared-state path being exercised.

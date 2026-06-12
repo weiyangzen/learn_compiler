@@ -1,0 +1,32 @@
+# Research: sources/nasm/travis/test/smartalign16.asm
+
+## Purpose
+Tests smart alignment macro behavior in 16-bit mode through repeated `align` directives around labels.
+
+## Important APIs/Data Structures
+- Assembly entry surface: NASM source file with 34 line(s) and no host-language functions.
+- Mode/layout directives: `bits 16`.
+- Preprocessor/macros/conditionals: macros none visible; conditionals none visible; directive tokens `%use`, `bits`, `align`.
+- Instruction/data vocabulary starts with `nop,`, `add`, `generic,`, `k7,`, `k8,`, `p6,`.
+- Labels/symbols visible near the front of the file: `alignmode`.
+
+## Control Flow
+- NASM processes the file top to bottom: directives establish mode/sections or macro state, then instruction/data lines emit bytes, relocations, warnings, or errors.
+- Coverage themes inferred from the visible source are macro/preprocessor behavior, prefix/size selection.
+
+## Dependencies
+- Depends on NASM parser, preprocessor, expression evaluator, instruction encoder, and selected output-format backend.
+- No paired JSON descriptor is included in this worker file list.
+- Uses the smart alignment macro package through `%use smartalign`.
+
+## Integration Points
+- Integrated as an input fixture consumed by the NASM Travis test runner described by adjacent JSON descriptors.
+- The source validates assembler behavior through generated binary/object/stderr artifacts rather than by executing the generated code.
+
+## Risks
+- Risk concentrates in operand-size/address-size inference and warning/error expectations, because small parser or encoder changes can alter bytes or diagnostics.
+- Golden-output sensitivity is high: optimization, encoding, relocation, or diagnostic wording changes can fail the paired test.
+
+## Test/Build Signals
+- Build signal requires an external descriptor or harness entry not visible in this worker scope.
+- Important outputs include instruction bytes, object records or relocations, section offsets, and stderr warnings/errors where applicable.

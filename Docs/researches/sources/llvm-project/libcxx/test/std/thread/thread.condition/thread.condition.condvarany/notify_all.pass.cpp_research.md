@@ -1,0 +1,22 @@
+# Research: sources/llvm-project/libcxx/test/std/thread/thread.condition/thread.condition.condvarany/notify_all.pass.cpp
+
+## Purpose
+This file documents and tests the `std::condition_variable_any` operation under test, including generic lock support, notification, timeout, predicate, and stop-token behavior. It is part of the libc++ standards conformance surface for `sources/llvm-project/libcxx/test/std/thread/thread.condition/thread.condition.condvarany` and narrows coverage to the behavior implied by `notify_all.pass.cpp`.
+
+## Important APIs/Data Structures
+Important APIs and operations: `std::condition_variable_any`, `std::condition_variable`, `std::thread`, `std::unique_lock`, `std::atomic`, `wait`, `notify_all`. Local test scaffolding/data structures: `helper`, `main`, `condition_variable_any`.
+
+## Control Flow
+The runtime path enters `main`, constructs the library object under test, drives a small set of deterministic operations, and validates the resulting values with assertions. Local helper entities include `helper`, `main`, `condition_variable_any`, which factor repeated cases or provide callable/test objects. Threaded paths coordinate worker threads with futures, condition variables, atomics, barriers, or joins so the assertion happens after the required synchronization point.
+
+## Dependencies
+Standard headers: `<condition_variable>`, `<mutex>`, `<thread>`, `<vector>`, `<atomic>`, `<cassert>`. libc++ test support: `make_test_thread.h`, `test_macros.h`. Lit annotations constrain where it runs: `// UNSUPPORTED: no-threads`.
+
+## Integration Points
+Integrated into the libc++ standard-library conformance suite at its standard-clause path, so the lit test runner maps it to the corresponding C++ standard wording area. Acts as a runtime pass test whose process exit status reflects assertion success. Uses the test-suite thread wrapper to normalize thread creation and joining behavior across supported targets.
+
+## Risks
+Concurrency timing is the largest risk: scheduler latency, missed notifications, or overly tight timeout expectations can make an otherwise conforming implementation look flaky. Lit feature annotations are part of the correctness boundary; changing them can accidentally run the test on unsupported dialects, platforms, or library modes.
+
+## Test/Build Signals
+Test type: runtime pass test. Signals: no direct assertions; success is compile/link/run completion or use by dependents. Relevant lit lines: `// UNSUPPORTED: no-threads`.

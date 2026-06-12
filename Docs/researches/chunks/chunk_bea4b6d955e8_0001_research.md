@@ -1,0 +1,147 @@
+# Chunk Research: chunk_bea4b6d955e8_0001
+
+Source path: `sources/gcc/gcc/tree.cc`  
+Line range: 1-9368
+
+## Scope
+
+This chunk is the first 9,368 lines of GCC's language-independent tree node implementation. It covers global tree metadata tables, GC-managed caches, node allocation/copying/freeing, constant and vector construction, constructor/list utilities, expression construction and stabilization, type qualifier/variant/canonicalization logic, pointer/reference/function/array/complex type builders, integer/real constant predicates, context/callee helpers, tree memory statistics, file-scope symbol naming, and the beginning of tree-checking diagnostics.
+
+## APIs and Entry Points
+
+- Tree code metadata:
+  - `tree_code_name[]`, `tree_code_class_strings[]`, `tree_node_kind_names[]`.
+  - `tree_node_structure_for_code`, `tree_node_structure`, `initialize_tree_contains_struct`.
+  - `user_omp_clause_code_name` maps internal OpenMP/OpenACC clause encodings to diagnostic-facing names.
+- Initialization and global state:
+  - `init_ttree` creates the type, integer constant, poly-int constant, option, debug-expression, and value-expression hash tables; initializes temporary option nodes; populates `tree_contains_struct`; calls `lang_hooks.init_ts`.
+  - Global tree/type state includes `global_trees`, `integer_types`, `int_n_enabled_p`, `int_n_trees`, `next_decl_uid`, `next_type_uid`, `next_debug_decl_uid`.
+- GC/cache marking and tree maps:
+  - `gt_value_expr_mark`, `gt_value_expr_mark_1`, `gt_value_expr_mark_2` preserve `DECL_VALUE_EXPR` dependencies during GGC cache clearing.
+  - `tree_map_base_eq`, `tree_map_base_hash`, `tree_map_base_marked_p`, `tree_map_hash`, `tree_decl_map_hash`.
+  - `decl_debug_expr_lookup/insert`, `decl_value_expr_lookup/insert`, `decl_debug_args_lookup/insert`.
+- Declaration and symbol metadata:
+  - `generate_internal_label`, `prefix_for_internal_label`.
+  - `decl_assembler_name`, `overwrite_decl_assembler_name`, `assign_assembler_name_if_needed`.
+  - `decl_comdat_group`, `decl_comdat_group_id`, `decl_section_name`, `set_decl_section_name`.
+  - `decl_tls_model`, `set_decl_tls_model`.
+  - `decl_init_priority_lookup/insert`, `decl_fini_priority_lookup/insert`.
+- Allocation and copying:
+  - `tree_code_size`, `tree_size`, `make_node`, `free_node`, `copy_node`, `copy_list`, `allocate_decl_uid`.
+  - Variable-sized constructors: `make_int_cst`, `make_tree_vec`, `grow_tree_vec`, `make_vector`, `make_tree_binfo`.
+- Constant construction and interning:
+  - Integer/poly-int: `build_int_cst`, `build_int_cstu`, `build_int_cst_type`, `double_int_to_tree`, `force_fit_type`, `wide_int_to_tree`, `build_poly_int_cst`, `cache_integer_cst`, `build_low_bits_mask`, `build_replicated_int_cst`.
+  - Floating/fixed/string/complex: `build_fixed`, `build_real`, `build_real_truncate`, `real_value_from_int_cst`, `build_real_from_int_cst`, `build_real_from_wide`, `build_string`, `build_complex`, `build_complex_inf`.
+  - Common constants: `build_one_cst`, `build_each_one_cst`, `build_minus_one_cst`, `build_all_ones_cst`, `build_zero_cst`, `sign_mask_for`.
+- Vector and constructor builders:
+  - `build_vector_from_ctor`, `build_vector_from_val`, `build_uniform_cst`, `build_vec_series`, `build_index_vector`, `build_vector_a_then_b`.
+  - `build_constructor`, `build_constructor_single`, `build_constructor_from_list`, `build_constructor_from_vec`, `build_constructor_va`, `build_clobber`, `ctor_to_vec`.
+  - `recompute_constructor_flags`, `verify_constructor_flags`.
+- Constant predicates and conversions:
+  - `zerop`, `integer_zerop`, `integer_onep`, `integer_each_onep`, `integer_all_onesp`, `integer_minus_onep`, `integer_pow2p`, `integer_nonzerop`, `integer_truep`.
+  - `fixed_zerop`, `real_zerop`, `real_onep`, `real_minus_onep`, `real_maybe_zerop`, `really_constant_p`.
+  - `tree_log2`, `tree_floor_log2`, `tree_ctz`, `ptrdiff_tree_p`, `tree_to_poly_int64`, `tree_to_poly_uint64`.
+  - `tree_int_cst_equal`, `tree_fits_shwi_p`, `tree_fits_uhwi_p`, `tree_fits_poly_int64_p`, `tree_fits_poly_uint64_p`, `tree_fits_sanitize_code_type_p`, `tree_to_shwi`, `tree_to_uhwi`, `tree_to_sanitize_code_type`, `tree_int_cst_sign_bit`, `tree_int_cst_sgn`, `tree_int_cst_min_precision`, `simple_cst_equal`, `compare_tree_int`, `valid_constant_size_p`.
+- List, chain, and field helpers:
+  - `value_member`, `purpose_member`, `vec_member`, `chain_index`, `chain_member`, `list_length`, `first_field`, `last_field`, `chainon`, `tree_last`, `nreverse`, `build_tree_list`, `build_tree_list_vec`, `tree_cons`.
+- Size, array, address, and invariant helpers:
+  - `size_in_bytes_loc`, `int_size_in_bytes`, `max_int_size_in_bytes`, `bit_position`, `byte_position`, `int_byte_position`.
+  - `array_type_nelts_minus_one`, `array_type_nelts_top`.
+  - `staticp`, `decl_address_invariant_p`, `decl_address_ip_invariant_p`, `address_invariant_p`, `tree_invariant_p`, `save_expr`, `skip_simple_arithmetic`, `skip_simple_constant_arithmetic`.
+- Placeholder and reference rewriting:
+  - `contains_placeholder_p`, `type_contains_placeholder_p`, `find_placeholder_in_expr`, `substitute_in_expr`, `substitute_placeholder_in_expr`.
+  - `stabilize_reference`, backed by `stabilize_reference_1`.
+- Expression and decl constructors:
+  - `recompute_tree_invariant_for_addr_expr`.
+  - `build0`, `build1`, `build2`, `build3`, `build4`, `build5`, `build_nt`, `build_nt_call_vec`.
+  - `build_simple_mem_ref_loc`, `mem_ref_offset`, `build_invariant_address`.
+  - `build_decl`, `build_debug_expr_decl`, `build_fn_decl`, `build_translation_unit_decl`, `build_block`.
+  - `protected_set_expr_location`, `protected_set_expr_location_if_unset`.
+- Type construction and canonicalization:
+  - Qualifiers and variants: `get_qualified_type`, `build_qualified_type`, `build_aligned_type`, `build_distinct_type_copy`, `build_variant_type_copy`.
+  - Type equivalence/hash: `check_lang_type`, `check_base_type`, `check_qualified_type`, `type_hash_canon_hash`, `type_cache_hasher::equal`, `type_hash_canon`, `type_list_equal`.
+  - Pointer/reference: `build_pointer_type_for_mode`, `build_pointer_type`, `build_reference_type_for_mode`, `build_reference_type`.
+  - Integers and ranges: `build_nonstandard_integer_type`, `build_nonstandard_boolean_type`, `build_bitint_type`, `build_range_type`, `build_nonshared_range_type`, `build_index_type`, `subrange_type_for_debug_p`.
+  - Arrays/functions/methods: `build_array_type_1`, `build_array_type`, `build_nonshared_array_type`, `build_array_type_nelts`, `build_function_type`, `build_function_type_list`, `build_varargs_function_type_list`, `build_function_type_array`, `build_varargs_function_type_array`, `build_method_type_directly`, `build_method_type`.
+  - Other derived types: `build_offset_type`, `build_complex_type`, `excess_precision_type`.
+  - Narrowing and fit checks: `get_unwidened`, `get_narrower`, `int_fits_type_p`, `get_type_static_bounds`.
+  - Variable-sized type detection: `auto_var_p`, `auto_var_in_fn_p`, `variably_modified_type_p`.
+- Context/call helpers:
+  - `get_containing_scope`, `get_ultimate_context`, `decl_function_context`, `decl_type_context`.
+  - `get_callee_fndecl`, `get_call_combined_fn`, with builtin compatibility validation in `tree_builtin_call_types_compatible_p`.
+- Statistics, names, and diagnostics:
+  - `dump_tree_statistics`, `print_type_hash_statistics`, `print_debug_expr_statistics`, `print_value_expr_statistics`.
+  - `crc32_unsigned_n`, `crc32_string`, `clean_symbol_name`, `make_anon_name`, `get_file_function_name`.
+  - Under `ENABLE_TREE_CHECKING`: `tree_check_failed`, `tree_not_check_failed`, `tree_class_check_failed`, `tree_range_check_failed`, `tree_not_class_check_failed`, `omp_clause_check_failed`, `omp_clause_range_check_failed`.
+
+## Control Flow
+
+The chunk starts with static metadata and cache declarations, then defines GGC marking support for value-expression maps before `init_ttree` wires the core hash tables and tree-structure containment matrix. Most public routines are low-level helpers rather than one top-level algorithm, but several important flows recur:
+
+- Node creation flows through `make_node` for fixed-size nodes or specialized allocators for variable-sized nodes. `make_node` sets `TREE_CODE`, statistics, declaration UIDs/source locations, type UIDs/canonical fields, default type attributes, constant flags, statement side effects, and option-node payload allocations.
+- Constant creation normalizes values to type precision, then reuses per-type small-value caches or global GGC hash tables. Overflow-sensitive construction deliberately bypasses sharing by building fresh nodes and setting `TREE_OVERFLOW`.
+- Expression builders set operands and derive `TREE_SIDE_EFFECTS`, `TREE_READONLY`, `TREE_CONSTANT`, and volatility from operands. Special cases handle address invariance, division by zero, `MEM_REF`/`TARGET_MEM_REF`, call expressions, and statement nodes.
+- Type builders construct a provisional type, set structural-equality/canonical information early enough for hashing, lay out the type, pass through `type_hash_canon`, and only then fill canonical backpointers for derived canonical types when needed.
+- Placeholder substitution and reference stabilization recursively rebuild only changed subtrees. They preserve key flags such as `TREE_READONLY` and `TREE_THIS_NOTRAP`, and call folding helpers after substitutions.
+- Declaration metadata accessors are mostly wrappers around cgraph/varpool/symtab nodes. Setters avoid creating symtab nodes when assigning default/null state but create them when non-default state must be recorded.
+- Statistics reporting collects counts/sizes only when `GATHER_STATISTICS` is enabled and then delegates SSA/PHI/language-specific summaries to other subsystems.
+
+## State and Data Structures
+
+- Global caches:
+  - `type_hash_table` interns canonical types.
+  - `int_cst_hash_table` and `int_cst_node` intern larger integer constants.
+  - `poly_int_cst_hash_table` interns polynomial integer constants.
+  - `cl_option_hash_table`, `cl_optimization_node`, `cl_target_option_node` support option-node sharing.
+  - `debug_expr_for_decl`, `value_expr_for_decl`, and lazily-created `debug_args_for_decl` store declaration debug/value mappings.
+- Per-type caches:
+  - `TYPE_CACHED_VALUES` stores small shared integer constants for pointers, booleans, integers, offsets, and bit-ints.
+  - `TYPE_POINTER_TO` / `TYPE_REFERENCE_TO` chains cache pointer/reference variants by mode and aliasing behavior.
+  - `TYPE_NEXT_VARIANT` chains store qualified/aligned/nonsemantic variants headed by `TYPE_MAIN_VARIANT`.
+- UID counters:
+  - `next_decl_uid`, `next_type_uid`, and `next_debug_decl_uid` assign unique identifiers; debug decls count downward.
+- Statistics:
+  - `tree_code_counts`, `tree_node_counts`, and `tree_node_sizes` are updated on allocation/free when enabled.
+- OpenMP/OpenACC tables:
+  - `omp_clause_num_ops` defines OMP clause operand counts; callers depend on it for `tree_size` and tree walking.
+  - `omp_clause_code_name` and `user_omp_clause_code_name` feed diagnostics.
+- Type caches:
+  - `nonstandard_integer_type_cache`, `nonstandard_boolean_type_cache`, and `bitint_type_cache` memoize small precision integer/boolean/bit-int types.
+- Translation-unit state:
+  - `all_translation_units` accumulates `TRANSLATION_UNIT_DECL` nodes.
+  - `anon_cnt` is saved for PCH and used by `make_anon_name`.
+
+## Dependencies
+
+- Core tree representation and macros from `tree.h`, `all-tree.def`, `treestruct.def`, and many `TREE_*`, `TYPE_*`, `DECL_*`, `OMP_CLAUSE_*`, `CALL_EXPR_*` accessors.
+- GGC allocation and cache machinery: `ggc_alloc*`, `ggc_free`, `ggc_marked_p`, `GTY`, `hash_table`, `ggc_cache_ptr_hash`.
+- Wide integer, polynomial integer, and hashing APIs: `wide_int`, `poly_wide_int`, `wi::*`, `inchash`.
+- Folding/layout helpers: `fold`, `fold_build*`, `fold_convert`, `layout_type`, `layout_decl`, `bit_from_pos`, `byte_from_pos`.
+- Target and language hooks: `targetm`, `targetm.addr_space.pointer_mode`, `targetm.set_default_type_attributes`, `targetm.c.excess_precision`, `lang_hooks.*`.
+- Symbol table subsystems: `symtab_node`, `cgraph_node`, `varpool_node`.
+- Builtin/internal function support: `fndecl_built_in_p`, `builtin_decl_explicit`, `combined_fn`, `as_combined_fn`, `CALL_EXPR_IFN`.
+- Diagnostics and location APIs: `error`, `internal_error`, `input_location`, `DECL_SOURCE_LOCATION`, `LOCATION_FILE`, `trim_filename`.
+- Runtime configuration and target constants: `param_integer_share_limit`, `flag_auto_profile`, `flag_excess_precision`, `in_lto_p`, type globals like `integer_type_node`, `sizetype`, `ptr_type_node`, `void_type_node`, `atomicQI_type_node`, floating/complex type nodes.
+
+## Risks and Edge Cases
+
+- Canonicalization depends on type fields being fully initialized and laid out before hash/equality comparison. Missing a field in `type_hash_canon_hash` or `type_cache_hasher::equal` can incorrectly merge or duplicate types.
+- Shared constants must not be mutated. Several paths include checking assertions to detect clobbered shared integer constants, but overflow paths intentionally allocate unshared nodes.
+- `TYPE_CACHED_VALUES` has overlapping uses for enum values and small integer constants; enum paths explicitly avoid the small-int cache.
+- `tree_size` and `tree_code_size` must stay synchronized with tree node layout definitions and OMP operand counts. Incorrect sizes corrupt GGC allocation/statistics.
+- `copy_node` performs shallow copies for many fields and selectively resets chains, UIDs, symtab links, debug/value expression flags, cached type values, and option-node payloads. New tree fields need review here.
+- `free_node` has special cleanup for constructors, blocks, binfo vectors, and option payloads. Any new heap-backed embedded state needs matching cleanup.
+- Placeholder substitution assumes restricted expression shapes and can leave unresolved `PLACEHOLDER_EXPR`s if no matching object/type is found.
+- `skip_simple_arithmetic` warns in comments about potentially high compile-time complexity due to recursive invariant checks on large expressions.
+- Address invariance and staticness rules are conservative and target/language sensitive; incorrect classification affects constant folding, address propagation, and code generation.
+- `get_file_function_name` relies on sanitized filenames, global object names, CRCs, random seed values, and target label character rules; changes can affect linker-visible generated names.
+- Checking diagnostics in this chunk are compiled only under `ENABLE_TREE_CHECKING`; non-checking builds rely on earlier invariants and assertions being unnecessary.
+
+## Unresolved Cross-Chunk References
+
+- The chunk ends inside the tree-checking diagnostics region. Later lines likely continue `treestruct.def` diagnostics and additional tree-check helpers.
+- Many constructors and predicates declared/used here are implemented elsewhere, including `build_vl_exp`, `protected_set_expr_location_unshare`, `maybe_inline_call_in_expr`, `get_addr_base_and_unit_offset`, `build_fold_addr_expr`, `handled_component_p`, `tree_nop_conversion_p`, `useless_type_conversion_p`, `operand_equal_p`, and additional tree walking helpers.
+- Basic global tree nodes and target-specific types are initialized outside this chunk, so the report cannot confirm initialization order for `integer_type_node`, `sizetype`, `void_type_node`, `atomic*` nodes, complex floating nodes, or pointer-sized modes.
+- Language hooks provide critical semantics for type equality, tree sizes, identifiers, inlining, incomplete-type diagnostics, subrange bounds, and assembler names; their implementations are frontend-specific and outside this chunk.
+- `layout_type`, `layout_decl`, alias set assignment, and later gimplification/RTL expansion consumers determine whether nodes built here are complete and valid for later compiler phases.
+- Symtab, cgraph, varpool, builtin, SSA, PHI, and diagnostic subsystems are called but not defined in this chunk.

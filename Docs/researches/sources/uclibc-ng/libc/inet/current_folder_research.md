@@ -1,0 +1,94 @@
+# Folder Research: sources/uclibc-ng/libc/inet
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 83
+- recursive_file_count: 83
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/uclibc-ng/libc/inet/Makefile
+- sources/uclibc-ng/libc/inet/Makefile.in
+- sources/uclibc-ng/libc/inet/_res_state.c
+- sources/uclibc-ng/libc/inet/accept.c
+- sources/uclibc-ng/libc/inet/accept4.c
+- sources/uclibc-ng/libc/inet/addr.c
+- sources/uclibc-ng/libc/inet/bind.c
+- sources/uclibc-ng/libc/inet/closenameservers.c
+- sources/uclibc-ng/libc/inet/connect.c
+- sources/uclibc-ng/libc/inet/decodea.c
+- sources/uclibc-ng/libc/inet/decodeh.c
+- sources/uclibc-ng/libc/inet/decodep.c
+- sources/uclibc-ng/libc/inet/decodeq.c
+- sources/uclibc-ng/libc/inet/dnslookup.c
+- sources/uclibc-ng/libc/inet/encodea.c
+- sources/uclibc-ng/libc/inet/encodeh.c
+- sources/uclibc-ng/libc/inet/encodep.c
+- sources/uclibc-ng/libc/inet/encodeq.c
+- sources/uclibc-ng/libc/inet/ether_addr.c
+- sources/uclibc-ng/libc/inet/ethers.c
+- sources/uclibc-ng/libc/inet/formquery.c
+- sources/uclibc-ng/libc/inet/gai_strerror.c
+- sources/uclibc-ng/libc/inet/get_hosts_byaddr_r.c
+- sources/uclibc-ng/libc/inet/get_hosts_byname_r.c
+- sources/uclibc-ng/libc/inet/getaddrinfo.c
+- sources/uclibc-ng/libc/inet/gethostbyaddr.c
+- sources/uclibc-ng/libc/inet/gethostbyaddr_r.c
+- sources/uclibc-ng/libc/inet/gethostbyname.c
+- sources/uclibc-ng/libc/inet/gethostbyname2.c
+- sources/uclibc-ng/libc/inet/gethostbyname2_r.c
+- sources/uclibc-ng/libc/inet/gethostbyname_r.c
+- sources/uclibc-ng/libc/inet/gethostent.c
+- sources/uclibc-ng/libc/inet/gethostent_r.c
+- sources/uclibc-ng/libc/inet/getnameinfo.c
+- sources/uclibc-ng/libc/inet/getnet.c
+- sources/uclibc-ng/libc/inet/getpeername.c
+- sources/uclibc-ng/libc/inet/getproto.c
+- sources/uclibc-ng/libc/inet/getservice.c
+- sources/uclibc-ng/libc/inet/getsockname.c
+- sources/uclibc-ng/libc/inet/getsockopt.c
+- sources/uclibc-ng/libc/inet/herror.c
+- sources/uclibc-ng/libc/inet/hostid.c
+- sources/uclibc-ng/libc/inet/if_index.c
+- sources/uclibc-ng/libc/inet/ifaddrs.c
+- sources/uclibc-ng/libc/inet/in6_addr.c
+- sources/uclibc-ng/libc/inet/inet_addr.c
+- sources/uclibc-ng/libc/inet/inet_aton.c
+- sources/uclibc-ng/libc/inet/inet_lnaof.c
+- sources/uclibc-ng/libc/inet/inet_makeaddr.c
+- sources/uclibc-ng/libc/inet/inet_net.c
+- sources/uclibc-ng/libc/inet/inet_netof.c
+- sources/uclibc-ng/libc/inet/inet_ntoa.c
+- sources/uclibc-ng/libc/inet/lengthd.c
+- sources/uclibc-ng/libc/inet/lengthq.c
+- sources/uclibc-ng/libc/inet/listen.c
+- sources/uclibc-ng/libc/inet/netlinkaccess.h
+- sources/uclibc-ng/libc/inet/ns_name.c
+- sources/uclibc-ng/libc/inet/ns_netint.c
+- sources/uclibc-ng/libc/inet/ns_parse.c
+- sources/uclibc-ng/libc/inet/ntohl.c
+- sources/uclibc-ng/libc/inet/ntop.c
+- sources/uclibc-ng/libc/inet/opennameservers.c
+- sources/uclibc-ng/libc/inet/opensock.c
+- sources/uclibc-ng/libc/inet/read_etc_hosts_r.c
+- sources/uclibc-ng/libc/inet/recv.c
+- sources/uclibc-ng/libc/inet/recvfrom.c
+- sources/uclibc-ng/libc/inet/recvmmsg.c
+- sources/uclibc-ng/libc/inet/recvmsg.c
+- sources/uclibc-ng/libc/inet/res_comp.c
+- sources/uclibc-ng/libc/inet/res_data.c
+- sources/uclibc-ng/libc/inet/res_init.c
+- sources/uclibc-ng/libc/inet/res_query.c
+- sources/uclibc-ng/libc/inet/resolv.c
+- sources/uclibc-ng/libc/inet/send.c
+- sources/uclibc-ng/libc/inet/sendmmsg.c
+- sources/uclibc-ng/libc/inet/sendmsg.c
+- sources/uclibc-ng/libc/inet/sendto.c
+- sources/uclibc-ng/libc/inet/setsockopt.c
+- sources/uclibc-ng/libc/inet/shutdown.c
+- sources/uclibc-ng/libc/inet/sockatmark.c
+- sources/uclibc-ng/libc/inet/socket.c
+- sources/uclibc-ng/libc/inet/socketcalls.c
+- sources/uclibc-ng/libc/inet/socketpair.c
+
+## Child Folders

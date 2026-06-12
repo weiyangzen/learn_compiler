@@ -1,0 +1,34 @@
+# Research: sources/meson/test cases/vala/26 vala and asm/retval-x86_64.S
+
+## Purpose
+- Provides assembly source for a Meson Vala integration-test fixture.
+
+## Important APIs/Data Structures
+- Assembly labels/symbols: none detected.
+- Assembler directives and exported symbols form the API.
+- Architecture-specific filename indicates intended target behavior.
+
+## Control Flow
+- This file is consumed declaratively by the build/test tool that reads its format.
+- There is no normal in-process control flow unless the consuming tool interprets directives.
+- Order can matter for link/config formats, so preserving layout may be part of the test.
+
+## Dependencies
+- Depends on the parser for its file format.
+- Integrated with adjacent Meson fixture files that reference or discover it.
+- No additional source files were read to infer behavior.
+
+## Integration Points
+- Located at `sources/meson/test cases/vala/26 vala and asm/retval-x86_64.S` and used as listed input to the fixture.
+- Its contents feed cross/native configuration, CMake/pkg-config discovery, linker exports, generated assets, or install data depending on file type.
+- The surrounding harness observes parser success and downstream build/test effects.
+
+## Risks
+- Syntax drift breaks the consuming parser.
+- Path, variable, export, or section names may be intentionally exact for regression coverage.
+- Platform-specific semantics should not be generalized without checking the fixture intent.
+
+## Test/Build Signals
+- Parser/configure signal: the consuming tool accepts the file.
+- Downstream signal: generated build/link/test behavior reflects the declarations here.
+- Source size signal: 11 lines.

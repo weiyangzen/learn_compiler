@@ -1,0 +1,9 @@
+# Research: sources/bison/src/conflicts.c
+
+- Purpose: Detects unresolved shift/reduce and reduce/reduce conflicts, applies precedence/associativity resolution, records explicit `%nonassoc` errors, and reports remaining conflicts.
+- Important APIs/data structures: Global `conflicts[]`, `expected_sr_conflicts`, `expected_rr_conflicts`, obstacks for solved-conflict text/XML, shared bitsets `shift_set` and `lookahead_set`; helpers `log_resolution`, `flush_shift`, `flush_reduce`, `resolve_sr_conflict`, `set_conflicts`, conflict counters, `report_counterexamples`, and `report_rule_expectation_mismatches`.
+- Control flow: `conflicts_solve` allocates working state, walks all parser states, resolves eligible S/R conflicts by precedence, records disabled shifts/reductions or syntax-error tokens, marks states still in conflict, and guarantees every state has an `errs` object; later reporting functions count conflict totals, compare them against `%expect` declarations, and optionally emit counterexamples.
+- Dependencies: `complain.h`, `counterexample.h`, `files.h`, `getargs.h`, `gram.h`, `lalr.h`, `lr0.h`, `print-xml.h`, `reader.h`, `state.h`, `symtab.h`, and the generic bitset API.
+- Integration points: Shares conflict-resolution semantics with `AnnotationList__computeDominantContribution`, writes per-state solved-conflict strings/XML, and invokes `counterexample_report_state` when `-Wcounterexamples` is enabled.
+- Risks: The module mutates transition tables and lookahead bitsets in place, so order of use matters; count logic depends on the post-resolution state of those tables; global scratch bitsets make the module non-reentrant.
+- Test/build signals: Warnings/errors reflect `%expect` mismatches and total conflict counts; optional solved-conflict reports and counterexamples expose detailed evidence for regression testing.

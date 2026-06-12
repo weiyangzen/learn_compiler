@@ -1,0 +1,9 @@
+# Research: sources/cmake/Source/cmPackageInfoReader.cxx
+
+- Purpose: Implements CPS JSON loading, schema/prefix validation, metadata extraction, and conversion from CPS component declarations into imported target properties.
+- Important APIs/data structures: File-local helpers map language aliases, read JSON/lists, normalize target names, build compile definitions, and append interface/import properties; member functions implement `Read`, `ParseVersion`, `ResolvePath`, `SetTargetProperties`, `ReadCxxModulesMetadata`, `ImportTargets`, and `ImportTargetConfigurations`.
+- Control flow: `Read` validates JSON object shape, `cps_version`, `name`, `components`, and install prefix, then seeds inherited defaults from a parent reader; import walks each component, enforces unique names, creates imported targets by CPS `type`, applies unconfigured properties, then overlays per-configuration data or supplemental configuration files.
+- Dependencies: Relies on `JsonCpp`, `cmSystemTools`, `cmMakefile`, `cmTarget`, `cmList`, `cmsys::RegularExpression`, and optionally `cmCxxModuleMetadata`; target property emission uses generator expressions and CMake backtraces.
+- Integration points: Feeds imported-target creation, imported configuration population, module metadata ingestion, and dependency wiring (`LINK_LIBRARIES`, `IMPORTED_LOCATION`, `SPDX_LICENSE`, include directories, compile definitions/features).
+- Risks: Unknown languages and malformed property types only warn, so partially imported packages are possible; path resolution depends on `@prefix@` handling and realpath comparisons, and target/property generation mixes interface/imported properties in ways that are easy to regress.
+- Test/build signals: Strong signals include schema-version gating, default-license inheritance, compile/link feature translation, language-specific definitions/includes, default-component umbrella target creation, and supplemental configuration import failures.

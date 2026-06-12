@@ -1,0 +1,22 @@
+# Research: sources/linux/drivers/video/fbdev/sm501fb.c
+
+## Purpose
+`sm501fb.c` implements an fbdev platform driver for the Silicon Motion SM501 display controller. It supports two heads, CRT and panel, with shared framebuffer/register resources, mode programming, palette handling, hardware cursor support, simple 2D copy/fill acceleration, sysfs controls, EDID/default-mode selection, and suspend/resume save-restore of framebuffer and cursor memory.
+
+## Important APIs/Data Structures
+`enum sm501_controller` identifies `HEAD_CRT` and `HEAD_PANEL`. `struct sm501_mem` tracks an allocation within SM501 framebuffer memory as an offset, size, and mapped pointer. `struct sm501fb_info` is the shared device state: device pointer, two `fb_info` pointers, resources for display registers, 2D registers and framebuffer memory, platform data, IRQ, endian setting, mappings, EDID data, and saved CRT control bits. `struct sm501fb_par` is per-head state: pseudo-palette, head type, screen/cursor allocations, copied fb_ops, suspend backing stores, cursor register pointer, and shared-info pointer. The driver relies heavily on `linux/sm501.h` platform data and `linux/sm501-regs.h` register definitions.
+
+## Control Flow
+`sm501fb_probe()` allocates shared state, obtains platform data or builds defaults, optionally reads OF `mode` and `edid`, allocates per-head `fb_info` objects, maps the three memory resources in `sm501fb_start()`, powers the display and 2D units, initializes cursor memory, then initializes and registers each enabled head through `sm501fb_start_one()`. `sm501fb_init_fb()` chooses CRT or panel operations, configures fixed info, flags, EDID modes, default modes, cmap, and validates the initial mode. Mode setting flows through `sm501fb_set_par_common()` for memory allocation, line length, framebuffer base, and pixel clock, then through head-specific geometry/control programming in `sm501fb_set_par_crt()` or `sm501fb_set_par_pnl()`. Remove unregisters framebuffers, frees cmaps, powers down/unmaps resources, frees shared state, and releases framebuffer objects.
+
+## Dependencies
+The driver depends on the SM501 MFD/platform support for clock control, unit power, register helpers, platform data, and parent-device operations (`sm501_set_clock()`, `sm501_unit_power()`, `sm501_misc_control()`, `sm501_modify_reg()`). It uses fbdev helpers for mode lists, EDID parsing, cfb image blits, cmap allocation, framebuffer registration, and suspend notification. It uses platform resources and I/O mapping for registers and framebuffer memory, optional OF properties for endian/mode/EDID handling, sysfs attribute groups, and VM allocation for PM backup buffers.
+
+## Integration Points
+The fbdev integration is split into `sm501fb_ops_crt` and `sm501fb_ops_pnl`, copied into each `sm501fb_par` so hardware cursor can be disabled per platform data. `crt_src`, `fbregs_pnl`, and `fbregs_crt` sysfs attributes expose routing and register diagnostics. Platform data determines whether CRT/panel heads exist, default modes, route, hardware cursor use, and panel-power polarity quirks. EDID data feeds `fb_edid_to_monspecs()` and the fbdev modelist. The suspend/resume path coordinates with fbcon using `console_lock()` and `fb_set_suspend()`.
+
+## Risks
+Framebuffer memory is manually partitioned between CRT, panel, cursor, and acceleration scratch space, so mode changes can fail or overlap if `sm501_alloc_mem()` assumptions are violated. Panel power sequencing depends on platform flags and fixed delays. 2D operations clip using `- 1` when rectangles touch virtual bounds, which can drop the final row/column. The source contains a duplicated `unsigned long rtl = 0;` declaration in `sm501fb_copyarea()`, which is a build risk in this tree. EDID data is freed after mode setup for one head, so multi-head EDID handling depends on the initialization order and shared pointer lifetime.
+
+## Test/Build Signals
+Build signal is successful compilation with SM501 platform support, fbdev, I/O memory helpers, and the SM501 register headers. Probe-time signals include three memory resources present, optional IRQ warning only, successful register/framebuffer mappings, display and 2D power enable, cmap allocation, and two `fb%d` registration messages when both heads are enabled. Runtime signals include correct CRT/panel mode programming, panning, blank/unblank behavior, cursor shape/position updates, `crt_src` routing changes, 2D fill/copy without sync timeouts, and suspend/resume restoring framebuffer and cursor contents.

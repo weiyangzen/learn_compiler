@@ -1,0 +1,96 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.target/cris
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 84
+- recursive_file_count: 102
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.target/cris/20011127-1.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/asm-b-1.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/asm-other.S
+- sources/gcc/gcc/testsuite/gcc.target/cris/asm-v10.S
+- sources/gcc/gcc/testsuite/gcc.target/cris/asm-v8.S
+- sources/gcc/gcc/testsuite/gcc.target/cris/asmreg-1.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/biap-mul.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/biap.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/builtin_bswap_v3.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/builtin_bswap_v8.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/builtin_clz_v0.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/builtin_clz_v3.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/builtin_ctz_v3.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/builtin_ctz_v8.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/dbr-1.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/inasm-other.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/inasm-v10.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/inasm-v8.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/peep2-addsplit1.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/peep2-andsplit1.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/peep2-andu1.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/peep2-andu2.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/peep2-lsrandsplit1.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/peep2-movandsplit1.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/peep2-movulsr.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/peep2-movulsr2.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/peep2-xsrand.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/peep2-xsrand2.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-1.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-10.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-11.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-12.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-13.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-14.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-15.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-16.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-17.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-18.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-19.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-2.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-20.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-21.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-22.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-23.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-24.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-25.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-26.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-27.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-28.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-29.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-3.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-30.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-31.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-32.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-33.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-34.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-35.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-36.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-37.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-38.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-39.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-4.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-44.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-45.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-46.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-47.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-5.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-6.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-7.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-8.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/pr93372-9.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/rld-legit1.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/rld-legit2.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/sync-1-v10.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/sync-1.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/sync-2c.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/sync-2i.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/sync-2s.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/sync-3i.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/sync-3s.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/sync-4c.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/sync-4i.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/sync-4s.c
+- sources/gcc/gcc/testsuite/gcc.target/cris/sync-xchg-1.c
+
+## Child Folders
+- torture

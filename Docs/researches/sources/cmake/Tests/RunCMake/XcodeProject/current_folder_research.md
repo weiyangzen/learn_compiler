@@ -1,0 +1,114 @@
+# Folder Research: sources/cmake/Tests/RunCMake/XcodeProject
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 97
+- recursive_file_count: 107
+- direct_child_folder_count: 6
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/XcodeProject/ArchsStandard-stdout.txt
+- sources/cmake/Tests/RunCMake/XcodeProject/ArchsStandard.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/BundleLinkBundle.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/BundlePostBuild.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/XcodeProject/Clean-build-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/Clean-clean-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/Clean.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/ExplicitCMakeLists-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/ExplicitCMakeLists.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/ImplicitCMakeLists-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/ImplicitCMakeLists.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/InheritedParameters-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/InheritedParameters.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/InterfaceLibSources-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/InterfaceLibSources.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/LinkBinariesBuildPhase.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/LinkBinariesBuildPhase_BUILT_ONLY-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/LinkBinariesBuildPhase_BUILT_ONLY.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/LinkBinariesBuildPhase_Funcs.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/LinkBinariesBuildPhase_INVALID-result.txt
+- sources/cmake/Tests/RunCMake/XcodeProject/LinkBinariesBuildPhase_INVALID-stderr.txt
+- sources/cmake/Tests/RunCMake/XcodeProject/LinkBinariesBuildPhase_INVALID.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/LinkBinariesBuildPhase_KNOWN_LOCATION-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/LinkBinariesBuildPhase_KNOWN_LOCATION.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/LinkBinariesBuildPhase_NONE-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/LinkBinariesBuildPhase_NONE.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/PerConfigPerSourceDefinitions-result.txt
+- sources/cmake/Tests/RunCMake/XcodeProject/PerConfigPerSourceDefinitions-stderr.txt
+- sources/cmake/Tests/RunCMake/XcodeProject/PerConfigPerSourceDefinitions.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/PerConfigPerSourceFlags-result.txt
+- sources/cmake/Tests/RunCMake/XcodeProject/PerConfigPerSourceFlags-stderr.txt
+- sources/cmake/Tests/RunCMake/XcodeProject/PerConfigPerSourceFlags.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/PerConfigPerSourceIncludeDirs-result.txt
+- sources/cmake/Tests/RunCMake/XcodeProject/PerConfigPerSourceIncludeDirs-stderr.txt
+- sources/cmake/Tests/RunCMake/XcodeProject/PerConfigPerSourceIncludeDirs.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/PerConfigPerSourceOptions-result.txt
+- sources/cmake/Tests/RunCMake/XcodeProject/PerConfigPerSourceOptions-stderr.txt
+- sources/cmake/Tests/RunCMake/XcodeProject/PerConfigPerSourceOptions.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/SearchPaths-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/SearchPaths-stderr.txt
+- sources/cmake/Tests/RunCMake/XcodeProject/SearchPaths.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeAttributeGenex-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeAttributeGenex.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeAttributeGenexError-result.txt
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeAttributeGenexError-stderr.txt
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeAttributeGenexError.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeAttributeLocation-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeAttributeLocation.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeAttributeRegions-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeAttributeRegions.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeDependOnZeroCheck-build-stdout.txt
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeDependOnZeroCheck.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeDuplicateCustomCommand-result.txt
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeDuplicateCustomCommand-stderr.txt
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeDuplicateCustomCommand.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeFileType-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeFileType.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeGenerateTopLevelProjectOnly-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeGenerateTopLevelProjectOnly.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeGenerateTopLevelProjectOnlyWithObjectLibrary.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeObjcFlags.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeObjcxxFlags.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeObjectLibsInTwoProjects.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeObjectNeedsEscape-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeObjectNeedsEscape.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeObjectNeedsQuote-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeObjectNeedsQuote.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeOptimizationFlags-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeOptimizationFlags.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodePlatformFrameworks.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodePrecompileHeaders-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodePrecompileHeaders.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodePreserveNonOptimizationFlags-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodePreserveNonOptimizationFlags.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodePreserveObjcFlag-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodePreserveObjcFlag.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeRemoveExcessiveISystem.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeSchemaGeneration-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeSchemaGeneration.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeSchemaProperty-check.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeSchemaProperty.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeWorkspace-build-stdout.txt
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeWorkspace-build2-stdout.txt
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeWorkspace.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeXCConfig.c
+- sources/cmake/Tests/RunCMake/XcodeProject/XcodeXCConfig.cmake
+- sources/cmake/Tests/RunCMake/XcodeProject/app.cxx
+- sources/cmake/Tests/RunCMake/XcodeProject/foo.cpp
+- sources/cmake/Tests/RunCMake/XcodeProject/fw.cxx
+- sources/cmake/Tests/RunCMake/XcodeProject/iface.h
+- sources/cmake/Tests/RunCMake/XcodeProject/main.c
+- sources/cmake/Tests/RunCMake/XcodeProject/main.cpp
+- sources/cmake/Tests/RunCMake/XcodeProject/main_bundle.cpp
+- sources/cmake/Tests/RunCMake/XcodeProject/myfuncs.mm
+- sources/cmake/Tests/RunCMake/XcodeProject/use_cmath.cpp
+
+## Child Folders
+- Clean
+- lib_bundle
+- subproject
+- subproject_two_object_libs
+- subproject_with_object_lib
+- zerocheck

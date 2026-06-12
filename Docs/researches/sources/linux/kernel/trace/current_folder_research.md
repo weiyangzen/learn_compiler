@@ -1,0 +1,96 @@
+# Folder Research: sources/linux/kernel/trace
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 84
+- recursive_file_count: 157
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/linux/kernel/trace/Kconfig
+- sources/linux/kernel/trace/Makefile
+- sources/linux/kernel/trace/blktrace.c
+- sources/linux/kernel/trace/bpf_trace.c
+- sources/linux/kernel/trace/bpf_trace.h
+- sources/linux/kernel/trace/error_report-traces.c
+- sources/linux/kernel/trace/fgraph.c
+- sources/linux/kernel/trace/fprobe.c
+- sources/linux/kernel/trace/ftrace.c
+- sources/linux/kernel/trace/ftrace_internal.h
+- sources/linux/kernel/trace/kprobe_event_gen_test.c
+- sources/linux/kernel/trace/pid_list.c
+- sources/linux/kernel/trace/pid_list.h
+- sources/linux/kernel/trace/power-traces.c
+- sources/linux/kernel/trace/preemptirq_delay_test.c
+- sources/linux/kernel/trace/remote_test.c
+- sources/linux/kernel/trace/remote_test_events.h
+- sources/linux/kernel/trace/rethook.c
+- sources/linux/kernel/trace/ring_buffer.c
+- sources/linux/kernel/trace/ring_buffer_benchmark.c
+- sources/linux/kernel/trace/rpm-traces.c
+- sources/linux/kernel/trace/simple_ring_buffer.c
+- sources/linux/kernel/trace/synth_event_gen_test.c
+- sources/linux/kernel/trace/trace.c
+- sources/linux/kernel/trace/trace.h
+- sources/linux/kernel/trace/trace_benchmark.c
+- sources/linux/kernel/trace/trace_benchmark.h
+- sources/linux/kernel/trace/trace_boot.c
+- sources/linux/kernel/trace/trace_branch.c
+- sources/linux/kernel/trace/trace_btf.c
+- sources/linux/kernel/trace/trace_btf.h
+- sources/linux/kernel/trace/trace_clock.c
+- sources/linux/kernel/trace/trace_dynevent.c
+- sources/linux/kernel/trace/trace_dynevent.h
+- sources/linux/kernel/trace/trace_entries.h
+- sources/linux/kernel/trace/trace_eprobe.c
+- sources/linux/kernel/trace/trace_event_perf.c
+- sources/linux/kernel/trace/trace_events.c
+- sources/linux/kernel/trace/trace_events_filter.c
+- sources/linux/kernel/trace/trace_events_filter_test.h
+- sources/linux/kernel/trace/trace_events_hist.c
+- sources/linux/kernel/trace/trace_events_inject.c
+- sources/linux/kernel/trace/trace_events_synth.c
+- sources/linux/kernel/trace/trace_events_trigger.c
+- sources/linux/kernel/trace/trace_events_user.c
+- sources/linux/kernel/trace/trace_export.c
+- sources/linux/kernel/trace/trace_fprobe.c
+- sources/linux/kernel/trace/trace_functions.c
+- sources/linux/kernel/trace/trace_functions_graph.c
+- sources/linux/kernel/trace/trace_hwlat.c
+- sources/linux/kernel/trace/trace_irqsoff.c
+- sources/linux/kernel/trace/trace_kdb.c
+- sources/linux/kernel/trace/trace_kprobe.c
+- sources/linux/kernel/trace/trace_kprobe_selftest.c
+- sources/linux/kernel/trace/trace_kprobe_selftest.h
+- sources/linux/kernel/trace/trace_mmiotrace.c
+- sources/linux/kernel/trace/trace_nop.c
+- sources/linux/kernel/trace/trace_osnoise.c
+- sources/linux/kernel/trace/trace_output.c
+- sources/linux/kernel/trace/trace_output.h
+- sources/linux/kernel/trace/trace_pid.c
+- sources/linux/kernel/trace/trace_preemptirq.c
+- sources/linux/kernel/trace/trace_printk.c
+- sources/linux/kernel/trace/trace_probe.c
+- sources/linux/kernel/trace/trace_probe.h
+- sources/linux/kernel/trace/trace_probe_kernel.h
+- sources/linux/kernel/trace/trace_probe_tmpl.h
+- sources/linux/kernel/trace/trace_recursion_record.c
+- sources/linux/kernel/trace/trace_remote.c
+- sources/linux/kernel/trace/trace_sched_switch.c
+- sources/linux/kernel/trace/trace_sched_wakeup.c
+- sources/linux/kernel/trace/trace_selftest.c
+- sources/linux/kernel/trace/trace_selftest_dynamic.c
+- sources/linux/kernel/trace/trace_seq.c
+- sources/linux/kernel/trace/trace_snapshot.c
+- sources/linux/kernel/trace/trace_stack.c
+- sources/linux/kernel/trace/trace_stat.c
+- sources/linux/kernel/trace/trace_stat.h
+- sources/linux/kernel/trace/trace_synth.h
+- sources/linux/kernel/trace/trace_syscalls.c
+- sources/linux/kernel/trace/trace_uprobe.c
+- sources/linux/kernel/trace/tracing_map.c
+- sources/linux/kernel/trace/tracing_map.h
+- sources/linux/kernel/trace/undefsyms_base.c
+
+## Child Folders
+- rv

@@ -1,0 +1,100 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 89
+- recursive_file_count: 89
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/pr82012.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/pr99313.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-1.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-10.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-11.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-12.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-13.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-14.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-15.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-16.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-17.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-2.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-2b.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-3.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-4.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-5.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-6.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-7.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-8.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-9.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-arch-tune-1.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-arch-tune-2.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-1.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-10.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-11.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-12.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-13.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-14.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-15.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-16.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-17.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-18.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-19.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-2.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-20.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-21.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-22.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-23.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-24.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-25.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-26.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-27.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-28.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-29.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-3.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-30.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-31.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-32.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-4.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-5.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-6.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-7.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-8.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m31-9.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-1.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-10.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-11.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-12.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-13.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-14.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-15.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-16.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-17.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-18.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-19.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-2.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-20.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-21.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-22.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-23.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-24.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-25.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-26.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-27.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-28.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-29.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-3.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-30.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-31.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-32.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-33.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-4.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-5.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-6.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-7.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-8.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tattr-m64-9.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tpragma-struct-vx-1.c
+- sources/gcc/gcc/testsuite/gcc.target/s390/target-attribute/tpragma-struct-vx-2.c
+
+## Child Folders

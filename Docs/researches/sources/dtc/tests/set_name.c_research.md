@@ -1,0 +1,30 @@
+# Research: sources/dtc/tests/set_name.c
+
+## Purpose
+Checks node renaming and subsequent lookup/name-reporting behavior.
+
+## Important APIs/Data Structures
+- Key libfdt APIs: `fdt_set_name()`, `fdt_path_offset()`, `fdt_get_name()`, `fdt_strerror()`.
+- Shared harness touchpoints: `FAIL`, `verbose_printf`, `test_init`, `load_blob_arg`, `open_blob_rw`, `PASS`.
+
+## Control Flow
+- Starts in `main()`, calls `test_init()`, validates arguments when needed, then loads or opens a DT blob before running assertions.
+- The main assertion phase is driven by ``fdt_set_name()`, `fdt_path_offset()`, `fdt_get_name()`, `fdt_strerror()``.
+- Ends via `PASS()` on success; any mismatch aborts immediately through `FAIL()` or `CONFIG()`.
+
+## Dependencies
+- Direct includes: `<stdlib.h>`, `<stdio.h>`, `<string.h>`, `<stdint.h>`, `<libfdt.h>`, `"tests.h"`, `"testdata.h"`.
+- Relies on `libfdt` for DT parsing/mutation and on the shared test harness in `tests.h`/`testutils.c` for loading blobs and reporting failures.
+- Consumes constants from `testdata.h`, so expected values are centralized rather than repeated locally.
+
+## Integration Points
+- Registration/consumption: listed in `tests/Makefile.tests`; listed in `tests/meson.build`.
+- Typically runs inside the shared test convention established by `tests.h` and `testutils.c`, which standardize loading, cleanup, and PASS/FAIL reporting.
+- Consumes DTB fixtures produced elsewhere in the listed test set, so fixture shape and this test’s expectations must move together.
+
+## Risks
+- Writable-blob tests are sensitive to spare-buffer sizing; a fixture size change can flip a success case into `FDT_ERR_NOSPACE`.
+
+## Test/Build Signals
+- listed in `tests/Makefile.tests`; listed in `tests/meson.build`.
+- Uses the C test harness macros from `tests.h`; success is normally reported through `PASS()` and failures through `FAIL()` or `CONFIG()`.

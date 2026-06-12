@@ -1,0 +1,82 @@
+# Folder Research: sources/sparse/validation/linear
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 71
+- recursive_file_count: 71
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/sparse/validation/linear/asm-memop.c
+- sources/sparse/validation/linear/asm-out0.c
+- sources/sparse/validation/linear/asm-toplevel.c
+- sources/sparse/validation/linear/bitfield-expand-deref.c
+- sources/sparse/validation/linear/bitfield-inc.c
+- sources/sparse/validation/linear/bitfield-init-mask.c
+- sources/sparse/validation/linear/bitfield-preinc.c
+- sources/sparse/validation/linear/bitfield-sign-default.c
+- sources/sparse/validation/linear/bitfield-sign-signed.c
+- sources/sparse/validation/linear/bitfield-sign-unsigned.c
+- sources/sparse/validation/linear/bitfield-size.c
+- sources/sparse/validation/linear/bitfield-store.c
+- sources/sparse/validation/linear/bool-cast-lp32.c
+- sources/sparse/validation/linear/bool-cast-lp64.c
+- sources/sparse/validation/linear/bool-cast.c
+- sources/sparse/validation/linear/bug-assign-op0.c
+- sources/sparse/validation/linear/builtin-fma.c
+- sources/sparse/validation/linear/builtin_isdigit.c
+- sources/sparse/validation/linear/builtin_unreachable0.c
+- sources/sparse/validation/linear/builtin_unreachable1.c
+- sources/sparse/validation/linear/call-basic.c
+- sources/sparse/validation/linear/call-builtin.c
+- sources/sparse/validation/linear/call-casted-pointer.c
+- sources/sparse/validation/linear/call-complex-pointer.c
+- sources/sparse/validation/linear/call-direct.c
+- sources/sparse/validation/linear/call-indirect.c
+- sources/sparse/validation/linear/call-inline.c
+- sources/sparse/validation/linear/cast-constant-to-float.c
+- sources/sparse/validation/linear/cast-constants.c
+- sources/sparse/validation/linear/cast-volatile.c
+- sources/sparse/validation/linear/compound-literal00.c
+- sources/sparse/validation/linear/compound-literal01.c
+- sources/sparse/validation/linear/compound-literal02.c
+- sources/sparse/validation/linear/degen-array.c
+- sources/sparse/validation/linear/degen-function.c
+- sources/sparse/validation/linear/degen-log-not.c
+- sources/sparse/validation/linear/deref-ptr-ptr.c
+- sources/sparse/validation/linear/fp-vs-ptrcast.c
+- sources/sparse/validation/linear/fp2i-cast.c
+- sources/sparse/validation/linear/goto-invalid.c
+- sources/sparse/validation/linear/goto-stmt-expr-conditional.c
+- sources/sparse/validation/linear/goto-stmt-expr-short-circuit.c
+- sources/sparse/validation/linear/inline-definition.c
+- sources/sparse/validation/linear/join-cond-discard.c
+- sources/sparse/validation/linear/label-scope-cgoto.c
+- sources/sparse/validation/linear/label-stmt-dropped.c
+- sources/sparse/validation/linear/label-stmt-expr0.c
+- sources/sparse/validation/linear/label-unreachable.c
+- sources/sparse/validation/linear/logical-phi0.c
+- sources/sparse/validation/linear/logical.c
+- sources/sparse/validation/linear/missing-insn-size.c
+- sources/sparse/validation/linear/missing-return0.c
+- sources/sparse/validation/linear/missing-return1.c
+- sources/sparse/validation/linear/missing-return2.c
+- sources/sparse/validation/linear/missing-return3.c
+- sources/sparse/validation/linear/missing-return4.c
+- sources/sparse/validation/linear/missing-return5.c
+- sources/sparse/validation/linear/non-const-case.c
+- sources/sparse/validation/linear/noreturn-unreachable0.c
+- sources/sparse/validation/linear/phi-order01.c
+- sources/sparse/validation/linear/phi-order02.c
+- sources/sparse/validation/linear/phi-order03.c
+- sources/sparse/validation/linear/phi-order04.c
+- sources/sparse/validation/linear/pointer-arith32.c
+- sources/sparse/validation/linear/pointer-arith64.c
+- sources/sparse/validation/linear/range-op.c
+- sources/sparse/validation/linear/shift-assign1.c
+- sources/sparse/validation/linear/shift-assign2.c
+- sources/sparse/validation/linear/struct-init-full.c
+- sources/sparse/validation/linear/struct-init-partial.c
+- sources/sparse/validation/linear/unexamined-base-type.c
+
+## Child Folders

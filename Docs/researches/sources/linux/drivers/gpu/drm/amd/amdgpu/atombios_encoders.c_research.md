@@ -1,0 +1,22 @@
+# Research: sources/linux/drivers/gpu/drm/amd/amdgpu/atombios_encoders.c
+
+## Purpose
+`atombios_encoders.c` implements legacy ATOM BIOS-backed encoder control for AMDGPU display outputs. It translates DRM encoder, connector, CRTC, DP, LVDS/eDP, DAC, DVO, external encoder, and backlight state into versioned ATOM command table invocations and BIOS scratch-register updates.
+
+## Important APIs/data structures
+Public entry points include backlight helpers, `amdgpu_atombios_encoder_mode_fixup`, `amdgpu_atombios_encoder_get_encoder_mode`, DIG encoder/transmitter setup, eDP panel power control, DPMS, CRTC source selection, DIG initialization, DAC/DIG detection, external-encoder DDC setup, BIOS scratch updates, and LCD/DIG private-info allocation. The file uses several revisioned parameter unions: `dvo_encoder_control`, `dig_encoder_control`, `dig_transmitter_control`, `external_encoder_control`, `crtc_source_param`, and `lvds_info`. Core local state comes from `struct amdgpu_encoder`, `struct amdgpu_encoder_atom_dig`, `struct amdgpu_connector`, `struct amdgpu_connector_atom_dig`, `struct amdgpu_crtc`, DRM modes/connectors, and ATOM BIOS table structures.
+
+## Control flow
+Backlight registration checks Apple/gmux quirks, `ATOM_BIOS_INFO_BL_CONTROLLED_BY_GPU`, and ACPI native-backlight policy before registering a raw backlight device; updates write `mmBIOS_SCRATCH_2` and call transmitter brightness actions. Mode fixup selects the active device, adjusts interlace/front-porch corner cases, applies panel scaling, and configures DP link parameters. Encoder mode selection maps DRM connector type, DP bridge presence, sink type, audio policy, and DVI analog/digital state to ATOM encoder modes. DPMS dispatches by encoder object id, with DIG paths sequencing encoder setup, panel mode, external encoder setup, eDP power, transmitter enable, DP link training, video on/off, backlight, and disable teardown. Detection paths execute DAC load detection or external encoder DAC detection, then read BIOS scratch 0 bits. LCD info parsing reads the `LVDS_Info` data table, builds a native mode, parses optional patch records, and may install a hardcoded EDID.
+
+## Dependencies
+The file depends on AMDGPU display/core structures from `amdgpu.h`, connector helpers, display helpers, ATOM parser/executor APIs from `atom.h` and `amdgpu_atombios.h`, DP helpers from `atombios_dp.h`, DRM EDID and connector APIs, Linux backlight and ACPI video APIs, and `bif_4_1_d.h` for BIOS scratch registers.
+
+## Integration points
+This is called by the display mode-setting stack when encoders are initialized, modes are fixed up, DPMS changes, CRTC source routing is programmed, connector load detection runs, or LVDS/eDP panel data is needed. It integrates with ATOM command tables such as `DAC1EncoderControl`, `DAC2EncoderControl`, `DVOEncoderControl`, `DIGxEncoderControl`, `UNIPHYTransmitterControl`, `LVTMATransmitterControl`, `ExternalEncoderControl`, `SelectCRTC_Source`, and `DAC_LoadDetection`. It also coordinates with DP link training and receiver power helpers, BIOS scratch registers used by firmware/driver coordination, and Linux backlight registration.
+
+## Risks
+Most behavior depends on ATOM table firmware revisions, so wrong `frev`/`crev` handling or using the wrong union field can program malformed table arguments. Several paths assume connector/private data is available after fallback lookup; missing connectors or malformed BIOS tables can degrade to unknown detection or early return. Scratch-register state is shared with firmware expectations, so stale connected/active bits can affect boot-time or resume behavior. LCD patch-record parsing advances through BIOS-provided variable-length records and must avoid malformed offsets or bad record types. DP/eDP sequencing is sensitive: power, link training, video enable, and backlight actions occur in a strict order.
+
+## Test/build signals
+Compile coverage must include the exported prototypes declared in `atombios_encoders.h` and the ATOM structure definitions used by each command-table revision. Runtime signals include DRM info/error logs for backlight registration, unknown table versions, bad LCD records, and detection scratch bits. Functional validation is hardware/firmware dependent: DP/eDP link training, LVDS native mode extraction, DAC load detection, external bridge DDC/load detection, backlight brightness changes, and DPMS on/off transitions are the main observable checks.

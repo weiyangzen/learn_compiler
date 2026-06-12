@@ -1,0 +1,31 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/arm/builtin_saddl.c
+
+## Purpose
+This file validates builtin lowering for `builtin_saddl.c` by compiling small wrappers or shared templates and scanning the resulting ARM assembly for the canonical instruction sequence.
+
+## Important APIs/Data Structures
+- Function entry points under test: `overflow_add`.
+- Observed verification patterns include assembly/dump checks such as `adds`.
+
+## Control Flow
+- Top-level functions defined here: `overflow_add`.
+- Conditional branches are part of the test shape, typically to encourage predication, condition-code output materialization, or secure-state filtering.
+
+## Dependencies
+- Harness action: `dg-do compile`. This determines whether DejaGnu compiles, assembles, or otherwise processes the file.
+- Target gating depends on effective-target checks such as `dg-require-effective-target arm32`.
+- Backend behavior is pinned by options like `dg-options "-O2"`.
+- Pass/fail ultimately depends on final scan directives, with 1 `dg-final` assertion(s) anchoring expected assembly or dump text.
+
+## Integration Points
+- The file integrates with GCC's DejaGnu testsuite rather than with production runtime code; its observable output is compiler diagnostics, assembly text, or RTL dump content.
+- Its main downstream integration point is the ARM backend: instruction selection, attribute handling, calling convention details, and feature gating all surface through this test.
+
+## Risks
+- Assembly-pattern tests are brittle by design: harmless mnemonic spelling changes, different register allocation, or alternative but equivalent lowering can break the scan without a real semantic regression.
+- Optimization level is part of the contract. Any backend or middle-end change that alters if-conversion, vectorization, inlining, or scheduling can invalidate expected output.
+
+## Test/Build Signals
+- Primary build mode: `dg-do compile`.
+- Key build knobs: `dg-options "-O2"`.
+- The main success signals are textual scans for patterns like `adds`.

@@ -1,0 +1,24 @@
+# Research: sources/llvm-project/libcxx/test/std/language.support/support.dynamic/new.delete/new.delete.single/new.size_nothrow.replace.pass.cpp
+
+## Purpose
+This file provides coverage for single-object `new` using the direct replacement overload path, nothrow allocation form. The file allocates objects through the selected global allocation overload, uses counters/handlers/lifetime helpers, and checks returned pointers, failure behavior, destruction, and replacement-overload selection as applicable.
+
+## Important APIs/Data Structures
+Important surfaced APIs and local structures include `std::nothrow_t`, `std::nothrow`, `operator new`, `operator delete`.
+The declared include surface is `<new>`, `<cstddef>`, `<cstdlib>`, `<cassert>`, `"test_macros.h"`.
+
+## Control Flow
+The test is organized around `main`. `main` invokes the runtime/constexpr checks and returns zero after assertions pass.
+Key checks are expressed through assertions or expected diagnostics such as `assert(x != nullptr);`; `ASSERT_WITH_OPERATOR_NEW_FALLBACKS(new_nothrow_called == 1);`; `assert(delete_called == 0);`; `ASSERT_WITH_OPERATOR_NEW_FALLBACKS(delete_called == 1);`.
+
+## Dependencies
+standard headers `<new>`, `<cstddef>`, `<cstdlib>`, `<cassert>`; local test support `"test_macros.h"`
+
+## Integration Points
+Integrates with libc++ dynamic memory support tests for `<new>`, replacement allocation hooks, exception types, alignment tags, and allocation failure policy.
+
+## Risks
+Lit feature annotations narrow the configurations where the result is meaningful; changes to platform support may require revisiting those guards. Replacement allocation tests are sensitive to compiler/runtime fallback behavior, sanitizer interception, and platform ABI rules.
+
+## Test/Build Signals
+compile-and-run pass test lit annotations: `// UNSUPPORTED: sanitizer-new-delete`; `// XFAIL: libcpp-no-vcruntime` assertion/diagnostic signals: 4 checked lines, including `assert(x != nullptr);` and `ASSERT_WITH_OPERATOR_NEW_FALLBACKS(new_nothrow_called == 1);`

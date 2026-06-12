@@ -1,0 +1,28 @@
+# Research: sources/linux/drivers/usb/core/driver.c
+
+## Purpose
+This file implements the USB bus driver-model glue for matching, probing, unbinding, registration, uevents, and power management. It is not a hardware driver; it adapts `struct usb_device_driver` and `struct usb_driver` to the Linux driver core and coordinates USB-specific state such as dynamic IDs, interface binding conditions, remote wakeup, runtime PM, and generic-device fallback.
+
+## Important APIs and Data Structures
+The exported dynamic-ID helpers are `usb_store_new_id()` and `usb_show_dynids()`, backed by `struct usb_dynids`, `struct usb_dynid`, and `usb_dynids_lock`. Interface-driver registration is handled by `usb_register_driver()` and `usb_deregister()`, while whole-device driver registration is handled by `usb_register_device_driver()` and `usb_deregister_device_driver()`.
+
+Matching uses `struct usb_device_id`, `usb_match_device()`, `usb_match_one_id_intf()`, `usb_match_one_id()`, `usb_match_id()`, `usb_device_match_id()`, and `usb_driver_applicable()`. Binding helpers include `usb_driver_claim_interface()`, `usb_driver_release_interface()`, `usb_forced_unbind_intf()`, and `usb_unbind_and_rebind_marked_interfaces()`. PM entry points include `usb_suspend()`, `usb_resume()`, `usb_resume_complete()`, runtime PM callbacks, autosuspend helpers, autopm interface helpers, and USB2 hardware LPM toggles. The file defines the exported `usb_bus_type` with USB-specific `.match` and `.uevent` callbacks.
+
+## Control Flow
+For interface drivers, `usb_register_driver()` installs driver-core callbacks pointing at `usb_probe_interface()`, `usb_unbind_interface()`, and `usb_shutdown_interface()`, initializes the dynamic-ID list, and creates `new_id` and `remove_id` sysfs attributes when supported. Probe rejects owned or unauthorized devices, matches dynamic IDs before static ID tables, autoresumes the parent device, sets interface runtime-PM state, optionally disables hub-initiated LPM, handles deferred altsetting-zero restoration, calls the driver's `probe()`, then marks the interface bound and rebalances LPM and autosuspend references. Unbind transitions through `USB_INTERFACE_UNBINDING`, disables or preserves endpoints depending on `soft_unbind`, calls `disconnect()`, frees streams, restores or defers alternate setting zero, clears driver data and remote-wakeup needs, and disables runtime PM for unbound interfaces.
+
+For whole-device drivers, `usb_register_device_driver()` sets callbacks to `usb_probe_device()` and `usb_unbind_device()`. Probe keeps non-autosuspend-capable drivers active, invokes the generic subclass probe when needed, and calls the device driver's `probe()`. A specialized driver's `-ENODEV` can set `udev->use_generic_driver` and return `-EPROBE_DEFER`, causing generic-driver fallback. Registration also scans devices currently bound to `usb_generic_driver` and reprobes devices that a newly registered specialized driver can handle.
+
+System PM flows suspend interfaces in reverse order, then the device, while resume wakes the device first and then interfaces. Drivers lacking suspend/resume or reset-resume support are forced unbound and marked for later rebinding. Runtime PM uses `autosuspend_check()` to reject suspend when interfaces are busy, remote wakeup is unavailable, reset-resume support is insufficient, or the HCD cannot receive needed wakeups.
+
+## Dependencies
+The implementation depends on Linux driver core registration and device locks, runtime PM, sysfs driver attributes, USB descriptor matching macros, USB configuration and altsetting operations from the rest of usbcore, hub/port suspend-resume helpers, LPM helpers, offload hooks, HCD wakeup capabilities, and notification paths exposed through `usb.h` and `<linux/usb/hcd.h>`.
+
+## Integration Points
+`usb_bus_type` is the central integration point with the driver core. `generic.c` supplies `usb_generic_driver` plus generic probe, disconnect, suspend, and resume callbacks invoked here. `hcd.c` is reached through endpoint flushing and HCD wakeup checks during PM. Interface class drivers rely on `usb_register_driver()`, ID matching, `usb_driver_claim_interface()`, autopm helpers, and dynamic-ID sysfs files. Whole-device drivers, including the generic USB driver, use `usb_register_device_driver()` and `usb_driver_applicable()` for matching and fallback behavior.
+
+## Risks
+The probe/unbind paths are sensitive to runtime-PM reference balancing, LPM disable/enable balancing, and interface condition transitions. A failed probe after LPM disable or PM enable must unwind cleanly. Dynamic IDs copy `driver_info` only when a referenced static ID is found, so malformed sysfs input can fail with `-EINVAL` or `-ENODEV`. Forced unbind/rebind during PM can surprise drivers without reset-resume support and must preserve lock ordering between the device and interface locks. Autosuspend is conservative, but incorrect `needs_remote_wakeup`, HCD wakeup capability, or reset-resume metadata can either block suspend or suspend a device that cannot resume correctly.
+
+## Test and Build Signals
+Build coverage requires `CONFIG_USB` core support and, for PM paths, `CONFIG_PM`. Runtime signals include successful registration logs for interface and device drivers, correct `new_id`/`remove_id` behavior, `modalias`/uevent data for USB devices and interfaces, class-driver probe/unbind under connect and disconnect, fallback from specialized whole-device drivers to `usb_generic_driver`, autosuspend/autoresume reference balance, and suspend/resume tests covering drivers with and without suspend, resume, and reset-resume callbacks.

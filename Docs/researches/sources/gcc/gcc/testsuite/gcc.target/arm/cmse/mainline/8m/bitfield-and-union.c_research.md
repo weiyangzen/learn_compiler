@@ -1,0 +1,29 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/arm/cmse/mainline/8m/bitfield-and-union.c
+
+## Purpose
+This file acts as a variant wrapper around a shared test fragment for Arm CMSE / TrustZone-M validated through post-build pattern matching.
+
+## Important APIs/Data Structures
+Direct includes: "../../bitfield-and-union.x".
+Notable target-specific mechanisms: cmse_nonsecure_call attribute.
+
+## Control Flow
+After preprocessing, this file mainly contributes harness directives and a shared include. The executable behavior is supplied by the included fragment, while this wrapper selects options and expected output patterns.
+
+## Dependencies
+Harness directives in play: `dg-do` x1, `dg-options` x1, `dg-final` x15.
+Source-level dependencies are limited to the direct includes listed above; several wrappers rely on shared `.x` fragments or local helper files for the actual test body.
+The test is sensitive to target configuration: Arm CMSE / TrustZone-M.
+
+## Integration Points
+Exercises the Arm CMSE lowering path, especially how GCC emits secure gateway entry points, nonsecure call sequences, and register/FPU clearing around those boundaries.
+
+## Risks
+Much of the semantic body may live in a shared include file, so reading this wrapper alone can hide the exact data flow or edge cases being instantiated.
+Assembler/body regex checks are brittle: legitimate backend changes in register allocation, instruction spelling, scheduling, or canonicalization can require test updates even when behavior remains correct.
+
+## Test/Build Signals
+Primary harness action: `dg-do compile`.
+Build knobs are encoded directly in the source via: `dg-options "-mcmse"`.
+Pass/fail is determined through positive assembler scans.
+There are 15 `dg-final` assertions in this file.

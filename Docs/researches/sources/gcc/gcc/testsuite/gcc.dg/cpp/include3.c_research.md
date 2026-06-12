@@ -1,0 +1,30 @@
+# Research: sources/gcc/gcc/testsuite/gcc.dg/cpp/include3.c
+
+## Purpose
+Unpatched, this file would include "inc/ foo.h" (note the space).
+
+## Important APIs/Data Structures
+- Macro definitions under test: PREINC_XSTR, PREINC_STR, COMP_INC.
+
+## Control Flow
+- The file carries no local `dg-do` directive, which usually means it is consumed as an include/import fixture by another test and its control flow is inherited from the parent translation unit.
+- Execution is mostly delegated to the included companion file; this wrapper only sets language mode or target requirements before handing control to shared test logic.
+
+## Dependencies
+- Primary external dependency: GCC DejaGnu comment directives such as `dg-do`, `dg-options`, and diagnostic matchers parsed by the testsuite harness.
+- Textual dependencies referenced by this file: #include COMP_INC(inc, foo.h).
+
+## Integration Points
+- This artifact integrates into `gcc.dg/cpp` as a narrow regression test for libcpp behavior rather than general front-end semantics; the source path itself determines where the harness runs it.
+- It also integrates with sibling fixtures through include/import edges, so changes to those companion files can change this test without editing the wrapper itself.
+
+## Risks
+- The test is sensitive to subtle tokenization and include-state changes even without explicit message matching, so regressions may show up as unexpected success/failure rather than clear wording deltas.
+- Because this is a thin wrapper, failures often originate in the shared included file or command-line mode rather than in the wrapper body itself.
+
+## Test/Build Signals
+- File kind: .c translation unit; line count: 7.
+- Harness mode: inherited/no local dg-do.
+- Inline expected diagnostics: none recorded in comments; success is inferred from clean processing or from the parent test that consumes this fixture.
+- Direct include/import count: 1.
+- Macro definitions present: 3.

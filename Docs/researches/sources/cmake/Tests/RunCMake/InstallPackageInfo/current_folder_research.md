@@ -1,0 +1,102 @@
+# Folder Research: sources/cmake/Tests/RunCMake/InstallPackageInfo
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 90
+- recursive_file_count: 92
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/Appendix-check.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/Appendix.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/Assertions.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/BadArgs0-result.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/BadArgs0-stderr.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/BadArgs0.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/BadArgs1-result.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/BadArgs1-stderr.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/BadArgs1.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/BadArgs2-result.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/BadArgs2-stderr.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/BadArgs2.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/BadArgs3-result.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/BadArgs3-stderr.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/BadArgs3.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/BadDefaultTarget-result.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/BadDefaultTarget-stderr.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/BadDefaultTarget.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/BadName-result.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/BadName-stderr.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/BadName.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/Component-stdout.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/Component.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/Config-check.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/Config.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/DependencyVersionCMake-check.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/DependencyVersionCMake.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/DependencyVersionCps-check.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/DependencyVersionCps.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/DependsMultiple.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/DependsMultipleCommon.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/DependsMultipleDifferentNamespace-result.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/DependsMultipleDifferentNamespace-stderr.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/DependsMultipleDifferentNamespace.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/DependsMultipleDifferentSets-result.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/DependsMultipleDifferentSets-stderr.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/DependsMultipleDifferentSets.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/DependsMultipleNotInstalled.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/Destination-install-check.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/Destination.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/EmptyConfig-check.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/EmptyConfig.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/FileSetHeaders-check.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/FileSetHeaders.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/InstallSymbolicComponent-check.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/InstallSymbolicComponent.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/InterfaceProperties-check.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/InterfaceProperties.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/LowerCaseFile-check.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/LowerCaseFile.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/Metadata-check.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/Metadata.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/Minimal-check.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/Minimal.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/MinimalVersion-check.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/MinimalVersion.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/NoProjectMetadata-check.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/NoProjectMetadata.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/ProjectMetadata-check.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/ProjectMetadata.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/ReferencesNonExportedTarget-result.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/ReferencesNonExportedTarget-stderr.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/ReferencesNonExportedTarget.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/ReferencesWronglyExportedTarget-result.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/ReferencesWronglyExportedTarget-stderr.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/ReferencesWronglyExportedTarget.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/ReferencesWronglyImportedTarget-result.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/ReferencesWronglyImportedTarget-stderr.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/ReferencesWronglyImportedTarget.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/ReferencesWronglyNamespacedTarget-result.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/ReferencesWronglyNamespacedTarget-stderr.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/ReferencesWronglyNamespacedTarget.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/Requirements-check.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/Requirements.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/TargetTypes-check.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/TargetTypes.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/TransitiveSymbolicComponent-check.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/TransitiveSymbolicComponent.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/VersionCheck.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/VersionCheckError-result.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/VersionCheckError-stderr.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/VersionCheckError.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/VersionCheckWarning-stderr.txt
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/VersionCheckWarning.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/broken-config.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/foo.cxx
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/test-config.cmake
+- sources/cmake/Tests/RunCMake/InstallPackageInfo/test.cxx
+
+## Child Folders
+- config

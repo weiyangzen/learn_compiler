@@ -1,0 +1,9 @@
+# Research: sources/cmake/Source/cmPkgConfigResolver.cxx
+
+- Purpose: Implements pkg-config variable expansion, keyword resolution, dependency parsing, flag tokenization/mangling, and RPM-like version comparison.
+- Important APIs/data structures: Helpers `TrimBack`, `AppendAndTrim`, `TrimFlag`, `HandleVariable*`, `HandleKeyword`, `TokenizeFlags`, `MangleCflags`, `MangleLibs`, `Reroot`, `ParseDependencies`, and both `ParseVersion` overloads drive the public APIs on `cmPkgConfigResult` and `cmPkgConfigResolver`.
+- Control flow: Strict mode rejects duplicate variables/keywords, unresolved variable references, and conflicting `Cflags`/`CFlags` aliases before requiring `Name`, `Description`, and `Version`; permissive mode reuses best-effort expansion but still requires those core keys; result accessors then split stored strings into dependency vectors and categorized flag lists, optionally rerooting or filtering system paths.
+- Dependencies: Uses `cmsys::String` classification helpers, `cmStringAlgorithms`, and parser-produced `cmPkgConfigEntry` vectors.
+- Integration points: Supports any CMake feature that consumes `.pc` files and needs a structured representation instead of raw flag lines, including environment-aware sysroot and host-path filtering.
+- Risks: Best-effort mode concatenates duplicate keywords instead of rejecting them, variable recursion is only guarded against direct self-reference in strict mode, and the version comparison intentionally mirrors rpm-ish semantics rather than CMake’s generic dotted-version comparison.
+- Test/build signals: Strong tests should cover missing mandatory keys, duplicate `Cflags`/`CFlags` rejection, variable substitution order, `AllowSys*` toggles, sysroot rerooting, dependency string parsing with commas/operators, and tricky version cases involving tildes, numeric padding, and mixed alpha/numeric segments.

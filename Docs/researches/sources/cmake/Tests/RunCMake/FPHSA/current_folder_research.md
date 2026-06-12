@@ -1,0 +1,92 @@
+# Folder Research: sources/cmake/Tests/RunCMake/FPHSA
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 81
+- recursive_file_count: 81
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/FPHSA/BadFoundVar-result.txt
+- sources/cmake/Tests/RunCMake/FPHSA/BadFoundVar-stderr.txt
+- sources/cmake/Tests/RunCMake/FPHSA/BadFoundVar.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/BeforeProject-Error-result.txt
+- sources/cmake/Tests/RunCMake/FPHSA/BeforeProject-Error-stderr.txt
+- sources/cmake/Tests/RunCMake/FPHSA/BeforeProject-Error.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/BeforeProject-Missing-stdout.txt
+- sources/cmake/Tests/RunCMake/FPHSA/BeforeProject-Missing.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/FPHSA/CustomMessageConfig.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/CustomMessageConfigVersion.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/FindBadFoundVar.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/FindBeforeProject.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/FindCustomMessage.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/FindNameMismatch.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/FindNameMismatchOld.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/FindNameMismatchSuppressed.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/FindNameMismatchSuppressedArg.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/FindNameMismatchSuppressedCompat.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/FindPseudo.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/FindPseudoNoVersionVar.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/FindPseudoRange.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/FindUseComponents.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/NameMismatch-stderr.txt
+- sources/cmake/Tests/RunCMake/FPHSA/NameMismatch.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/all_optional_components.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/any_version.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/any_version_VERSION_cache_variable-stdout.txt
+- sources/cmake/Tests/RunCMake/FPHSA/any_version_VERSION_cache_variable.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/any_version_find_0-stdout.txt
+- sources/cmake/Tests/RunCMake/FPHSA/any_version_find_0.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/custom_message_1-result.txt
+- sources/cmake/Tests/RunCMake/FPHSA/custom_message_1-stderr.txt
+- sources/cmake/Tests/RunCMake/FPHSA/custom_message_1.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/custom_message_2-result.txt
+- sources/cmake/Tests/RunCMake/FPHSA/custom_message_2-stderr.txt
+- sources/cmake/Tests/RunCMake/FPHSA/custom_message_2.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/custom_message_3-result.txt
+- sources/cmake/Tests/RunCMake/FPHSA/custom_message_3-stderr.txt
+- sources/cmake/Tests/RunCMake/FPHSA/custom_message_3.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/empty_version-result.txt
+- sources/cmake/Tests/RunCMake/FPHSA/empty_version-stderr.txt
+- sources/cmake/Tests/RunCMake/FPHSA/empty_version.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/exact_0-result.txt
+- sources/cmake/Tests/RunCMake/FPHSA/exact_0.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/exact_0_matching.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/exact_1.1-result.txt
+- sources/cmake/Tests/RunCMake/FPHSA/exact_1.1.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/exact_1.2.2-result.txt
+- sources/cmake/Tests/RunCMake/FPHSA/exact_1.2.2.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/exact_1.2.3.3-result.txt
+- sources/cmake/Tests/RunCMake/FPHSA/exact_1.2.3.3.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/exact_1.2.3.4.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/exact_1.2.3.5-result.txt
+- sources/cmake/Tests/RunCMake/FPHSA/exact_1.2.3.5.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/exact_1.2.3.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/exact_1.2.4-result.txt
+- sources/cmake/Tests/RunCMake/FPHSA/exact_1.2.4.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/exact_1.2.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/exact_1.3-result.txt
+- sources/cmake/Tests/RunCMake/FPHSA/exact_1.3.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/exact_1.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/exact_1_no_version_var-stdout.txt
+- sources/cmake/Tests/RunCMake/FPHSA/exact_1_no_version_var.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/exact_2-result.txt
+- sources/cmake/Tests/RunCMake/FPHSA/exact_2.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/range_1-2-exclude-result.txt
+- sources/cmake/Tests/RunCMake/FPHSA/range_1-2-exclude-stderr.txt
+- sources/cmake/Tests/RunCMake/FPHSA/range_1-2-exclude.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/range_1-2-include.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/range_1-3.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/range_3-4-result.txt
+- sources/cmake/Tests/RunCMake/FPHSA/range_3-4-stderr.txt
+- sources/cmake/Tests/RunCMake/FPHSA/range_3-4.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/range_ignored-stderr.txt
+- sources/cmake/Tests/RunCMake/FPHSA/range_ignored.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/range_no-range.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/required_and_optional_components.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/required_components.cmake
+- sources/cmake/Tests/RunCMake/FPHSA/required_components_with_vars.cmake
+
+## Child Folders

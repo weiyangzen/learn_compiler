@@ -1,0 +1,86 @@
+# Folder Research: sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 75
+- recursive_file_count: 75
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0000_empty.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0001_struct_item.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0002_struct_item_field.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0004_file_shebang.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0005_fn_item.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0006_inner_attributes.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0007_extern_crate.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0008_mod_item.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0009_use_item.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0010_use_path_segments.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0011_outer_attribute.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0012_visibility.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0013_use_path_self_super.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0014_use_tree.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0015_use_tree.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0016_struct_flavors.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0017_attr_trailing_comma.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0018_struct_type_params.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0019_enums.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0020_type_param_bounds.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0022_empty_extern_block.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0023_static_items.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0024_const_item.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0025_extern_fn_in_block.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0026_const_fn_in_block.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0027_unsafe_fn_in_block.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0028_operator_binding_power.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0029_range_forms.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0030_string_suffixes.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0030_traits.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0031_extern.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0032_where_for.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0033_label_break.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0034_crate_path_in_call.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0035_weird_exprs.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0036_fully_qualified.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0037_mod.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0038_where_pred_type.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0039_raw_fn_item.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0040_raw_struct_item_field.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0041_raw_keywords.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0042_ufcs_call_list.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0043_complex_assignment.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0044_let_attrs.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0045_block_attrs.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0046_extern_inner_attributes.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0047_minus_in_inner_pattern.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0048_compound_assignment.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0049_async_block.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0050_async_block_as_argument.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0051_parameter_attrs.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0052_for_range_block.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0053_outer_attribute_on_macro_rules.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0054_qual_path_in_type_arg.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0055_dot_dot_dot.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0056_neq_in_type.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0057_loop_in_call.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0058_unary_expr_precedence.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0059_loops_in_parens.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0060_as_range.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0061_match_full_range.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0062_macro_2.0.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0063_trait_fn_patterns.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0063_variadic_fun.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0064_impl_fn_params.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0065_comment_newline.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0065_plus_after_fn_trait_bound.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0066_default_modifier.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0067_where_for_pred.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0068_item_modifiers.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0069_multi_trait_object.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0070_expr_attr_placement.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0071_stmt_attr_placement.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0072_destructuring_assignment.rs
+- sources/rust/src/tools/rust-analyzer/crates/parser/test_data/parser/ok/0073_safe_declarations_in_extern_blocks.rs
+
+## Child Folders

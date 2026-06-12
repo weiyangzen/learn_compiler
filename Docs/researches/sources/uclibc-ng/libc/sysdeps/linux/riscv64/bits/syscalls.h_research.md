@@ -1,0 +1,22 @@
+# Research: sources/uclibc-ng/libc/sysdeps/linux/riscv64/bits/syscalls.h
+
+## Purpose
+This file is low-level `riscv64` syscall glue. It supplies inline assembly constraints, assembler entry macros, error translation, and calling-sequence helpers used by generated or hand-written syscall wrappers.
+
+## Important APIs/Data Structures
+- Macros/constants: `_BITS_SYSCALLS_H`, `INTERNAL_SYSCALL_NCS`, `ASM_ARGS_0`, `ASM_ARGS_1`, `ASM_ARGS_2`, `ASM_ARGS_3`, `ASM_ARGS_4`, `ASM_ARGS_5`, `ASM_ARGS_6`, `ASM_ARGS_7`, `LOAD_ARGS_0`, `LOAD_ARGS_1`, `LOAD_ARGS_2`, `LOAD_ARGS_3`, `LOAD_ARGS_4`, `LOAD_ARGS_5`, `LOAD_ARGS_6`, `LOAD_ARGS_7`.
+
+## Control Flow
+There is no runtime control flow. Inclusion is guarded by preprocessor checks, then consumers see architecture constants, typedefs, structs, or inline assembly macros. Conditional blocks select feature-test, ABI, FPU, word-size, endian, or PIC variants at compile time.
+
+## Dependencies
+Direct includes: None found in this file. External coupling: Linux syscall numbers and the uClibc `INLINE_SYSCALL`/`PSEUDO` errno machinery, public libc headers that include this private architecture header.
+
+## Integration Points
+Included indirectly by standardized public headers such as `<sys/mman.h>`, `<sys/shm.h>`, `<fenv.h>`, `<setjmp.h>`, `or <sys/socket.h>` after feature-test macros have been applied.
+
+## Risks
+ABI drift: constants, type widths, or struct padding must match the Linux kernel and historical uClibc public ABI exactly. Feature-test or architecture conditionals can expose different values to different translation units if compiler target macros are wrong.
+
+## Test/Build Signals
+Compile a minimal `riscv64` translation unit including the corresponding public header and verify no conflicting typedef or macro values appear.

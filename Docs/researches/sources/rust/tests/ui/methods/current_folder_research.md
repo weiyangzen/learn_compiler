@@ -1,0 +1,103 @@
+# Folder Research: sources/rust/tests/ui/methods
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 89
+- recursive_file_count: 112
+- direct_child_folder_count: 3
+
+## Direct Files
+- sources/rust/tests/ui/methods/assc-func-issue-149038.rs
+- sources/rust/tests/ui/methods/assign-to-method.rs
+- sources/rust/tests/ui/methods/bad-wf-when-selecting-method.rs
+- sources/rust/tests/ui/methods/call_method_unknown_pointee.rs
+- sources/rust/tests/ui/methods/call_method_unknown_referent.rs
+- sources/rust/tests/ui/methods/call_method_unknown_referent2.rs
+- sources/rust/tests/ui/methods/clone-missing.rs
+- sources/rust/tests/ui/methods/disambiguate-associated-function-first-arg.rs
+- sources/rust/tests/ui/methods/disambiguate-multiple-blanket-impl.rs
+- sources/rust/tests/ui/methods/disambiguate-multiple-impl.rs
+- sources/rust/tests/ui/methods/disambiguate-multiple-trait-2.rs
+- sources/rust/tests/ui/methods/disambiguate-multiple-trait.rs
+- sources/rust/tests/ui/methods/dont-ice-on-object-lookup-w-error-region.rs
+- sources/rust/tests/ui/methods/dont-suggest-import-on-deref-err.rs
+- sources/rust/tests/ui/methods/field-method-suggestion-using-return-ty.rs
+- sources/rust/tests/ui/methods/filter-relevant-fn-bounds.rs
+- sources/rust/tests/ui/methods/fulfillment-disqualifies-method.rs
+- sources/rust/tests/ui/methods/ident-from-macro-expansion.rs
+- sources/rust/tests/ui/methods/inherent-bound-in-probe.rs
+- sources/rust/tests/ui/methods/inherent-method-resolution-on-deref-type-53843.rs
+- sources/rust/tests/ui/methods/inherent-methods-same-name.rs
+- sources/rust/tests/ui/methods/issue-19521.rs
+- sources/rust/tests/ui/methods/issue-3707.rs
+- sources/rust/tests/ui/methods/issue-7950.rs
+- sources/rust/tests/ui/methods/leak-check-disquality.rs
+- sources/rust/tests/ui/methods/method-ambig-one-trait-unknown-int-type.rs
+- sources/rust/tests/ui/methods/method-ambig-two-traits-cross-crate.rs
+- sources/rust/tests/ui/methods/method-ambig-two-traits-from-bounds.rs
+- sources/rust/tests/ui/methods/method-ambig-two-traits-from-impls.rs
+- sources/rust/tests/ui/methods/method-ambig-two-traits-from-impls2.rs
+- sources/rust/tests/ui/methods/method-ambig-two-traits-with-default-method.rs
+- sources/rust/tests/ui/methods/method-ambiguity-no-rcvr.rs
+- sources/rust/tests/ui/methods/method-argument-inference-associated-type.rs
+- sources/rust/tests/ui/methods/method-call-err-msg.rs
+- sources/rust/tests/ui/methods/method-call-lifetime-args-fail.rs
+- sources/rust/tests/ui/methods/method-call-lifetime-args-lint-fail.rs
+- sources/rust/tests/ui/methods/method-call-lifetime-args-lint.rs
+- sources/rust/tests/ui/methods/method-call-lifetime-args-subst-index.rs
+- sources/rust/tests/ui/methods/method-call-lifetime-args-unresolved.rs
+- sources/rust/tests/ui/methods/method-call-lifetime-args.rs
+- sources/rust/tests/ui/methods/method-call-type-binding.rs
+- sources/rust/tests/ui/methods/method-deref-to-same-trait-object-with-separate-params.rs
+- sources/rust/tests/ui/methods/method-early-bound-lifetimes-on-self.rs
+- sources/rust/tests/ui/methods/method-lookup-order.rs
+- sources/rust/tests/ui/methods/method-macro-backtrace.rs
+- sources/rust/tests/ui/methods/method-mut-self-modifies-mut-slice-lvalue.rs
+- sources/rust/tests/ui/methods/method-normalize-bounds-issue-20604.rs
+- sources/rust/tests/ui/methods/method-not-found-but-doc-alias.rs
+- sources/rust/tests/ui/methods/method-not-found-generic-arg-elision.rs
+- sources/rust/tests/ui/methods/method-not-found-on-struct.rs
+- sources/rust/tests/ui/methods/method-on-ambiguous-numeric-type.rs
+- sources/rust/tests/ui/methods/method-path-in-pattern.rs
+- sources/rust/tests/ui/methods/method-probe-no-guessing-dyn-trait.rs
+- sources/rust/tests/ui/methods/method-projection.rs
+- sources/rust/tests/ui/methods/method-recursive-blanket-impl.rs
+- sources/rust/tests/ui/methods/method-resolvable-path-in-pattern.rs
+- sources/rust/tests/ui/methods/method-self-arg-1.rs
+- sources/rust/tests/ui/methods/method-self-arg-2.rs
+- sources/rust/tests/ui/methods/method-self-arg-aux1.rs
+- sources/rust/tests/ui/methods/method-self-arg-aux2.rs
+- sources/rust/tests/ui/methods/method-self-arg-trait.rs
+- sources/rust/tests/ui/methods/method-self-arg.rs
+- sources/rust/tests/ui/methods/method-trait-object-with-hrtb.rs
+- sources/rust/tests/ui/methods/method-two-trait-defer-resolution-1.rs
+- sources/rust/tests/ui/methods/method-two-trait-defer-resolution-2.rs
+- sources/rust/tests/ui/methods/method-two-traits-distinguished-via-where-clause.rs
+- sources/rust/tests/ui/methods/method-value-without-call.rs
+- sources/rust/tests/ui/methods/method-where-clause.rs
+- sources/rust/tests/ui/methods/missing-method-on-type-parameter.rs
+- sources/rust/tests/ui/methods/opaque_param_in_ufc.rs
+- sources/rust/tests/ui/methods/overflow-if-subtyping.rs
+- sources/rust/tests/ui/methods/probe-error-on-infinite-deref.rs
+- sources/rust/tests/ui/methods/probe-for-diagnostic-doesnt-do-extra-work.rs
+- sources/rust/tests/ui/methods/probe-overflow-due-to-sized-predicate-ordering.rs
+- sources/rust/tests/ui/methods/receiver-equality.rs
+- sources/rust/tests/ui/methods/rigid-alias-bound-is-not-inherent-2.rs
+- sources/rust/tests/ui/methods/rigid-alias-bound-is-not-inherent-3.rs
+- sources/rust/tests/ui/methods/rigid-alias-bound-is-not-inherent.rs
+- sources/rust/tests/ui/methods/self-type-is-sup-no-eq.rs
+- sources/rust/tests/ui/methods/shadowed-intrinsic-method-deref.rs
+- sources/rust/tests/ui/methods/suggest-convert-ptr-to-ref.rs
+- sources/rust/tests/ui/methods/suggest-method-on-call-for-ambig-receiver.rs
+- sources/rust/tests/ui/methods/suggest-method-on-call-with-macro-rcvr.rs
+- sources/rust/tests/ui/methods/trait-method-resolution-7575.rs
+- sources/rust/tests/ui/methods/trait-method-resolution-over-inherent-22684.rs
+- sources/rust/tests/ui/methods/tuple-suggestions-issue-142488.rs
+- sources/rust/tests/ui/methods/untrimmed-path-type.rs
+- sources/rust/tests/ui/methods/vec-autoderef-autoref.rs
+- sources/rust/tests/ui/methods/wrong-ambig-message.rs
+
+## Child Folders
+- auxiliary
+- issues
+- supertrait-shadowing

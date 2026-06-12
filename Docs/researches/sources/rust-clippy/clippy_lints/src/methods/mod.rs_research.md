@@ -1,0 +1,22 @@
+# Research: sources/rust-clippy/clippy_lints/src/methods/mod.rs
+
+## Purpose
+This file is the central module, lint declaration registry, and dispatch pass for Clippy's method-related lints. It declares every lint handled by the `Methods` late lint pass, imports the per-lint implementation modules, stores configuration needed by cross-cutting method checks, and routes each HIR method-call shape to the appropriate checker. For this work item it owns the public lint declarations and integration hooks for `MUT_MUTEX_LOCK`, `NEEDLESS_AS_BYTES`, `NEEDLESS_CHARACTER_ITERATION`, `NEEDLESS_COLLECT`, `NEEDLESS_OPTION_AS_DEREF`, `NEEDLESS_OPTION_TAKE`, `NEW_RET_NO_SELF`, `NO_EFFECT_REPLACE`, `NONSENSICAL_OPEN_OPTIONS`, `OBFUSCATED_IF_ELSE`, `OK_EXPECT`, `OPTION_AS_REF_CLONED`, and `SUSPICIOUS_OPEN_OPTIONS`.
+
+## Important APIs/Data Structures
+`declare_clippy_lint!` blocks define lint metadata, examples, categories, and version tags. `impl_lint_pass!(Methods => [...])` registers the full lint set with rustc. The `Methods` struct carries configuration from `Conf`, including MSRV, unwrap/expect allowances, allowed dotfiles, format-args state, and allow-listed unwrap types. `method_call` is a shared extractor returning `(method_name, receiver, args, method_span, call_span)` while rejecting receivers or arguments from macro expansion. `LateLintPass` hooks `check_crate`, `check_expr`, `check_impl_item`, and `check_trait_item` are the main APIs rustc invokes.
+
+## Control Flow
+`Methods::new` copies lint configuration into pass state. `check_crate` resolves configured unwrap allow-list type paths. `check_expr` skips macro-expanded expressions, handles direct calls for call-based lints, and sends all method calls into `check_methods`. `check_methods` performs one large `match (name, args)` over the normalized method-call shape; it invokes this group's checkers on specific chains such as `.all(...)`, `.any(...)`, `.as_deref()`, `.cloned()`, `.collect()`, `.expect(...)`, `.is_empty()`, `.len()`, `.lock()`, `.open(...)`, `.replace(...)`, `.take()`, and `.unwrap_or...`. `check_impl_item` and `check_trait_item` separately route `new_ret_no_self` because that lint targets item signatures rather than expressions.
+
+## Dependencies
+The file depends heavily on rustc HIR and type context APIs: `rustc_hir`, `rustc_lint::LateContext`, `rustc_middle::ty`, `rustc_span`, and lint-pass macros from `rustc_session`. It also depends on many `clippy_utils` helpers for constants, spans, macro-aware extraction, MSRV checks, HIR traversal, diagnostic items, and configuration. Per-lint implementations are local sibling modules under `methods/`.
+
+## Integration Points
+This module is the only entry point for most sibling method lint files: they expose `check` functions or item hooks and are called from `check_methods` or the relevant `LateLintPass` hook. It integrates with Clippy configuration via `Conf`, with diagnostic registration via `impl_lint_pass!`, with rustc's type checker via `cx.typeck_results()` and `cx.ty_based_def`, and with shared helper lints that inspect the same method chains. The `method_call` helper is an important integration boundary because many downstream checks assume expansion-filtered receiver and argument spans.
+
+## Risks
+The central match is large and order-sensitive: adding or moving a call can change whether a sibling lint sees a chain before another lint returns early. `method_call` deliberately filters macro-expanded inputs, so a checker called through this path may miss cases that look syntactically valid but originate in macros. Several match arms run multiple lints on the same chain, so diagnostics can overlap if a checker does not guard its type or method provenance precisely. Item hooks for `new_ret_no_self` must respect exported API and trait-implementation behavior to avoid noisy style lints.
+
+## Test/Build Signals
+Useful signals are Clippy UI tests for each lint name and compile checks that the `Methods` lint list remains synchronized with declarations. Since this file wires dispatch, failures often appear as missing diagnostics in UI stderr, duplicate diagnostics, changed applicability, or rustc API breakage in the large `check_methods` match. A focused validation would run Clippy's UI tests covering method lints in this group, especially chains using `.collect()`, `.as_bytes().len()`, `.then_some().unwrap_or()`, `OpenOptions`, and `new` item signatures.

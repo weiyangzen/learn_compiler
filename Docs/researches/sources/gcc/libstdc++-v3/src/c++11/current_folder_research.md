@@ -1,0 +1,81 @@
+# Folder Research: sources/gcc/libstdc++-v3/src/c++11
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 70
+- recursive_file_count: 70
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/libstdc++-v3/src/c++11/Makefile.am
+- sources/gcc/libstdc++-v3/src/c++11/Makefile.in
+- sources/gcc/libstdc++-v3/src/c++11/assert_fail.cc
+- sources/gcc/libstdc++-v3/src/c++11/chrono.cc
+- sources/gcc/libstdc++-v3/src/c++11/codecvt.cc
+- sources/gcc/libstdc++-v3/src/c++11/compatibility-atomic-c++0x.cc
+- sources/gcc/libstdc++-v3/src/c++11/compatibility-c++0x.cc
+- sources/gcc/libstdc++-v3/src/c++11/compatibility-chrono.cc
+- sources/gcc/libstdc++-v3/src/c++11/compatibility-condvar.cc
+- sources/gcc/libstdc++-v3/src/c++11/compatibility-ldbl-alt128-cxx11.cc
+- sources/gcc/libstdc++-v3/src/c++11/compatibility-ldbl-alt128.cc
+- sources/gcc/libstdc++-v3/src/c++11/compatibility-ldbl-facets-aliases.h
+- sources/gcc/libstdc++-v3/src/c++11/compatibility-thread-c++0x.cc
+- sources/gcc/libstdc++-v3/src/c++11/condition_variable.cc
+- sources/gcc/libstdc++-v3/src/c++11/cow-fstream-inst.cc
+- sources/gcc/libstdc++-v3/src/c++11/cow-locale_init.cc
+- sources/gcc/libstdc++-v3/src/c++11/cow-shim_facets.cc
+- sources/gcc/libstdc++-v3/src/c++11/cow-sstream-inst.cc
+- sources/gcc/libstdc++-v3/src/c++11/cow-stdexcept.cc
+- sources/gcc/libstdc++-v3/src/c++11/cow-string-inst.cc
+- sources/gcc/libstdc++-v3/src/c++11/cow-string-io-inst.cc
+- sources/gcc/libstdc++-v3/src/c++11/cow-system_error.cc
+- sources/gcc/libstdc++-v3/src/c++11/cow-wstring-inst.cc
+- sources/gcc/libstdc++-v3/src/c++11/cow-wstring-io-inst.cc
+- sources/gcc/libstdc++-v3/src/c++11/ctype.cc
+- sources/gcc/libstdc++-v3/src/c++11/cxx11-hash_tr1.cc
+- sources/gcc/libstdc++-v3/src/c++11/cxx11-ios_failure.cc
+- sources/gcc/libstdc++-v3/src/c++11/cxx11-locale-inst.cc
+- sources/gcc/libstdc++-v3/src/c++11/cxx11-shim_facets.cc
+- sources/gcc/libstdc++-v3/src/c++11/cxx11-stdexcept.cc
+- sources/gcc/libstdc++-v3/src/c++11/cxx11-wlocale-inst.cc
+- sources/gcc/libstdc++-v3/src/c++11/debug.cc
+- sources/gcc/libstdc++-v3/src/c++11/ext11-inst.cc
+- sources/gcc/libstdc++-v3/src/c++11/facet_inst_macros.h
+- sources/gcc/libstdc++-v3/src/c++11/fstream-inst.cc
+- sources/gcc/libstdc++-v3/src/c++11/functexcept.cc
+- sources/gcc/libstdc++-v3/src/c++11/functional.cc
+- sources/gcc/libstdc++-v3/src/c++11/futex.cc
+- sources/gcc/libstdc++-v3/src/c++11/future.cc
+- sources/gcc/libstdc++-v3/src/c++11/hash_c++0x.cc
+- sources/gcc/libstdc++-v3/src/c++11/hashtable_c++0x.cc
+- sources/gcc/libstdc++-v3/src/c++11/ios-inst.cc
+- sources/gcc/libstdc++-v3/src/c++11/ios.cc
+- sources/gcc/libstdc++-v3/src/c++11/ios_errcat.cc
+- sources/gcc/libstdc++-v3/src/c++11/iostream-inst.cc
+- sources/gcc/libstdc++-v3/src/c++11/istream-inst.cc
+- sources/gcc/libstdc++-v3/src/c++11/limits.cc
+- sources/gcc/libstdc++-v3/src/c++11/locale-inst-monetary.h
+- sources/gcc/libstdc++-v3/src/c++11/locale-inst-numeric.h
+- sources/gcc/libstdc++-v3/src/c++11/locale-inst.cc
+- sources/gcc/libstdc++-v3/src/c++11/locale_init.cc
+- sources/gcc/libstdc++-v3/src/c++11/localename.cc
+- sources/gcc/libstdc++-v3/src/c++11/mutex.cc
+- sources/gcc/libstdc++-v3/src/c++11/mutex_pool.h
+- sources/gcc/libstdc++-v3/src/c++11/ostream-inst.cc
+- sources/gcc/libstdc++-v3/src/c++11/placeholders.cc
+- sources/gcc/libstdc++-v3/src/c++11/random.cc
+- sources/gcc/libstdc++-v3/src/c++11/regex.cc
+- sources/gcc/libstdc++-v3/src/c++11/shared_ptr.cc
+- sources/gcc/libstdc++-v3/src/c++11/snprintf_lite.cc
+- sources/gcc/libstdc++-v3/src/c++11/sso_string.cc
+- sources/gcc/libstdc++-v3/src/c++11/sstream-inst.cc
+- sources/gcc/libstdc++-v3/src/c++11/streambuf-inst.cc
+- sources/gcc/libstdc++-v3/src/c++11/string-inst.cc
+- sources/gcc/libstdc++-v3/src/c++11/string-io-inst.cc
+- sources/gcc/libstdc++-v3/src/c++11/system_error.cc
+- sources/gcc/libstdc++-v3/src/c++11/thread.cc
+- sources/gcc/libstdc++-v3/src/c++11/wlocale-inst.cc
+- sources/gcc/libstdc++-v3/src/c++11/wstring-inst.cc
+- sources/gcc/libstdc++-v3/src/c++11/wstring-io-inst.cc
+
+## Child Folders

@@ -1,0 +1,106 @@
+# Folder Research: sources/rust/tests/ui/match
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 93
+- recursive_file_count: 100
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/rust/tests/ui/match/borrowck-uninhabited.rs
+- sources/rust/tests/ui/match/closure-in-match-guard.rs
+- sources/rust/tests/ui/match/const_non_normal_zst_ref_pattern.rs
+- sources/rust/tests/ui/match/dont-highlight-diverging-arms.rs
+- sources/rust/tests/ui/match/enum-and-break-in-match-issue-41213.rs
+- sources/rust/tests/ui/match/expr-match-panic-fn.rs
+- sources/rust/tests/ui/match/expr-match-panic.rs
+- sources/rust/tests/ui/match/expr_before_ident_pat.rs
+- sources/rust/tests/ui/match/guard-pattern-ordering-14865.rs
+- sources/rust/tests/ui/match/guards-parenthesized-and.rs
+- sources/rust/tests/ui/match/guards.rs
+- sources/rust/tests/ui/match/innocent-looking-match-crash-46964.rs
+- sources/rust/tests/ui/match/intended-binding-pattern-is-const.rs
+- sources/rust/tests/ui/match/issue-113012.rs
+- sources/rust/tests/ui/match/issue-11319.rs
+- sources/rust/tests/ui/match/issue-114691.rs
+- sources/rust/tests/ui/match/issue-115681.rs
+- sources/rust/tests/ui/match/issue-11940.rs
+- sources/rust/tests/ui/match/issue-12552.rs
+- sources/rust/tests/ui/match/issue-18060.rs
+- sources/rust/tests/ui/match/issue-26251.rs
+- sources/rust/tests/ui/match/issue-26996.rs
+- sources/rust/tests/ui/match/issue-27021.rs
+- sources/rust/tests/ui/match/issue-33498.rs
+- sources/rust/tests/ui/match/issue-36401.rs
+- sources/rust/tests/ui/match/issue-37598.rs
+- sources/rust/tests/ui/match/issue-42679.rs
+- sources/rust/tests/ui/match/issue-46920-byte-array-patterns.rs
+- sources/rust/tests/ui/match/issue-5530.rs
+- sources/rust/tests/ui/match/issue-56685.rs
+- sources/rust/tests/ui/match/issue-70972-dyn-trait.rs
+- sources/rust/tests/ui/match/issue-72680.rs
+- sources/rust/tests/ui/match/issue-72896-non-partial-eq-const.rs
+- sources/rust/tests/ui/match/issue-74050-end-span.rs
+- sources/rust/tests/ui/match/issue-82392.rs
+- sources/rust/tests/ui/match/issue-82866.rs
+- sources/rust/tests/ui/match/issue-84434.rs
+- sources/rust/tests/ui/match/issue-91058.rs
+- sources/rust/tests/ui/match/issue-92100.rs
+- sources/rust/tests/ui/match/large-match-mir-gen.rs
+- sources/rust/tests/ui/match/match-arm-resolving-to-never.rs
+- sources/rust/tests/ui/match/match-bot-panic.rs
+- sources/rust/tests/ui/match/match-const-tuple-type-mismatch.rs
+- sources/rust/tests/ui/match/match-disc-bot.rs
+- sources/rust/tests/ui/match/match-float.rs
+- sources/rust/tests/ui/match/match-fn-call.rs
+- sources/rust/tests/ui/match/match-ill-type2.rs
+- sources/rust/tests/ui/match/match-incompat-type-semi.rs
+- sources/rust/tests/ui/match/match-join.rs
+- sources/rust/tests/ui/match/match-large-array.rs
+- sources/rust/tests/ui/match/match-nested-enum-box-3121.rs
+- sources/rust/tests/ui/match/match-no-arms-unreachable-after.rs
+- sources/rust/tests/ui/match/match-on-negative-integer-ranges.rs
+- sources/rust/tests/ui/match/match-option-result-mismatch.rs
+- sources/rust/tests/ui/match/match-pattern-field-mismatch-2.rs
+- sources/rust/tests/ui/match/match-pattern-field-mismatch.rs
+- sources/rust/tests/ui/match/match-range-char-const.rs
+- sources/rust/tests/ui/match/match-range-fail-2.rs
+- sources/rust/tests/ui/match/match-range-fail.rs
+- sources/rust/tests/ui/match/match-ref-mut-invariance.rs
+- sources/rust/tests/ui/match/match-ref-mut-let-invariance.rs
+- sources/rust/tests/ui/match/match-ref-mut-stability.rs
+- sources/rust/tests/ui/match/match-ref-option-pattern.rs
+- sources/rust/tests/ui/match/match-stack-overflow-72933-.rs
+- sources/rust/tests/ui/match/match-static-pattern.rs
+- sources/rust/tests/ui/match/match-struct.rs
+- sources/rust/tests/ui/match/match-tag-nullary.rs
+- sources/rust/tests/ui/match/match-tag-unary.rs
+- sources/rust/tests/ui/match/match-tail-expr-never-type-error.rs
+- sources/rust/tests/ui/match/match-tuple-slice.rs
+- sources/rust/tests/ui/match/match-type-err-first-arm.rs
+- sources/rust/tests/ui/match/match-unresolved-one-arm.rs
+- sources/rust/tests/ui/match/match-usize-min-max-pattern.rs
+- sources/rust/tests/ui/match/match-vec-mismatch-2.rs
+- sources/rust/tests/ui/match/match-wildcards.rs
+- sources/rust/tests/ui/match/match_non_exhaustive.rs
+- sources/rust/tests/ui/match/mismatched-types-in-match-5358.rs
+- sources/rust/tests/ui/match/mismatched-types-in-match-7867.rs
+- sources/rust/tests/ui/match/multiple-refutable-patterns-13867.rs
+- sources/rust/tests/ui/match/non-first-arm-doesnt-match-expected-return-type.rs
+- sources/rust/tests/ui/match/option-result-mismatch-11844.rs
+- sources/rust/tests/ui/match/option-result-type-param-mismatch-13466.rs
+- sources/rust/tests/ui/match/overeager-sub-match-pruning-13027.rs
+- sources/rust/tests/ui/match/pattern-deref-miscompile.rs
+- sources/rust/tests/ui/match/privately-uninhabited-issue-137999.rs
+- sources/rust/tests/ui/match/single-line.rs
+- sources/rust/tests/ui/match/slice-move-out-error-12567.rs
+- sources/rust/tests/ui/match/struct-reference-patterns-12285.rs
+- sources/rust/tests/ui/match/tuple-usize-pattern-14393.rs
+- sources/rust/tests/ui/match/uninhabited-granular-moves.rs
+- sources/rust/tests/ui/match/unit-pattern-error-on-tuple-and-struct-variants-63983.rs
+- sources/rust/tests/ui/match/unreachable-pattern-if-variant-not-imported-19100.rs
+- sources/rust/tests/ui/match/validate-range-endpoints.rs
+
+## Child Folders
+- auxiliary
+- postfix-match

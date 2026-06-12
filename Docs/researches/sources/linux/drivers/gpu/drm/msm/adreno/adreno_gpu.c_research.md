@@ -1,0 +1,22 @@
+# Research: sources/linux/drivers/gpu/drm/msm/adreno/adreno_gpu.c
+
+## Purpose
+`adreno_gpu.c` implements common Adreno GPU runtime support used by the Qualcomm MSM DRM driver. It covers secure zap shader firmware loading, firmware location fallback, IOMMU/GPUVM creation, per-process VA sizing, MMU fault reporting and coredump capture, userspace parameter get/set handling, ringbuffer helpers, hardware reset initialization, state capture/printing, OCMEM allocation, OPP/frequency discovery, and common GPU init/cleanup.
+
+## Important APIs and Data Structures
+The public entry points include `adreno_zap_shader_load()`, `adreno_create_vm()`, `adreno_iommu_create_vm()`, `adreno_private_vm_size()`, `adreno_fault_handler()`, `adreno_get_param()`, `adreno_set_param()`, `adreno_request_fw()`, `adreno_load_fw()`, `adreno_fw_create_bo()`, `adreno_hw_init()`, `adreno_recover()`, `adreno_flush()`, `adreno_idle()`, `adreno_gpu_state_get()`, `adreno_gpu_state_put()`, `adreno_show()`, `adreno_dump_info()`, `adreno_dump()`, `adreno_wait_ring()`, `adreno_gpu_ocmem_init()`, `adreno_read_speedbin()`, `adreno_gpu_init()`, and `adreno_gpu_cleanup()`. The file operates mainly on `struct msm_gpu`, `struct adreno_gpu`, `struct drm_gpuvm`, `struct msm_mmu`, `struct msm_ringbuffer`, `struct msm_gpu_state`, `struct msm_gpu_fault_info`, and `struct adreno_smmu_fault_info`.
+
+## Control Flow
+Probe-time initialization flows through `adreno_gpu_init()`: it binds platform `adreno_info`, chooses a core clock name when GMU is absent or wrapped, creates a chip-id GPU name, reads OPP data with `adreno_get_pwrlevels()`, initializes coredump completion state, enables runtime autosuspend, and delegates generic setup to `msm_gpu_init()`. Firmware loading first tries `qcom/<fw>` via `request_firmware_direct()`, then the legacy path, then helper-based loading; zap shader loading additionally maps a reserved `zap-shader` memory region, loads MDT segments, and authenticates through SCM. Runtime command flow uses ring free-space polling, packet producers from the header, `adreno_flush()` to publish write pointers, and `adreno_idle()` to wait for CP drain. Fault flow disables stall-on-fault temporarily, emits ratelimited diagnostics, optionally captures crashstate on stalled SMMU faults, and later `adreno_check_and_reenable_stall()` re-enables stall when the cooldown passes.
+
+## Dependencies
+This file depends on Linux firmware, reserved-memory, SCM/PAS, MDT loader, PM OPP, interconnect-visible device resources, nvmem, OCMEM, runtime PM, DRM GPUVM/GEM helpers, MSM MMU helpers, Adreno generation-specific callbacks, and compile-time debugfs/devcoredump configuration. It includes `adreno_gpu.h`, `a6xx_gpu.h`, `msm_gem.h`, and `msm_mmu.h`.
+
+## Integration Points
+It is the common service layer beneath generation-specific files such as A3xx/A5xx/A6xx/A8xx implementations, which supply `adreno_gpu_funcs`, register ranges, firmware names, GMU behavior, and hardware-specific callbacks. It integrates upward with DRM ioctls through `MSM_PARAM_*`, with scheduler/ringbuffer state through `msm_gpu`, with crash reporting through `msm_gpu_fault_crashstate_capture()`, and with device tree through OPP tables, reserved zap-shader memory, `firmware-name`, nvmem `speed_bin`, clocks, and OCMEM properties.
+
+## Risks
+Firmware path caching in `fwloc` means one successful or failed path choice affects later firmware requests. Zap shader loading is sensitive to reserved-memory sizing, signed firmware naming, and SCM availability. Fault handling deliberately disables SMMU stall for at least 500 ms to avoid storms, so regressions can alter coredump quality or recovery behavior. GPUVM sizing depends on module parameter overrides, Adreno quirks, and SMMU IAS; bad sizes affect userspace address allocation. Ringbuffer state capture reads live command memory and register ranges, so callers must hold the GPU lock as expected. OPP fallback only exists for selected ancient parts.
+
+## Test and Build Signals
+Compile coverage should include `CONFIG_DRM_MSM`, Qualcomm SCM/MDT support, OCMEM combinations, and both debugfs/devcoredump enabled and disabled builds. Runtime signals include successful firmware load messages, zap shader authorization, correct `MSM_PARAM_*` ioctl values, OPP-derived max frequency, GPUVM VA ranges above `ADRENO_VM_START`, ringbuffer drain without timeout, and useful coredump output after injected or observed SMMU faults.

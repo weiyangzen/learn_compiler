@@ -1,0 +1,95 @@
+# Folder Research: sources/cmake/Tests/RunCMake/Swift
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 84
+- recursive_file_count: 84
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/Swift/C.c
+- sources/cmake/Tests/RunCMake/Swift/CMP0157-NEW-stderr.txt
+- sources/cmake/Tests/RunCMake/Swift/CMP0157-NEW.cmake
+- sources/cmake/Tests/RunCMake/Swift/CMP0157-OLD-build-stdout.txt
+- sources/cmake/Tests/RunCMake/Swift/CMP0157-OLD.cmake
+- sources/cmake/Tests/RunCMake/Swift/CMP0157-WARN.cmake
+- sources/cmake/Tests/RunCMake/Swift/CMP0157-common.cmake
+- sources/cmake/Tests/RunCMake/Swift/CMP0195-NEW-build-stdout.txt
+- sources/cmake/Tests/RunCMake/Swift/CMP0195-NEW.cmake
+- sources/cmake/Tests/RunCMake/Swift/CMP0195-OLD-build-stdout.txt
+- sources/cmake/Tests/RunCMake/Swift/CMP0195-OLD.cmake
+- sources/cmake/Tests/RunCMake/Swift/CMP0195-common.cmake
+- sources/cmake/Tests/RunCMake/Swift/CMP0214-NEW-CMP0157-OLD-check.cmake
+- sources/cmake/Tests/RunCMake/Swift/CMP0214-NEW-CMP0157-OLD.cmake
+- sources/cmake/Tests/RunCMake/Swift/CMP0214-NEW-check.cmake
+- sources/cmake/Tests/RunCMake/Swift/CMP0214-NEW.cmake
+- sources/cmake/Tests/RunCMake/Swift/CMP0214-OLD-check.cmake
+- sources/cmake/Tests/RunCMake/Swift/CMP0214-OLD.cmake
+- sources/cmake/Tests/RunCMake/Swift/CMP0216-NEW-check.cmake
+- sources/cmake/Tests/RunCMake/Swift/CMP0216-NEW.cmake
+- sources/cmake/Tests/RunCMake/Swift/CMP0216-OLD-check.cmake
+- sources/cmake/Tests/RunCMake/Swift/CMP0216-OLD.cmake
+- sources/cmake/Tests/RunCMake/Swift/CMP0216-common.cmake
+- sources/cmake/Tests/RunCMake/Swift/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/Swift/CompileCommands-check.cmake
+- sources/cmake/Tests/RunCMake/Swift/CompileCommands.cmake
+- sources/cmake/Tests/RunCMake/Swift/EmitModuleSeparately-build-check.cmake
+- sources/cmake/Tests/RunCMake/Swift/EmitModuleSeparately.cmake
+- sources/cmake/Tests/RunCMake/Swift/EmitModuleSeparatelyDirectoryStyle-build-check.cmake
+- sources/cmake/Tests/RunCMake/Swift/EmitModuleSeparatelyDirectoryStyle.cmake
+- sources/cmake/Tests/RunCMake/Swift/EmitModuleSeparatelyExistingModulePath-build-check.cmake
+- sources/cmake/Tests/RunCMake/Swift/EmitModuleSeparatelyExistingModulePath.cmake
+- sources/cmake/Tests/RunCMake/Swift/EmitModuleSeparatelyLinkDep-check.cmake
+- sources/cmake/Tests/RunCMake/Swift/EmitModuleSeparatelyLinkDep.cmake
+- sources/cmake/Tests/RunCMake/Swift/EmitModuleSeparatelyLinkDepCustomPath-check.cmake
+- sources/cmake/Tests/RunCMake/Swift/EmitModuleSeparatelyLinkDepCustomPath.cmake
+- sources/cmake/Tests/RunCMake/Swift/EmitModuleSeparatelyOrdering-check.cmake
+- sources/cmake/Tests/RunCMake/Swift/EmitModuleSeparatelyOrdering.cmake
+- sources/cmake/Tests/RunCMake/Swift/EmitModuleSeparatelyResponseFile-build-check.cmake
+- sources/cmake/Tests/RunCMake/Swift/EmitModuleSeparatelyResponseFile.cmake
+- sources/cmake/Tests/RunCMake/Swift/EnableSwift.cmake
+- sources/cmake/Tests/RunCMake/Swift/ForceResponseFile-check-stdout.txt
+- sources/cmake/Tests/RunCMake/Swift/ForceResponseFile.cmake
+- sources/cmake/Tests/RunCMake/Swift/ImportLibraryFlags-check-stdout.txt
+- sources/cmake/Tests/RunCMake/Swift/ImportLibraryFlags.cmake
+- sources/cmake/Tests/RunCMake/Swift/IncrementalSwift-second-result.txt
+- sources/cmake/Tests/RunCMake/Swift/IncrementalSwift-second-stderr.txt
+- sources/cmake/Tests/RunCMake/Swift/IncrementalSwift-second-stdout.txt
+- sources/cmake/Tests/RunCMake/Swift/IncrementalSwift.cmake
+- sources/cmake/Tests/RunCMake/Swift/LinkerFlags-common.cmake
+- sources/cmake/Tests/RunCMake/Swift/MultiLangChain.cmake
+- sources/cmake/Tests/RunCMake/Swift/NoWorkToDo-norelink-stdout.txt
+- sources/cmake/Tests/RunCMake/Swift/NoWorkToDo-nowork-stdout.txt
+- sources/cmake/Tests/RunCMake/Swift/NoWorkToDo.cmake
+- sources/cmake/Tests/RunCMake/Swift/NotSupported-result.txt
+- sources/cmake/Tests/RunCMake/Swift/NotSupported-stderr.txt
+- sources/cmake/Tests/RunCMake/Swift/NotSupported.cmake
+- sources/cmake/Tests/RunCMake/Swift/PackageName-check.cmake
+- sources/cmake/Tests/RunCMake/Swift/PackageName.cmake
+- sources/cmake/Tests/RunCMake/Swift/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/Swift/SwiftLibraryModuleCommand-check-stdout-darwin.txt
+- sources/cmake/Tests/RunCMake/Swift/SwiftLibraryModuleCommand-check-stdout-windows.txt
+- sources/cmake/Tests/RunCMake/Swift/SwiftLibraryModuleCommand-check-stdout.txt
+- sources/cmake/Tests/RunCMake/Swift/SwiftLibraryModuleCommand.cmake
+- sources/cmake/Tests/RunCMake/Swift/SwiftModuleNameHyphen-build-check.cmake
+- sources/cmake/Tests/RunCMake/Swift/SwiftModuleNameHyphen.cmake
+- sources/cmake/Tests/RunCMake/Swift/SwiftMultiArch-result.txt
+- sources/cmake/Tests/RunCMake/Swift/SwiftMultiArch-stderr.txt
+- sources/cmake/Tests/RunCMake/Swift/SwiftMultiArch.cmake
+- sources/cmake/Tests/RunCMake/Swift/SwiftSimple.cmake
+- sources/cmake/Tests/RunCMake/Swift/TargetPDBFile-build-stdout.txt
+- sources/cmake/Tests/RunCMake/Swift/TargetPDBFile-check.cmake
+- sources/cmake/Tests/RunCMake/Swift/TargetPDBFile.cmake
+- sources/cmake/Tests/RunCMake/Swift/TargetPDBFileDwarf-build-check.cmake
+- sources/cmake/Tests/RunCMake/Swift/TargetPDBFileDwarf-build-stdout.txt
+- sources/cmake/Tests/RunCMake/Swift/TargetPDBFileDwarf-install-check.cmake
+- sources/cmake/Tests/RunCMake/Swift/TargetPDBFileDwarf.cmake
+- sources/cmake/Tests/RunCMake/Swift/Win32ExecutableDisallowed-result.txt
+- sources/cmake/Tests/RunCMake/Swift/Win32ExecutableDisallowed-stderr.txt
+- sources/cmake/Tests/RunCMake/Swift/Win32ExecutableDisallowed.cmake
+- sources/cmake/Tests/RunCMake/Swift/Win32ExecutableIgnored.cmake
+- sources/cmake/Tests/RunCMake/Swift/XcodeTooOld-result.txt
+- sources/cmake/Tests/RunCMake/Swift/XcodeTooOld-stderr.txt
+- sources/cmake/Tests/RunCMake/Swift/XcodeTooOld.cmake
+
+## Child Folders

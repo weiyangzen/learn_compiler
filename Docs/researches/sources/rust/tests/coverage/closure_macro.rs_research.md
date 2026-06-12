@@ -1,0 +1,34 @@
+# Research: sources/rust/tests/coverage/closure_macro.rs
+
+## Purpose
+- Coverage instrumentation test that exercises source mapping, counters, regions, or reporting behavior.
+- Source has 40 lines and lives in `sources/rust/tests/coverage`.
+- Detected 1 compiletest directive lines.
+- Extracted 4 named declarations or implementation blocks for review.
+
+## Important APIs/Data Structures
+- `load_configuration_files`: function declared as `fn load_configuration_files() -> Result<String, String>`.
+- `main`: public function declared as `pub fn main() -> Result<(), String>`.
+- `bail`: local macro used to shape repeated test code or spans.
+- `on_error`: local macro used to shape repeated test code or spans.
+
+## Control Flow
+- Execution enters `main` and then drives the local helper calls or language construct under test.
+- Conditional paths are present and are important for coverage, diagnostics, or codegen shape.
+
+## Dependencies
+- No explicit imports, auxiliary crates, or compile flags were detected in this file.
+
+## Integration Points
+- Compiletest consumes the leading `//@` directives for revisions, flags, target filters, auxiliary builds, and expected failure modes.
+- Coverage tests integrate with rustc coverage instrumentation and llvm-cov report generation.
+
+## Risks
+- Coverage output is sensitive to span preservation, macro expansion, optimization level, and llvm-cov formatting.
+- Macro expansion may move spans and names away from the visible source locations asserted by the test.
+
+## Test/Build Signals
+- Directives: //@ edition: 2018.
+
+## Local Notes
+- Representative directives: //@ edition: 2018.

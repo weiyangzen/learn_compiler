@@ -1,0 +1,22 @@
+# Research: sources/llvm-project/libcxx/test/std/time/time.zone/time.zone.timezone/time.zone.members/to_sys_choose.pass.cpp
+
+## Purpose
+validates `std::chrono::time_zone::to_sys(local_time, choose)` for unique, nonexistent, and ambiguous local-time conversions. Source comments/directives identify: `UNSUPPORTED: c++03, c++11, c++14, c++17` `UNSUPPORTED: no-filesystem, no-localization, no-tzdb` `XFAIL: libcpp-has-no-experimental-tzdb` `XFAIL: availability-tzdb-missing` `<chrono>`.
+
+## Important APIs/Data Structures
+The important surface in this file is `time_zone`, `local_time`, `sys_time`, `sys_seconds`, `choose`, `seconds`, `weeks`, `years`. Local declarations include helper functions `test_unique`, `test_nonexistent`, `test_ambiguous`, helper types none, and aliases none. These are used as conformance probes rather than production implementation entry points.
+
+## Control Flow
+helper functions `test_unique`, `test_nonexistent`, `test_ambiguous` set up focused scenarios before `main` calls them; `main` executes assertion blocks and returns zero on success; 25 runtime/assert macro checks validate observable values.
+
+## Dependencies
+standard/library includes: `<chrono>`, `<format>`, `<cassert>`, `<string_view>`, `"test_macros.h"` test support headers: `test_macros.h` lit directives: `UNSUPPORTED: c++03, c++11, c++14, c++17`; `UNSUPPORTED: no-filesystem, no-localization, no-tzdb`; `XFAIL: libcpp-has-no-experimental-tzdb`; `XFAIL: availability-tzdb-missing`
+
+## Integration Points
+This file integrates with `libc++ chrono tzdb conformance suite`, `tzdb lookup/default-zone plumbing`, `IANA zone database data used by lit runtime tests`. It contributes one narrow conformance signal to the surrounding libc++ test hierarchy at `sources/llvm-project/libcxx/test/std/time/time.zone/time.zone.timezone/time.zone.members`.
+
+## Risks
+High-risk areas are nonexistent and ambiguous local times around daylight-saving transitions, exception text/diagnostic stability, and dependence on tzdb data remaining compatible with the selected historical examples.
+
+## Test/Build Signals
+lit gating: `UNSUPPORTED: c++03, c++11, c++14, c++17`; `UNSUPPORTED: no-filesystem, no-localization, no-tzdb`; `XFAIL: libcpp-has-no-experimental-tzdb`; `XFAIL: availability-tzdb-missing`; runtime `.pass.cpp` executable with assertions; 0 `static_assert` checks and 25 runtime/assert-macro checks detected in the source.

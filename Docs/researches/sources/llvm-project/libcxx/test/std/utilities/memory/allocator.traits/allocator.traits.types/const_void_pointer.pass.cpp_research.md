@@ -1,0 +1,25 @@
+# Research: sources/llvm-project/libcxx/test/std/utilities/memory/allocator.traits/allocator.traits.types/const_void_pointer.pass.cpp
+
+## Purpose
+Tests `std::allocator_traits` associated type `const_void_pointer` and the standard fallback rules derived from allocator nested types or pointer traits.
+Source synopsis/comment signals: `<memory>`; `template <class Alloc>`; `struct allocator_traits`; `typedef Alloc::const_void_pointer`; `template <class T>`.
+
+## Important APIs/Data Structures
+- Standard/library surface: `std::allocator_traits`, `std::is_same`.
+- Local helper types: `Alloc`, `T`, `Ptr`, `A`, `B`, `CPtr`, `C`, `D`.
+- Local helper functions/templates: `main`.
+
+## Control Flow
+The file is a runtime conformance test. It defines/uses entry points or helper functions such as `main`. Compile-time checks are central: 4 `static_assert` statement(s) validate signatures, traits, deduction, or constraints before runtime.
+
+## Dependencies
+standard headers `<memory>`, `<type_traits>`; libc++ test support headers `test_macros.h`.
+
+## Integration Points
+Integrates with allocator-aware containers through `std::allocator_traits`, the standard indirection layer used by container implementations.
+
+## Risks
+Fallback rules depend on exact SFINAE detection order for allocator nested types and member functions.
+
+## Test/Build Signals
+lit treats this as a compile-and-run pass test. 4 compile-time assertion(s).

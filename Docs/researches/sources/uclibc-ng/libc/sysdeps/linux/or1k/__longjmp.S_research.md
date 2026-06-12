@@ -1,0 +1,22 @@
+# Research: sources/uclibc-ng/libc/sysdeps/linux/or1k/__longjmp.S
+
+## Purpose
+Defines or implements OpenRISC 1000 Linux non-local jump state handling for `setjmp`, `_setjmp`, `sigsetjmp`, `and longjmp` integration.
+
+## Important APIs/Data Structures
+The important surface includes macros/constants `FP(x...)`; entry points or functions `__longjmp`; hidden libc symbols `__longjmp`.
+
+## Control Flow
+Assembly control starts at `__longjmp`, uses the architecture calling convention, and returns or branches through libc helper symbols according to the labels in the file.
+
+## Dependencies
+direct includes `<jmpbuf-offsets.h>`; the `or1k` Linux kernel ABI and compiler predefined macros for that target; uClibc symbol macros such as weak aliases, hidden definitions, or syscall wrapper helpers when referenced.
+
+## Integration Points
+Integrated into libc symbol resolution through `__longjmp`, with weak or hidden aliases controlling public versus internal names where present.
+
+## Risks
+OpenRISC 1000 Linux register allocation, stack alignment, CFI, and PIC handling are hand-coded; assembler acceptance does not guarantee ABI correctness.
+
+## Test/Build Signals
+Signals include cross-assembler success, target or QEMU runtime smoke tests for the exported symbol, syscall errno-path tests when relevant, and unwinder checks where CFI is emitted.

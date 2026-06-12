@@ -1,0 +1,88 @@
+# Folder Research: sources/llvm-project/offload/test/mapping
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 73
+- recursive_file_count: 127
+- direct_child_folder_count: 4
+
+## Direct Files
+- sources/llvm-project/offload/test/mapping/alloc_fail.c
+- sources/llvm-project/offload/test/mapping/array_section_implicit_capture.c
+- sources/llvm-project/offload/test/mapping/auto_zero_copy.cpp
+- sources/llvm-project/offload/test/mapping/auto_zero_copy_apu.cpp
+- sources/llvm-project/offload/test/mapping/auto_zero_copy_globals.cpp
+- sources/llvm-project/offload/test/mapping/chained_containing_structs_1.cc
+- sources/llvm-project/offload/test/mapping/chained_containing_structs_2.cc
+- sources/llvm-project/offload/test/mapping/chained_containing_structs_3.cc
+- sources/llvm-project/offload/test/mapping/data_absent_at_exit.c
+- sources/llvm-project/offload/test/mapping/data_member_ref.cpp
+- sources/llvm-project/offload/test/mapping/declare_mapper_api.cpp
+- sources/llvm-project/offload/test/mapping/declare_mapper_nested_default_mappers.cpp
+- sources/llvm-project/offload/test/mapping/declare_mapper_nested_default_mappers_1.cpp
+- sources/llvm-project/offload/test/mapping/declare_mapper_nested_default_mappers_array.cpp
+- sources/llvm-project/offload/test/mapping/declare_mapper_nested_default_mappers_array_subscript.cpp
+- sources/llvm-project/offload/test/mapping/declare_mapper_nested_default_mappers_complex_structure.cpp
+- sources/llvm-project/offload/test/mapping/declare_mapper_nested_default_mappers_ptr_subscript.cpp
+- sources/llvm-project/offload/test/mapping/declare_mapper_nested_default_mappers_var.cpp
+- sources/llvm-project/offload/test/mapping/declare_mapper_nested_mappers.cpp
+- sources/llvm-project/offload/test/mapping/declare_mapper_target.cpp
+- sources/llvm-project/offload/test/mapping/declare_mapper_target_checks.cpp
+- sources/llvm-project/offload/test/mapping/declare_mapper_target_data.cpp
+- sources/llvm-project/offload/test/mapping/declare_mapper_target_data_enter_exit.cpp
+- sources/llvm-project/offload/test/mapping/declare_mapper_target_update.cpp
+- sources/llvm-project/offload/test/mapping/delete_inf_refcount.c
+- sources/llvm-project/offload/test/mapping/device_ptr_update.c
+- sources/llvm-project/offload/test/mapping/duplicate_mappings_1.cpp
+- sources/llvm-project/offload/test/mapping/duplicate_mappings_2.cpp
+- sources/llvm-project/offload/test/mapping/firstprivate_aligned.cpp
+- sources/llvm-project/offload/test/mapping/has_device_addr.cpp
+- sources/llvm-project/offload/test/mapping/implicit_device_ptr.c
+- sources/llvm-project/offload/test/mapping/is_accessible.cpp
+- sources/llvm-project/offload/test/mapping/is_device_ptr.cpp
+- sources/llvm-project/offload/test/mapping/lambda_by_value.cpp
+- sources/llvm-project/offload/test/mapping/lambda_mapping.cpp
+- sources/llvm-project/offload/test/mapping/low_alignment.c
+- sources/llvm-project/offload/test/mapping/map_back_race.cpp
+- sources/llvm-project/offload/test/mapping/map_both_pointer_pointee.c
+- sources/llvm-project/offload/test/mapping/map_ordering_ptee_tgt_alloc_mapper_alloc_from_to.c
+- sources/llvm-project/offload/test/mapping/map_ordering_ptee_tgt_data_alloc_tgt_mapper_present_delete_from_to.c
+- sources/llvm-project/offload/test/mapping/map_ordering_tgt_alloc_from_to.c
+- sources/llvm-project/offload/test/mapping/map_ordering_tgt_alloc_present_tofrom.c
+- sources/llvm-project/offload/test/mapping/map_ordering_tgt_alloc_tofrom.c
+- sources/llvm-project/offload/test/mapping/map_ordering_tgt_data_alloc_from.c
+- sources/llvm-project/offload/test/mapping/map_ordering_tgt_data_alloc_to_from.c
+- sources/llvm-project/offload/test/mapping/map_ordering_tgt_data_alloc_tofrom.c
+- sources/llvm-project/offload/test/mapping/map_ordering_tgt_exit_data_always_always.c
+- sources/llvm-project/offload/test/mapping/map_ordering_tgt_exit_data_delete_from.c
+- sources/llvm-project/offload/test/mapping/map_ordering_tgt_exit_data_delete_from_assumedsize.c
+- sources/llvm-project/offload/test/mapping/map_ordering_tgt_exit_data_from_delete_assumedsize.c
+- sources/llvm-project/offload/test/mapping/map_ordering_tgt_exit_data_from_mapper_overlap.c
+- sources/llvm-project/offload/test/mapping/map_ptr_and_star_global.c
+- sources/llvm-project/offload/test/mapping/map_ptr_and_star_local.c
+- sources/llvm-project/offload/test/mapping/map_ptr_and_subscript_global.c
+- sources/llvm-project/offload/test/mapping/map_ptr_and_subscript_local.c
+- sources/llvm-project/offload/test/mapping/map_ptr_then_ptee_then_attach.c
+- sources/llvm-project/offload/test/mapping/map_structptr_and_member_global.c
+- sources/llvm-project/offload/test/mapping/map_structptr_and_member_local.c
+- sources/llvm-project/offload/test/mapping/padding_not_mapped.c
+- sources/llvm-project/offload/test/mapping/power_of_two_alignment.cpp
+- sources/llvm-project/offload/test/mapping/pr38704.c
+- sources/llvm-project/offload/test/mapping/prelock.cpp
+- sources/llvm-project/offload/test/mapping/private_mapping.c
+- sources/llvm-project/offload/test/mapping/ptr_and_obj_motion.c
+- sources/llvm-project/offload/test/mapping/reduction_implicit_map.cpp
+- sources/llvm-project/offload/test/mapping/target_data_array_extension_at_exit.c
+- sources/llvm-project/offload/test/mapping/target_derefence_array_pointrs.cpp
+- sources/llvm-project/offload/test/mapping/target_has_device_addr.c
+- sources/llvm-project/offload/test/mapping/target_implicit_partial_map.c
+- sources/llvm-project/offload/test/mapping/target_map_for_member_data.cpp
+- sources/llvm-project/offload/test/mapping/target_pointers_members_map.cpp
+- sources/llvm-project/offload/test/mapping/target_update_array_extension.c
+- sources/llvm-project/offload/test/mapping/target_uses_allocator.c
+
+## Child Folders
+- ompx_hold
+- present
+- use_device_addr
+- use_device_ptr

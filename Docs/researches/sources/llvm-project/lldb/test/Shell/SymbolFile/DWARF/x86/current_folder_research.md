@@ -1,0 +1,116 @@
+# Folder Research: sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 104
+- recursive_file_count: 113
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/DW_AT_const_value-bitfields.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/DW_AT_const_value.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/DW_AT_data_bit_offset-DW_OP_stack_value.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/DW_AT_decl_file-DW_AT_specification-crosscu.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/DW_AT_declaration-unusual-layout.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/DW_AT_declaration-with-children.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/DW_AT_location-DW_AT_const_value.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/DW_AT_loclists_base.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/DW_AT_low_pc-addrx.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/DW_OP_deref_size_static_var.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/DW_OP_div-with-signed.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/DW_OP_piece-smaller-than-struct.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/DW_OP_piece-struct.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/DW_TAG_GNU_call_site-DW_AT_low_pc.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/DW_TAG_basic_type_DW_ATE_UTF_nonC.ll
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/DW_TAG_variable-DW_AT_const_value.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/DW_TAG_variable-DW_AT_decl_file-DW_AT_abstract_origin-crosscu1.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/DW_TAG_variable-invalid_location.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/apple-index-is-used.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/array-sizes.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/childless-compile-unit.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/class-type-nullptr-deref.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/compilercontext.ll
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dead-code-filtering.yaml
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug-line-basic.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug-names-compressed.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug-names-signature.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug-names-static-constexpr-member.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug-types-address-ranges.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug-types-debug-names.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug-types-dwarf5.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug-types-dwo-cross-reference.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug-types-line-tables.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug-types-signature-loop.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug_aranges-empty-section.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug_line-relative_path.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug_line-tombstone.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug_loc-aslr.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug_loc.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug_loc_and_loclists.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug_loclists-dwo.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug_loclists-dwp.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug_ranges-missing-section.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug_ranges.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug_rnglists-dwo.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug_rnglists-dwp.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug_rnglists.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/debug_static-member-anonymous-namespace.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dir-separator-no-comp-dir-relative-name.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dir-separator-no-comp-dir.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dir-separator-posix.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dir-separator-windows.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/discontinuous-function.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/discontinuous-inline-function.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dwarf5-atomic.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dwarf5-debug_line-file-index.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dwarf5-debug_line.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dwarf5-implicit-const.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dwarf5-index-is-used.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dwarf5-line-strp.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dwarf5-macho.c
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dwarf5-partial-index.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dwarf5-split.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dwarf5_locations.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dwarf5_tu_index_abbrev_offset.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dwo-not-found-warning.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dwo-type-in-main-file.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dwp-debug-types.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dwp-foreign-type-units.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dwp-hash-collision.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dwp-index-cache.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dwp-separate-debug-file.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/dwp.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/enum-declaration-uniqueness.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/explicit-member-function-quals.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/find-basic-function.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/find-basic-namespace.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/find-basic-type.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/find-basic-variable.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/find-function-regex.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/find-inline-method.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/find-method-local-struct.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/find-method.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/find-qualified-variable.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/find-variable-dwo.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/find-variable-file.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/inline-function-address.ll
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/invalid_abbreviation.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/limit-debug-info.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/lit.local.cfg
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/member-pointers.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/module-ownership.mm
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/no_unique_address-alignment.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/no_unique_address-base-alignment.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/no_unique_address-with-bitfields.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/parallel-indexing-stress.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/simplified-template-names.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/split-dwarf-inlining.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/split-dwarf-multiple-cu.ll
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/static_scope.s
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/type-definition-search.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/type-unit-same-basename.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/typedef-in-incomplete-type.cpp
+- sources/llvm-project/lldb/test/Shell/SymbolFile/DWARF/x86/win-i386-line-table.s
+
+## Child Folders
+- Inputs

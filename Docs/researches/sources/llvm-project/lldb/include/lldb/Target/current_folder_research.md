@@ -1,0 +1,97 @@
+# Folder Research: sources/llvm-project/lldb/include/lldb/Target
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 86
+- recursive_file_count: 86
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/lldb/include/lldb/Target/ABI.h
+- sources/llvm-project/lldb/include/lldb/Target/AppleArm64ExceptionClass.def
+- sources/llvm-project/lldb/include/lldb/Target/AppleArm64ExceptionClass.h
+- sources/llvm-project/lldb/include/lldb/Target/AssertFrameRecognizer.h
+- sources/llvm-project/lldb/include/lldb/Target/BorrowedStackFrame.h
+- sources/llvm-project/lldb/include/lldb/Target/CoreFileMemoryRanges.h
+- sources/llvm-project/lldb/include/lldb/Target/DynamicLoader.h
+- sources/llvm-project/lldb/include/lldb/Target/DynamicRegisterInfo.h
+- sources/llvm-project/lldb/include/lldb/Target/ExecutionContext.h
+- sources/llvm-project/lldb/include/lldb/Target/ExecutionContextScope.h
+- sources/llvm-project/lldb/include/lldb/Target/InstrumentationRuntime.h
+- sources/llvm-project/lldb/include/lldb/Target/InstrumentationRuntimeStopInfo.h
+- sources/llvm-project/lldb/include/lldb/Target/JITLoader.h
+- sources/llvm-project/lldb/include/lldb/Target/JITLoaderList.h
+- sources/llvm-project/lldb/include/lldb/Target/Language.h
+- sources/llvm-project/lldb/include/lldb/Target/LanguageRuntime.h
+- sources/llvm-project/lldb/include/lldb/Target/Memory.h
+- sources/llvm-project/lldb/include/lldb/Target/MemoryHistory.h
+- sources/llvm-project/lldb/include/lldb/Target/MemoryRegionInfo.h
+- sources/llvm-project/lldb/include/lldb/Target/MemoryTagManager.h
+- sources/llvm-project/lldb/include/lldb/Target/MemoryTagMap.h
+- sources/llvm-project/lldb/include/lldb/Target/ModuleCache.h
+- sources/llvm-project/lldb/include/lldb/Target/OperatingSystem.h
+- sources/llvm-project/lldb/include/lldb/Target/PathMappingList.h
+- sources/llvm-project/lldb/include/lldb/Target/Platform.h
+- sources/llvm-project/lldb/include/lldb/Target/PostMortemProcess.h
+- sources/llvm-project/lldb/include/lldb/Target/Process.h
+- sources/llvm-project/lldb/include/lldb/Target/ProcessStructReader.h
+- sources/llvm-project/lldb/include/lldb/Target/ProcessTrace.h
+- sources/llvm-project/lldb/include/lldb/Target/Queue.h
+- sources/llvm-project/lldb/include/lldb/Target/QueueItem.h
+- sources/llvm-project/lldb/include/lldb/Target/QueueList.h
+- sources/llvm-project/lldb/include/lldb/Target/RegisterCheckpoint.h
+- sources/llvm-project/lldb/include/lldb/Target/RegisterContext.h
+- sources/llvm-project/lldb/include/lldb/Target/RegisterContextUnwind.h
+- sources/llvm-project/lldb/include/lldb/Target/RegisterFlags.h
+- sources/llvm-project/lldb/include/lldb/Target/RegisterNumber.h
+- sources/llvm-project/lldb/include/lldb/Target/RegisterTypeBuilder.h
+- sources/llvm-project/lldb/include/lldb/Target/RemoteAwarePlatform.h
+- sources/llvm-project/lldb/include/lldb/Target/Runtime.h
+- sources/llvm-project/lldb/include/lldb/Target/ScriptedThreadPlan.h
+- sources/llvm-project/lldb/include/lldb/Target/SectionLoadHistory.h
+- sources/llvm-project/lldb/include/lldb/Target/SectionLoadList.h
+- sources/llvm-project/lldb/include/lldb/Target/StackFrame.h
+- sources/llvm-project/lldb/include/lldb/Target/StackFrameList.h
+- sources/llvm-project/lldb/include/lldb/Target/StackFrameRecognizer.h
+- sources/llvm-project/lldb/include/lldb/Target/StackID.h
+- sources/llvm-project/lldb/include/lldb/Target/Statistics.h
+- sources/llvm-project/lldb/include/lldb/Target/StopInfo.h
+- sources/llvm-project/lldb/include/lldb/Target/StructuredDataPlugin.h
+- sources/llvm-project/lldb/include/lldb/Target/SyntheticFrameProvider.h
+- sources/llvm-project/lldb/include/lldb/Target/SystemRuntime.h
+- sources/llvm-project/lldb/include/lldb/Target/Target.h
+- sources/llvm-project/lldb/include/lldb/Target/TargetList.h
+- sources/llvm-project/lldb/include/lldb/Target/Thread.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadCollection.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadList.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadPlan.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadPlanBase.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadPlanCallFunction.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadPlanCallFunctionUsingABI.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadPlanCallOnFunctionExit.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadPlanCallUserExpression.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadPlanRunToAddress.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadPlanShouldStopHere.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadPlanSingleThreadTimeout.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadPlanStack.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadPlanStepInRange.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadPlanStepInstruction.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadPlanStepOut.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadPlanStepOverBreakpoint.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadPlanStepOverRange.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadPlanStepRange.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadPlanStepThrough.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadPlanStepUntil.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadPlanTracer.h
+- sources/llvm-project/lldb/include/lldb/Target/ThreadSpec.h
+- sources/llvm-project/lldb/include/lldb/Target/TimeoutResumeAll.h
+- sources/llvm-project/lldb/include/lldb/Target/Trace.h
+- sources/llvm-project/lldb/include/lldb/Target/TraceCursor.h
+- sources/llvm-project/lldb/include/lldb/Target/TraceDumper.h
+- sources/llvm-project/lldb/include/lldb/Target/TraceExporter.h
+- sources/llvm-project/lldb/include/lldb/Target/UnixSignals.h
+- sources/llvm-project/lldb/include/lldb/Target/Unwind.h
+- sources/llvm-project/lldb/include/lldb/Target/UnwindAssembly.h
+- sources/llvm-project/lldb/include/lldb/Target/UnwindLLDB.h
+
+## Child Folders

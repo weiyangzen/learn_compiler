@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.dg/pie-4.c
+
+## Purpose
+Confirms that `-fno-PIE` clears PIE-related predefines on targets where they are not forced by the platform.
+
+## Important APIs/Data Structures
+- This file relies on small declarations, directives, and helper symbols rather than a large API surface.
+
+## Control Flow
+The source body is intentionally tiny. The real signal comes from predefined macros, assembler output, link success, or a trivial `main`, depending on whether the test is `compile`-, link-, or run-oriented.
+
+## Dependencies
+- Key harness options: `-fno-PIE`.
+
+## Integration Points
+- Integration point: target-specific predefined macros, profile instrumentation hooks, linker mode selection, or builtin type compatibility.
+
+## Risks
+- The file is small, but its contract is still bound to the DejaGNU harness and the exact front-end behavior it encodes.
+
+## Test/Build Signals
+- Harness mode: `compile`.

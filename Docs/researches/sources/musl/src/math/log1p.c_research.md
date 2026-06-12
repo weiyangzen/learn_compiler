@@ -1,0 +1,22 @@
+# Research: sources/musl/src/math/log1p.c
+
+## Purpose
+This double-precision source implements `log(1+x)` with cancellation-aware handling near zero.
+
+## Important APIs/Data Structures
+Functions/symbols: `log1p`. Precision/family: double-precision `log1p`. static constants and coefficient/table data are central (28 numeric literals detected).
+
+## Control Flow
+The implementation first classifies exceptional inputs, chooses a numerically stable range or argument reduction path, evaluates internal kernels or polynomial/table approximations, and uses scaling to avoid overflow or cancellation.
+
+## Dependencies
+Direct includes: `libm.h`. Internal/helper references observed: log, log1p, sqrt, FORCE_EVAL.
+
+## Integration Points
+exports or defines `log1p`; relies on musl `libm.h` bit helpers and internal kernels
+
+## Risks
+The main risks are ulp regressions at interval boundaries, incorrect subnormal scaling, missed overflow/underflow signaling, NaN payload/sign handling changes, and accidental coefficient edits.
+
+## Test/Build Signals
+build this file through the musl libm target for the relevant precision and architecture; compare against known libm edge cases for zero, subnormal, infinity, NaN, and sign preservation; run ulp-oriented libm vectors near approximation breakpoints and overflow/underflow thresholds. Source size signal: 122 lines, so review depth should match the concentrated numerical surface rather than raw file size.

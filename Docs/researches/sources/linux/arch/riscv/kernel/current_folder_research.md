@@ -1,0 +1,98 @@
+# Folder Research: sources/linux/arch/riscv/kernel
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 80
+- recursive_file_count: 144
+- direct_child_folder_count: 7
+
+## Direct Files
+- sources/linux/arch/riscv/kernel/Makefile
+- sources/linux/arch/riscv/kernel/Makefile.syscalls
+- sources/linux/arch/riscv/kernel/acpi.c
+- sources/linux/arch/riscv/kernel/acpi_numa.c
+- sources/linux/arch/riscv/kernel/alternative.c
+- sources/linux/arch/riscv/kernel/asm-offsets.c
+- sources/linux/arch/riscv/kernel/bugs.c
+- sources/linux/arch/riscv/kernel/cacheinfo.c
+- sources/linux/arch/riscv/kernel/cfi.c
+- sources/linux/arch/riscv/kernel/compat_signal.c
+- sources/linux/arch/riscv/kernel/compat_syscall_table.c
+- sources/linux/arch/riscv/kernel/copy-unaligned.S
+- sources/linux/arch/riscv/kernel/copy-unaligned.h
+- sources/linux/arch/riscv/kernel/cpu-hotplug.c
+- sources/linux/arch/riscv/kernel/cpu.c
+- sources/linux/arch/riscv/kernel/cpu_ops.c
+- sources/linux/arch/riscv/kernel/cpu_ops_sbi.c
+- sources/linux/arch/riscv/kernel/cpu_ops_spinwait.c
+- sources/linux/arch/riscv/kernel/cpufeature.c
+- sources/linux/arch/riscv/kernel/crash_dump.c
+- sources/linux/arch/riscv/kernel/crash_save_regs.S
+- sources/linux/arch/riscv/kernel/efi-header.S
+- sources/linux/arch/riscv/kernel/efi.c
+- sources/linux/arch/riscv/kernel/entry.S
+- sources/linux/arch/riscv/kernel/fpu.S
+- sources/linux/arch/riscv/kernel/ftrace.c
+- sources/linux/arch/riscv/kernel/head.S
+- sources/linux/arch/riscv/kernel/head.h
+- sources/linux/arch/riscv/kernel/hibernate-asm.S
+- sources/linux/arch/riscv/kernel/hibernate.c
+- sources/linux/arch/riscv/kernel/image-vars.h
+- sources/linux/arch/riscv/kernel/irq.c
+- sources/linux/arch/riscv/kernel/jump_label.c
+- sources/linux/arch/riscv/kernel/kernel_mode_fpu.c
+- sources/linux/arch/riscv/kernel/kernel_mode_vector.c
+- sources/linux/arch/riscv/kernel/kexec_elf.c
+- sources/linux/arch/riscv/kernel/kexec_image.c
+- sources/linux/arch/riscv/kernel/kexec_relocate.S
+- sources/linux/arch/riscv/kernel/kgdb.c
+- sources/linux/arch/riscv/kernel/machine_kexec.c
+- sources/linux/arch/riscv/kernel/machine_kexec_file.c
+- sources/linux/arch/riscv/kernel/mcount-dyn.S
+- sources/linux/arch/riscv/kernel/mcount.S
+- sources/linux/arch/riscv/kernel/module-sections.c
+- sources/linux/arch/riscv/kernel/module.c
+- sources/linux/arch/riscv/kernel/paravirt.c
+- sources/linux/arch/riscv/kernel/patch.c
+- sources/linux/arch/riscv/kernel/perf_callchain.c
+- sources/linux/arch/riscv/kernel/perf_regs.c
+- sources/linux/arch/riscv/kernel/process.c
+- sources/linux/arch/riscv/kernel/ptrace.c
+- sources/linux/arch/riscv/kernel/reset.c
+- sources/linux/arch/riscv/kernel/return_address.c
+- sources/linux/arch/riscv/kernel/riscv_ksyms.c
+- sources/linux/arch/riscv/kernel/sbi-ipi.c
+- sources/linux/arch/riscv/kernel/sbi.c
+- sources/linux/arch/riscv/kernel/sbi_ecall.c
+- sources/linux/arch/riscv/kernel/setup.c
+- sources/linux/arch/riscv/kernel/signal.c
+- sources/linux/arch/riscv/kernel/smp.c
+- sources/linux/arch/riscv/kernel/smpboot.c
+- sources/linux/arch/riscv/kernel/soc.c
+- sources/linux/arch/riscv/kernel/stacktrace.c
+- sources/linux/arch/riscv/kernel/suspend.c
+- sources/linux/arch/riscv/kernel/suspend_entry.S
+- sources/linux/arch/riscv/kernel/sys_hwprobe.c
+- sources/linux/arch/riscv/kernel/sys_riscv.c
+- sources/linux/arch/riscv/kernel/syscall_table.c
+- sources/linux/arch/riscv/kernel/time.c
+- sources/linux/arch/riscv/kernel/traps.c
+- sources/linux/arch/riscv/kernel/traps_misaligned.c
+- sources/linux/arch/riscv/kernel/unaligned_access_speed.c
+- sources/linux/arch/riscv/kernel/usercfi.c
+- sources/linux/arch/riscv/kernel/vdso.c
+- sources/linux/arch/riscv/kernel/vec-copy-unaligned.S
+- sources/linux/arch/riscv/kernel/vector.c
+- sources/linux/arch/riscv/kernel/vendor_extensions.c
+- sources/linux/arch/riscv/kernel/vmcore_info.c
+- sources/linux/arch/riscv/kernel/vmlinux-xip.lds.S
+- sources/linux/arch/riscv/kernel/vmlinux.lds.S
+
+## Child Folders
+- compat_vdso
+- pi
+- probes
+- tests
+- vdso
+- vdso_cfi
+- vendor_extensions

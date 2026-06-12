@@ -1,0 +1,24 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/i386/avx2-i32gatherps256-2.c
+
+## Purpose
+Runtime correctness test for `i32gatherps256` that computes expected results in scalar code and aborts on any mismatch with the generated AVX/AVX10.2/AVX2 operations.
+
+## Important APIs/Data Structures
+Defined functions: compute_i32gatherps256, avx2_test. Key intrinsics or builtin entry points: _mm256_i32gather_ps. File-scope data used by the test: static void, int i, void static, union256i_d idx, union256 res, float s1[8], res_ref[8] = { 0 }, divide by 2 to demonstrate scale */.
+
+## Control Flow
+The test initializes inputs in one or more loops, often materializing scalar reference data lane by lane before invoking the vector intrinsic or compiled expression under test. A helper routine computes the reference result in scalar C so the `TEST` or `avx2_test` body can compare the vectorized result against known-good data. The main test path then executes the intrinsic or vector expression variants named in the file and checks the result immediately, typically with union-based comparators plus `abort()` on mismatch.
+
+## Dependencies
+Headers or reused sources: string.h, avx2-check.h. Target/build options are driven by DejaGNU directives such as `dg-options "-O2 -mavx2" `. Execution is gated by effective-target checks: dg-require-effective-target avx2 .
+
+## Integration Points
+Local integration points include avx2-check.h, which connect this file to GCC testsuite helpers, companion wrappers, or reused test bodies. The source also integrates directly with the x86 intrinsic interface through calls such as _mm256_i32gather_ps.
+
+## Risks
+This test depends on optimizer pattern recognition, so tuning changes, alias analysis differences, or missed vectorization can flip a pass into a failure without any frontend change.
+
+## Test/Build Signals
+- `dg-do run `
+- `dg-require-effective-target avx2 `
+- `dg-options "-O2 -mavx2" `

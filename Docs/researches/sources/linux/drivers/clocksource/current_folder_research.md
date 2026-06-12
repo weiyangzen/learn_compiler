@@ -1,0 +1,111 @@
+# Folder Research: sources/linux/drivers/clocksource
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 100
+- recursive_file_count: 100
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/clocksource/Kconfig
+- sources/linux/drivers/clocksource/Makefile
+- sources/linux/drivers/clocksource/acpi_pm.c
+- sources/linux/drivers/clocksource/arc_timer.c
+- sources/linux/drivers/clocksource/arm_arch_timer.c
+- sources/linux/drivers/clocksource/arm_arch_timer_mmio.c
+- sources/linux/drivers/clocksource/arm_global_timer.c
+- sources/linux/drivers/clocksource/armv7m_systick.c
+- sources/linux/drivers/clocksource/asm9260_timer.c
+- sources/linux/drivers/clocksource/bcm2835_timer.c
+- sources/linux/drivers/clocksource/bcm_kona_timer.c
+- sources/linux/drivers/clocksource/clksrc-dbx500-prcmu.c
+- sources/linux/drivers/clocksource/clksrc_st_lpc.c
+- sources/linux/drivers/clocksource/clps711x-timer.c
+- sources/linux/drivers/clocksource/dummy_timer.c
+- sources/linux/drivers/clocksource/dw_apb_timer.c
+- sources/linux/drivers/clocksource/dw_apb_timer_of.c
+- sources/linux/drivers/clocksource/em_sti.c
+- sources/linux/drivers/clocksource/exynos_mct.c
+- sources/linux/drivers/clocksource/hyperv_timer.c
+- sources/linux/drivers/clocksource/i8253.c
+- sources/linux/drivers/clocksource/ingenic-ost.c
+- sources/linux/drivers/clocksource/ingenic-sysost.c
+- sources/linux/drivers/clocksource/ingenic-timer.c
+- sources/linux/drivers/clocksource/jcore-pit.c
+- sources/linux/drivers/clocksource/mips-gic-timer.c
+- sources/linux/drivers/clocksource/mmio.c
+- sources/linux/drivers/clocksource/mps2-timer.c
+- sources/linux/drivers/clocksource/mxs_timer.c
+- sources/linux/drivers/clocksource/nomadik-mtu.c
+- sources/linux/drivers/clocksource/numachip.c
+- sources/linux/drivers/clocksource/renesas-ostm.c
+- sources/linux/drivers/clocksource/samsung_pwm_timer.c
+- sources/linux/drivers/clocksource/scx200_hrt.c
+- sources/linux/drivers/clocksource/sh_cmt.c
+- sources/linux/drivers/clocksource/sh_mtu2.c
+- sources/linux/drivers/clocksource/sh_tmu.c
+- sources/linux/drivers/clocksource/timer-armada-370-xp.c
+- sources/linux/drivers/clocksource/timer-atmel-pit.c
+- sources/linux/drivers/clocksource/timer-atmel-st.c
+- sources/linux/drivers/clocksource/timer-atmel-tcb.c
+- sources/linux/drivers/clocksource/timer-cadence-ttc.c
+- sources/linux/drivers/clocksource/timer-clint.c
+- sources/linux/drivers/clocksource/timer-cs5535.c
+- sources/linux/drivers/clocksource/timer-davinci.c
+- sources/linux/drivers/clocksource/timer-digicolor.c
+- sources/linux/drivers/clocksource/timer-econet-en751221.c
+- sources/linux/drivers/clocksource/timer-ep93xx.c
+- sources/linux/drivers/clocksource/timer-fsl-ftm.c
+- sources/linux/drivers/clocksource/timer-fttmr010.c
+- sources/linux/drivers/clocksource/timer-goldfish.c
+- sources/linux/drivers/clocksource/timer-gx6605s.c
+- sources/linux/drivers/clocksource/timer-gxp.c
+- sources/linux/drivers/clocksource/timer-imx-gpt.c
+- sources/linux/drivers/clocksource/timer-imx-sysctr.c
+- sources/linux/drivers/clocksource/timer-imx-tpm.c
+- sources/linux/drivers/clocksource/timer-integrator-ap.c
+- sources/linux/drivers/clocksource/timer-ixp4xx.c
+- sources/linux/drivers/clocksource/timer-keystone.c
+- sources/linux/drivers/clocksource/timer-loongson1-pwm.c
+- sources/linux/drivers/clocksource/timer-lpc32xx.c
+- sources/linux/drivers/clocksource/timer-mediatek-cpux.c
+- sources/linux/drivers/clocksource/timer-mediatek.c
+- sources/linux/drivers/clocksource/timer-meson6.c
+- sources/linux/drivers/clocksource/timer-microchip-pit64b.c
+- sources/linux/drivers/clocksource/timer-milbeaut.c
+- sources/linux/drivers/clocksource/timer-mp-csky.c
+- sources/linux/drivers/clocksource/timer-msc313e.c
+- sources/linux/drivers/clocksource/timer-npcm7xx.c
+- sources/linux/drivers/clocksource/timer-nxp-pit.c
+- sources/linux/drivers/clocksource/timer-nxp-stm.c
+- sources/linux/drivers/clocksource/timer-of.c
+- sources/linux/drivers/clocksource/timer-of.h
+- sources/linux/drivers/clocksource/timer-orion.c
+- sources/linux/drivers/clocksource/timer-owl.c
+- sources/linux/drivers/clocksource/timer-pistachio.c
+- sources/linux/drivers/clocksource/timer-probe.c
+- sources/linux/drivers/clocksource/timer-pxa.c
+- sources/linux/drivers/clocksource/timer-qcom.c
+- sources/linux/drivers/clocksource/timer-ralink.c
+- sources/linux/drivers/clocksource/timer-rda.c
+- sources/linux/drivers/clocksource/timer-realtek.c
+- sources/linux/drivers/clocksource/timer-riscv.c
+- sources/linux/drivers/clocksource/timer-rockchip.c
+- sources/linux/drivers/clocksource/timer-rtl-otto.c
+- sources/linux/drivers/clocksource/timer-sp.h
+- sources/linux/drivers/clocksource/timer-sp804.c
+- sources/linux/drivers/clocksource/timer-sprd.c
+- sources/linux/drivers/clocksource/timer-stm32-lp.c
+- sources/linux/drivers/clocksource/timer-stm32.c
+- sources/linux/drivers/clocksource/timer-sun4i.c
+- sources/linux/drivers/clocksource/timer-sun5i.c
+- sources/linux/drivers/clocksource/timer-tegra.c
+- sources/linux/drivers/clocksource/timer-tegra186.c
+- sources/linux/drivers/clocksource/timer-ti-32k.c
+- sources/linux/drivers/clocksource/timer-ti-dm-systimer.c
+- sources/linux/drivers/clocksource/timer-ti-dm.c
+- sources/linux/drivers/clocksource/timer-versatile.c
+- sources/linux/drivers/clocksource/timer-vt8500.c
+- sources/linux/drivers/clocksource/timer-zevio.c
+
+## Child Folders

@@ -1,0 +1,119 @@
+# Folder Research: sources/linux/fs/xfs/scrub
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 108
+- recursive_file_count: 108
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/fs/xfs/scrub/agb_bitmap.c
+- sources/linux/fs/xfs/scrub/agb_bitmap.h
+- sources/linux/fs/xfs/scrub/agheader.c
+- sources/linux/fs/xfs/scrub/agheader_repair.c
+- sources/linux/fs/xfs/scrub/agino_bitmap.h
+- sources/linux/fs/xfs/scrub/alloc.c
+- sources/linux/fs/xfs/scrub/alloc_repair.c
+- sources/linux/fs/xfs/scrub/attr.c
+- sources/linux/fs/xfs/scrub/attr.h
+- sources/linux/fs/xfs/scrub/attr_repair.c
+- sources/linux/fs/xfs/scrub/attr_repair.h
+- sources/linux/fs/xfs/scrub/bitmap.c
+- sources/linux/fs/xfs/scrub/bitmap.h
+- sources/linux/fs/xfs/scrub/bmap.c
+- sources/linux/fs/xfs/scrub/bmap_repair.c
+- sources/linux/fs/xfs/scrub/btree.c
+- sources/linux/fs/xfs/scrub/btree.h
+- sources/linux/fs/xfs/scrub/common.c
+- sources/linux/fs/xfs/scrub/common.h
+- sources/linux/fs/xfs/scrub/cow_repair.c
+- sources/linux/fs/xfs/scrub/dab_bitmap.h
+- sources/linux/fs/xfs/scrub/dabtree.c
+- sources/linux/fs/xfs/scrub/dabtree.h
+- sources/linux/fs/xfs/scrub/dir.c
+- sources/linux/fs/xfs/scrub/dir_repair.c
+- sources/linux/fs/xfs/scrub/dirtree.c
+- sources/linux/fs/xfs/scrub/dirtree.h
+- sources/linux/fs/xfs/scrub/dirtree_repair.c
+- sources/linux/fs/xfs/scrub/dqiterate.c
+- sources/linux/fs/xfs/scrub/findparent.c
+- sources/linux/fs/xfs/scrub/findparent.h
+- sources/linux/fs/xfs/scrub/fsb_bitmap.h
+- sources/linux/fs/xfs/scrub/fscounters.c
+- sources/linux/fs/xfs/scrub/fscounters.h
+- sources/linux/fs/xfs/scrub/fscounters_repair.c
+- sources/linux/fs/xfs/scrub/health.c
+- sources/linux/fs/xfs/scrub/health.h
+- sources/linux/fs/xfs/scrub/ialloc.c
+- sources/linux/fs/xfs/scrub/ialloc_repair.c
+- sources/linux/fs/xfs/scrub/ino_bitmap.h
+- sources/linux/fs/xfs/scrub/inode.c
+- sources/linux/fs/xfs/scrub/inode_repair.c
+- sources/linux/fs/xfs/scrub/iscan.c
+- sources/linux/fs/xfs/scrub/iscan.h
+- sources/linux/fs/xfs/scrub/listxattr.c
+- sources/linux/fs/xfs/scrub/listxattr.h
+- sources/linux/fs/xfs/scrub/metapath.c
+- sources/linux/fs/xfs/scrub/newbt.c
+- sources/linux/fs/xfs/scrub/newbt.h
+- sources/linux/fs/xfs/scrub/nlinks.c
+- sources/linux/fs/xfs/scrub/nlinks.h
+- sources/linux/fs/xfs/scrub/nlinks_repair.c
+- sources/linux/fs/xfs/scrub/off_bitmap.h
+- sources/linux/fs/xfs/scrub/orphanage.c
+- sources/linux/fs/xfs/scrub/orphanage.h
+- sources/linux/fs/xfs/scrub/parent.c
+- sources/linux/fs/xfs/scrub/parent_repair.c
+- sources/linux/fs/xfs/scrub/quota.c
+- sources/linux/fs/xfs/scrub/quota.h
+- sources/linux/fs/xfs/scrub/quota_repair.c
+- sources/linux/fs/xfs/scrub/quotacheck.c
+- sources/linux/fs/xfs/scrub/quotacheck.h
+- sources/linux/fs/xfs/scrub/quotacheck_repair.c
+- sources/linux/fs/xfs/scrub/rcbag.c
+- sources/linux/fs/xfs/scrub/rcbag.h
+- sources/linux/fs/xfs/scrub/rcbag_btree.c
+- sources/linux/fs/xfs/scrub/rcbag_btree.h
+- sources/linux/fs/xfs/scrub/readdir.c
+- sources/linux/fs/xfs/scrub/readdir.h
+- sources/linux/fs/xfs/scrub/reap.c
+- sources/linux/fs/xfs/scrub/reap.h
+- sources/linux/fs/xfs/scrub/refcount.c
+- sources/linux/fs/xfs/scrub/refcount_repair.c
+- sources/linux/fs/xfs/scrub/repair.c
+- sources/linux/fs/xfs/scrub/repair.h
+- sources/linux/fs/xfs/scrub/rgb_bitmap.h
+- sources/linux/fs/xfs/scrub/rgsuper.c
+- sources/linux/fs/xfs/scrub/rmap.c
+- sources/linux/fs/xfs/scrub/rmap_repair.c
+- sources/linux/fs/xfs/scrub/rtb_bitmap.h
+- sources/linux/fs/xfs/scrub/rtbitmap.c
+- sources/linux/fs/xfs/scrub/rtbitmap.h
+- sources/linux/fs/xfs/scrub/rtbitmap_repair.c
+- sources/linux/fs/xfs/scrub/rtrefcount.c
+- sources/linux/fs/xfs/scrub/rtrefcount_repair.c
+- sources/linux/fs/xfs/scrub/rtrmap.c
+- sources/linux/fs/xfs/scrub/rtrmap_repair.c
+- sources/linux/fs/xfs/scrub/rtsummary.c
+- sources/linux/fs/xfs/scrub/rtsummary.h
+- sources/linux/fs/xfs/scrub/rtsummary_repair.c
+- sources/linux/fs/xfs/scrub/scrub.c
+- sources/linux/fs/xfs/scrub/scrub.h
+- sources/linux/fs/xfs/scrub/stats.c
+- sources/linux/fs/xfs/scrub/stats.h
+- sources/linux/fs/xfs/scrub/symlink.c
+- sources/linux/fs/xfs/scrub/symlink_repair.c
+- sources/linux/fs/xfs/scrub/tempexch.h
+- sources/linux/fs/xfs/scrub/tempfile.c
+- sources/linux/fs/xfs/scrub/tempfile.h
+- sources/linux/fs/xfs/scrub/trace.c
+- sources/linux/fs/xfs/scrub/trace.h
+- sources/linux/fs/xfs/scrub/xfarray.c
+- sources/linux/fs/xfs/scrub/xfarray.h
+- sources/linux/fs/xfs/scrub/xfblob.c
+- sources/linux/fs/xfs/scrub/xfblob.h
+- sources/linux/fs/xfs/scrub/xfile.c
+- sources/linux/fs/xfs/scrub/xfile.h
+- sources/linux/fs/xfs/scrub/xfs_scrub.h
+
+## Child Folders

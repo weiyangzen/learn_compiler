@@ -1,0 +1,93 @@
+# Folder Research: sources/linux/fs/nfs
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 79
+- recursive_file_count: 93
+- direct_child_folder_count: 3
+
+## Direct Files
+- sources/linux/fs/nfs/Kconfig
+- sources/linux/fs/nfs/Makefile
+- sources/linux/fs/nfs/cache_lib.c
+- sources/linux/fs/nfs/cache_lib.h
+- sources/linux/fs/nfs/callback.c
+- sources/linux/fs/nfs/callback.h
+- sources/linux/fs/nfs/callback_proc.c
+- sources/linux/fs/nfs/callback_xdr.c
+- sources/linux/fs/nfs/client.c
+- sources/linux/fs/nfs/delegation.c
+- sources/linux/fs/nfs/delegation.h
+- sources/linux/fs/nfs/dir.c
+- sources/linux/fs/nfs/direct.c
+- sources/linux/fs/nfs/dns_resolve.c
+- sources/linux/fs/nfs/dns_resolve.h
+- sources/linux/fs/nfs/export.c
+- sources/linux/fs/nfs/file.c
+- sources/linux/fs/nfs/fs_context.c
+- sources/linux/fs/nfs/fscache.c
+- sources/linux/fs/nfs/fscache.h
+- sources/linux/fs/nfs/getroot.c
+- sources/linux/fs/nfs/inode.c
+- sources/linux/fs/nfs/internal.h
+- sources/linux/fs/nfs/io.c
+- sources/linux/fs/nfs/iostat.h
+- sources/linux/fs/nfs/localio.c
+- sources/linux/fs/nfs/mount_clnt.c
+- sources/linux/fs/nfs/namespace.c
+- sources/linux/fs/nfs/netns.h
+- sources/linux/fs/nfs/nfs.h
+- sources/linux/fs/nfs/nfs2super.c
+- sources/linux/fs/nfs/nfs2xdr.c
+- sources/linux/fs/nfs/nfs3_fs.h
+- sources/linux/fs/nfs/nfs3acl.c
+- sources/linux/fs/nfs/nfs3client.c
+- sources/linux/fs/nfs/nfs3proc.c
+- sources/linux/fs/nfs/nfs3super.c
+- sources/linux/fs/nfs/nfs3xdr.c
+- sources/linux/fs/nfs/nfs40.h
+- sources/linux/fs/nfs/nfs40client.c
+- sources/linux/fs/nfs/nfs40proc.c
+- sources/linux/fs/nfs/nfs42.h
+- sources/linux/fs/nfs/nfs42proc.c
+- sources/linux/fs/nfs/nfs42xattr.c
+- sources/linux/fs/nfs/nfs42xdr.c
+- sources/linux/fs/nfs/nfs4_fs.h
+- sources/linux/fs/nfs/nfs4client.c
+- sources/linux/fs/nfs/nfs4file.c
+- sources/linux/fs/nfs/nfs4getroot.c
+- sources/linux/fs/nfs/nfs4idmap.c
+- sources/linux/fs/nfs/nfs4idmap.h
+- sources/linux/fs/nfs/nfs4namespace.c
+- sources/linux/fs/nfs/nfs4proc.c
+- sources/linux/fs/nfs/nfs4renewd.c
+- sources/linux/fs/nfs/nfs4session.c
+- sources/linux/fs/nfs/nfs4session.h
+- sources/linux/fs/nfs/nfs4state.c
+- sources/linux/fs/nfs/nfs4super.c
+- sources/linux/fs/nfs/nfs4sysctl.c
+- sources/linux/fs/nfs/nfs4trace.c
+- sources/linux/fs/nfs/nfs4trace.h
+- sources/linux/fs/nfs/nfs4xdr.c
+- sources/linux/fs/nfs/nfsroot.c
+- sources/linux/fs/nfs/nfstrace.c
+- sources/linux/fs/nfs/nfstrace.h
+- sources/linux/fs/nfs/pagelist.c
+- sources/linux/fs/nfs/pnfs.c
+- sources/linux/fs/nfs/pnfs.h
+- sources/linux/fs/nfs/pnfs_dev.c
+- sources/linux/fs/nfs/pnfs_nfs.c
+- sources/linux/fs/nfs/proc.c
+- sources/linux/fs/nfs/read.c
+- sources/linux/fs/nfs/super.c
+- sources/linux/fs/nfs/symlink.c
+- sources/linux/fs/nfs/sysctl.c
+- sources/linux/fs/nfs/sysfs.c
+- sources/linux/fs/nfs/sysfs.h
+- sources/linux/fs/nfs/unlink.c
+- sources/linux/fs/nfs/write.c
+
+## Child Folders
+- blocklayout
+- filelayout
+- flexfilelayout

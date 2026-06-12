@@ -1,0 +1,91 @@
+# Folder Research: sources/llvm-project/third-party/boost-math/include/boost/math/special_functions
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 79
+- recursive_file_count: 134
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/acosh.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/airy.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/asinh.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/atanh.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/bernoulli.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/bessel.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/bessel_iterators.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/bessel_prime.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/beta.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/binomial.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/cardinal_b_spline.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/cbrt.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/chebyshev.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/chebyshev_transform.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/cos_pi.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/daubechies_scaling.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/daubechies_wavelet.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/digamma.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/ellint_1.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/ellint_2.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/ellint_3.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/ellint_d.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/ellint_rc.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/ellint_rd.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/ellint_rf.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/ellint_rg.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/ellint_rj.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/erf.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/expint.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/expm1.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/factorials.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/fibonacci.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/fourier_transform_daubechies.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/fpclassify.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/gamma.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/gegenbauer.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/hankel.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/hermite.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/heuman_lambda.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/hypergeometric_0F1.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/hypergeometric_1F0.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/hypergeometric_1F1.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/hypergeometric_2F0.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/hypergeometric_pFq.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/hypot.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/jacobi.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/jacobi_elliptic.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/jacobi_theta.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/jacobi_zeta.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/laguerre.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/lambert_w.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/lanczos.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/legendre.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/legendre_stieltjes.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/log1p.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/logaddexp.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/logsumexp.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/math_fwd.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/modf.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/next.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/nonfinite_num_facets.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/owens_t.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/polygamma.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/pow.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/powm1.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/prime.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/relative_difference.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/round.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/rsqrt.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/sign.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/sin_pi.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/sinc.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/sinhc.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/spherical_harmonic.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/sqrt1pm1.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/trigamma.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/trunc.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/ulp.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/special_functions/zeta.hpp
+
+## Child Folders
+- detail

@@ -1,0 +1,95 @@
+# Folder Research: sources/llvm-project/libc/test/src/stdfix
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 84
+- recursive_file_count: 84
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/libc/test/src/stdfix/AbsTest.h
+- sources/llvm-project/libc/test/src/stdfix/BitsFxTest.h
+- sources/llvm-project/libc/test/src/stdfix/CMakeLists.txt
+- sources/llvm-project/libc/test/src/stdfix/CountlsTest.h
+- sources/llvm-project/libc/test/src/stdfix/DivITest.h
+- sources/llvm-project/libc/test/src/stdfix/ExpTest.h
+- sources/llvm-project/libc/test/src/stdfix/FxBitsTest.h
+- sources/llvm-project/libc/test/src/stdfix/ISqrtTest.h
+- sources/llvm-project/libc/test/src/stdfix/IdivTest.h
+- sources/llvm-project/libc/test/src/stdfix/RoundTest.h
+- sources/llvm-project/libc/test/src/stdfix/SqrtTest.h
+- sources/llvm-project/libc/test/src/stdfix/abshk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/abshr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/absk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/abslk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/abslr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/absr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/bitshk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/bitshr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/bitsk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/bitslk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/bitslr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/bitsr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/bitsuhk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/bitsuhr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/bitsuk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/bitsulk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/bitsulr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/bitsur_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/countlshk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/countlshr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/countlsk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/countlslk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/countlslr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/countlsr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/countlsuhk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/countlsuhr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/countlsuk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/countlsulk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/countlsulr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/countlsur_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/exphk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/expk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/hkbits_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/hrbits_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/idivk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/idivlk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/idivlr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/idivr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/idivuk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/idivulk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/idivulr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/idivur_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/kbits_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/lkbits_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/lrbits_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/macros_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/rbits_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/rdivi_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/roundhk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/roundhr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/roundk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/roundlk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/roundlr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/roundr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/rounduhk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/rounduhr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/rounduk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/roundulk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/roundulr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/roundur_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/sqrtuhk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/sqrtuhr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/sqrtuk_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/sqrtulr_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/sqrtur_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/uhkbits_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/uhksqrtus_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/uhrbits_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/ukbits_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/uksqrtui_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/ulkbits_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/ulrbits_test.cpp
+- sources/llvm-project/libc/test/src/stdfix/urbits_test.cpp
+
+## Child Folders

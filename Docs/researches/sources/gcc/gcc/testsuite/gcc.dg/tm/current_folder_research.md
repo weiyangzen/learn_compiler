@@ -1,0 +1,98 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.dg/tm
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 87
+- recursive_file_count: 87
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.dg/tm/20091013.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/20091221.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/20100125.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/20100519.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/20100524-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/20100603.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/20100609.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/20100610.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/20100615-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/20100615.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/20110216.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/alias-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/alias-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/asm-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/attrs-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/clone-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/data-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/data-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/debug-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/indirect-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/indirect-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/instrumented-mask.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/ipa-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/ipa-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/ipa-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/irrevocable-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/irrevocable-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/irrevocable-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/irrevocable-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/irrevocable-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/irrevocable-6.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/irrevocable-7.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/lto-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/memopt-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/memopt-10.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/memopt-11.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/memopt-12.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/memopt-13.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/memopt-15.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/memopt-16.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/memopt-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/memopt-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/memopt-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/memopt-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/memopt-6.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/memopt-7.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/memopt-8.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/memopt-9.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/memset-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/memset.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/nested-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/nested-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/opt-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/opt-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/pr45985.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/pr46567-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/pr46567.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/pr46654.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/pr47520.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/pr47690.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/pr47905.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/pr51472.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/pr51696.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/pr52141.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/pr52142.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/pr52173-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/pr52173-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/pr53008.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/pr53850.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/pr55401.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/pr56108.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/pr60908.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/pr64391.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/pr95569.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/props-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/props-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/props-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/props-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/props-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/pub-safety-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/reg-promotion.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/unsafe.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/unused.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/vector-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/wrap-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/wrap-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/tm/wrap-4.c
+
+## Child Folders

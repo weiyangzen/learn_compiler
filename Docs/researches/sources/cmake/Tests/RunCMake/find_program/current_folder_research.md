@@ -1,0 +1,81 @@
+# Folder Research: sources/cmake/Tests/RunCMake/find_program
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 65
+- recursive_file_count: 72
+- direct_child_folder_count: 5
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/find_program/BundleSpaceInName-stdout.txt
+- sources/cmake/Tests/RunCMake/find_program/BundleSpaceInName.cmake
+- sources/cmake/Tests/RunCMake/find_program/CMP0109-Common.cmake
+- sources/cmake/Tests/RunCMake/find_program/CMP0109-NEW-stdout.txt
+- sources/cmake/Tests/RunCMake/find_program/CMP0109-NEW.cmake
+- sources/cmake/Tests/RunCMake/find_program/CMP0109-OLD-stderr.txt
+- sources/cmake/Tests/RunCMake/find_program/CMP0109-OLD-stdout.txt
+- sources/cmake/Tests/RunCMake/find_program/CMP0109-OLD.cmake
+- sources/cmake/Tests/RunCMake/find_program/CMP0109-WARN-stderr.txt
+- sources/cmake/Tests/RunCMake/find_program/CMP0109-WARN-stdout.txt
+- sources/cmake/Tests/RunCMake/find_program/CMP0109-WARN.cmake
+- sources/cmake/Tests/RunCMake/find_program/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/find_program/ConfigureLogTransitions-config.txt
+- sources/cmake/Tests/RunCMake/find_program/ConfigureLogTransitions.cmake
+- sources/cmake/Tests/RunCMake/find_program/ConfigureLogTransitionsSuppressed-config.txt
+- sources/cmake/Tests/RunCMake/find_program/ConfigureLogTransitionsSuppressed.cmake
+- sources/cmake/Tests/RunCMake/find_program/DirsPerName-stdout.txt
+- sources/cmake/Tests/RunCMake/find_program/DirsPerName.cmake
+- sources/cmake/Tests/RunCMake/find_program/EnvAndHints-stderr.txt
+- sources/cmake/Tests/RunCMake/find_program/EnvAndHints-stdout.txt
+- sources/cmake/Tests/RunCMake/find_program/EnvAndHints.cmake
+- sources/cmake/Tests/RunCMake/find_program/EnvAndHintsDebugVar-stderr.txt
+- sources/cmake/Tests/RunCMake/find_program/EnvAndHintsDebugVar-stdout.txt
+- sources/cmake/Tests/RunCMake/find_program/EnvAndHintsDebugVar.cmake
+- sources/cmake/Tests/RunCMake/find_program/IgnorePrefixPath.cmake
+- sources/cmake/Tests/RunCMake/find_program/NO_CACHE-stderr.txt
+- sources/cmake/Tests/RunCMake/find_program/NO_CACHE-stdout.txt
+- sources/cmake/Tests/RunCMake/find_program/NO_CACHE.cmake
+- sources/cmake/Tests/RunCMake/find_program/NamesPerDir-stdout.txt
+- sources/cmake/Tests/RunCMake/find_program/NamesPerDir.cmake
+- sources/cmake/Tests/RunCMake/find_program/Optional-result.txt
+- sources/cmake/Tests/RunCMake/find_program/Optional-stderr.txt
+- sources/cmake/Tests/RunCMake/find_program/Optional.cmake
+- sources/cmake/Tests/RunCMake/find_program/REGISTRY_VIEW-no-view-result.txt
+- sources/cmake/Tests/RunCMake/find_program/REGISTRY_VIEW-no-view-stderr.txt
+- sources/cmake/Tests/RunCMake/find_program/REGISTRY_VIEW-no-view.cmake
+- sources/cmake/Tests/RunCMake/find_program/REGISTRY_VIEW-wrong-view-result.txt
+- sources/cmake/Tests/RunCMake/find_program/REGISTRY_VIEW-wrong-view-stderr.txt
+- sources/cmake/Tests/RunCMake/find_program/REGISTRY_VIEW-wrong-view.cmake
+- sources/cmake/Tests/RunCMake/find_program/Registry-query-stderr.txt
+- sources/cmake/Tests/RunCMake/find_program/Registry-query.cmake
+- sources/cmake/Tests/RunCMake/find_program/RelAndAbsPath-stdout.txt
+- sources/cmake/Tests/RunCMake/find_program/RelAndAbsPath.cmake
+- sources/cmake/Tests/RunCMake/find_program/Required-result.txt
+- sources/cmake/Tests/RunCMake/find_program/Required-stderr.txt
+- sources/cmake/Tests/RunCMake/find_program/Required-stdout.txt
+- sources/cmake/Tests/RunCMake/find_program/Required.cmake
+- sources/cmake/Tests/RunCMake/find_program/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/find_program/VALIDATOR-no-function-result.txt
+- sources/cmake/Tests/RunCMake/find_program/VALIDATOR-no-function-stderr.txt
+- sources/cmake/Tests/RunCMake/find_program/VALIDATOR-no-function.cmake
+- sources/cmake/Tests/RunCMake/find_program/VALIDATOR-specify-macro-result.txt
+- sources/cmake/Tests/RunCMake/find_program/VALIDATOR-specify-macro-stderr.txt
+- sources/cmake/Tests/RunCMake/find_program/VALIDATOR-specify-macro.cmake
+- sources/cmake/Tests/RunCMake/find_program/VALIDATOR-stderr.txt
+- sources/cmake/Tests/RunCMake/find_program/VALIDATOR-stdout.txt
+- sources/cmake/Tests/RunCMake/find_program/VALIDATOR-undefined-function-result.txt
+- sources/cmake/Tests/RunCMake/find_program/VALIDATOR-undefined-function-stderr.txt
+- sources/cmake/Tests/RunCMake/find_program/VALIDATOR-undefined-function.cmake
+- sources/cmake/Tests/RunCMake/find_program/VALIDATOR.cmake
+- sources/cmake/Tests/RunCMake/find_program/WindowsCom-stdout.txt
+- sources/cmake/Tests/RunCMake/find_program/WindowsCom.cmake
+- sources/cmake/Tests/RunCMake/find_program/WindowsExe-stdout.txt
+- sources/cmake/Tests/RunCMake/find_program/WindowsExe.cmake
+- sources/cmake/Tests/RunCMake/find_program/testCWD
+
+## Child Folders
+- A
+- B
+- Prefix
+- SystemPrefix
+- subdir

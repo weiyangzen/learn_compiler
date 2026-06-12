@@ -1,0 +1,90 @@
+# Folder Research: sources/linux/drivers/infiniband/core
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 79
+- recursive_file_count: 79
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/infiniband/core/Makefile
+- sources/linux/drivers/infiniband/core/addr.c
+- sources/linux/drivers/infiniband/core/agent.c
+- sources/linux/drivers/infiniband/core/agent.h
+- sources/linux/drivers/infiniband/core/cache.c
+- sources/linux/drivers/infiniband/core/cgroup.c
+- sources/linux/drivers/infiniband/core/cm.c
+- sources/linux/drivers/infiniband/core/cm_msgs.h
+- sources/linux/drivers/infiniband/core/cm_trace.c
+- sources/linux/drivers/infiniband/core/cm_trace.h
+- sources/linux/drivers/infiniband/core/cma.c
+- sources/linux/drivers/infiniband/core/cma_configfs.c
+- sources/linux/drivers/infiniband/core/cma_priv.h
+- sources/linux/drivers/infiniband/core/cma_trace.c
+- sources/linux/drivers/infiniband/core/cma_trace.h
+- sources/linux/drivers/infiniband/core/core_priv.h
+- sources/linux/drivers/infiniband/core/counters.c
+- sources/linux/drivers/infiniband/core/cq.c
+- sources/linux/drivers/infiniband/core/device.c
+- sources/linux/drivers/infiniband/core/frmr_pools.c
+- sources/linux/drivers/infiniband/core/frmr_pools.h
+- sources/linux/drivers/infiniband/core/ib_core_uverbs.c
+- sources/linux/drivers/infiniband/core/iter.c
+- sources/linux/drivers/infiniband/core/iwcm.c
+- sources/linux/drivers/infiniband/core/iwcm.h
+- sources/linux/drivers/infiniband/core/iwpm_msg.c
+- sources/linux/drivers/infiniband/core/iwpm_util.c
+- sources/linux/drivers/infiniband/core/iwpm_util.h
+- sources/linux/drivers/infiniband/core/lag.c
+- sources/linux/drivers/infiniband/core/mad.c
+- sources/linux/drivers/infiniband/core/mad_priv.h
+- sources/linux/drivers/infiniband/core/mad_rmpp.c
+- sources/linux/drivers/infiniband/core/mad_rmpp.h
+- sources/linux/drivers/infiniband/core/mr_pool.c
+- sources/linux/drivers/infiniband/core/multicast.c
+- sources/linux/drivers/infiniband/core/netlink.c
+- sources/linux/drivers/infiniband/core/nldev.c
+- sources/linux/drivers/infiniband/core/opa_smi.h
+- sources/linux/drivers/infiniband/core/packer.c
+- sources/linux/drivers/infiniband/core/rdma_core.c
+- sources/linux/drivers/infiniband/core/rdma_core.h
+- sources/linux/drivers/infiniband/core/restrack.c
+- sources/linux/drivers/infiniband/core/restrack.h
+- sources/linux/drivers/infiniband/core/roce_gid_mgmt.c
+- sources/linux/drivers/infiniband/core/rw.c
+- sources/linux/drivers/infiniband/core/sa.h
+- sources/linux/drivers/infiniband/core/sa_query.c
+- sources/linux/drivers/infiniband/core/security.c
+- sources/linux/drivers/infiniband/core/smi.c
+- sources/linux/drivers/infiniband/core/smi.h
+- sources/linux/drivers/infiniband/core/sysfs.c
+- sources/linux/drivers/infiniband/core/trace.c
+- sources/linux/drivers/infiniband/core/ucaps.c
+- sources/linux/drivers/infiniband/core/ucma.c
+- sources/linux/drivers/infiniband/core/ud_header.c
+- sources/linux/drivers/infiniband/core/umem.c
+- sources/linux/drivers/infiniband/core/umem_dmabuf.c
+- sources/linux/drivers/infiniband/core/umem_odp.c
+- sources/linux/drivers/infiniband/core/user_mad.c
+- sources/linux/drivers/infiniband/core/uverbs.h
+- sources/linux/drivers/infiniband/core/uverbs_cmd.c
+- sources/linux/drivers/infiniband/core/uverbs_ioctl.c
+- sources/linux/drivers/infiniband/core/uverbs_main.c
+- sources/linux/drivers/infiniband/core/uverbs_marshall.c
+- sources/linux/drivers/infiniband/core/uverbs_std_types.c
+- sources/linux/drivers/infiniband/core/uverbs_std_types_async_fd.c
+- sources/linux/drivers/infiniband/core/uverbs_std_types_counters.c
+- sources/linux/drivers/infiniband/core/uverbs_std_types_cq.c
+- sources/linux/drivers/infiniband/core/uverbs_std_types_device.c
+- sources/linux/drivers/infiniband/core/uverbs_std_types_dm.c
+- sources/linux/drivers/infiniband/core/uverbs_std_types_dmabuf.c
+- sources/linux/drivers/infiniband/core/uverbs_std_types_dmah.c
+- sources/linux/drivers/infiniband/core/uverbs_std_types_flow_action.c
+- sources/linux/drivers/infiniband/core/uverbs_std_types_mr.c
+- sources/linux/drivers/infiniband/core/uverbs_std_types_qp.c
+- sources/linux/drivers/infiniband/core/uverbs_std_types_srq.c
+- sources/linux/drivers/infiniband/core/uverbs_std_types_wq.c
+- sources/linux/drivers/infiniband/core/uverbs_uapi.c
+- sources/linux/drivers/infiniband/core/verbs.c
+
+## Child Folders

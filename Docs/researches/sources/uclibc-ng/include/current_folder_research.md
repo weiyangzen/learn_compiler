@@ -1,0 +1,120 @@
+# Folder Research: sources/uclibc-ng/include
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 97
+- recursive_file_count: 198
+- direct_child_folder_count: 12
+
+## Direct Files
+- sources/uclibc-ng/include/_lfs_64.h
+- sources/uclibc-ng/include/a.out.h
+- sources/uclibc-ng/include/alloca.h
+- sources/uclibc-ng/include/ar.h
+- sources/uclibc-ng/include/argp.h
+- sources/uclibc-ng/include/assert.h
+- sources/uclibc-ng/include/atomic.h
+- sources/uclibc-ng/include/byteswap.h
+- sources/uclibc-ng/include/cancel.h
+- sources/uclibc-ng/include/complex.h
+- sources/uclibc-ng/include/cpio.h
+- sources/uclibc-ng/include/crypt.h
+- sources/uclibc-ng/include/ctype.h
+- sources/uclibc-ng/include/dirent.h
+- sources/uclibc-ng/include/dlfcn.h
+- sources/uclibc-ng/include/elf.h
+- sources/uclibc-ng/include/endian.h
+- sources/uclibc-ng/include/err.h
+- sources/uclibc-ng/include/errno.h
+- sources/uclibc-ng/include/error.h
+- sources/uclibc-ng/include/execinfo.h
+- sources/uclibc-ng/include/fcntl.h
+- sources/uclibc-ng/include/features.h
+- sources/uclibc-ng/include/fenv.h
+- sources/uclibc-ng/include/fnmatch.h
+- sources/uclibc-ng/include/fts.h
+- sources/uclibc-ng/include/ftw.h
+- sources/uclibc-ng/include/getopt.h
+- sources/uclibc-ng/include/glob.h
+- sources/uclibc-ng/include/gnu-versions.h
+- sources/uclibc-ng/include/grp.h
+- sources/uclibc-ng/include/iconv.h
+- sources/uclibc-ng/include/ieee754.h
+- sources/uclibc-ng/include/ifaddrs.h
+- sources/uclibc-ng/include/inttypes.h
+- sources/uclibc-ng/include/langinfo.h
+- sources/uclibc-ng/include/lastlog.h
+- sources/uclibc-ng/include/libc-internal.h
+- sources/uclibc-ng/include/libc-symbols.h
+- sources/uclibc-ng/include/libgen.h
+- sources/uclibc-ng/include/libintl.h
+- sources/uclibc-ng/include/limits.h
+- sources/uclibc-ng/include/link.h
+- sources/uclibc-ng/include/locale.h
+- sources/uclibc-ng/include/malloc.h
+- sources/uclibc-ng/include/math.h
+- sources/uclibc-ng/include/memory.h
+- sources/uclibc-ng/include/mntent.h
+- sources/uclibc-ng/include/mqueue.h
+- sources/uclibc-ng/include/netdb.h
+- sources/uclibc-ng/include/nl_types.h
+- sources/uclibc-ng/include/paths.h
+- sources/uclibc-ng/include/poll.h
+- sources/uclibc-ng/include/printf.h
+- sources/uclibc-ng/include/pty.h
+- sources/uclibc-ng/include/pwd.h
+- sources/uclibc-ng/include/regex.h
+- sources/uclibc-ng/include/regexp.h
+- sources/uclibc-ng/include/resolv.h
+- sources/uclibc-ng/include/sched.h
+- sources/uclibc-ng/include/search.h
+- sources/uclibc-ng/include/setjmp.h
+- sources/uclibc-ng/include/sgtty.h
+- sources/uclibc-ng/include/shadow.h
+- sources/uclibc-ng/include/signal.h
+- sources/uclibc-ng/include/spawn.h
+- sources/uclibc-ng/include/stdint.h
+- sources/uclibc-ng/include/stdio.h
+- sources/uclibc-ng/include/stdio_ext.h
+- sources/uclibc-ng/include/stdlib.h
+- sources/uclibc-ng/include/string.h
+- sources/uclibc-ng/include/strings.h
+- sources/uclibc-ng/include/syscall.h
+- sources/uclibc-ng/include/sysexits.h
+- sources/uclibc-ng/include/syslog.h
+- sources/uclibc-ng/include/tar.h
+- sources/uclibc-ng/include/termio.h
+- sources/uclibc-ng/include/termios.h
+- sources/uclibc-ng/include/tgmath.h
+- sources/uclibc-ng/include/time.h
+- sources/uclibc-ng/include/tls.h
+- sources/uclibc-ng/include/ttyent.h
+- sources/uclibc-ng/include/uchar.h
+- sources/uclibc-ng/include/ucontext.h
+- sources/uclibc-ng/include/ulimit.h
+- sources/uclibc-ng/include/unistd.h
+- sources/uclibc-ng/include/ustat.h
+- sources/uclibc-ng/include/utime.h
+- sources/uclibc-ng/include/utmp.h
+- sources/uclibc-ng/include/utmpx.h
+- sources/uclibc-ng/include/values.h
+- sources/uclibc-ng/include/wait.h
+- sources/uclibc-ng/include/wchar-stub.h
+- sources/uclibc-ng/include/wchar.h
+- sources/uclibc-ng/include/wctype.h
+- sources/uclibc-ng/include/wordexp.h
+- sources/uclibc-ng/include/xlocale.h
+
+## Child Folders
+- arpa
+- gnu
+- internal
+- net
+- netax25
+- neteconet
+- netinet
+- netipx
+- netpacket
+- protocols
+- scsi
+- sys

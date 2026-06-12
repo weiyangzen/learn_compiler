@@ -1,0 +1,102 @@
+# Folder Research: sources/linux/drivers/platform/x86
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 82
+- recursive_file_count: 321
+- direct_child_folder_count: 9
+
+## Direct Files
+- sources/linux/drivers/platform/x86/Kconfig
+- sources/linux/drivers/platform/x86/Makefile
+- sources/linux/drivers/platform/x86/acer-wireless.c
+- sources/linux/drivers/platform/x86/acer-wmi.c
+- sources/linux/drivers/platform/x86/acerhdf.c
+- sources/linux/drivers/platform/x86/adv_swbutton.c
+- sources/linux/drivers/platform/x86/amilo-rfkill.c
+- sources/linux/drivers/platform/x86/apple-gmux.c
+- sources/linux/drivers/platform/x86/asus-armoury.c
+- sources/linux/drivers/platform/x86/asus-armoury.h
+- sources/linux/drivers/platform/x86/asus-laptop.c
+- sources/linux/drivers/platform/x86/asus-nb-wmi.c
+- sources/linux/drivers/platform/x86/asus-tf103c-dock.c
+- sources/linux/drivers/platform/x86/asus-wireless.c
+- sources/linux/drivers/platform/x86/asus-wmi.c
+- sources/linux/drivers/platform/x86/asus-wmi.h
+- sources/linux/drivers/platform/x86/ayaneo-ec.c
+- sources/linux/drivers/platform/x86/barco-p50-gpio.c
+- sources/linux/drivers/platform/x86/bitland-mifs-wmi.c
+- sources/linux/drivers/platform/x86/classmate-laptop.c
+- sources/linux/drivers/platform/x86/compal-laptop.c
+- sources/linux/drivers/platform/x86/dasharo-acpi.c
+- sources/linux/drivers/platform/x86/dual_accel_detect.h
+- sources/linux/drivers/platform/x86/eeepc-laptop.c
+- sources/linux/drivers/platform/x86/eeepc-wmi.c
+- sources/linux/drivers/platform/x86/firmware_attributes_class.c
+- sources/linux/drivers/platform/x86/firmware_attributes_class.h
+- sources/linux/drivers/platform/x86/fujitsu-laptop.c
+- sources/linux/drivers/platform/x86/fujitsu-tablet.c
+- sources/linux/drivers/platform/x86/gigabyte-wmi.c
+- sources/linux/drivers/platform/x86/gpd-pocket-fan.c
+- sources/linux/drivers/platform/x86/hdaps.c
+- sources/linux/drivers/platform/x86/huawei-wmi.c
+- sources/linux/drivers/platform/x86/ibm_rtl.c
+- sources/linux/drivers/platform/x86/inspur_platform_profile.c
+- sources/linux/drivers/platform/x86/intel_ips.c
+- sources/linux/drivers/platform/x86/intel_ips.h
+- sources/linux/drivers/platform/x86/intel_scu_ipc.c
+- sources/linux/drivers/platform/x86/intel_scu_ipcutil.c
+- sources/linux/drivers/platform/x86/intel_scu_pcidrv.c
+- sources/linux/drivers/platform/x86/intel_scu_pltdrv.c
+- sources/linux/drivers/platform/x86/intel_scu_wdt.c
+- sources/linux/drivers/platform/x86/lg-laptop.c
+- sources/linux/drivers/platform/x86/meegopad_anx7428.c
+- sources/linux/drivers/platform/x86/meraki-mx100.c
+- sources/linux/drivers/platform/x86/msi-ec.c
+- sources/linux/drivers/platform/x86/msi-ec.h
+- sources/linux/drivers/platform/x86/msi-laptop.c
+- sources/linux/drivers/platform/x86/msi-wmi-platform.c
+- sources/linux/drivers/platform/x86/msi-wmi.c
+- sources/linux/drivers/platform/x86/mxm-wmi.c
+- sources/linux/drivers/platform/x86/nvidia-wmi-ec-backlight.c
+- sources/linux/drivers/platform/x86/oxpec.c
+- sources/linux/drivers/platform/x86/p2sb.c
+- sources/linux/drivers/platform/x86/panasonic-laptop.c
+- sources/linux/drivers/platform/x86/pcengines-apuv2.c
+- sources/linux/drivers/platform/x86/pmc_atom.c
+- sources/linux/drivers/platform/x86/portwell-ec.c
+- sources/linux/drivers/platform/x86/quickstart.c
+- sources/linux/drivers/platform/x86/redmi-wmi.c
+- sources/linux/drivers/platform/x86/samsung-galaxybook.c
+- sources/linux/drivers/platform/x86/samsung-laptop.c
+- sources/linux/drivers/platform/x86/samsung-q10.c
+- sources/linux/drivers/platform/x86/sel3350-platform.c
+- sources/linux/drivers/platform/x86/serdev_helpers.h
+- sources/linux/drivers/platform/x86/serial-multi-instantiate.c
+- sources/linux/drivers/platform/x86/silicom-platform.c
+- sources/linux/drivers/platform/x86/sony-laptop.c
+- sources/linux/drivers/platform/x86/system76_acpi.c
+- sources/linux/drivers/platform/x86/topstar-laptop.c
+- sources/linux/drivers/platform/x86/toshiba-wmi.c
+- sources/linux/drivers/platform/x86/toshiba_acpi.c
+- sources/linux/drivers/platform/x86/toshiba_bluetooth.c
+- sources/linux/drivers/platform/x86/toshiba_haps.c
+- sources/linux/drivers/platform/x86/touchscreen_dmi.c
+- sources/linux/drivers/platform/x86/uv_sysfs.c
+- sources/linux/drivers/platform/x86/winmate-fm07-keys.c
+- sources/linux/drivers/platform/x86/wireless-hotkey.c
+- sources/linux/drivers/platform/x86/wmi-bmof.c
+- sources/linux/drivers/platform/x86/xiaomi-wmi.c
+- sources/linux/drivers/platform/x86/xo1-rfkill.c
+- sources/linux/drivers/platform/x86/xo15-ebook.c
+
+## Child Folders
+- amd
+- dell
+- hp
+- intel
+- lenovo
+- siemens
+- tuxedo
+- uniwill
+- x86-android-tablets

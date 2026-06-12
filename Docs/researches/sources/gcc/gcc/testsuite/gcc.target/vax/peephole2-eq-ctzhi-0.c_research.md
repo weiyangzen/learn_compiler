@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/vax/peephole2-eq-ctzhi-0.c
+
+## Purpose
+This compile-only VAX peephole2 test checks that GCC can fold the pattern around `eq_ctzhi` into a cc-producing instruction sequence for an equality condition, avoiding an extra compare after the key `ctzhi-0`-style operation. The test is aimed at the later RTL peephole pass rather than the earlier compare-elimination pass.
+
+## Important APIs/Data Structures
+The file defines `eq_ctzhi` plus local data carriers such as int_t. It enables `-fdump-rtl-peephole2 -dp`, then scans for peephole splitting and for VAX instruction patterns like `movw`, `ffs`, `jeql`, `addw2`, `ctzhi`, `branch_ccz` that expose usable condition codes.
+
+## Control Flow
+The function computes a value through a builtin or bit-operation sequence, then branches and chooses between a direct result and an adjusted alternative. During RTL peephole2, GCC is expected to reframe the sequence so the producer itself sets the condition codes consumed by the branch.
+
+## Dependencies
+The dependency surface is limited to the GCC test harness, the VAX backend, and any builtin used inside the function body. DejaGnu directives in the file are `/* { dg-do compile } */`, `/* { dg-options "-fdump-rtl-peephole2 -dp" } */`, `/* { dg-skip-if "code quality test" { *-*-* } { "-O0" "-O1" } { "" } } */`, `/* { dg-final { scan-rtl-dump-times "Splitting with gen_peephole2" 2 "peephole2" } } */`, `/* { dg-final { scan-assembler-not "\t(bit|cmpz?|tst). " } } */`, `/* { dg-final { scan-assembler "ctzhi\[^ \]*_ccz(/\[0-9\]+)?\n" } } */`, `/* { dg-final { scan-assembler "branch_ccz\n" } } */`.
+
+## Integration Points
+These tests complement the `cmpelim-*` coverage by validating the target-specific peephole rules that recognize post-reload patterns and convert them into VAX `branch_cc*` usage. Variants that use `ctz`, `ffs`, `cmpv`, or `cmpzv` also exercise mapping from GCC builtins and bit-field comparisons into VAX bit-manipulation instructions.
+
+## Risks
+Because the expected change happens in peephole2, the test depends on exact RTL shape after earlier optimizations and on stable pattern names in the VAX machine description. Small scheduling, reload, or canonicalization changes can alter the number of peephole splits or the branch polarity and invalidate the regexes.
+
+## Test/Build Signals
+The file passes when the peephole2 dump reports the expected `gen_peephole2` activity and the generated assembly matches the fused VAX form while disallowing standalone compare/test instructions. The embedded checks are: /* { dg-final { scan-rtl-dump-times "Splitting with gen_peephole2" 2 "peephole2" } } */; /* { dg-final { scan-assembler-not "\t(bit|cmpz?|tst). " } } */; /* { dg-final { scan-assembler "ctzhi\[^ \]*_ccz(/\[0-9\]+)?\n" } } */; /* { dg-final { scan-assembler "branch_ccz\n" } } */.

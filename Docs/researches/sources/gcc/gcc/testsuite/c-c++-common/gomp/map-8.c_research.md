@@ -1,0 +1,30 @@
+# Research: sources/gcc/gcc/testsuite/c-c++-common/gomp/map-8.c
+
+## Purpose
+Validates target `map` clause typing, array-section bounds, contiguity, and mappability diagnostics. In this file the main surface area is `target`, and the testcase is primarily a compile-time check.
+
+## Important APIs/Data Structures
+- Struct declarations: `t2`.
+- OpenMP directive heads exercised: `target`.
+
+## Control Flow
+- No top-level function body was detected; the file acts as a declaration- or pragma-only parser test.
+- After the front end accepts the source, the testsuite also inspects optimized dumps, so success depends on both parsing and later compiler pipeline behavior.
+
+## Dependencies
+- No project headers are included; the testcase is largely self-contained and relies on the compiler-built OpenMP surface.
+- Harness-supplied build flags: "-fdump-tree-omplower".
+
+## Integration Points
+- Integrated through the GCC `c-c++-common/gomp` testsuite, so it is intended to be shared between the C and C++ OpenMP front ends unless gated otherwise.
+- Primary compiler touchpoints are the handlers for `target`, along with clause parsing and semantic checks attached to those directives.
+- `dg-final` expectations tie the file into middle-end or dump-verification stages, not just parser acceptance.
+
+## Risks
+- Target-specific options or mode switches make this testcase sensitive to configuration drift across architectures and front ends.
+- The semantics under test depend on OpenMP region classification, so small parser or gimplifier changes can affect multiple diagnostics at once.
+- Dump-based checks are brittle against optimization pass refactoring because symbol names and fold shapes may change without user-visible regressions.
+
+## Test/Build Signals
+- `dg-additional-options`: "-fdump-tree-omplower"
+- `dg-final`: 2 post-pass scan/check directive(s), typically for optimized dump validation.

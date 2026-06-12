@@ -1,0 +1,98 @@
+# Folder Research: sources/rust/tests/ui/mismatched_types
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 86
+- recursive_file_count: 87
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/rust/tests/ui/mismatched_types/E0053.rs
+- sources/rust/tests/ui/mismatched_types/E0409.rs
+- sources/rust/tests/ui/mismatched_types/E0631.rs
+- sources/rust/tests/ui/mismatched_types/abridged.rs
+- sources/rust/tests/ui/mismatched_types/array-len-is-closure.rs
+- sources/rust/tests/ui/mismatched_types/array-repeat-unit-struct.rs
+- sources/rust/tests/ui/mismatched_types/assign-deref-string-to-string.rs
+- sources/rust/tests/ui/mismatched_types/assignment-mismatch-various-types.rs
+- sources/rust/tests/ui/mismatched_types/assignment-operator-unimplemented.rs
+- sources/rust/tests/ui/mismatched_types/async-unwrap-suggestion.rs
+- sources/rust/tests/ui/mismatched_types/binops.rs
+- sources/rust/tests/ui/mismatched_types/closure-arg-count-expected-type-issue-47244.rs
+- sources/rust/tests/ui/mismatched_types/closure-arg-count.rs
+- sources/rust/tests/ui/mismatched_types/closure-arg-type-mismatch-issue-45727.rs
+- sources/rust/tests/ui/mismatched_types/closure-arg-type-mismatch.rs
+- sources/rust/tests/ui/mismatched_types/closure-mismatch.rs
+- sources/rust/tests/ui/mismatched_types/closure-parameter-type-inference-mismatch.rs
+- sources/rust/tests/ui/mismatched_types/closure-ref-114180.rs
+- sources/rust/tests/ui/mismatched_types/collect-method-type-mismatch-66923.rs
+- sources/rust/tests/ui/mismatched_types/const-fn-in-trait.rs
+- sources/rust/tests/ui/mismatched_types/diagnostic-method-lookup-returns-sig-with-fewer-args.rs
+- sources/rust/tests/ui/mismatched_types/do-not-suggest-boxed-trait-objects-instead-of-impl-trait.rs
+- sources/rust/tests/ui/mismatched_types/dont-point-return-on-E0308.rs
+- sources/rust/tests/ui/mismatched_types/elide-on-tuple-mismatch.rs
+- sources/rust/tests/ui/mismatched_types/expectation-from-return-type.rs
+- sources/rust/tests/ui/mismatched_types/float-integer-subtraction-error-24352.rs
+- sources/rust/tests/ui/mismatched_types/float-literal-inference-restrictions.rs
+- sources/rust/tests/ui/mismatched_types/fn-pointer-mismatch-diagnostics.rs
+- sources/rust/tests/ui/mismatched_types/fn-variance-1.rs
+- sources/rust/tests/ui/mismatched_types/for-loop-has-unit-body.rs
+- sources/rust/tests/ui/mismatched_types/for-loop-in-vec-type-mismatchrs-50585.rs
+- sources/rust/tests/ui/mismatched_types/generic-mismatch-reporting-issue-116615.rs
+- sources/rust/tests/ui/mismatched_types/hr-projection-mismatch.rs
+- sources/rust/tests/ui/mismatched_types/int-float-type-mismatch.rs
+- sources/rust/tests/ui/mismatched_types/issue-106182.rs
+- sources/rust/tests/ui/mismatched_types/issue-112036.rs
+- sources/rust/tests/ui/mismatched_types/issue-118145-unwrap-for-shorthand.rs
+- sources/rust/tests/ui/mismatched_types/issue-118510.rs
+- sources/rust/tests/ui/mismatched_types/issue-13033.rs
+- sources/rust/tests/ui/mismatched_types/issue-1362.rs
+- sources/rust/tests/ui/mismatched_types/issue-1448-2.rs
+- sources/rust/tests/ui/mismatched_types/issue-19109.rs
+- sources/rust/tests/ui/mismatched_types/issue-26480.rs
+- sources/rust/tests/ui/mismatched_types/issue-35030.rs
+- sources/rust/tests/ui/mismatched_types/issue-36053-2.rs
+- sources/rust/tests/ui/mismatched_types/issue-38371-unfixable.rs
+- sources/rust/tests/ui/mismatched_types/issue-38371.rs
+- sources/rust/tests/ui/mismatched_types/issue-47706-trait.rs
+- sources/rust/tests/ui/mismatched_types/issue-47706.rs
+- sources/rust/tests/ui/mismatched_types/issue-74918-missing-lifetime.rs
+- sources/rust/tests/ui/mismatched_types/issue-75361-mismatched-impl.rs
+- sources/rust/tests/ui/mismatched_types/issue-84976.rs
+- sources/rust/tests/ui/mismatched_types/method-help-unsatisfied-bound.rs
+- sources/rust/tests/ui/mismatched_types/mismatch-args-crash-issue-128848.rs
+- sources/rust/tests/ui/mismatched_types/mismatch-args-crash-issue-130400.rs
+- sources/rust/tests/ui/mismatched_types/mismatch-args-vargs-issue-130372.rs
+- sources/rust/tests/ui/mismatched_types/mismatch-sugg-for-shorthand-field.rs
+- sources/rust/tests/ui/mismatched_types/mismatch-ty-dont-suggest.rs
+- sources/rust/tests/ui/mismatched_types/mismatch-ty-unwrap-expect.rs
+- sources/rust/tests/ui/mismatched_types/mismatched-types-issue-126222.rs
+- sources/rust/tests/ui/mismatched_types/newlines-in-diagnostic-fix-suggestions-92741.rs
+- sources/rust/tests/ui/mismatched_types/non_zero_assigned_something.rs
+- sources/rust/tests/ui/mismatched_types/normalize-fn-sig.rs
+- sources/rust/tests/ui/mismatched_types/numeric-literal-cast.rs
+- sources/rust/tests/ui/mismatched_types/overloaded-calls-bad.rs
+- sources/rust/tests/ui/mismatched_types/recovered-block.rs
+- sources/rust/tests/ui/mismatched_types/ref-pat-suggestions.rs
+- sources/rust/tests/ui/mismatched_types/show_module.rs
+- sources/rust/tests/ui/mismatched_types/similar_paths.rs
+- sources/rust/tests/ui/mismatched_types/similar_paths_primitive.rs
+- sources/rust/tests/ui/mismatched_types/starts-with-stringify-type-mismatch-48364.rs
+- sources/rust/tests/ui/mismatched_types/string-clone-mismatch-61106.rs
+- sources/rust/tests/ui/mismatched_types/suggest-adding-or-removing-ref-for-binding-pattern.rs
+- sources/rust/tests/ui/mismatched_types/suggest-boxed-trait-objects-instead-of-impl-trait.rs
+- sources/rust/tests/ui/mismatched_types/suggest-option-asderef-inference-var.rs
+- sources/rust/tests/ui/mismatched_types/suggest-option-asderef-unfixable.rs
+- sources/rust/tests/ui/mismatched_types/suggest-option-asderef.rs
+- sources/rust/tests/ui/mismatched_types/suggest-removing-tuple-struct-field.rs
+- sources/rust/tests/ui/mismatched_types/trait-bounds-cant-coerce.rs
+- sources/rust/tests/ui/mismatched_types/trait-impl-fn-incompatibility.rs
+- sources/rust/tests/ui/mismatched_types/transforming-option-ref-issue-127545.rs
+- sources/rust/tests/ui/mismatched_types/type-error-diagnostic-in-complex-return.rs
+- sources/rust/tests/ui/mismatched_types/type-mismatch-in-extern-crate-56943.rs
+- sources/rust/tests/ui/mismatched_types/unboxed-closures-vtable-mismatch.rs
+- sources/rust/tests/ui/mismatched_types/vec-hashset-type-mismatch.rs
+- sources/rust/tests/ui/mismatched_types/wrap-suggestion-privacy.rs
+
+## Child Folders
+- auxiliary

@@ -1,0 +1,32 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/riscv/xtheadbb-strlen-unaligned.c
+
+## Purpose
+Exercises GCC's inlined string builtins when T-Head bit-manip instructions are available. Alignment assumptions and builtin calls are arranged so the backend can replace libc-style calls with extension-specific scan or test instructions.
+
+## Important APIs/Data Structures
+- Test entry points: `my_str_len`.
+- Backend-facing builtins/intrinsics: `__builtin_strlen`.
+- Notable types/data structures: `long`.
+
+## Control Flow
+The control flow is intentionally minimal so backend behavior is easy to attribute. Across the visible code there are 0 loop construct(s), 0 conditional(s), 0 switch statement(s), and 0 ternary expression(s); most files rely on straight-line wrappers or one small branch to trigger a specific instruction-selection path.
+
+## Dependencies
+- Compiler options under test: `-minline-strlen -march=rv32gc_xtheadbb, -minline-strlen -march=rv64gc_xtheadbb`.
+- Harness mode and gating: `/* { dg-do compile { target { ! riscv_abi_e } } } */, /* { dg-skip-if "" { *-*-* } { "-O0" "-Os" "-Og" "-Oz" } } */`.
+- Backend entry points exercised directly: `__builtin_strlen`.
+
+## Integration Points
+The file integrates with the GCC DejaGnu testsuite rather than with application code. At the compiler boundary it drives target hooks through `__builtin_strlen`. Success is consumed by follow-on body or assembler checks such as `/* { dg-final { scan-assembler-not "th.tstnbz\t" } } */`. In practice this means a small C idiom is being used as a proxy for one specific instruction pattern or extension-specific backend combine.
+
+## Risks
+- The test is sensitive to backend instruction-selection changes; valid refactors can still break fixed mnemonic or count-based scans.
+- Builtin spelling, availability rules, or header prototypes are coupled to these checks; front-end and backend regressions can look similar.
+- Inline string-expansion tests also depend on optimization heuristics and alignment assumptions, which may shift when middle-end cost models change.
+
+## Test/Build Signals
+- `/* { dg-do compile { target { ! riscv_abi_e } } } */`
+- `/* { dg-options "-minline-strlen -march=rv32gc_xtheadbb" { target { rv32 } } } */`
+- `/* { dg-options "-minline-strlen -march=rv64gc_xtheadbb" { target { rv64 } } } */`
+- `/* { dg-skip-if "" { *-*-* } { "-O0" "-Os" "-Og" "-Oz" } } */`
+- `/* { dg-final { scan-assembler-not "th.tstnbz\t" } } */`

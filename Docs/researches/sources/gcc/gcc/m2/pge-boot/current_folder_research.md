@@ -1,0 +1,109 @@
+# Folder Research: sources/gcc/gcc/m2/pge-boot
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 98
+- recursive_file_count: 98
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/m2/pge-boot/GASCII.cc
+- sources/gcc/gcc/m2/pge-boot/GASCII.h
+- sources/gcc/gcc/m2/pge-boot/GArgs.cc
+- sources/gcc/gcc/m2/pge-boot/GArgs.h
+- sources/gcc/gcc/m2/pge-boot/GAssertion.cc
+- sources/gcc/gcc/m2/pge-boot/GAssertion.h
+- sources/gcc/gcc/m2/pge-boot/GBreak.h
+- sources/gcc/gcc/m2/pge-boot/GBuiltins.cc
+- sources/gcc/gcc/m2/pge-boot/GCmdArgs.h
+- sources/gcc/gcc/m2/pge-boot/GDebug.cc
+- sources/gcc/gcc/m2/pge-boot/GDebug.h
+- sources/gcc/gcc/m2/pge-boot/GDynamicStrings.cc
+- sources/gcc/gcc/m2/pge-boot/GDynamicStrings.h
+- sources/gcc/gcc/m2/pge-boot/GEnvironment.h
+- sources/gcc/gcc/m2/pge-boot/GFIO.cc
+- sources/gcc/gcc/m2/pge-boot/GFIO.h
+- sources/gcc/gcc/m2/pge-boot/GFormatStrings.h
+- sources/gcc/gcc/m2/pge-boot/GFpuIO.h
+- sources/gcc/gcc/m2/pge-boot/GIO.cc
+- sources/gcc/gcc/m2/pge-boot/GIO.h
+- sources/gcc/gcc/m2/pge-boot/GIndexing.cc
+- sources/gcc/gcc/m2/pge-boot/GIndexing.h
+- sources/gcc/gcc/m2/pge-boot/GLists.cc
+- sources/gcc/gcc/m2/pge-boot/GLists.h
+- sources/gcc/gcc/m2/pge-boot/GM2Dependent.cc
+- sources/gcc/gcc/m2/pge-boot/GM2Dependent.h
+- sources/gcc/gcc/m2/pge-boot/GM2Diagnostic.cc
+- sources/gcc/gcc/m2/pge-boot/GM2Diagnostic.h
+- sources/gcc/gcc/m2/pge-boot/GM2EXCEPTION.cc
+- sources/gcc/gcc/m2/pge-boot/GM2EXCEPTION.h
+- sources/gcc/gcc/m2/pge-boot/GM2RTS.cc
+- sources/gcc/gcc/m2/pge-boot/GM2RTS.h
+- sources/gcc/gcc/m2/pge-boot/GNameKey.cc
+- sources/gcc/gcc/m2/pge-boot/GNameKey.h
+- sources/gcc/gcc/m2/pge-boot/GNumberIO.cc
+- sources/gcc/gcc/m2/pge-boot/GNumberIO.h
+- sources/gcc/gcc/m2/pge-boot/GOutput.cc
+- sources/gcc/gcc/m2/pge-boot/GOutput.h
+- sources/gcc/gcc/m2/pge-boot/GPushBackInput.cc
+- sources/gcc/gcc/m2/pge-boot/GPushBackInput.h
+- sources/gcc/gcc/m2/pge-boot/GRTExceptions.cc
+- sources/gcc/gcc/m2/pge-boot/GRTExceptions.h
+- sources/gcc/gcc/m2/pge-boot/GRTco.cc
+- sources/gcc/gcc/m2/pge-boot/GSArgs.h
+- sources/gcc/gcc/m2/pge-boot/GSEnvironment.h
+- sources/gcc/gcc/m2/pge-boot/GSFIO.cc
+- sources/gcc/gcc/m2/pge-boot/GSFIO.h
+- sources/gcc/gcc/m2/pge-boot/GSYSTEM.cc
+- sources/gcc/gcc/m2/pge-boot/GSYSTEM.h
+- sources/gcc/gcc/m2/pge-boot/GScan.h
+- sources/gcc/gcc/m2/pge-boot/GSelective.cc
+- sources/gcc/gcc/m2/pge-boot/GSelective.h
+- sources/gcc/gcc/m2/pge-boot/GStdIO.cc
+- sources/gcc/gcc/m2/pge-boot/GStdIO.h
+- sources/gcc/gcc/m2/pge-boot/GStorage.cc
+- sources/gcc/gcc/m2/pge-boot/GStorage.h
+- sources/gcc/gcc/m2/pge-boot/GStrCase.cc
+- sources/gcc/gcc/m2/pge-boot/GStrCase.h
+- sources/gcc/gcc/m2/pge-boot/GStrIO.cc
+- sources/gcc/gcc/m2/pge-boot/GStrIO.h
+- sources/gcc/gcc/m2/pge-boot/GStrLib.cc
+- sources/gcc/gcc/m2/pge-boot/GStrLib.h
+- sources/gcc/gcc/m2/pge-boot/GStringConvert.cc
+- sources/gcc/gcc/m2/pge-boot/GStringConvert.h
+- sources/gcc/gcc/m2/pge-boot/GSymbolKey.cc
+- sources/gcc/gcc/m2/pge-boot/GSymbolKey.h
+- sources/gcc/gcc/m2/pge-boot/GSysExceptions.cc
+- sources/gcc/gcc/m2/pge-boot/GSysExceptions.h
+- sources/gcc/gcc/m2/pge-boot/GSysStorage.cc
+- sources/gcc/gcc/m2/pge-boot/GSysStorage.h
+- sources/gcc/gcc/m2/pge-boot/GTimeString.h
+- sources/gcc/gcc/m2/pge-boot/GUnixArgs.cc
+- sources/gcc/gcc/m2/pge-boot/GUnixArgs.h
+- sources/gcc/gcc/m2/pge-boot/Gabort.cc
+- sources/gcc/gcc/m2/pge-boot/Gbnflex.cc
+- sources/gcc/gcc/m2/pge-boot/Gbnflex.h
+- sources/gcc/gcc/m2/pge-boot/Gcbuiltin.cc
+- sources/gcc/gcc/m2/pge-boot/Gdtoa.cc
+- sources/gcc/gcc/m2/pge-boot/Gdtoa.h
+- sources/gcc/gcc/m2/pge-boot/Gerrno.cc
+- sources/gcc/gcc/m2/pge-boot/Gerrno.h
+- sources/gcc/gcc/m2/pge-boot/Gldtoa.cc
+- sources/gcc/gcc/m2/pge-boot/Gldtoa.h
+- sources/gcc/gcc/m2/pge-boot/Glibc.cc
+- sources/gcc/gcc/m2/pge-boot/Glibc.h
+- sources/gcc/gcc/m2/pge-boot/Glibm.cc
+- sources/gcc/gcc/m2/pge-boot/Glibm.h
+- sources/gcc/gcc/m2/pge-boot/Gmcrts.cc
+- sources/gcc/gcc/m2/pge-boot/Gmcrts.h
+- sources/gcc/gcc/m2/pge-boot/Gnetwork.h
+- sources/gcc/gcc/m2/pge-boot/Gpge.cc
+- sources/gcc/gcc/m2/pge-boot/Gtermios.cc
+- sources/gcc/gcc/m2/pge-boot/Gtermios.h
+- sources/gcc/gcc/m2/pge-boot/Gwrapc.cc
+- sources/gcc/gcc/m2/pge-boot/Gwrapc.h
+- sources/gcc/gcc/m2/pge-boot/m2rts.h
+- sources/gcc/gcc/m2/pge-boot/main.cc
+- sources/gcc/gcc/m2/pge-boot/network.cc
+
+## Child Folders

@@ -1,0 +1,34 @@
+# Research: sources/gcc/gcc/testsuite/gcc.dg/vect/bb-slp-pr65935.c
+
+## Purpose
+This file is a GCC testsuite input for vectorizer regression coverage. It is exercised in `run-like harness source` mode and uses DejaGnu checks to prove compiler behavior through 7 tree-dump expectation(s). It defines 2 named function(s), with source shape tuned to expose a single vectorizer, lowering, or cost-model decision rather than general application logic. The opening non-directive comment frames it as: Avoid loop vectorizing the outer loop after unrolling the inners..
+
+## Important APIs/data structures
+- Defined entrypoints: `rephase, main`.
+- Data-shaping items visible in the file: macros `none`, typedefs `none`, structs `site`.
+- Compiler/runtime-facing symbols referenced directly: externs `void abort (void), void *malloc (__SIZE_TYPE__)`, builtins `none`, notable calls `abort, check_vect`.
+- Included headers or templates: `"tree-vect.h"`.
+
+## Control flow
+- The source contains `2` function definition(s), `10` explicit loop(s), `1` conditional(s), and `1` pragma line(s), which is typical for a tightly-scoped vectorizer testcase.
+- Where `check_vect` and `abort` appear, execution follows the standard GCC vector testsuite pattern: initialize deterministic inputs, run the kernel, and scalar-check each observable result under harness control.
+
+## Dependencies
+- Direct source dependencies named in the file: `"tree-vect.h"`.
+- Target or feature gates: `vect_double`. Build-option controls: `-O3`.
+
+## Integration points
+- The file integrates with DejaGnu through `4` final scan directive(s), `0` warning directive(s), `0` error directive(s), and `0` message directive(s).
+- Compiler-pass integration points are explicit: `7` tree-dump check(s), `0` assembler check(s), and `0` RTL/file check(s) are encoded in comments as acceptance criteria.
+- Runtime-form tests plug into the shared vector harness through `check_vect`, which centralizes capability probing so the testcase can focus on one SLP, complex, or cost-model scenario.
+
+## Risks
+- These tests are intentionally brittle with respect to optimizer wording and shape: changing statement order, line layout, or dump phrasing can break the expected scan strings without changing user-visible semantics.
+- General vectorizer regressions here tend to arise from SLP grouping rules, alias/profitability heuristics, target capability detection, or subtle differences in scalar canonicalization before vectorization.
+
+## Test/build signals
+- Harness mode: `default testsuite mode`. Effective-target gates: `vect_double`.
+- Explicit compiler-option signals: `-O3`.
+- Expectation summary encoded in comments: 7 tree, 0 assembler, 0 RTL/file scan directive(s); `dg-final` appears `4` time(s).
+- The source also embeds runtime self-checking with `abort`, which means the test can catch wrong-code as well as missed-vectorization behavior.
+

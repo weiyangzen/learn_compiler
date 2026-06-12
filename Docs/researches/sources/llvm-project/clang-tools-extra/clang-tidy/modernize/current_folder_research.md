@@ -1,0 +1,117 @@
+# Folder Research: sources/llvm-project/clang-tools-extra/clang-tidy/modernize
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 106
+- recursive_file_count: 106
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/AvoidBindCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/AvoidBindCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/AvoidCArraysCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/AvoidCArraysCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/AvoidCStyleCastCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/AvoidCStyleCastCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/AvoidSetjmpLongjmpCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/AvoidSetjmpLongjmpCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/AvoidVariadicFunctionsCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/AvoidVariadicFunctionsCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/CMakeLists.txt
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/ConcatNestedNamespacesCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/ConcatNestedNamespacesCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/DeprecatedHeadersCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/DeprecatedHeadersCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/DeprecatedIosBaseAliasesCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/DeprecatedIosBaseAliasesCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/IntegralLiteralExpressionMatcher.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/IntegralLiteralExpressionMatcher.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/LoopConvertCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/LoopConvertCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/LoopConvertUtils.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/LoopConvertUtils.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/MacroToEnumCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/MacroToEnumCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/MakeSharedCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/MakeSharedCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/MakeSmartPtrCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/MakeSmartPtrCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/MakeUniqueCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/MakeUniqueCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/MinMaxUseInitializerListCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/MinMaxUseInitializerListCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/ModernizeTidyModule.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/PassByValueCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/PassByValueCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/RawStringLiteralCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/RawStringLiteralCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/RedundantVoidArgCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/RedundantVoidArgCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/ReplaceAutoPtrCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/ReplaceAutoPtrCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/ReplaceDisallowCopyAndAssignMacroCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/ReplaceDisallowCopyAndAssignMacroCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/ReplaceRandomShuffleCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/ReplaceRandomShuffleCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/ReturnBracedInitListCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/ReturnBracedInitListCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/ShrinkToFitCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/ShrinkToFitCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/TypeTraitsCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/TypeTraitsCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UnaryStaticAssertCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UnaryStaticAssertCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseAutoCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseAutoCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseBoolLiteralsCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseBoolLiteralsCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseConstraintsCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseConstraintsCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseDefaultMemberInitCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseDefaultMemberInitCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseDesignatedInitializersCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseDesignatedInitializersCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseEmplaceCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseEmplaceCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseEqualsDefaultCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseEqualsDefaultCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseEqualsDeleteCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseEqualsDeleteCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseIntegerSignComparisonCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseIntegerSignComparisonCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseNodiscardCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseNodiscardCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseNoexceptCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseNoexceptCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseNullptrCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseNullptrCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseOverrideCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseOverrideCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseRangesCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseRangesCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseScopedLockCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseScopedLockCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseStartsEndsWithCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseStartsEndsWithCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseStdBitCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseStdBitCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseStdFormatCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseStdFormatCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseStdNumbersCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseStdNumbersCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseStdPrintCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseStdPrintCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseStringViewCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseStringViewCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseStructuredBindingCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseStructuredBindingCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseTrailingReturnTypeCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseTrailingReturnTypeCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseTransparentFunctorsCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseTransparentFunctorsCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseUncaughtExceptionsCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseUncaughtExceptionsCheck.h
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseUsingCheck.cpp
+- sources/llvm-project/clang-tools-extra/clang-tidy/modernize/UseUsingCheck.h
+
+## Child Folders

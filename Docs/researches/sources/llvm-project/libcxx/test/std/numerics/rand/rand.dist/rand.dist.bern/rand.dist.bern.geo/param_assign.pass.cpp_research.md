@@ -1,0 +1,22 @@
+# Research: sources/llvm-project/libcxx/test/std/numerics/rand/rand.dist/rand.dist.bern/rand.dist.bern.geo/param_assign.pass.cpp
+
+## Purpose
+Confirms assignment for `standard random distribution::param_type` copies parameters correctly. Source comments target: template<class IntType = int> class geometric_distribution class param_type;
+
+## Important APIs/Data Structures
+Primary APIs and symbols: standard random distribution, `param_type`. Data fixtures: nested `param_type` objects carry constructor parameters.
+
+## Control Flow
+`main` walks through 1 scoped scenario block(s), constructing local fixtures and checking them immediately. The pass/fail signal is assertion-driven with 1 explicit assertion expression(s).
+
+## Dependencies
+standard headers: `random`, `limits`, `cassert`; libc++ test support: `test_macros.h`.
+
+## Integration Points
+Integrates into libc++ `<random>` conformance tests; the file is an executable `.pass.cpp` test that validates the public behavior of `standard random distribution`.
+
+## Risks
+The main risk is a silent mismatch between stored parameters and observable accessors or equality operators after implementation changes.
+
+## Test/Build Signals
+runtime success is no assertion failure and `main` returning `0`.

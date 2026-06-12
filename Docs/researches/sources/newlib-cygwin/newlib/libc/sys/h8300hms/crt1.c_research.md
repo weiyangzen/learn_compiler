@@ -1,0 +1,25 @@
+# Research: sources/newlib-cygwin/newlib/libc/sys/h8300hms/crt1.c
+
+## Purpose
+This C source implements target-specific runtime support for the target Newlib system port. It provides the target-side shim expected by the C library, translating a standard libc entry point or helper into the target trap ABI, local emulation, or low-level device operation. The file is 19 lines / 293 bytes.
+
+## Important APIs/Data Structures
+Visible functions/prototypes:
+- `__main`
+- `void`
+
+## Control Flow
+The visible function is a minimal `__main` hook so startup or compiler-generated calls have a link target even when no constructor logic is needed here.
+
+## Dependencies
+The file has no C preprocessor include dependencies visible in the listed source. The visible syscall binding is no explicit SYS_* token visible. External trap helpers, errno storage, standard structs, and linker symbols are integration dependencies rather than implementations inside this file.
+
+## Integration Points
+This file links against the target trap assembly/helper and the Newlib libc namespace. Applications reach it indirectly through the standard API or underscored syscall wrapper; the build fragment for the same target controls whether this object is present in the target library.
+
+## Risks
+- The wrapper must match the target calling convention and syscall number table exactly; argument order or width mistakes can silently call the wrong service.
+- The implementation is intentionally minimal, so callers may observe reduced semantics compared with a full host OS.
+
+## Test/Build Signals
+Build signals include compiling this source for the target target and linking a program that references the corresponding libc symbol. Runtime or simulator smoke tests should exercise success and failure paths, confirm errno behavior where present, and verify that trap/helper symbols resolve.

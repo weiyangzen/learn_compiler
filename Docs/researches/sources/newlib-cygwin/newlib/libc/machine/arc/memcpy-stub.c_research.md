@@ -1,0 +1,22 @@
+# Research: sources/newlib-cygwin/newlib/libc/machine/arc/memcpy-stub.c
+
+## Purpose
+provides the `ARC` size-optimized C fallback hook for the non-overlap memory copy routine returning the destination pointer.
+
+## Important APIs/Data Structures
+The API is `memcpy`. Observed includes: `"../../string/memcpy.c"`.
+
+## Control Flow
+The file includes the generic string implementation for size-oriented builds or ARC RF16 constraints; otherwise the ARC assembly variants provide the symbol.
+
+## Dependencies
+Depends on preprocessor build flags such as `__OPTIMIZE_SIZE__` and `PREFER_SIZE_OVER_SPEED`; ARC stubs also observe `__ARC_RF16__` where present. The included generic string source is referenced textually but not analyzed here.
+
+## Integration Points
+This file is listed by the architecture `Makefile.inc` alongside optimized assembly for `memcpy`, allowing the build to choose size-first or speed-first implementations without changing public libc symbols.
+
+## Risks
+The stub must not emit a duplicate symbol when the assembly implementation is active, and it must include the generic implementation for every configuration where assembly is unavailable or intentionally disabled.
+
+## Test/Build Signals
+Build both size-optimized and default configurations, then run libc string tests for `memcpy` to verify the selected implementation has identical semantics.

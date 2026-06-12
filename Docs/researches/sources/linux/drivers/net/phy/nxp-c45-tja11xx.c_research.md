@@ -1,0 +1,22 @@
+# Research: sources/linux/drivers/net/phy/nxp-c45-tja11xx.c
+
+## Purpose
+`nxp-c45-tja11xx.c` is the main Clause 45 PHY driver for NXP TJA1103/TJA1104 and TJA1120/TJA1121 automotive Ethernet PHYs. It provides PHY mode setup, PTP hardware timestamping, cable tests, SQI, counters, interrupts, errata workarounds, optional MACsec integration, and per-family register maps.
+
+## Important APIs/data structures
+The shared private structure is `struct nxp_c45_phy` from the companion header. Local data structures include `struct nxp_c45_reg_field` for bitfield access, `struct nxp_c45_regmap` for per-family PTP/cable-test register layout, `struct nxp_c45_phy_data` for per-family operations and stats, `struct nxp_c45_hwts` for hardware timestamp records, and `struct nxp_c45_phy_stats` for ethtool counters. Main callbacks include `nxp_c45_probe()`, `nxp_c45_config_init()`, `nxp_c45_config_intr()`, `nxp_c45_handle_interrupt()`, `nxp_c45_soft_reset()`, PTP callbacks, hwtstamp callbacks, `nxp_c45_cable_test_start()`, `nxp_c45_cable_test_get_status()`, `nxp_c45_get_sqi()`, and stats callbacks. Driver entries distinguish MACsec-capable and non-MACsec variants through custom match functions.
+
+## Control flow
+Probe allocates private state, initializes TX/RX timestamp queues and the PTP mutex, parses DT flags, reads port abilities, registers PTP timestamping if available and configured, and probes MACsec if available. Config init enables global/port/PHY configuration, applies SJA1110 and TJA1120 errata sequences, enables automatic PHY config, validates and programs the MAC interface mode, disables autoneg, enables counters, initializes PTP, initializes MACsec, and starts operation. Interrupt handling checks PHY link events, PTP egress timestamp FIFO status, family-specific NMI status, and MACsec interrupts, then triggers phylib or timestamp processing as needed. PTP paths read/write the local time counter under `ptp_lock`, adjust fine/time, manage PPS and external timestamp pins, and match egress timestamps to queued SKBs. Cable tests enable the PHY test function, start family-specific test registers, translate results into ethtool cable-test result codes, and restart normal operation.
+
+## Dependencies
+The file depends on phylib, Clause 45 generic helpers from `phy-c45.c`, PTP clock and network PHY timestamping infrastructure, skb queues, ethtool cable test and stats APIs, device-tree property APIs, and `nxp-c45-tja11xx.h`. Optional MACsec support is delegated to `nxp-c45-tja11xx-macsec.c`. It uses vendor MMD registers heavily through `phy_read_mmd()`, `phy_write_mmd()`, and bitfield helper wrappers.
+
+## Integration points
+`module_phy_driver(nxp_c45_driver)` registers four logical driver entries. Phylib consumes standard callbacks for get_features, config, status, suspend/resume, loopback, interrupt, SQI, and cable tests. The PTP stack integrates through `struct mii_timestamper`, `ptp_clock_info`, pin descriptors, and `phydev->default_timestamp`. The MACsec module integrates through ability detection, probe/config/remove calls, and shared interrupt dispatch. Device-tree properties select reverse RMII behavior and RGMII internal delays.
+
+## Risks
+PTP timestamp matching depends on queue ordering, sequence IDs, message types, and domain numbers; missed interrupts or FIFO parsing errors can leak queued SKBs or lose timestamps. RGMII delay conversion uses phase-shift math and enforces a narrow valid delay range, so DT mistakes cause probe/config failures. The TJA1120 errata sequence writes undocumented magic values and is sample-version-sensitive. Driver matching for MACsec vs non-MACsec variants depends on reading `VEND1_PORT_ABILITIES`, so MDIO errors can affect binding. Config init ignores some MDIO write return values in enable/errata helper paths, which can hide partial setup failures. PTP and MACsec optional compile paths must stay consistent with the header stubs.
+
+## Test/build signals
+Build signals include successful compilation with combinations of `CONFIG_PTP_1588_CLOCK`, `CONFIG_NETWORK_PHY_TIMESTAMPING`, and `CONFIG_MACSEC`. Runtime signals include correct driver variant selection for TJA1103/TJA1104/TJA1120/TJA1121, successful PHY mode setup for RGMII/MII/RMII/SGMII/internal where supported, PTP clock registration and `ethtool -T` reporting, TX/RX hardware timestamp delivery, cable-test completion, SQI reads, stats counters, link interrupts, TJA1120 link-recovery workaround behavior, and MACsec offload availability only on capable variants.

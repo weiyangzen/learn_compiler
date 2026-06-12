@@ -1,0 +1,26 @@
+# Research: sources/gcc/gcc/testsuite/gcc.dg/Warray-parameter-7.c
+
+## Purpose
+- This file is a GCC testsuite regression case in `gcc.dg`.
+- PR c/97206 - ICE in composite_type on declarations of a similar array types
+- It exercises front-end redeclaration checking for array/pointer parameter forms and verifies which mismatches should be diagnosed or suppressed.
+
+## Important APIs/Data Structures
+- Attributes in play: __access__(__write_only__, 1.
+
+## Control Flow
+- Most of the file is declarative rather than executable: it builds pairs or sequences of redeclarations whose composite types should either match or provoke `-Warray-parameter` or `-Wvla-parameter`.
+
+## Dependencies
+- Extern declarations supply library or test-harness entry points without needing definitions here: const char a3[]; const char a3[1].
+- The file also depends on DejaGnu `dg-*` directives, which are the contract between the source and the GCC testsuite runner.
+
+## Integration Points
+- The file sits at the boundary between C front-end type compatibility logic and later argument-bound consumers such as `-Warray-bounds` and `access` attribute reasoning.
+
+## Risks
+- Because many checks depend on canonicalized parameter types, small front-end formatting changes can alter note or warning text without changing semantic behavior.
+
+## Test/Build Signals
+- Build mode: compile-only DejaGnu test (`dg-do compile`).
+- Primary compiler options: -Wall.

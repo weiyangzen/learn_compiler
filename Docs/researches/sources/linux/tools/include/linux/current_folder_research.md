@@ -1,0 +1,92 @@
+# Folder Research: sources/linux/tools/include/linux
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 79
+- recursive_file_count: 83
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/linux/tools/include/linux/align.h
+- sources/linux/tools/include/linux/args.h
+- sources/linux/tools/include/linux/arm-smccc.h
+- sources/linux/tools/include/linux/atomic.h
+- sources/linux/tools/include/linux/bitfield.h
+- sources/linux/tools/include/linux/bitmap.h
+- sources/linux/tools/include/linux/bitops.h
+- sources/linux/tools/include/linux/bits.h
+- sources/linux/tools/include/linux/btf_ids.h
+- sources/linux/tools/include/linux/bug.h
+- sources/linux/tools/include/linux/build_bug.h
+- sources/linux/tools/include/linux/cache.h
+- sources/linux/tools/include/linux/cfi_types.h
+- sources/linux/tools/include/linux/compiler-context-analysis.h
+- sources/linux/tools/include/linux/compiler-gcc.h
+- sources/linux/tools/include/linux/compiler.h
+- sources/linux/tools/include/linux/compiler_types.h
+- sources/linux/tools/include/linux/const.h
+- sources/linux/tools/include/linux/container_of.h
+- sources/linux/tools/include/linux/coresight-pmu.h
+- sources/linux/tools/include/linux/ctype.h
+- sources/linux/tools/include/linux/debugfs.h
+- sources/linux/tools/include/linux/delay.h
+- sources/linux/tools/include/linux/err.h
+- sources/linux/tools/include/linux/export.h
+- sources/linux/tools/include/linux/filter.h
+- sources/linux/tools/include/linux/find.h
+- sources/linux/tools/include/linux/ftrace.h
+- sources/linux/tools/include/linux/gfp.h
+- sources/linux/tools/include/linux/gfp_types.h
+- sources/linux/tools/include/linux/hash.h
+- sources/linux/tools/include/linux/hashtable.h
+- sources/linux/tools/include/linux/init.h
+- sources/linux/tools/include/linux/interrupt.h
+- sources/linux/tools/include/linux/interval_tree_generic.h
+- sources/linux/tools/include/linux/io.h
+- sources/linux/tools/include/linux/jhash.h
+- sources/linux/tools/include/linux/kallsyms.h
+- sources/linux/tools/include/linux/kasan-tags.h
+- sources/linux/tools/include/linux/kconfig.h
+- sources/linux/tools/include/linux/kern_levels.h
+- sources/linux/tools/include/linux/kernel.h
+- sources/linux/tools/include/linux/linkage.h
+- sources/linux/tools/include/linux/list.h
+- sources/linux/tools/include/linux/list_sort.h
+- sources/linux/tools/include/linux/livepatch_external.h
+- sources/linux/tools/include/linux/log2.h
+- sources/linux/tools/include/linux/math.h
+- sources/linux/tools/include/linux/math64.h
+- sources/linux/tools/include/linux/mm.h
+- sources/linux/tools/include/linux/module.h
+- sources/linux/tools/include/linux/moduleparam.h
+- sources/linux/tools/include/linux/mutex.h
+- sources/linux/tools/include/linux/nmi.h
+- sources/linux/tools/include/linux/numa.h
+- sources/linux/tools/include/linux/objtool_types.h
+- sources/linux/tools/include/linux/overflow.h
+- sources/linux/tools/include/linux/panic.h
+- sources/linux/tools/include/linux/pci_ids.h
+- sources/linux/tools/include/linux/pfn.h
+- sources/linux/tools/include/linux/poison.h
+- sources/linux/tools/include/linux/prandom.h
+- sources/linux/tools/include/linux/rbtree.h
+- sources/linux/tools/include/linux/rbtree_augmented.h
+- sources/linux/tools/include/linux/rcu.h
+- sources/linux/tools/include/linux/refcount.h
+- sources/linux/tools/include/linux/ring_buffer.h
+- sources/linux/tools/include/linux/rwsem.h
+- sources/linux/tools/include/linux/seq_file.h
+- sources/linux/tools/include/linux/sizes.h
+- sources/linux/tools/include/linux/slab.h
+- sources/linux/tools/include/linux/spinlock.h
+- sources/linux/tools/include/linux/static_call_types.h
+- sources/linux/tools/include/linux/string.h
+- sources/linux/tools/include/linux/stringify.h
+- sources/linux/tools/include/linux/time64.h
+- sources/linux/tools/include/linux/types.h
+- sources/linux/tools/include/linux/unaligned.h
+- sources/linux/tools/include/linux/zalloc.h
+
+## Child Folders
+- sched
+- unaligned

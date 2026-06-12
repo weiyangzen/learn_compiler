@@ -1,0 +1,22 @@
+# Research: sources/llvm-project/libcxx/test/std/containers/container.adaptors/priority.queue/priqueue.members/top.pass.cpp
+
+## Purpose
+This runtime/compile pass test covers member `top` for std::priority_queue. The in-file standard synopsis/comment points at: `<queue>`.
+
+## Important APIs/Data Structures
+Documented API under test: `<queue>`. Important symbols and fixtures appearing in the file: `std::priority_queue`. The underlying data structure is the priority-queue adaptor over a sequence container, with comparator-controlled heap semantics.
+
+## Control Flow
+`main` constructs the adaptor/container instances, performs the operation named by the file, and checks postconditions with `assert` or `static_assert`. Runtime control is assertion-driven: construction or mutation is followed immediately by size, value-order, allocator, or equality checks. Compile-time control uses `static_assert` to lock concepts, type aliases, deduction results, or noexcept properties.
+
+## Dependencies
+Standard/library includes: `queue`, `cassert`. Local test-support includes: `test_macros.h`.
+
+## Integration Points
+Integrated into the libc++ `test/std/containers` lit tree; the path mirrors the C++ standard clause being exercised. Relies on `test_macros.h` for standard-version feature gates and portable test annotations.
+
+## Risks
+Priority-queue tests are sensitive to heap ordering and comparator preservation; a container can hold the right elements while violating heap invariants or top ordering.
+
+## Test/Build Signals
+File suffix marks this as a runtime/compile pass test. Assertion signal: 5 runtime `assert` call(s) and 1 `static_assert` occurrence(s). The test branches on `TEST_STD_VER`, so standard-version coverage is part of the signal.

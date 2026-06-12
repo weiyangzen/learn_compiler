@@ -1,0 +1,83 @@
+# Folder Research: sources/rust/library/core/src
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 38
+- recursive_file_count: 270
+- direct_child_folder_count: 34
+
+## Direct Files
+- sources/rust/library/core/src/any.rs
+- sources/rust/library/core/src/arch.rs
+- sources/rust/library/core/src/ascii.rs
+- sources/rust/library/core/src/asserting.rs
+- sources/rust/library/core/src/bool.rs
+- sources/rust/library/core/src/borrow.rs
+- sources/rust/library/core/src/cell.rs
+- sources/rust/library/core/src/clone.rs
+- sources/rust/library/core/src/cmp.rs
+- sources/rust/library/core/src/contracts.rs
+- sources/rust/library/core/src/default.rs
+- sources/rust/library/core/src/error.rs
+- sources/rust/library/core/src/escape.rs
+- sources/rust/library/core/src/field.rs
+- sources/rust/library/core/src/hint.rs
+- sources/rust/library/core/src/index.rs
+- sources/rust/library/core/src/internal_macros.rs
+- sources/rust/library/core/src/lib.miri.rs
+- sources/rust/library/core/src/lib.rs
+- sources/rust/library/core/src/marker.rs
+- sources/rust/library/core/src/option.rs
+- sources/rust/library/core/src/panic.rs
+- sources/rust/library/core/src/panicking.rs
+- sources/rust/library/core/src/pat.rs
+- sources/rust/library/core/src/pin.rs
+- sources/rust/library/core/src/primitive.rs
+- sources/rust/library/core/src/primitive_docs.rs
+- sources/rust/library/core/src/process.rs
+- sources/rust/library/core/src/profiling.rs
+- sources/rust/library/core/src/random.rs
+- sources/rust/library/core/src/range.rs
+- sources/rust/library/core/src/result.rs
+- sources/rust/library/core/src/time.rs
+- sources/rust/library/core/src/tuple.rs
+- sources/rust/library/core/src/ub_checks.rs
+- sources/rust/library/core/src/unit.rs
+- sources/rust/library/core/src/unsafe_binder.rs
+- sources/rust/library/core/src/wtf8.rs
+
+## Child Folders
+- alloc
+- array
+- ascii
+- async_iter
+- bstr
+- cell
+- char
+- clone
+- cmp
+- convert
+- ffi
+- fmt
+- future
+- hash
+- intrinsics
+- io
+- iter
+- macros
+- marker
+- mem
+- net
+- num
+- ops
+- os
+- panic
+- pin
+- prelude
+- ptr
+- range
+- slice
+- str
+- sync
+- task
+- unicode

@@ -1,0 +1,108 @@
+# Folder Research: sources/cmake/Tests/CompileFeatures
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 97
+- recursive_file_count: 97
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/cmake/Tests/CompileFeatures/CMakeLists.txt
+- sources/cmake/Tests/CompileFeatures/CXX_STANDARD_11.cpp
+- sources/cmake/Tests/CompileFeatures/CXX_STANDARD_14.cpp
+- sources/cmake/Tests/CompileFeatures/CXX_STANDARD_17.cpp
+- sources/cmake/Tests/CompileFeatures/CXX_STANDARD_20.cpp
+- sources/cmake/Tests/CompileFeatures/CXX_STANDARD_23.cpp
+- sources/cmake/Tests/CompileFeatures/CXX_STANDARD_26.cpp
+- sources/cmake/Tests/CompileFeatures/CXX_STANDARD_98.cpp
+- sources/cmake/Tests/CompileFeatures/C_STANDARD_11.c
+- sources/cmake/Tests/CompileFeatures/C_STANDARD_17.c
+- sources/cmake/Tests/CompileFeatures/C_STANDARD_23.c
+- sources/cmake/Tests/CompileFeatures/C_STANDARD_90.c
+- sources/cmake/Tests/CompileFeatures/C_STANDARD_99.c
+- sources/cmake/Tests/CompileFeatures/c_function_prototypes.c
+- sources/cmake/Tests/CompileFeatures/c_restrict.c
+- sources/cmake/Tests/CompileFeatures/c_static_assert.c
+- sources/cmake/Tests/CompileFeatures/c_std.h
+- sources/cmake/Tests/CompileFeatures/c_std_11.c
+- sources/cmake/Tests/CompileFeatures/c_std_17.c
+- sources/cmake/Tests/CompileFeatures/c_std_23.c
+- sources/cmake/Tests/CompileFeatures/c_std_90.c
+- sources/cmake/Tests/CompileFeatures/c_std_99.c
+- sources/cmake/Tests/CompileFeatures/c_variadic_macros.c
+- sources/cmake/Tests/CompileFeatures/cxx_aggregate_default_initializers.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_alias_templates.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_alignas.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_alignof.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_attribute_deprecated.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_attributes.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_auto_type.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_binary_literals.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_constexpr.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_contextual_conversions.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_decltype.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_decltype_auto.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_decltype_incomplete_return_types.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_default_function_template_args.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_defaulted_functions.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_defaulted_move_initializers.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_delegating_constructors.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_deleted_functions.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_digit_separators.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_enum_forward_declarations.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_explicit_conversions.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_extended_friend_declarations.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_extern_templates.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_final.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_func_identifier.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_generalized_initializers.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_generic_lambdas.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_inheriting_constructors.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_inline_namespaces.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_lambda_init_captures.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_lambdas.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_local_type_template_args.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_long_long_type.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_noexcept.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_nonstatic_member_init.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_nullptr.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_override.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_range_for.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_raw_string_literals.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_reference_qualified_functions.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_relaxed_constexpr.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_return_type_deduction.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_right_angle_brackets.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_rvalue_references.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_sizeof_member.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_static_assert.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_std.h
+- sources/cmake/Tests/CompileFeatures/cxx_std_11.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_std_14.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_std_17.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_std_20.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_std_23.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_std_26.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_std_98.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_strong_enums.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_template_template_parameters.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_thread_local.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_trailing_return_types.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_unicode_literals.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_uniform_initialization.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_unrestricted_unions.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_user_literals.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_variable_templates.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_variadic_macros.cpp
+- sources/cmake/Tests/CompileFeatures/cxx_variadic_templates.cpp
+- sources/cmake/Tests/CompileFeatures/default_dialect.c
+- sources/cmake/Tests/CompileFeatures/default_dialect.cpp
+- sources/cmake/Tests/CompileFeatures/feature_test.c
+- sources/cmake/Tests/CompileFeatures/feature_test.cpp
+- sources/cmake/Tests/CompileFeatures/genex_test.c
+- sources/cmake/Tests/CompileFeatures/genex_test.cpp
+- sources/cmake/Tests/CompileFeatures/main.c
+- sources/cmake/Tests/CompileFeatures/main.cpp
+- sources/cmake/Tests/CompileFeatures/msvc_permissive.cxx
+
+## Child Folders

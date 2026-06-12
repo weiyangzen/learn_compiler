@@ -1,0 +1,110 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.dg/guality
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 99
+- recursive_file_count: 99
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.dg/guality/asm-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/bswaptest.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/clztest.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/const-volatile.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/csttest.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/ctztest.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/drap.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/example.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/guality.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/guality.h
+- sources/gcc/gcc/testsuite/gcc.dg/guality/inline-params-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/inline-params.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/ipa-sra-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/loop-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/nrv-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/param-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/param-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/param-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/param-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/param-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/param-6.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr101905.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr25967-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr25967-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr36728-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr36728-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr36728-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr36728-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr36977.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr37726.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr41353-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr41353-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr41404-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr41447-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr41616-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr42782.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr43051-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr43077-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr43177.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr43329-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr43479.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr43593.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr45003-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr45003-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr45003-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr45882.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr48437.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr48466.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr49888.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr54200.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr54519-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr54519-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr54519-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr54519-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr54519-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr54519-6.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr54551.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr54693-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr54693.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr54796.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr54970.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr56154-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr56154-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr56154-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr56154-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr56154-aux.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr58791-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr58791-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr58791-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr58791-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr58791-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr59776.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr63300-const-volatile.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr67192.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr68037-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr68037-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr68037-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr68860-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr68860-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr69244.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr69947.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr78726.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr89463.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr89528.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr89892.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr89905.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr90074.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr90131.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr90716.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr95343.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr98219-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/pr98219-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/prevent-optimization.h
+- sources/gcc/gcc/testsuite/gcc.dg/guality/restrict.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/rotatetest.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/sra-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/vla-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/vla-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/guality/zero-length-array.c
+
+## Child Folders

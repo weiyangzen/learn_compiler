@@ -1,0 +1,81 @@
+# Folder Research: sources/cmake/Tests/RunCMake/CMakePresetsTest
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 70
+- recursive_file_count: 70
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/ConditionFuture-test-x-result.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/ConditionFuture-test-x-stderr.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/ConditionListPresets-test-x-stdout.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/ConditionRunTests-test-disabled-result.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/ConditionRunTests-test-disabled-stderr.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/ConditionRunTests.cmake
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/ConfigurePresetUnreachable-test-x-result.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/ConfigurePresetUnreachable-test-x-stderr.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Good-indexFile.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Good-test-config-debug-stdout.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Good-test-config-release-stdout.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Good-test-exclude-stdout.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Good-test-index-stdout.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Good-test-indexFile-stdout.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Good-test-jobsProc-stdout.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Good-test-noEnvironment-stdout.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Good-test-outputJUnit-check.cmake
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Good-test-outputLog-check.cmake
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Good-test-showOnly-stdout.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Good-withEnvironment-check.cmake
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Good.cmake
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Invalid-test-badConfigurePreset-result.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Invalid-test-badConfigurePreset-stderr.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Invalid-test-hidden-result.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Invalid-test-hidden-stderr.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Invalid-test-vendorMacro-result.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Invalid-test-vendorMacro-stderr.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Invalid.cmake
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/InvalidConfigurePreset-configure-default-result.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/InvalidConfigurePreset-configure-default-stderr.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/InvalidConfigurePreset-test-badConfigurePreset-result.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/InvalidConfigurePreset-test-badConfigurePreset-stderr.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/InvalidConfigurePreset.cmake
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/InvalidJobs-test-x-result.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/InvalidJobs-test-x-stderr.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/InvalidJobs.cmake
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/JobsProcUnsupported-test-x-result.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/JobsProcUnsupported-test-x-stderr.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/ListPresets-test-x-stdout.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/ListPresets.cmake
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/NoConfigurePreset-test-noConfigurePreset-result.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/NoConfigurePreset-test-noConfigurePreset-stderr.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/NoConfigurePreset.cmake
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/NoTestsAction-test-noTestsAction-result.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/NoTestsAction-test-noTestsAction-stderr.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/NoTestsAction.cmake
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/OtherCMakePresetsFile.cmake
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/OtherCMakePresetsFileListPresets-text-x-stdout.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/OutputJUnitUnsupported-test-x-result.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/OutputJUnitUnsupported-test-x-stderr.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Passthrough-test-basic-stdout.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Passthrough-test-execOnly-stdout.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Passthrough-test-inherit-stdout.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/Passthrough.cmake
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/PassthroughCombined-test-combined-stdout.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/PassthroughCombined.cmake
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/PassthroughUnsupported-test-x-result.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/PassthroughUnsupported-test-x-stderr.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/PresetsFileNoArg-test-result.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/PresetsFileNoArg-test-stderr.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/PresetsNoArg-test-result.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/PresetsNoArg-test-stderr.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/PresetsNoArgEq-test-result.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/PresetsNoArgEq-test-stderr.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/PresetsUnsupported-test-x-result.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/PresetsUnsupported-test-x-stderr.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/TestOutputTruncationUnsupported-test-x-result.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/TestOutputTruncationUnsupported-test-x-stderr.txt
+- sources/cmake/Tests/RunCMake/CMakePresetsTest/check.cmake
+
+## Child Folders

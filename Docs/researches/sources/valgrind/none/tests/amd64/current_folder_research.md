@@ -1,0 +1,83 @@
+# Folder Research: sources/valgrind/none/tests/amd64
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 72
+- recursive_file_count: 72
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/valgrind/none/tests/amd64/Makefile.am
+- sources/valgrind/none/tests/amd64/aes.c
+- sources/valgrind/none/tests/amd64/allexec.c
+- sources/valgrind/none/tests/amd64/amd64locked.c
+- sources/valgrind/none/tests/amd64/asorep.c
+- sources/valgrind/none/tests/amd64/avx-1.c
+- sources/valgrind/none/tests/amd64/avx-vmovq.c
+- sources/valgrind/none/tests/amd64/avx2-1.c
+- sources/valgrind/none/tests/amd64/avx_estimate_insn.c
+- sources/valgrind/none/tests/amd64/avx_tests.h
+- sources/valgrind/none/tests/amd64/bmi.c
+- sources/valgrind/none/tests/amd64/bt_flags.c
+- sources/valgrind/none/tests/amd64/bug127521-64.c
+- sources/valgrind/none/tests/amd64/bug132813-amd64.c
+- sources/valgrind/none/tests/amd64/bug132918.c
+- sources/valgrind/none/tests/amd64/bug137714-amd64.c
+- sources/valgrind/none/tests/amd64/bug156404-amd64.c
+- sources/valgrind/none/tests/amd64/bug485148.cpp
+- sources/valgrind/none/tests/amd64/bug487439.cpp
+- sources/valgrind/none/tests/amd64/cet_nops.c
+- sources/valgrind/none/tests/amd64/clc.c
+- sources/valgrind/none/tests/amd64/cmpxchg.c
+- sources/valgrind/none/tests/amd64/crc32.c
+- sources/valgrind/none/tests/amd64/f16c.c
+- sources/valgrind/none/tests/amd64/faultstatus.c
+- sources/valgrind/none/tests/amd64/fb_test_amd64.c
+- sources/valgrind/none/tests/amd64/fb_test_amd64.h
+- sources/valgrind/none/tests/amd64/fb_test_amd64_muldiv.h
+- sources/valgrind/none/tests/amd64/fb_test_amd64_shift.h
+- sources/valgrind/none/tests/amd64/fcmovnu.c
+- sources/valgrind/none/tests/amd64/filter_cpuid
+- sources/valgrind/none/tests/amd64/filter_inf_nan
+- sources/valgrind/none/tests/amd64/filter_stderr
+- sources/valgrind/none/tests/amd64/fma.c
+- sources/valgrind/none/tests/amd64/fma4.c
+- sources/valgrind/none/tests/amd64/fxtract.c
+- sources/valgrind/none/tests/amd64/gen_insn_test.pl
+- sources/valgrind/none/tests/amd64/getseg.c
+- sources/valgrind/none/tests/amd64/insn_basic.def
+- sources/valgrind/none/tests/amd64/insn_fpu.def
+- sources/valgrind/none/tests/amd64/insn_mmx.def
+- sources/valgrind/none/tests/amd64/insn_pclmulqdq.def
+- sources/valgrind/none/tests/amd64/insn_sse.def
+- sources/valgrind/none/tests/amd64/insn_sse2.def
+- sources/valgrind/none/tests/amd64/insn_sse3.def
+- sources/valgrind/none/tests/amd64/insn_ssse3.def
+- sources/valgrind/none/tests/amd64/jrcxz.c
+- sources/valgrind/none/tests/amd64/looper.c
+- sources/valgrind/none/tests/amd64/loopnel.c
+- sources/valgrind/none/tests/amd64/lzcnt64.c
+- sources/valgrind/none/tests/amd64/movbe.c
+- sources/valgrind/none/tests/amd64/mpx.c
+- sources/valgrind/none/tests/amd64/nan80and64.c
+- sources/valgrind/none/tests/amd64/nibz_bennee_mmap.c
+- sources/valgrind/none/tests/amd64/pcmpstr64.c
+- sources/valgrind/none/tests/amd64/pcmpstr64w.c
+- sources/valgrind/none/tests/amd64/pcmpxstrx64.c
+- sources/valgrind/none/tests/amd64/pcmpxstrx64w.c
+- sources/valgrind/none/tests/amd64/rcl-amd64.c
+- sources/valgrind/none/tests/amd64/rdrand.c
+- sources/valgrind/none/tests/amd64/rdseed.c
+- sources/valgrind/none/tests/amd64/redundantRexW.c
+- sources/valgrind/none/tests/amd64/sbbmisc.c
+- sources/valgrind/none/tests/amd64/shrld.c
+- sources/valgrind/none/tests/amd64/slahf-amd64.c
+- sources/valgrind/none/tests/amd64/smc1.c
+- sources/valgrind/none/tests/amd64/sse4-64.c
+- sources/valgrind/none/tests/amd64/ssse3_misaligned.c
+- sources/valgrind/none/tests/amd64/tm1.c
+- sources/valgrind/none/tests/amd64/x87trigOOR.c
+- sources/valgrind/none/tests/amd64/xacq_xrel.c
+- sources/valgrind/none/tests/amd64/xadd.c
+
+## Child Folders

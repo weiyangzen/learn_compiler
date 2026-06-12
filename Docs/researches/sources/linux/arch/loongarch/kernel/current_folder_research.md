@@ -1,0 +1,82 @@
+# Folder Research: sources/linux/arch/loongarch/kernel
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 71
+- recursive_file_count: 71
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/arch/loongarch/kernel/Makefile
+- sources/linux/arch/loongarch/kernel/Makefile.syscalls
+- sources/linux/arch/loongarch/kernel/access-helper.h
+- sources/linux/arch/loongarch/kernel/acpi.c
+- sources/linux/arch/loongarch/kernel/alternative.c
+- sources/linux/arch/loongarch/kernel/asm-offsets.c
+- sources/linux/arch/loongarch/kernel/cacheinfo.c
+- sources/linux/arch/loongarch/kernel/cpu-probe.c
+- sources/linux/arch/loongarch/kernel/crash_dump.c
+- sources/linux/arch/loongarch/kernel/dma.c
+- sources/linux/arch/loongarch/kernel/efi-header.S
+- sources/linux/arch/loongarch/kernel/efi.c
+- sources/linux/arch/loongarch/kernel/elf.c
+- sources/linux/arch/loongarch/kernel/entry.S
+- sources/linux/arch/loongarch/kernel/env.c
+- sources/linux/arch/loongarch/kernel/fpu.S
+- sources/linux/arch/loongarch/kernel/ftrace.c
+- sources/linux/arch/loongarch/kernel/ftrace_dyn.c
+- sources/linux/arch/loongarch/kernel/genex.S
+- sources/linux/arch/loongarch/kernel/head.S
+- sources/linux/arch/loongarch/kernel/hw_breakpoint.c
+- sources/linux/arch/loongarch/kernel/idle.c
+- sources/linux/arch/loongarch/kernel/image-vars.h
+- sources/linux/arch/loongarch/kernel/inst.c
+- sources/linux/arch/loongarch/kernel/irq.c
+- sources/linux/arch/loongarch/kernel/jump_label.c
+- sources/linux/arch/loongarch/kernel/kdebugfs.c
+- sources/linux/arch/loongarch/kernel/kexec_efi.c
+- sources/linux/arch/loongarch/kernel/kexec_elf.c
+- sources/linux/arch/loongarch/kernel/kfpu.c
+- sources/linux/arch/loongarch/kernel/kgdb.c
+- sources/linux/arch/loongarch/kernel/kprobes.c
+- sources/linux/arch/loongarch/kernel/lbt.S
+- sources/linux/arch/loongarch/kernel/machine_kexec.c
+- sources/linux/arch/loongarch/kernel/machine_kexec_file.c
+- sources/linux/arch/loongarch/kernel/mcount.S
+- sources/linux/arch/loongarch/kernel/mcount_dyn.S
+- sources/linux/arch/loongarch/kernel/mem.c
+- sources/linux/arch/loongarch/kernel/module-sections.c
+- sources/linux/arch/loongarch/kernel/module.c
+- sources/linux/arch/loongarch/kernel/numa.c
+- sources/linux/arch/loongarch/kernel/paravirt.c
+- sources/linux/arch/loongarch/kernel/perf_event.c
+- sources/linux/arch/loongarch/kernel/perf_regs.c
+- sources/linux/arch/loongarch/kernel/proc.c
+- sources/linux/arch/loongarch/kernel/process.c
+- sources/linux/arch/loongarch/kernel/ptrace.c
+- sources/linux/arch/loongarch/kernel/relocate.c
+- sources/linux/arch/loongarch/kernel/relocate_kernel.S
+- sources/linux/arch/loongarch/kernel/reset.c
+- sources/linux/arch/loongarch/kernel/rethook.c
+- sources/linux/arch/loongarch/kernel/rethook.h
+- sources/linux/arch/loongarch/kernel/rethook_trampoline.S
+- sources/linux/arch/loongarch/kernel/setup.c
+- sources/linux/arch/loongarch/kernel/signal.c
+- sources/linux/arch/loongarch/kernel/smp.c
+- sources/linux/arch/loongarch/kernel/stacktrace.c
+- sources/linux/arch/loongarch/kernel/switch.S
+- sources/linux/arch/loongarch/kernel/syscall.c
+- sources/linux/arch/loongarch/kernel/sysrq.c
+- sources/linux/arch/loongarch/kernel/time.c
+- sources/linux/arch/loongarch/kernel/topology.c
+- sources/linux/arch/loongarch/kernel/traps.c
+- sources/linux/arch/loongarch/kernel/unaligned.c
+- sources/linux/arch/loongarch/kernel/unwind.c
+- sources/linux/arch/loongarch/kernel/unwind_guess.c
+- sources/linux/arch/loongarch/kernel/unwind_orc.c
+- sources/linux/arch/loongarch/kernel/unwind_prologue.c
+- sources/linux/arch/loongarch/kernel/uprobes.c
+- sources/linux/arch/loongarch/kernel/vdso.c
+- sources/linux/arch/loongarch/kernel/vmlinux.lds.S
+
+## Child Folders

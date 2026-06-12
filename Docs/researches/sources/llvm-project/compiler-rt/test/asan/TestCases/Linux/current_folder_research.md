@@ -1,0 +1,101 @@
+# Folder Research: sources/llvm-project/compiler-rt/test/asan/TestCases/Linux
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 90
+- recursive_file_count: 90
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/abort_on_error.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/activation-options.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/aligned_delete_test.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/allocator_oom_test.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/asan_default_suppressions.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/asan_dlopen_test.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/asan_preload_test-1.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/asan_preload_test-2.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/asan_preload_test-3.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/asan_rt_confict_test-1.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/asan_rt_confict_test-2.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/auto_memory_profile_test.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/bzero.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/calloc-preload.c
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/check_memcpy.c
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/clang_gcc_abi.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/clone_test.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/coverage-missing.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/cuda_test.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/dlopen-mixed-c-cxx.c
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/free_aligned_sized_mismatch.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/free_sized_mismatch.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/function-sections-are-bad.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/global-overflow-bfd.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/global-overflow-lld.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/globals-gc-sections-lld.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/init-order-dlopen.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/init_fini_sections.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/initialization-bug-any-order.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/initialization-nobug-lld.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/interception_malloc_test.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/interception_readdir_r_test.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/interception_test.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/interface_symbols_linux.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/kernel-area.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/leak.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/lit.local.cfg.py
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/local_alias.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/long-object-path.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/longjmp_chk.c
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/malloc-in-qsort.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/malloc_delete_mismatch.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/memmem_test.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/mincore.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/new_delete_mismatch.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/new_delete_mismatch_global.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/new_delete_mismatch_stack.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/nohugepage_test.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/odr-violation.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/odr-vtable.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/odr_c_test.c
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/odr_indicator_unregister.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/odr_indicators.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/overflow-in-qsort.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/preinit_test.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/preinstalled_signal.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/print_memory_profile_test.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/printf-fortify-1.c
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/printf-fortify-2.c
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/printf-fortify-3.c
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/printf-fortify-4.c
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/printf-fortify-5.c
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/pthread_create_from_constructor.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/pthread_create_version.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/ptrace.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/quarantine_size_mb.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/read_binary_name_regtest.c
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/recoverable-lsan.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/recvfrom.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/release_to_os_test.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/rlimit_mmap_test.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/sanbox_read_proc_self_maps_test.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/segv_read_write.c
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/shmctl.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/sized_delete_test.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/small_quarantine_size_mb.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/stack-overflow-recovery-mode.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/stack-overflow-sigbus.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/stack-trace-dlclose.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/static_tls.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/stress_dtls.c
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/swapcontext_annotation.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/swapcontext_test.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/syscalls.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/textdomain.c
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/thread_local_quarantine_pthread_join.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/thread_local_quarantine_size_kb.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/uar_signals.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/unpoison_tls.cpp
+- sources/llvm-project/compiler-rt/test/asan/TestCases/Linux/vfork.cpp
+
+## Child Folders

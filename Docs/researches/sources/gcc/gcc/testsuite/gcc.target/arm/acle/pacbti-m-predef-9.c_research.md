@@ -1,0 +1,25 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/arm/acle/pacbti-m-predef-9.c
+
+## Purpose
+`sources/gcc/gcc/testsuite/gcc.target/arm/acle/pacbti-m-predef-9.c` checks ARM ACLE support for pacbti m predef 9, mainly by compiling helper functions and validating that GCC emits the expected instructions or diagnostics.
+
+## Important APIs/Data Structures
+- The file is mostly declarative; its main API surface is the surrounding DejaGnu directives plus any top-level expressions compiled by GCC.
+
+## Control Flow
+There is little explicit runtime flow in the source. The meaningful sequence is the testsuite pipeline: preprocess the file, compile it with the requested target flags, then compare emitted assembly or diagnostics against the embedded expectations.
+
+## Dependencies
+Option bundles injected by the testsuite: `arm_arch_v8_1m_main`. Effective-target prerequisites: `arm_arch_v8_1m_main_ok, mbranch_protection_ok`.
+
+## Integration Points
+Its main integration point is the ARM backend, especially ABI lowering, ACLE expansion, and target-option gating.
+
+## Risks
+Instruction-selection tests are brittle when combine, reload, scheduler, or assembler pretty-printing changes.
+
+## Test/Build Signals
+- `dg-do`: `compile`.
+- `dg-add-options`: `arm_arch_v8_1m_main`.
+- `dg-require-effective-target`: `arm_arch_v8_1m_main_ok, mbranch_protection_ok`.
+- No `dg-final` assertions are embedded; the signal is successful compile or run completion.

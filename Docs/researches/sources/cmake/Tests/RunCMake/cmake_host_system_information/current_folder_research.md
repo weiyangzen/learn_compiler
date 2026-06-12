@@ -1,0 +1,83 @@
+# Folder Research: sources/cmake/Tests/RunCMake/cmake_host_system_information
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 72
+- recursive_file_count: 72
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/000-FirstFallbackScript.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/999-LastFallbackScript.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/BadArg1-result.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/BadArg1-stderr.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/BadArg1.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/BadArg2-result.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/BadArg2-stderr.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/BadArg2.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/BadArg3-result.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/BadArg3-stderr.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/BadArg3.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/CentOS6-stdout.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/CentOS6.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Debian6-stdout.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Debian6.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Exherbo-stdout.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Exherbo.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Locale-stdout-iso-8859-1.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Locale-stdout-utf-8.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Locale-stdout.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Locale.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/MSYSTEM_PREFIX-Empty-stdout.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/MSYSTEM_PREFIX-Empty.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/MSYSTEM_PREFIX-Missing-result.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/MSYSTEM_PREFIX-Missing-stderr.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/MSYSTEM_PREFIX-Missing.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/MSYSTEM_PREFIX-stdout.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/MSYSTEM_PREFIX.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/MacOS-stdout.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/MacOS.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/QueryKeys-stdout.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/QueryKeys.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/QueryList-stdout.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/QueryList.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_BadKey1-result.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_BadKey1-stderr.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_BadKey1.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_BadKey2-result.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_BadKey2-stderr.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_BadKey2.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_BadQuery1-result.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_BadQuery1-stderr.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_BadQuery1.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_BadQuery2-result.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_BadQuery2-stderr.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_BadQuery2.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_BadView1-result.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_BadView1-stderr.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_BadView1.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_BadView2-result.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_BadView2-stderr.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_BadView2.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_BadView3-result.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_BadView3-stderr.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_BadView3.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_NoArgs-result.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_NoArgs-stderr.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_NoArgs.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Registry_Query.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Ubuntu-stdout.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/Ubuntu.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/UnitTest-stdout.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/UnitTest.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/UserFallbackScript-stderr.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/UserFallbackScript-stdout.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/UserFallbackScript.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/VsMSBuild.cmake
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/VsMSBuildMissing-result.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/VsMSBuildMissing-stderr.txt
+- sources/cmake/Tests/RunCMake/cmake_host_system_information/VsMSBuildMissing.cmake
+
+## Child Folders

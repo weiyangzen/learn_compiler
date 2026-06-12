@@ -1,0 +1,85 @@
+# Folder Research: sources/linux/include/linux/usb
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 74
+- recursive_file_count: 74
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/include/linux/usb/audio-v2.h
+- sources/linux/include/linux/usb/audio-v3.h
+- sources/linux/include/linux/usb/audio.h
+- sources/linux/include/linux/usb/c67x00.h
+- sources/linux/include/linux/usb/ccid.h
+- sources/linux/include/linux/usb/cdc-wdm.h
+- sources/linux/include/linux/usb/cdc.h
+- sources/linux/include/linux/usb/cdc_ncm.h
+- sources/linux/include/linux/usb/ch9.h
+- sources/linux/include/linux/usb/chipidea.h
+- sources/linux/include/linux/usb/composite.h
+- sources/linux/include/linux/usb/ehci-dbgp.h
+- sources/linux/include/linux/usb/ehci_def.h
+- sources/linux/include/linux/usb/ehci_pdriver.h
+- sources/linux/include/linux/usb/ezusb.h
+- sources/linux/include/linux/usb/func_utils.h
+- sources/linux/include/linux/usb/functionfs.h
+- sources/linux/include/linux/usb/g_hid.h
+- sources/linux/include/linux/usb/gadget.h
+- sources/linux/include/linux/usb/gadget_configfs.h
+- sources/linux/include/linux/usb/hcd.h
+- sources/linux/include/linux/usb/input.h
+- sources/linux/include/linux/usb/iowarrior.h
+- sources/linux/include/linux/usb/irda.h
+- sources/linux/include/linux/usb/isp116x.h
+- sources/linux/include/linux/usb/isp1301.h
+- sources/linux/include/linux/usb/ljca.h
+- sources/linux/include/linux/usb/m66592.h
+- sources/linux/include/linux/usb/mctp-usb.h
+- sources/linux/include/linux/usb/midi-v2.h
+- sources/linux/include/linux/usb/musb-ux500.h
+- sources/linux/include/linux/usb/musb.h
+- sources/linux/include/linux/usb/net2280.h
+- sources/linux/include/linux/usb/of.h
+- sources/linux/include/linux/usb/ohci_pdriver.h
+- sources/linux/include/linux/usb/onboard_dev.h
+- sources/linux/include/linux/usb/otg-fsm.h
+- sources/linux/include/linux/usb/otg.h
+- sources/linux/include/linux/usb/pd.h
+- sources/linux/include/linux/usb/pd_ado.h
+- sources/linux/include/linux/usb/pd_bdo.h
+- sources/linux/include/linux/usb/pd_ext_sdb.h
+- sources/linux/include/linux/usb/pd_vdo.h
+- sources/linux/include/linux/usb/phy.h
+- sources/linux/include/linux/usb/phy_companion.h
+- sources/linux/include/linux/usb/quirks.h
+- sources/linux/include/linux/usb/r8152.h
+- sources/linux/include/linux/usb/r8a66597.h
+- sources/linux/include/linux/usb/renesas_usbhs.h
+- sources/linux/include/linux/usb/rndis_host.h
+- sources/linux/include/linux/usb/role.h
+- sources/linux/include/linux/usb/rzv2m_usb3drd.h
+- sources/linux/include/linux/usb/serial.h
+- sources/linux/include/linux/usb/sl811.h
+- sources/linux/include/linux/usb/storage.h
+- sources/linux/include/linux/usb/tcpci.h
+- sources/linux/include/linux/usb/tcpm.h
+- sources/linux/include/linux/usb/tegra_usb_phy.h
+- sources/linux/include/linux/usb/typec.h
+- sources/linux/include/linux/usb/typec_altmode.h
+- sources/linux/include/linux/usb/typec_dp.h
+- sources/linux/include/linux/usb/typec_mux.h
+- sources/linux/include/linux/usb/typec_retimer.h
+- sources/linux/include/linux/usb/typec_tbt.h
+- sources/linux/include/linux/usb/uas.h
+- sources/linux/include/linux/usb/ulpi.h
+- sources/linux/include/linux/usb/usb338x.h
+- sources/linux/include/linux/usb/usb_phy_generic.h
+- sources/linux/include/linux/usb/usbio.h
+- sources/linux/include/linux/usb/usbnet.h
+- sources/linux/include/linux/usb/uvc.h
+- sources/linux/include/linux/usb/webusb.h
+- sources/linux/include/linux/usb/xhci-dbgp.h
+- sources/linux/include/linux/usb/xhci-sideband.h
+
+## Child Folders

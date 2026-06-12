@@ -1,0 +1,35 @@
+# Research: sources/llvm-project/lld/test/ELF/i386-pic-plt.s
+## Purpose
+This file exercises 32-bit x86 ELF relocation, PLT/GOT, TLS, CET, merge, linkonce, and retpoline behavior.
+
+## Important APIs/Data Structures
+- Key structures are i386 relocation records (`R_386_*`), `.rel.*` sections, `.plt`, `.got`, TLS model relocations, feature notes, and disassembled instruction sequences.
+- Target coverage in this file is i386.
+- Specific exercised features: shared object linking, PIE linking, negative diagnostic checking.
+- Notable symbols/labels: `_start`.
+
+## Control Flow
+- The lit flow assembles one or more objects with `llvm-mc`, then links them with `ld.lld` under the tested options.
+- Representative commands: `llvm-mc -filetype=obj -triple=i386-pc-linux %s -o %t.o`; `llvm-mc -filetype=obj -triple=i386-pc-linux %p/Inputs/i386-pic-plt.s -o %t2.o`; `ld.lld -shared %t2.o -o %t2.so`; `ld.lld %t.o %t2.so -o %t`; `... (1 more RUN lines)`.
+- Validation uses `FileCheck`, `expected-failure harness`.
+- Expected outcomes include expected diagnostics are part of the contract.
+
+## Dependencies
+- requires `x86`
+- target triples `i386-pc-linux`
+- external/input fixtures `i386-pic-plt.s`
+- tools `llvm-mc`, `ld.lld`, `FileCheck`
+
+## Integration Points
+- Integrates i386 assembler relocations with LLD target relocation evaluation, relaxation, dynamic relocation generation, and FileCheck assertions over readobj/objdump output.
+- The assertions bind command-line behavior to concrete ELF output so target backend changes, symbol table changes, and synthetic-section layout changes are caught together.
+
+## Risks
+- i386 uses REL relocations and compact instruction encodings; addend recovery, range checking, TLS relaxation, and PLT hardening can regress with small layout changes.
+- Because this is a negative-path test, diagnostic wording and the choice between warning and error are part of the observable API and may need deliberate updates when behavior changes.
+
+## Test/Build Signals
+- Contains 5 RUN line(s), 1 CHECK-related line(s), and 12 total source lines.
+- Primary validation tools: `FileCheck`, `expected-failure harness`.
+- This test intentionally covers an error or warning path, so diagnostic text is a build signal.
+- It is gated by lit requirements: `x86`.

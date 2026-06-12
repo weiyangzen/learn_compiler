@@ -1,0 +1,111 @@
+# Folder Research: sources/cmake/Tests/RunCMake/File_Archive
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 100
+- recursive_file_count: 100
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/File_Archive/7zip-bz2-compression-level.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/7zip-bz2.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/7zip-gz.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/7zip-lzma-compression-level.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/7zip-lzma.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/7zip-lzma2.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/7zip-none.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/7zip-ppmd-compression-level.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/7zip-ppmd.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/7zip-xz-compression-level.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/7zip.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/CMP0213-NEW.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/CMP0213-OLD-fails-result.txt
+- sources/cmake/Tests/RunCMake/File_Archive/CMP0213-OLD-fails-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Archive/CMP0213-OLD-fails.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/CMP0213-OLD.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/CMP0213-WARN-fails-result.txt
+- sources/cmake/Tests/RunCMake/File_Archive/CMP0213-WARN-fails-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Archive/CMP0213-WARN-fails.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/CMP0213-WARN.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/File_Archive/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/argument-validation-compression-level-1-result.txt
+- sources/cmake/Tests/RunCMake/File_Archive/argument-validation-compression-level-1-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Archive/argument-validation-compression-level-1.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/argument-validation-compression-level-2-result.txt
+- sources/cmake/Tests/RunCMake/File_Archive/argument-validation-compression-level-2-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Archive/argument-validation-compression-level-2.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/argument-validation-threads-result.txt
+- sources/cmake/Tests/RunCMake/File_Archive/argument-validation-threads-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Archive/argument-validation-threads.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/compression-level.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/create-missing-args-result.txt
+- sources/cmake/Tests/RunCMake/File_Archive/create-missing-args-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Archive/create-missing-args.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/encoding-oem-7zip.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/encoding-oem-gnutar-fails-result.txt
+- sources/cmake/Tests/RunCMake/File_Archive/encoding-oem-gnutar-fails-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Archive/encoding-oem-gnutar-fails.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/encoding-oem-gnutar.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/encoding-oem-pax.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/encoding-oem-paxr.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/encoding-oem-zip-fails-result.txt
+- sources/cmake/Tests/RunCMake/File_Archive/encoding-oem-zip-fails-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Archive/encoding-oem-zip-fails.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/encoding-oem-zip.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/encoding-utf-8-7zip.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/encoding-utf-8-gnutar.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/encoding-utf-8-pax.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/encoding-utf-8-paxr.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/encoding-utf-8-zip.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/extract-missing-args-result.txt
+- sources/cmake/Tests/RunCMake/File_Archive/extract-missing-args-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Archive/extract-missing-args.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/extract-through-symlink.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/gnutar-deflate.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/gnutar-gz-compression-level.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/gnutar-gz.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/gnutar-with-bad-compression-result.txt
+- sources/cmake/Tests/RunCMake/File_Archive/gnutar-with-bad-compression-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Archive/gnutar-with-bad-compression.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/gnutar.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/path-absolute-result.txt
+- sources/cmake/Tests/RunCMake/File_Archive/path-absolute-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Archive/path-absolute.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/path-traversal-result.txt
+- sources/cmake/Tests/RunCMake/File_Archive/path-traversal-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Archive/path-traversal.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/pax-lzma.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/pax-lzma2.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/pax-xz-compression-level.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/pax-xz.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/pax-zstd-compression-level.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/pax-zstd.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/pax.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/paxr-bz2-compression-level.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/paxr-bz2.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/paxr.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/roundtrip.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/threads-bz2.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/threads-gz.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/threads-xz.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/threads-zstd.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/threads.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/unsupported-compression-level-result.txt
+- sources/cmake/Tests/RunCMake/File_Archive/unsupported-compression-level-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Archive/unsupported-compression-level.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/unsupported-format-result.txt
+- sources/cmake/Tests/RunCMake/File_Archive/unsupported-format-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Archive/unsupported-format.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/utf-8-paths.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/working-directory.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/zip-deflate-compression-level.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/zip-deflate.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/zip-filtered.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/zip-none.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/zip-with-bad-compression-result.txt
+- sources/cmake/Tests/RunCMake/File_Archive/zip-with-bad-compression-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Archive/zip-with-bad-compression.cmake
+- sources/cmake/Tests/RunCMake/File_Archive/zip.cmake
+
+## Child Folders

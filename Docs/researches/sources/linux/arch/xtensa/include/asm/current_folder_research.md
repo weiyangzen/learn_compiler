@@ -1,0 +1,85 @@
+# Folder Research: sources/linux/arch/xtensa/include/asm
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 74
+- recursive_file_count: 74
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/arch/xtensa/include/asm/Kbuild
+- sources/linux/arch/xtensa/include/asm/asm-offsets.h
+- sources/linux/arch/xtensa/include/asm/asm-prototypes.h
+- sources/linux/arch/xtensa/include/asm/asm-uaccess.h
+- sources/linux/arch/xtensa/include/asm/asmmacro.h
+- sources/linux/arch/xtensa/include/asm/atomic.h
+- sources/linux/arch/xtensa/include/asm/barrier.h
+- sources/linux/arch/xtensa/include/asm/bitops.h
+- sources/linux/arch/xtensa/include/asm/bootparam.h
+- sources/linux/arch/xtensa/include/asm/cache.h
+- sources/linux/arch/xtensa/include/asm/cacheasm.h
+- sources/linux/arch/xtensa/include/asm/cacheflush.h
+- sources/linux/arch/xtensa/include/asm/cachetype.h
+- sources/linux/arch/xtensa/include/asm/checksum.h
+- sources/linux/arch/xtensa/include/asm/cmpxchg.h
+- sources/linux/arch/xtensa/include/asm/coprocessor.h
+- sources/linux/arch/xtensa/include/asm/core.h
+- sources/linux/arch/xtensa/include/asm/current.h
+- sources/linux/arch/xtensa/include/asm/delay.h
+- sources/linux/arch/xtensa/include/asm/dma.h
+- sources/linux/arch/xtensa/include/asm/elf.h
+- sources/linux/arch/xtensa/include/asm/fixmap.h
+- sources/linux/arch/xtensa/include/asm/flat.h
+- sources/linux/arch/xtensa/include/asm/ftrace.h
+- sources/linux/arch/xtensa/include/asm/futex.h
+- sources/linux/arch/xtensa/include/asm/highmem.h
+- sources/linux/arch/xtensa/include/asm/hw_breakpoint.h
+- sources/linux/arch/xtensa/include/asm/initialize_mmu.h
+- sources/linux/arch/xtensa/include/asm/io.h
+- sources/linux/arch/xtensa/include/asm/irq.h
+- sources/linux/arch/xtensa/include/asm/irqflags.h
+- sources/linux/arch/xtensa/include/asm/jump_label.h
+- sources/linux/arch/xtensa/include/asm/kasan.h
+- sources/linux/arch/xtensa/include/asm/kmem_layout.h
+- sources/linux/arch/xtensa/include/asm/linkage.h
+- sources/linux/arch/xtensa/include/asm/mmu.h
+- sources/linux/arch/xtensa/include/asm/mmu_context.h
+- sources/linux/arch/xtensa/include/asm/mtd-xip.h
+- sources/linux/arch/xtensa/include/asm/mxregs.h
+- sources/linux/arch/xtensa/include/asm/nommu_context.h
+- sources/linux/arch/xtensa/include/asm/page.h
+- sources/linux/arch/xtensa/include/asm/pci-bridge.h
+- sources/linux/arch/xtensa/include/asm/pci.h
+- sources/linux/arch/xtensa/include/asm/perf_event.h
+- sources/linux/arch/xtensa/include/asm/pgalloc.h
+- sources/linux/arch/xtensa/include/asm/pgtable.h
+- sources/linux/arch/xtensa/include/asm/platform.h
+- sources/linux/arch/xtensa/include/asm/processor.h
+- sources/linux/arch/xtensa/include/asm/ptrace.h
+- sources/linux/arch/xtensa/include/asm/regs.h
+- sources/linux/arch/xtensa/include/asm/seccomp.h
+- sources/linux/arch/xtensa/include/asm/sections.h
+- sources/linux/arch/xtensa/include/asm/serial.h
+- sources/linux/arch/xtensa/include/asm/shmparam.h
+- sources/linux/arch/xtensa/include/asm/signal.h
+- sources/linux/arch/xtensa/include/asm/smp.h
+- sources/linux/arch/xtensa/include/asm/spinlock.h
+- sources/linux/arch/xtensa/include/asm/spinlock_types.h
+- sources/linux/arch/xtensa/include/asm/stackprotector.h
+- sources/linux/arch/xtensa/include/asm/stacktrace.h
+- sources/linux/arch/xtensa/include/asm/string.h
+- sources/linux/arch/xtensa/include/asm/switch_to.h
+- sources/linux/arch/xtensa/include/asm/syscall.h
+- sources/linux/arch/xtensa/include/asm/sysmem.h
+- sources/linux/arch/xtensa/include/asm/thread_info.h
+- sources/linux/arch/xtensa/include/asm/timex.h
+- sources/linux/arch/xtensa/include/asm/tlb.h
+- sources/linux/arch/xtensa/include/asm/tlbflush.h
+- sources/linux/arch/xtensa/include/asm/traps.h
+- sources/linux/arch/xtensa/include/asm/uaccess.h
+- sources/linux/arch/xtensa/include/asm/unistd.h
+- sources/linux/arch/xtensa/include/asm/vectors.h
+- sources/linux/arch/xtensa/include/asm/vermagic.h
+- sources/linux/arch/xtensa/include/asm/vmalloc.h
+
+## Child Folders

@@ -1,0 +1,127 @@
+# Folder Research: sources/cmake/Tests/RunCMake/CXXModulesCompile
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 44
+- recursive_file_count: 379
+- direct_child_folder_count: 72
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/Inspect.cmake
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/build-database-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/check-json.cmake
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/circular-build-result.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/circular-build-stdout.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/cxx-mods-find-bmi-and-ifaces.cmake
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/cxx-modules-find-bmi.cmake
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/cxx-modules-rules.cmake
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/depchain-collation-restat-rebuild-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/depchain-modmap-rebuild-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/depchain-mods-json-file-rebuild-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/exp-builddb-build-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/exp-builddb-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/exp-builddb-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/exp-builddb-target-cmake_build_database-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/exp-compile-commands-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/export-build-database-setup.cmake
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/imp-dummy-std-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/imp-mods-exp-builddb-build-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/imp-mods-exp-builddb-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/imp-mods-exp-builddb-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/imp-mods-exp-builddb-target-cmake_build_database-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/imp-std-exp-no-std-build-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/imp-std-exp-no-std-install-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/imp-std-no-std-prop-build-result.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/imp-std-no-std-prop-build-stdout.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/imp-std-no-std-prop-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/imp-std-not-in-exp-build-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/imp-std-not-in-exp-install-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/imp-std-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/imp-std-trans-exp-no-std-build-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/imp-std-trans-exp-no-std-install-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/imp-std-trans-not-in-exp-build-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/imp-std-trans-not-in-exp-install-stderr.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/mixed-bmi-compatibility-build-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/ninja-cmp0154-build-check.cmake
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/private-cxx-modules-build-result.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/private-cxx-modules-build-stdout.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/public-req-priv-build-result.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/public-req-priv-build-stdout.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/req-priv-other-target-build-result.txt
+- sources/cmake/Tests/RunCMake/CXXModulesCompile/req-priv-other-target-build-stdout.txt
+
+## Child Folders
+- circular
+- deep-chain
+- depchain-collation-restat
+- depchain-modmap
+- depchain-mods-json-file
+- dummy-std
+- duplicate
+- duplicate-sources
+- exp-bmi-and-iface-build
+- exp-bmi-and-iface-install
+- exp-builddb
+- exp-builddb-target-cmake_build_database
+- exp-command-sepdir-build
+- exp-command-sepdir-install
+- exp-compile-commands
+- exp-iface-build
+- exp-iface-install
+- exp-iface-no-props-build
+- exp-iface-no-props-install
+- exp-incdirs-build
+- exp-incdirs-install
+- exp-incdirs-old-cmake-build
+- exp-incdirs-old-cmake-install
+- exp-mods-from-ninja
+- exp-trans-mods-build
+- exp-trans-mods-install
+- exp-trans-mods1-build
+- exp-trans-mods1-install
+- exp-trans-targets-build
+- exp-trans-targets-install
+- exp-usage-build
+- exp-usage-install
+- exp-with-headers-build
+- exp-with-headers-install
+- expect
+- file-sets-with-dot
+- generated
+- imp-dummy-std
+- imp-from-object
+- imp-mods
+- imp-mods-exp-builddb-target-cmake_build_database
+- imp-std
+- imp-std-exp-no-std-build
+- imp-std-exp-no-std-install
+- imp-std-no-std-prop
+- imp-std-not-in-exp-build
+- imp-std-not-in-exp-install
+- imp-std-trans
+- install-bmi
+- install-bmi-and-ifaces
+- internal-partitions
+- library
+- mixed-bmi-compatibility
+- ninja-cmp0154
+- non-trivial-collation-order
+- non-trivial-collation-order-randomized
+- object-library
+- partitions
+- private-cxx-modules
+- public-req-priv
+- req-priv-other-target
+- same-src-name
+- scan-with-pch
+- scan_props
+- shared-library-symbol-visibility
+- simple
+- subdir
+- target-objects
+- try-compile
+- try-run
+- unity-build
+- vs-without-flags

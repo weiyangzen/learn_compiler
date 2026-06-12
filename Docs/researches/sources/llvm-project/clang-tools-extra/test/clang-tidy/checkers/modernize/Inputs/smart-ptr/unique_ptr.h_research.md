@@ -1,0 +1,24 @@
+# Research: sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/modernize/Inputs/smart-ptr/unique_ptr.h
+
+## Purpose
+provides a lightweight `std::unique_ptr` stand-in for modernize smart-pointer tests.
+
+## Important APIs/Data Structures
+- `no exported declarations; the file's include name is the important API`
+
+## Control Flow
+This fixture has no standalone runtime flow. It is parsed when an including clang-tidy test adds the `Inputs` directory to the include path, after which the declarations or macro groups in this file become AST or preprocessor material for the active check.
+
+## Dependencies
+Includes: `<memory>`.
+
+## Integration Points
+It integrates through clang-tidy test `RUN:` lines that pass `-I` or equivalent include search paths to `Inputs`; the file is not compiled or checked in isolation.
+
+## Risks
+- Changing declaration names, macro values, or emptiness can alter whether the parent test observes a user header, a system-like C header, or a modern C++ replacement.
+- Adding host-dependent declarations would make the fixture less deterministic across build platforms.
+
+## Test/Build Signals
+- Source has 2 lines, 1 includes, 0 macro definitions, and 0 extracted declarations.
+- Primary validation comes from the parent lit/clang-tidy tests that include this fixture and compare diagnostics or fix-it output with `FileCheck`.

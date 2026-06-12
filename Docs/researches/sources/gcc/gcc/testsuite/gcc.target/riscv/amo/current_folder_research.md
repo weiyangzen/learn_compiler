@@ -1,0 +1,115 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.target/riscv/amo
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 104
+- recursive_file_count: 104
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/a-rvwmo-fence.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/a-rvwmo-load-acquire.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/a-rvwmo-load-relaxed.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/a-rvwmo-load-seq-cst.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/a-rvwmo-store-compat-seq-cst.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/a-rvwmo-store-relaxed.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/a-rvwmo-store-release.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/a-ztso-fence.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/a-ztso-load-acquire.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/a-ztso-load-relaxed.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/a-ztso-load-seq-cst.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/a-ztso-store-compat-seq-cst.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/a-ztso-store-relaxed.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/a-ztso-store-release.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/inline-atomics-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/inline-atomics-2.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/inline-atomics-3.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/inline-atomics-4.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/inline-atomics-5.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/inline-atomics-6.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/inline-atomics-7.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/inline-atomics-8.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/pr114130.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/pr121213.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/pr89835.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zaamo-preferred-over-zalrsc.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zaamo-rvwmo-amo-add-int.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zaamo-ztso-amo-add-int.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zabha-all-amo-ops-char-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zabha-all-amo-ops-short-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zabha-rvwmo-all-amo-ops-char.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zabha-rvwmo-all-amo-ops-short.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zabha-rvwmo-amo-add-char.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zabha-rvwmo-amo-add-short.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zabha-zacas-atomic-cas.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zabha-zacas-preferred-over-zalrsc.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zabha-ztso-amo-add-char.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zabha-ztso-amo-add-short.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-char-requires-zabha.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-char-requires-zacas.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-preferred-over-zalrsc.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-rvwmo-compare-exchange-char-acq-rel.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-rvwmo-compare-exchange-char-acquire.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-rvwmo-compare-exchange-char-relaxed.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-rvwmo-compare-exchange-char-release.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-rvwmo-compare-exchange-char-seq-cst.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-rvwmo-compare-exchange-compatability-mapping-no-fence.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-rvwmo-compare-exchange-compatability-mapping.cc
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-rvwmo-compare-exchange-int-acq-rel.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-rvwmo-compare-exchange-int-acquire.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-rvwmo-compare-exchange-int-relaxed.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-rvwmo-compare-exchange-int-release.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-rvwmo-compare-exchange-int-seq-cst.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-rvwmo-compare-exchange-short-acq-rel.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-rvwmo-compare-exchange-short-acquire.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-rvwmo-compare-exchange-short-relaxed.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-rvwmo-compare-exchange-short-release.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-rvwmo-compare-exchange-short-seq-cst.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-ztso-compare-exchange-char-seq-cst.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-ztso-compare-exchange-char.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-ztso-compare-exchange-compatability-mapping-no-fence.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-ztso-compare-exchange-compatability-mapping.cc
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-ztso-compare-exchange-int-seq-cst.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-ztso-compare-exchange-int.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-ztso-compare-exchange-short-seq-cst.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zacas-ztso-compare-exchange-short.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalasr-rvwmo-load-acquire.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalasr-rvwmo-load-relaxed.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalasr-rvwmo-load-seq-cst.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalasr-rvwmo-store-compat-seq-cst.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalasr-rvwmo-store-relaxed.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalasr-rvwmo-store-release.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalasr-ztso-load-acquire.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalasr-ztso-load-relaxed.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalasr-ztso-load-seq-cst.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalasr-ztso-store-compat-seq-cst.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalasr-ztso-store-relaxed.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalasr-ztso-store-release.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-rvwmo-amo-add-int.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-rvwmo-compare-exchange-int-acquire-release.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-rvwmo-compare-exchange-int-acquire.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-rvwmo-compare-exchange-int-consume.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-rvwmo-compare-exchange-int-relaxed.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-rvwmo-compare-exchange-int-release.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-rvwmo-compare-exchange-int-seq-cst-relaxed.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-rvwmo-compare-exchange-int-seq-cst.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-rvwmo-subword-amo-add-char-acq-rel.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-rvwmo-subword-amo-add-char-acquire.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-rvwmo-subword-amo-add-char-relaxed.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-rvwmo-subword-amo-add-char-release.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-rvwmo-subword-amo-add-char-seq-cst.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-ztso-amo-add-int.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-ztso-compare-exchange-int-acquire-release.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-ztso-compare-exchange-int-acquire.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-ztso-compare-exchange-int-consume.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-ztso-compare-exchange-int-relaxed.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-ztso-compare-exchange-int-release.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-ztso-compare-exchange-int-seq-cst-relaxed.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-ztso-compare-exchange-int-seq-cst.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-ztso-subword-amo-add-char-acq-rel.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-ztso-subword-amo-add-char-acquire.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-ztso-subword-amo-add-char-relaxed.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-ztso-subword-amo-add-char-release.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalrsc-ztso-subword-amo-add-char-seq-cst.c
+
+## Child Folders

@@ -1,0 +1,83 @@
+# Folder Research: sources/gcc/gcc/fortran
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 72
+- recursive_file_count: 72
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/fortran/arith.cc
+- sources/gcc/gcc/fortran/arith.h
+- sources/gcc/gcc/fortran/array.cc
+- sources/gcc/gcc/fortran/bbt.cc
+- sources/gcc/gcc/fortran/check.cc
+- sources/gcc/gcc/fortran/class.cc
+- sources/gcc/gcc/fortran/coarray.cc
+- sources/gcc/gcc/fortran/constructor.cc
+- sources/gcc/gcc/fortran/constructor.h
+- sources/gcc/gcc/fortran/convert.cc
+- sources/gcc/gcc/fortran/cpp.cc
+- sources/gcc/gcc/fortran/cpp.h
+- sources/gcc/gcc/fortran/data.cc
+- sources/gcc/gcc/fortran/data.h
+- sources/gcc/gcc/fortran/decl.cc
+- sources/gcc/gcc/fortran/dependency.cc
+- sources/gcc/gcc/fortran/dependency.h
+- sources/gcc/gcc/fortran/dump-parse-tree.cc
+- sources/gcc/gcc/fortran/error.cc
+- sources/gcc/gcc/fortran/expr.cc
+- sources/gcc/gcc/fortran/f95-lang.cc
+- sources/gcc/gcc/fortran/frontend-passes.cc
+- sources/gcc/gcc/fortran/gfc-diagnostic.def
+- sources/gcc/gcc/fortran/gfortran.h
+- sources/gcc/gcc/fortran/gfortranspec.cc
+- sources/gcc/gcc/fortran/interface.cc
+- sources/gcc/gcc/fortran/intrinsic.cc
+- sources/gcc/gcc/fortran/intrinsic.h
+- sources/gcc/gcc/fortran/io.cc
+- sources/gcc/gcc/fortran/ioparm.def
+- sources/gcc/gcc/fortran/iresolve.cc
+- sources/gcc/gcc/fortran/iso-c-binding.def
+- sources/gcc/gcc/fortran/iso-fortran-env.def
+- sources/gcc/gcc/fortran/lang-specs.h
+- sources/gcc/gcc/fortran/libgfortran.h
+- sources/gcc/gcc/fortran/match.cc
+- sources/gcc/gcc/fortran/match.h
+- sources/gcc/gcc/fortran/matchexp.cc
+- sources/gcc/gcc/fortran/mathbuiltins.def
+- sources/gcc/gcc/fortran/misc.cc
+- sources/gcc/gcc/fortran/module.cc
+- sources/gcc/gcc/fortran/openmp.cc
+- sources/gcc/gcc/fortran/options.cc
+- sources/gcc/gcc/fortran/parse.cc
+- sources/gcc/gcc/fortran/parse.h
+- sources/gcc/gcc/fortran/primary.cc
+- sources/gcc/gcc/fortran/resolve.cc
+- sources/gcc/gcc/fortran/scanner.cc
+- sources/gcc/gcc/fortran/scanner.h
+- sources/gcc/gcc/fortran/simplify.cc
+- sources/gcc/gcc/fortran/st.cc
+- sources/gcc/gcc/fortran/symbol.cc
+- sources/gcc/gcc/fortran/target-memory.cc
+- sources/gcc/gcc/fortran/target-memory.h
+- sources/gcc/gcc/fortran/trans-array.cc
+- sources/gcc/gcc/fortran/trans-array.h
+- sources/gcc/gcc/fortran/trans-common.cc
+- sources/gcc/gcc/fortran/trans-const.cc
+- sources/gcc/gcc/fortran/trans-const.h
+- sources/gcc/gcc/fortran/trans-decl.cc
+- sources/gcc/gcc/fortran/trans-expr.cc
+- sources/gcc/gcc/fortran/trans-intrinsic.cc
+- sources/gcc/gcc/fortran/trans-io.cc
+- sources/gcc/gcc/fortran/trans-openmp.cc
+- sources/gcc/gcc/fortran/trans-stmt.cc
+- sources/gcc/gcc/fortran/trans-stmt.h
+- sources/gcc/gcc/fortran/trans-types.cc
+- sources/gcc/gcc/fortran/trans-types.h
+- sources/gcc/gcc/fortran/trans.cc
+- sources/gcc/gcc/fortran/trans.h
+- sources/gcc/gcc/fortran/trigd_fe.inc
+- sources/gcc/gcc/fortran/types.def
+
+## Child Folders

@@ -1,0 +1,82 @@
+# Folder Research: sources/llvm-project/libc/test/src/stdbit
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 71
+- recursive_file_count: 71
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/libc/test/src/stdbit/CMakeLists.txt
+- sources/llvm-project/libc/test/src/stdbit/stdc_bit_ceil_uc_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_bit_ceil_ui_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_bit_ceil_ul_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_bit_ceil_ull_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_bit_ceil_us_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_bit_floor_uc_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_bit_floor_ui_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_bit_floor_ul_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_bit_floor_ull_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_bit_floor_us_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_bit_width_uc_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_bit_width_ui_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_bit_width_ul_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_bit_width_ull_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_bit_width_us_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_count_ones_uc_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_count_ones_ui_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_count_ones_ul_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_count_ones_ull_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_count_ones_us_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_count_zeros_uc_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_count_zeros_ui_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_count_zeros_ul_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_count_zeros_ull_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_count_zeros_us_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_first_leading_one_uc_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_first_leading_one_ui_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_first_leading_one_ul_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_first_leading_one_ull_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_first_leading_one_us_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_first_leading_zero_uc_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_first_leading_zero_ui_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_first_leading_zero_ul_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_first_leading_zero_ull_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_first_leading_zero_us_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_first_trailing_one_uc_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_first_trailing_one_ui_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_first_trailing_one_ul_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_first_trailing_one_ull_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_first_trailing_one_us_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_first_trailing_zero_uc_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_first_trailing_zero_ui_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_first_trailing_zero_ul_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_first_trailing_zero_ull_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_first_trailing_zero_us_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_has_single_bit_uc_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_has_single_bit_ui_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_has_single_bit_ul_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_has_single_bit_ull_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_has_single_bit_us_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_leading_ones_uc_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_leading_ones_ui_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_leading_ones_ul_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_leading_ones_ull_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_leading_ones_us_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_leading_zeros_uc_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_leading_zeros_ui_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_leading_zeros_ul_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_leading_zeros_ull_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_leading_zeros_us_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_trailing_ones_uc_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_trailing_ones_ui_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_trailing_ones_ul_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_trailing_ones_ull_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_trailing_ones_us_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_trailing_zeros_uc_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_trailing_zeros_ui_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_trailing_zeros_ul_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_trailing_zeros_ull_test.cpp
+- sources/llvm-project/libc/test/src/stdbit/stdc_trailing_zeros_us_test.cpp
+
+## Child Folders

@@ -1,0 +1,30 @@
+# Research: sources/linux/drivers/gpu/drm/amd/display/dc/hwss/dcn42/dcn42_hwseq.c
+
+## Purpose
+This file implements DCN 4.2-specific hardware sequencer behavior. It reuses many DCN 4.01 routines but adds DCN 4.2 initialization differences, reduced-memory color-management LUT handling, direct MPCC programming, hardware block power-gating decisions, root-clock control, stereo programming, DMUB hardware lock policy, and boot-time power-down handling.
+
+## Important APIs/Data Structures
+Exported APIs include `dcn42_init_hw`, `dcn42_update_mpcc`, `dcn42_program_cm_hist`, `dcn42_program_rmcm_luts`, `dcn42_set_mcm_luts`, `dcn42_hardware_release`, `dcn42_prepare_bandwidth`, `dcn42_optimize_bandwidth`, `dcn42_calc_blocks_to_gate`, `dcn42_calc_blocks_to_ungate`, `dcn42_hw_block_power_down`, `dcn42_hw_block_power_up`, `dcn42_root_clock_control`, `dcn42_setup_stereo`, `dcn42_dmub_hw_control_lock`, `dcn42_dmub_hw_control_lock_fast`, and `dcn42_power_down_on_boot`.
+
+The important structures are `struct dc`, `struct dc_state`, `struct pipe_ctx`, `struct pg_block_update`, `struct pg_cntl`, `struct dc_plane_cm`, `struct dc_rmcm_3dlut`, `struct mpc_fl_3dlut_config`, `struct mpc_tree`, `struct mpcc_blnd_cfg`, and the same display hardware resource objects used in DCN401: HUBP, DPP, MPC, OPP, timing generator, DCCG, link encoders, HPO stream encoders, DSC, HUBBUB, ABM, audio, panel control, and DMUB service.
+
+## Control Flow
+`dcn42_init_hw` follows the same broad initialization shape as DCN401: initialize clocks and DCCG, program memory low-power defaults, derive reference clocks from BIOS firmware info, initialize link encoders and active link state, enable plane power gating, blank DP displays, initialize or power down pipes based on accelerated/seamless boot conditions, initialize audio/panel/ABM blocks, enable AFMT memory and clock gating, enable HPO HW control, initialize watermarks and CRB, program request limits, query DMUB capabilities, possibly refresh bandwidth bounding boxes, initialize power-gating status, and optionally print PG debug state. Differences from DCN401 include DCN42 clock-gating register handling, request limit channel source, no minimum-clock/idle-optimization toggle in the visible init path, and PG status initialization.
+
+Color flow starts with `dcn42_set_mcm_luts`, which first calls `dcn401_set_mcm_luts` for normal movable color management, then optionally programs RMCM when `rmcm_enable` and `lut3d_dma_enable` are set. `dcn42_program_rmcm_luts` requires an allocated stream 3DLUT, programs shaper LUT state, configures MPC fast-load 3DLUT data and HUBP fast-load address/config, and powers the RMCM shaper/3DLUT block off and back on around configuration.
+
+Bandwidth transitions wrap DCN401 behavior with power-gating work. `dcn42_prepare_bandwidth` computes blocks that must be ungated for the new context, enables root clocks, powers blocks up, then calls `dcn401_prepare_bandwidth`. `dcn42_optimize_bandwidth` calls `dcn401_optimize_bandwidth`, computes blocks that can be gated, powers unused blocks down, disables root clocks, and emits PG debug logs before and after. `dcn42_calc_blocks_to_ungate` marks newly needed or changed pipe resources and global display/link domains, while `dcn42_calc_blocks_to_gate` marks unused resources based on the target context and active links.
+
+Power control is split into block PG and clock control. `dcn42_hw_block_power_up` enables IO/DC domains, DIO, plane/OTG, DSC blocks, DCHUBBUB memory, HUBP/DPP pairs, and HPO according to `pg_block_update`. `dcn42_hw_block_power_down` performs the inverse for unused HPO, HUBP/DPP pairs, memory, DSC, plane/OTG, DIO, and IO clock domains, with `ignore_pg` and missing `pg_cntl` as early exits. `dcn42_root_clock_control` turns DPP, DP stream, PHY symbol, and DSC clocks on before power-up and off after power-down.
+
+## Dependencies
+The file includes DC core/resource headers, DCCG, DCE HW sequence, DCN30 color helpers, ABM, HUBP, DCHUBBUB, timing generator, OPP, IPP, MPC, MCIF writeback, DMUB service, link HWSS/service, DPCD, DCN401 HW sequence, DCN42 resources, clock manager, DSC, DMUB lock manager, DCN10/20/35 helpers, state/stream private headers, and DIO headers. It depends on DCN401 implementations for shared stream, bandwidth, gamut, cursor, link, and FAMS behavior.
+
+## Integration Points
+`dcn42_init.c` installs these DCN42-specific routines into the hardware sequencer tables and combines them with many DCN401 and older-generation callbacks. The file integrates with `pg_cntl` for driver-managed power gating, DCCG for DSC/root clock operations, DMUB for capability discovery and HW locks, stream-private helpers for RMCM 3DLUT allocation, link services for DP/HPO state, and DCN401 for common sequencing. The debug PG print helper uses `dc->debug.enable_pg_cntl_debug_logs` and `pg_cntl->funcs->print_pg_status`.
+
+## Risks
+Driver power gating is the largest DCN42-specific risk. Incorrect gate/ungate masks can power down active HUBP/DPP/DSC/HPO/DIO resources or fail to power up resources before programming. `dcn42_calc_blocks_to_gate` and `dcn42_calc_blocks_to_ungate` rely on pipe/resource instance consistency and active-link state. RMCM programming assumes DMA 3DLUT use, an allocated stream RMCM 3DLUT, and required MPC/HUBP hooks; missing support returns false or skips programming. MPCC programming uses HUBP instance as MPCC ID and carries an explicit hibernate/resume TODO. DMUB HW locking has broader context requirements than DCN401 because PSR/Replay checks may require locks even when FAMS2 and cursor offload are disabled.
+
+## Test/Build Signals
+Build signals include successful compilation with DCN42 resource definitions, PG enums, RMCM MPC function tables, and inherited DCN401 symbols. Runtime signals include boot/resume initialization, PG status debug output, successful power-up before new pipe/stream allocation, power-down after unused resources, HPO/DP stream operation, RMCM 3DLUT DMA programming, CM histogram programming, stereo modes, headless boot power-down, and absence of underflow or hangs during bandwidth optimize/prepare transitions.

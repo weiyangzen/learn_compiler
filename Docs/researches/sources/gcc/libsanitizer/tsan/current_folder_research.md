@@ -1,0 +1,83 @@
+# Folder Research: sources/gcc/libsanitizer/tsan
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 72
+- recursive_file_count: 72
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/libsanitizer/tsan/Makefile.am
+- sources/gcc/libsanitizer/tsan/Makefile.in
+- sources/gcc/libsanitizer/tsan/tsan_debugging.cpp
+- sources/gcc/libsanitizer/tsan/tsan_defs.h
+- sources/gcc/libsanitizer/tsan/tsan_dense_alloc.h
+- sources/gcc/libsanitizer/tsan/tsan_dispatch_defs.h
+- sources/gcc/libsanitizer/tsan/tsan_external.cpp
+- sources/gcc/libsanitizer/tsan/tsan_fd.cpp
+- sources/gcc/libsanitizer/tsan/tsan_fd.h
+- sources/gcc/libsanitizer/tsan/tsan_flags.cpp
+- sources/gcc/libsanitizer/tsan/tsan_flags.h
+- sources/gcc/libsanitizer/tsan/tsan_flags.inc
+- sources/gcc/libsanitizer/tsan/tsan_ignoreset.cpp
+- sources/gcc/libsanitizer/tsan/tsan_ignoreset.h
+- sources/gcc/libsanitizer/tsan/tsan_ilist.h
+- sources/gcc/libsanitizer/tsan/tsan_interceptors.h
+- sources/gcc/libsanitizer/tsan/tsan_interceptors_libdispatch.cpp
+- sources/gcc/libsanitizer/tsan/tsan_interceptors_mac.cpp
+- sources/gcc/libsanitizer/tsan/tsan_interceptors_mach_vm.cpp
+- sources/gcc/libsanitizer/tsan/tsan_interceptors_memintrinsics.cpp
+- sources/gcc/libsanitizer/tsan/tsan_interceptors_posix.cpp
+- sources/gcc/libsanitizer/tsan/tsan_interface.cpp
+- sources/gcc/libsanitizer/tsan/tsan_interface.h
+- sources/gcc/libsanitizer/tsan/tsan_interface.inc
+- sources/gcc/libsanitizer/tsan/tsan_interface_ann.cpp
+- sources/gcc/libsanitizer/tsan/tsan_interface_ann.h
+- sources/gcc/libsanitizer/tsan/tsan_interface_atomic.cpp
+- sources/gcc/libsanitizer/tsan/tsan_interface_java.cpp
+- sources/gcc/libsanitizer/tsan/tsan_interface_java.h
+- sources/gcc/libsanitizer/tsan/tsan_malloc_mac.cpp
+- sources/gcc/libsanitizer/tsan/tsan_md5.cpp
+- sources/gcc/libsanitizer/tsan/tsan_mman.cpp
+- sources/gcc/libsanitizer/tsan/tsan_mman.h
+- sources/gcc/libsanitizer/tsan/tsan_mutexset.cpp
+- sources/gcc/libsanitizer/tsan/tsan_mutexset.h
+- sources/gcc/libsanitizer/tsan/tsan_new_delete.cpp
+- sources/gcc/libsanitizer/tsan/tsan_platform.h
+- sources/gcc/libsanitizer/tsan/tsan_platform_linux.cpp
+- sources/gcc/libsanitizer/tsan/tsan_platform_mac.cpp
+- sources/gcc/libsanitizer/tsan/tsan_platform_posix.cpp
+- sources/gcc/libsanitizer/tsan/tsan_platform_windows.cpp
+- sources/gcc/libsanitizer/tsan/tsan_ppc_regs.h
+- sources/gcc/libsanitizer/tsan/tsan_preinit.cpp
+- sources/gcc/libsanitizer/tsan/tsan_report.cpp
+- sources/gcc/libsanitizer/tsan/tsan_report.h
+- sources/gcc/libsanitizer/tsan/tsan_rtl.cpp
+- sources/gcc/libsanitizer/tsan/tsan_rtl.h
+- sources/gcc/libsanitizer/tsan/tsan_rtl_aarch64.S
+- sources/gcc/libsanitizer/tsan/tsan_rtl_access.cpp
+- sources/gcc/libsanitizer/tsan/tsan_rtl_amd64.S
+- sources/gcc/libsanitizer/tsan/tsan_rtl_loongarch64.S
+- sources/gcc/libsanitizer/tsan/tsan_rtl_mips64.S
+- sources/gcc/libsanitizer/tsan/tsan_rtl_mutex.cpp
+- sources/gcc/libsanitizer/tsan/tsan_rtl_ppc64.S
+- sources/gcc/libsanitizer/tsan/tsan_rtl_proc.cpp
+- sources/gcc/libsanitizer/tsan/tsan_rtl_report.cpp
+- sources/gcc/libsanitizer/tsan/tsan_rtl_riscv64.S
+- sources/gcc/libsanitizer/tsan/tsan_rtl_s390x.S
+- sources/gcc/libsanitizer/tsan/tsan_rtl_thread.cpp
+- sources/gcc/libsanitizer/tsan/tsan_shadow.h
+- sources/gcc/libsanitizer/tsan/tsan_spinlock_defs_mac.h
+- sources/gcc/libsanitizer/tsan/tsan_stack_trace.cpp
+- sources/gcc/libsanitizer/tsan/tsan_stack_trace.h
+- sources/gcc/libsanitizer/tsan/tsan_suppressions.cpp
+- sources/gcc/libsanitizer/tsan/tsan_suppressions.h
+- sources/gcc/libsanitizer/tsan/tsan_symbolize.cpp
+- sources/gcc/libsanitizer/tsan/tsan_symbolize.h
+- sources/gcc/libsanitizer/tsan/tsan_sync.cpp
+- sources/gcc/libsanitizer/tsan/tsan_sync.h
+- sources/gcc/libsanitizer/tsan/tsan_trace.h
+- sources/gcc/libsanitizer/tsan/tsan_vector_clock.cpp
+- sources/gcc/libsanitizer/tsan/tsan_vector_clock.h
+
+## Child Folders

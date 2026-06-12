@@ -1,0 +1,95 @@
+# Folder Research: sources/rust/tests/ui/structs
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 82
+- recursive_file_count: 102
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/rust/tests/ui/structs/basic-newtype-pattern.rs
+- sources/rust/tests/ui/structs/btree-struct-usage-8044.rs
+- sources/rust/tests/ui/structs/cross-crate-newtype-struct-pat.rs
+- sources/rust/tests/ui/structs/default-field-values-non_exhaustive.rs
+- sources/rust/tests/ui/structs/destructuring-struct-type-inference-8783.rs
+- sources/rust/tests/ui/structs/destructuring-struct-with-dtor-6344.rs
+- sources/rust/tests/ui/structs/field-destruction-order.rs
+- sources/rust/tests/ui/structs/field-implied-unsizing-wfcheck.rs
+- sources/rust/tests/ui/structs/ice-line-bounds-issue-148684.rs
+- sources/rust/tests/ui/structs/ice-struct-tail-normalization-113272.rs
+- sources/rust/tests/ui/structs/ident-from-macro-expansion.rs
+- sources/rust/tests/ui/structs/incomplete-fn-in-struct-definition.rs
+- sources/rust/tests/ui/structs/invalid-self-constructor-56835.rs
+- sources/rust/tests/ui/structs/issue-80853.rs
+- sources/rust/tests/ui/structs/large-records.rs
+- sources/rust/tests/ui/structs/manual-default-impl-could-be-derived.rs
+- sources/rust/tests/ui/structs/method-chain-expression-failure.rs
+- sources/rust/tests/ui/structs/module-qualified-struct-destructure.rs
+- sources/rust/tests/ui/structs/multi-line-fru-suggestion.rs
+- sources/rust/tests/ui/structs/mutable-unit-struct-borrow-11267.rs
+- sources/rust/tests/ui/structs/newtype-struct-drop-run.rs
+- sources/rust/tests/ui/structs/newtype-struct-with-dtor.rs
+- sources/rust/tests/ui/structs/newtype-struct-xc-2.rs
+- sources/rust/tests/ui/structs/newtype-struct-xc.rs
+- sources/rust/tests/ui/structs/nonexistent-struct-field-error-5439.rs
+- sources/rust/tests/ui/structs/parse-error-with-type-param.rs
+- sources/rust/tests/ui/structs/rec-align-u32.rs
+- sources/rust/tests/ui/structs/rec-align-u64.rs
+- sources/rust/tests/ui/structs/rhs-type.rs
+- sources/rust/tests/ui/structs/struct-base-wrong-type.rs
+- sources/rust/tests/ui/structs/struct-construct-with-call-issue-138931.rs
+- sources/rust/tests/ui/structs/struct-duplicate-comma.rs
+- sources/rust/tests/ui/structs/struct-field-access-errors-24365.rs
+- sources/rust/tests/ui/structs/struct-field-cfg.rs
+- sources/rust/tests/ui/structs/struct-field-init-syntax.rs
+- sources/rust/tests/ui/structs/struct-field-privacy.rs
+- sources/rust/tests/ui/structs/struct-fields-decl-dupe.rs
+- sources/rust/tests/ui/structs/struct-fields-dupe.rs
+- sources/rust/tests/ui/structs/struct-fields-hints-no-dupe.rs
+- sources/rust/tests/ui/structs/struct-fields-hints.rs
+- sources/rust/tests/ui/structs/struct-fields-missing.rs
+- sources/rust/tests/ui/structs/struct-fields-shorthand-unresolved.rs
+- sources/rust/tests/ui/structs/struct-fields-shorthand.rs
+- sources/rust/tests/ui/structs/struct-fields-too-many.rs
+- sources/rust/tests/ui/structs/struct-fields-typo.rs
+- sources/rust/tests/ui/structs/struct-fn-in-definition.rs
+- sources/rust/tests/ui/structs/struct-lit-functional-no-fields.rs
+- sources/rust/tests/ui/structs/struct-literal-dtor.rs
+- sources/rust/tests/ui/structs/struct-missing-comma.rs
+- sources/rust/tests/ui/structs/struct-new-as-field-name.rs
+- sources/rust/tests/ui/structs/struct-order-of-eval-1.rs
+- sources/rust/tests/ui/structs/struct-order-of-eval-2.rs
+- sources/rust/tests/ui/structs/struct-order-of-eval-3.rs
+- sources/rust/tests/ui/structs/struct-order-of-eval-4.rs
+- sources/rust/tests/ui/structs/struct-partial-move-1.rs
+- sources/rust/tests/ui/structs/struct-partial-move-2.rs
+- sources/rust/tests/ui/structs/struct-pat-derived-error.rs
+- sources/rust/tests/ui/structs/struct-pat-unmentioned-tuple-indices.rs
+- sources/rust/tests/ui/structs/struct-path-alias-bounds.rs
+- sources/rust/tests/ui/structs/struct-path-associated-type-2.rs
+- sources/rust/tests/ui/structs/struct-path-associated-type.rs
+- sources/rust/tests/ui/structs/struct-path-self-2.rs
+- sources/rust/tests/ui/structs/struct-path-self-type-mismatch.rs
+- sources/rust/tests/ui/structs/struct-path-self.rs
+- sources/rust/tests/ui/structs/struct-pattern-matching.rs
+- sources/rust/tests/ui/structs/struct-record-suggestion.rs
+- sources/rust/tests/ui/structs/struct-size-with-drop-2895.rs
+- sources/rust/tests/ui/structs/struct-update-syntax-2463.rs
+- sources/rust/tests/ui/structs/struct-variant-field-visibility.rs
+- sources/rust/tests/ui/structs/struct-variant-privacy-xc.rs
+- sources/rust/tests/ui/structs/struct-variant-privacy.rs
+- sources/rust/tests/ui/structs/structure-constructor-type-mismatch.rs
+- sources/rust/tests/ui/structs/suggest-private-fields.rs
+- sources/rust/tests/ui/structs/suggest-replacing-field-when-specifying-same-type.rs
+- sources/rust/tests/ui/structs/syntax-error-not-missing-field.rs
+- sources/rust/tests/ui/structs/trie-node-structure-usage-3389.rs
+- sources/rust/tests/ui/structs/tuple-struct-field-naming-47073.rs
+- sources/rust/tests/ui/structs/uninstantiable-struct.rs
+- sources/rust/tests/ui/structs/unit-like-struct-drop-run.rs
+- sources/rust/tests/ui/structs/unit-like-struct.rs
+- sources/rust/tests/ui/structs/unresolved-struct-with-fru.rs
+- sources/rust/tests/ui/structs/variant-structs-trivial.rs
+
+## Child Folders
+- auxiliary
+- default-field-values

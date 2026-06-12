@@ -1,0 +1,108 @@
+# Folder Research: sources/llvm-project/libcxx/include/__cxx03/__algorithm
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 97
+- recursive_file_count: 97
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/adjacent_find.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/all_of.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/any_of.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/binary_search.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/comp.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/comp_ref_type.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/copy.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/copy_backward.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/copy_if.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/copy_move_common.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/copy_n.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/count.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/count_if.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/equal.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/equal_range.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/fill.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/fill_n.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/find.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/find_end.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/find_first_of.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/find_if.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/find_if_not.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/find_segment_if.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/for_each.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/for_each_segment.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/generate.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/generate_n.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/half_positive.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/includes.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/inplace_merge.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/is_heap.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/is_heap_until.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/is_partitioned.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/is_permutation.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/is_sorted.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/is_sorted_until.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/iter_swap.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/iterator_operations.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/lexicographical_compare.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/lower_bound.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/make_heap.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/make_projected.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/max.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/max_element.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/merge.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/min.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/min_element.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/minmax.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/minmax_element.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/mismatch.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/move.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/move_backward.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/next_permutation.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/none_of.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/nth_element.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/partial_sort.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/partial_sort_copy.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/partition.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/partition_copy.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/partition_point.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/pop_heap.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/prev_permutation.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/push_heap.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/remove.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/remove_copy.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/remove_copy_if.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/remove_if.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/replace.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/replace_copy.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/replace_copy_if.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/replace_if.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/reverse.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/reverse_copy.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/rotate.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/rotate_copy.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/search.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/search_n.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/set_difference.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/set_intersection.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/set_symmetric_difference.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/set_union.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/shuffle.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/sift_down.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/simd_utils.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/sort.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/sort_heap.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/stable_partition.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/stable_sort.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/swap_ranges.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/three_way_comp_ref_type.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/transform.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/uniform_random_bit_generator_adaptor.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/unique.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/unique_copy.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/unwrap_iter.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/unwrap_range.h
+- sources/llvm-project/libcxx/include/__cxx03/__algorithm/upper_bound.h
+
+## Child Folders

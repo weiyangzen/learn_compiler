@@ -1,0 +1,108 @@
+# Folder Research: sources/musl/include
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 91
+- recursive_file_count: 183
+- direct_child_folder_count: 6
+
+## Direct Files
+- sources/musl/include/aio.h
+- sources/musl/include/alloca.h
+- sources/musl/include/ar.h
+- sources/musl/include/assert.h
+- sources/musl/include/byteswap.h
+- sources/musl/include/complex.h
+- sources/musl/include/cpio.h
+- sources/musl/include/crypt.h
+- sources/musl/include/ctype.h
+- sources/musl/include/dirent.h
+- sources/musl/include/dlfcn.h
+- sources/musl/include/elf.h
+- sources/musl/include/endian.h
+- sources/musl/include/err.h
+- sources/musl/include/errno.h
+- sources/musl/include/fcntl.h
+- sources/musl/include/features.h
+- sources/musl/include/fenv.h
+- sources/musl/include/float.h
+- sources/musl/include/fmtmsg.h
+- sources/musl/include/fnmatch.h
+- sources/musl/include/ftw.h
+- sources/musl/include/getopt.h
+- sources/musl/include/glob.h
+- sources/musl/include/grp.h
+- sources/musl/include/iconv.h
+- sources/musl/include/ifaddrs.h
+- sources/musl/include/inttypes.h
+- sources/musl/include/iso646.h
+- sources/musl/include/langinfo.h
+- sources/musl/include/lastlog.h
+- sources/musl/include/libgen.h
+- sources/musl/include/libintl.h
+- sources/musl/include/limits.h
+- sources/musl/include/link.h
+- sources/musl/include/locale.h
+- sources/musl/include/malloc.h
+- sources/musl/include/math.h
+- sources/musl/include/memory.h
+- sources/musl/include/mntent.h
+- sources/musl/include/monetary.h
+- sources/musl/include/mqueue.h
+- sources/musl/include/netdb.h
+- sources/musl/include/nl_types.h
+- sources/musl/include/paths.h
+- sources/musl/include/poll.h
+- sources/musl/include/pthread.h
+- sources/musl/include/pty.h
+- sources/musl/include/pwd.h
+- sources/musl/include/regex.h
+- sources/musl/include/resolv.h
+- sources/musl/include/sched.h
+- sources/musl/include/search.h
+- sources/musl/include/semaphore.h
+- sources/musl/include/setjmp.h
+- sources/musl/include/shadow.h
+- sources/musl/include/signal.h
+- sources/musl/include/spawn.h
+- sources/musl/include/stdalign.h
+- sources/musl/include/stdarg.h
+- sources/musl/include/stdbool.h
+- sources/musl/include/stdc-predef.h
+- sources/musl/include/stddef.h
+- sources/musl/include/stdint.h
+- sources/musl/include/stdio.h
+- sources/musl/include/stdio_ext.h
+- sources/musl/include/stdlib.h
+- sources/musl/include/stdnoreturn.h
+- sources/musl/include/string.h
+- sources/musl/include/strings.h
+- sources/musl/include/stropts.h
+- sources/musl/include/syscall.h
+- sources/musl/include/sysexits.h
+- sources/musl/include/syslog.h
+- sources/musl/include/tar.h
+- sources/musl/include/termios.h
+- sources/musl/include/tgmath.h
+- sources/musl/include/threads.h
+- sources/musl/include/time.h
+- sources/musl/include/uchar.h
+- sources/musl/include/ucontext.h
+- sources/musl/include/ulimit.h
+- sources/musl/include/unistd.h
+- sources/musl/include/utime.h
+- sources/musl/include/utmp.h
+- sources/musl/include/utmpx.h
+- sources/musl/include/values.h
+- sources/musl/include/wait.h
+- sources/musl/include/wchar.h
+- sources/musl/include/wctype.h
+- sources/musl/include/wordexp.h
+
+## Child Folders
+- arpa
+- net
+- netinet
+- netpacket
+- scsi
+- sys

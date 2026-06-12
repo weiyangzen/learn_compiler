@@ -1,0 +1,85 @@
+# Folder Research: sources/rust/tests/ui/structs-enums
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 71
+- recursive_file_count: 87
+- direct_child_folder_count: 3
+
+## Direct Files
+- sources/rust/tests/ui/structs-enums/align-enum.rs
+- sources/rust/tests/ui/structs-enums/align-struct.rs
+- sources/rust/tests/ui/structs-enums/borrow-tuple-fields.rs
+- sources/rust/tests/ui/structs-enums/class-dtor.rs
+- sources/rust/tests/ui/structs-enums/class-impl-very-parameterized-trait.rs
+- sources/rust/tests/ui/structs-enums/class-poly-methods-cross-crate.rs
+- sources/rust/tests/ui/structs-enums/class-poly-methods.rs
+- sources/rust/tests/ui/structs-enums/class-typarams.rs
+- sources/rust/tests/ui/structs-enums/classes-cross-crate.rs
+- sources/rust/tests/ui/structs-enums/classes-self-referential.rs
+- sources/rust/tests/ui/structs-enums/codegen-tag-static-padding.rs
+- sources/rust/tests/ui/structs-enums/compare-generic-enums.rs
+- sources/rust/tests/ui/structs-enums/discrim-explicit-23030.rs
+- sources/rust/tests/ui/structs-enums/empty-struct-braces.rs
+- sources/rust/tests/ui/structs-enums/empty-tag.rs
+- sources/rust/tests/ui/structs-enums/enum-alignment.rs
+- sources/rust/tests/ui/structs-enums/enum-discr.rs
+- sources/rust/tests/ui/structs-enums/enum-discrim-autosizing.rs
+- sources/rust/tests/ui/structs-enums/enum-export-inheritance.rs
+- sources/rust/tests/ui/structs-enums/enum-layout-optimization.rs
+- sources/rust/tests/ui/structs-enums/enum-non-c-like-repr-c-and-int.rs
+- sources/rust/tests/ui/structs-enums/enum-non-c-like-repr-c.rs
+- sources/rust/tests/ui/structs-enums/enum-non-c-like-repr-int.rs
+- sources/rust/tests/ui/structs-enums/enum-null-pointer-opt.rs
+- sources/rust/tests/ui/structs-enums/enum-nullable-const-null-with-fields.rs
+- sources/rust/tests/ui/structs-enums/enum-vec-initializer.rs
+- sources/rust/tests/ui/structs-enums/expr-if-struct.rs
+- sources/rust/tests/ui/structs-enums/expr-match-struct.rs
+- sources/rust/tests/ui/structs-enums/foreign-struct.rs
+- sources/rust/tests/ui/structs-enums/functional-struct-upd.rs
+- sources/rust/tests/ui/structs-enums/issue-103869.rs
+- sources/rust/tests/ui/structs-enums/issue-1701.rs
+- sources/rust/tests/ui/structs-enums/issue-2718-a.rs
+- sources/rust/tests/ui/structs-enums/issue-3008-1.rs
+- sources/rust/tests/ui/structs-enums/issue-3008-2.rs
+- sources/rust/tests/ui/structs-enums/issue-3008-3.rs
+- sources/rust/tests/ui/structs-enums/issue-38002.rs
+- sources/rust/tests/ui/structs-enums/issue-50731.rs
+- sources/rust/tests/ui/structs-enums/ivec-tag.rs
+- sources/rust/tests/ui/structs-enums/multiple-reprs.rs
+- sources/rust/tests/ui/structs-enums/nested-enum-same-names.rs
+- sources/rust/tests/ui/structs-enums/nonzero-enum.rs
+- sources/rust/tests/ui/structs-enums/numeric-fields.rs
+- sources/rust/tests/ui/structs-enums/rec-extend.rs
+- sources/rust/tests/ui/structs-enums/rec-tup.rs
+- sources/rust/tests/ui/structs-enums/rec.rs
+- sources/rust/tests/ui/structs-enums/record-pat.rs
+- sources/rust/tests/ui/structs-enums/resource-in-struct.rs
+- sources/rust/tests/ui/structs-enums/simple-generic-tag.rs
+- sources/rust/tests/ui/structs-enums/simple-match-generic-tag.rs
+- sources/rust/tests/ui/structs-enums/small-enum-range-edge.rs
+- sources/rust/tests/ui/structs-enums/small-enums-with-fields.rs
+- sources/rust/tests/ui/structs-enums/struct-aliases-xcrate.rs
+- sources/rust/tests/ui/structs-enums/struct-aliases.rs
+- sources/rust/tests/ui/structs-enums/struct-destructuring-cross-crate.rs
+- sources/rust/tests/ui/structs-enums/struct-enum-ignoring-field-with-underscore.rs
+- sources/rust/tests/ui/structs-enums/struct-field-shorthand.rs
+- sources/rust/tests/ui/structs-enums/struct_variant_xc.rs
+- sources/rust/tests/ui/structs-enums/struct_variant_xc_match.rs
+- sources/rust/tests/ui/structs-enums/tag-align-dyn-u64.rs
+- sources/rust/tests/ui/structs-enums/tag-align-dyn-variants.rs
+- sources/rust/tests/ui/structs-enums/tag-align-shape.rs
+- sources/rust/tests/ui/structs-enums/tag-align-u64.rs
+- sources/rust/tests/ui/structs-enums/tag-disr-val-shape.rs
+- sources/rust/tests/ui/structs-enums/tag-exports.rs
+- sources/rust/tests/ui/structs-enums/tag-in-block.rs
+- sources/rust/tests/ui/structs-enums/tag-variant-disr-val.rs
+- sources/rust/tests/ui/structs-enums/tag.rs
+- sources/rust/tests/ui/structs-enums/tuple-struct-constructor-pointer.rs
+- sources/rust/tests/ui/structs-enums/tuple-struct-destructuring.rs
+- sources/rust/tests/ui/structs-enums/type-sizes.rs
+
+## Child Folders
+- auxiliary
+- enum-rec
+- struct-rec

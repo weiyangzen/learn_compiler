@@ -1,0 +1,97 @@
+# Folder Research: sources/llvm-project/libc/src/stdio
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 80
+- recursive_file_count: 242
+- direct_child_folder_count: 6
+
+## Direct Files
+- sources/llvm-project/libc/src/stdio/CMakeLists.txt
+- sources/llvm-project/libc/src/stdio/asprintf.cpp
+- sources/llvm-project/libc/src/stdio/asprintf.h
+- sources/llvm-project/libc/src/stdio/asprintf_modular.cpp
+- sources/llvm-project/libc/src/stdio/clearerr.h
+- sources/llvm-project/libc/src/stdio/clearerr_unlocked.h
+- sources/llvm-project/libc/src/stdio/fclose.h
+- sources/llvm-project/libc/src/stdio/fdopen.h
+- sources/llvm-project/libc/src/stdio/feof.h
+- sources/llvm-project/libc/src/stdio/feof_unlocked.h
+- sources/llvm-project/libc/src/stdio/ferror.h
+- sources/llvm-project/libc/src/stdio/ferror_unlocked.h
+- sources/llvm-project/libc/src/stdio/fflush.h
+- sources/llvm-project/libc/src/stdio/fgetc.h
+- sources/llvm-project/libc/src/stdio/fgetc_unlocked.h
+- sources/llvm-project/libc/src/stdio/fgets.h
+- sources/llvm-project/libc/src/stdio/fileno.h
+- sources/llvm-project/libc/src/stdio/flockfile.cpp
+- sources/llvm-project/libc/src/stdio/flockfile.h
+- sources/llvm-project/libc/src/stdio/fopen.h
+- sources/llvm-project/libc/src/stdio/fopencookie.cpp
+- sources/llvm-project/libc/src/stdio/fopencookie.h
+- sources/llvm-project/libc/src/stdio/fprintf.h
+- sources/llvm-project/libc/src/stdio/fputc.h
+- sources/llvm-project/libc/src/stdio/fputs.h
+- sources/llvm-project/libc/src/stdio/fread.h
+- sources/llvm-project/libc/src/stdio/fread_unlocked.h
+- sources/llvm-project/libc/src/stdio/fscanf.h
+- sources/llvm-project/libc/src/stdio/fseek.h
+- sources/llvm-project/libc/src/stdio/fseeko.h
+- sources/llvm-project/libc/src/stdio/ftell.h
+- sources/llvm-project/libc/src/stdio/ftello.h
+- sources/llvm-project/libc/src/stdio/funlockfile.cpp
+- sources/llvm-project/libc/src/stdio/funlockfile.h
+- sources/llvm-project/libc/src/stdio/fwrite.h
+- sources/llvm-project/libc/src/stdio/fwrite_unlocked.h
+- sources/llvm-project/libc/src/stdio/getc.h
+- sources/llvm-project/libc/src/stdio/getc_unlocked.h
+- sources/llvm-project/libc/src/stdio/getchar.h
+- sources/llvm-project/libc/src/stdio/getchar_unlocked.h
+- sources/llvm-project/libc/src/stdio/perror.h
+- sources/llvm-project/libc/src/stdio/printf.h
+- sources/llvm-project/libc/src/stdio/putc.h
+- sources/llvm-project/libc/src/stdio/putchar.h
+- sources/llvm-project/libc/src/stdio/puts.h
+- sources/llvm-project/libc/src/stdio/remove.h
+- sources/llvm-project/libc/src/stdio/rename.h
+- sources/llvm-project/libc/src/stdio/rewind.h
+- sources/llvm-project/libc/src/stdio/scanf.h
+- sources/llvm-project/libc/src/stdio/setbuf.cpp
+- sources/llvm-project/libc/src/stdio/setbuf.h
+- sources/llvm-project/libc/src/stdio/setvbuf.cpp
+- sources/llvm-project/libc/src/stdio/setvbuf.h
+- sources/llvm-project/libc/src/stdio/snprintf.cpp
+- sources/llvm-project/libc/src/stdio/snprintf.h
+- sources/llvm-project/libc/src/stdio/snprintf_modular.cpp
+- sources/llvm-project/libc/src/stdio/sprintf.cpp
+- sources/llvm-project/libc/src/stdio/sprintf.h
+- sources/llvm-project/libc/src/stdio/sprintf_modular.cpp
+- sources/llvm-project/libc/src/stdio/sscanf.cpp
+- sources/llvm-project/libc/src/stdio/sscanf.h
+- sources/llvm-project/libc/src/stdio/stderr.h
+- sources/llvm-project/libc/src/stdio/stdin.h
+- sources/llvm-project/libc/src/stdio/stdout.h
+- sources/llvm-project/libc/src/stdio/ungetc.h
+- sources/llvm-project/libc/src/stdio/vasprintf.cpp
+- sources/llvm-project/libc/src/stdio/vasprintf.h
+- sources/llvm-project/libc/src/stdio/vasprintf_modular.cpp
+- sources/llvm-project/libc/src/stdio/vfprintf.h
+- sources/llvm-project/libc/src/stdio/vfscanf.h
+- sources/llvm-project/libc/src/stdio/vprintf.h
+- sources/llvm-project/libc/src/stdio/vscanf.h
+- sources/llvm-project/libc/src/stdio/vsnprintf.cpp
+- sources/llvm-project/libc/src/stdio/vsnprintf.h
+- sources/llvm-project/libc/src/stdio/vsnprintf_modular.cpp
+- sources/llvm-project/libc/src/stdio/vsprintf.cpp
+- sources/llvm-project/libc/src/stdio/vsprintf.h
+- sources/llvm-project/libc/src/stdio/vsprintf_modular.cpp
+- sources/llvm-project/libc/src/stdio/vsscanf.cpp
+- sources/llvm-project/libc/src/stdio/vsscanf.h
+
+## Child Folders
+- baremetal
+- generic
+- gpu
+- linux
+- printf_core
+- scanf_core

@@ -1,0 +1,102 @@
+# Folder Research: sources/gcc/gcc/config/aarch64
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 90
+- recursive_file_count: 124
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/gcc/gcc/config/aarch64/aarch64-abi-ms-protos.h
+- sources/gcc/gcc/config/aarch64/aarch64-abi-ms.cc
+- sources/gcc/gcc/config/aarch64/aarch64-abi-ms.h
+- sources/gcc/gcc/config/aarch64/aarch64-arches.def
+- sources/gcc/gcc/config/aarch64/aarch64-builtin-pairs.def
+- sources/gcc/gcc/config/aarch64/aarch64-builtins.cc
+- sources/gcc/gcc/config/aarch64/aarch64-builtins.h
+- sources/gcc/gcc/config/aarch64/aarch64-c.cc
+- sources/gcc/gcc/config/aarch64/aarch64-coff.h
+- sources/gcc/gcc/config/aarch64/aarch64-cores.def
+- sources/gcc/gcc/config/aarch64/aarch64-cost-tables.h
+- sources/gcc/gcc/config/aarch64/aarch64-d.cc
+- sources/gcc/gcc/config/aarch64/aarch64-d.h
+- sources/gcc/gcc/config/aarch64/aarch64-early-ra.cc
+- sources/gcc/gcc/config/aarch64/aarch64-elf-metadata.cc
+- sources/gcc/gcc/config/aarch64/aarch64-elf-metadata.h
+- sources/gcc/gcc/config/aarch64/aarch64-elf-raw.h
+- sources/gcc/gcc/config/aarch64/aarch64-elf.h
+- sources/gcc/gcc/config/aarch64/aarch64-errata.h
+- sources/gcc/gcc/config/aarch64/aarch64-feature-deps.h
+- sources/gcc/gcc/config/aarch64/aarch64-freebsd.h
+- sources/gcc/gcc/config/aarch64/aarch64-fusion-pairs.def
+- sources/gcc/gcc/config/aarch64/aarch64-generate-json-tuning-routines.py
+- sources/gcc/gcc/config/aarch64/aarch64-gnu.h
+- sources/gcc/gcc/config/aarch64/aarch64-isa-modes.def
+- sources/gcc/gcc/config/aarch64/aarch64-json-schema.h
+- sources/gcc/gcc/config/aarch64/aarch64-json-tunings-parser-generated.inc
+- sources/gcc/gcc/config/aarch64/aarch64-json-tunings-parser.cc
+- sources/gcc/gcc/config/aarch64/aarch64-json-tunings-parser.h
+- sources/gcc/gcc/config/aarch64/aarch64-json-tunings-printer-generated.inc
+- sources/gcc/gcc/config/aarch64/aarch64-json-tunings-printer.cc
+- sources/gcc/gcc/config/aarch64/aarch64-json-tunings-printer.h
+- sources/gcc/gcc/config/aarch64/aarch64-ldp-fusion.cc
+- sources/gcc/gcc/config/aarch64/aarch64-linux.h
+- sources/gcc/gcc/config/aarch64/aarch64-modes.def
+- sources/gcc/gcc/config/aarch64/aarch64-narrow-gp-writes.cc
+- sources/gcc/gcc/config/aarch64/aarch64-neon-sve-bridge-builtins.def
+- sources/gcc/gcc/config/aarch64/aarch64-netbsd.h
+- sources/gcc/gcc/config/aarch64/aarch64-option-extensions.def
+- sources/gcc/gcc/config/aarch64/aarch64-opts.h
+- sources/gcc/gcc/config/aarch64/aarch64-passes.def
+- sources/gcc/gcc/config/aarch64/aarch64-protos.h
+- sources/gcc/gcc/config/aarch64/aarch64-sched-dispatch.cc
+- sources/gcc/gcc/config/aarch64/aarch64-sched-dispatch.h
+- sources/gcc/gcc/config/aarch64/aarch64-simd-builtin-types.def
+- sources/gcc/gcc/config/aarch64/aarch64-simd-builtins.def
+- sources/gcc/gcc/config/aarch64/aarch64-simd-pragma-builtins.def
+- sources/gcc/gcc/config/aarch64/aarch64-speculation.cc
+- sources/gcc/gcc/config/aarch64/aarch64-sve-builtins-base.cc
+- sources/gcc/gcc/config/aarch64/aarch64-sve-builtins-base.def
+- sources/gcc/gcc/config/aarch64/aarch64-sve-builtins-base.h
+- sources/gcc/gcc/config/aarch64/aarch64-sve-builtins-functions.h
+- sources/gcc/gcc/config/aarch64/aarch64-sve-builtins-shapes.cc
+- sources/gcc/gcc/config/aarch64/aarch64-sve-builtins-shapes.h
+- sources/gcc/gcc/config/aarch64/aarch64-sve-builtins-sme.cc
+- sources/gcc/gcc/config/aarch64/aarch64-sve-builtins-sme.def
+- sources/gcc/gcc/config/aarch64/aarch64-sve-builtins-sme.h
+- sources/gcc/gcc/config/aarch64/aarch64-sve-builtins-sve2.cc
+- sources/gcc/gcc/config/aarch64/aarch64-sve-builtins-sve2.def
+- sources/gcc/gcc/config/aarch64/aarch64-sve-builtins-sve2.h
+- sources/gcc/gcc/config/aarch64/aarch64-sve-builtins.cc
+- sources/gcc/gcc/config/aarch64/aarch64-sve-builtins.def
+- sources/gcc/gcc/config/aarch64/aarch64-sve-builtins.h
+- sources/gcc/gcc/config/aarch64/aarch64-sys-regs.def
+- sources/gcc/gcc/config/aarch64/aarch64-tuning-enums.def
+- sources/gcc/gcc/config/aarch64/aarch64-tuning-flags.def
+- sources/gcc/gcc/config/aarch64/aarch64-vxworks.h
+- sources/gcc/gcc/config/aarch64/aarch64.cc
+- sources/gcc/gcc/config/aarch64/aarch64.h
+- sources/gcc/gcc/config/aarch64/arm_acle.h
+- sources/gcc/gcc/config/aarch64/arm_bf16.h
+- sources/gcc/gcc/config/aarch64/arm_fp16.h
+- sources/gcc/gcc/config/aarch64/arm_neon.h
+- sources/gcc/gcc/config/aarch64/arm_neon_sve_bridge.h
+- sources/gcc/gcc/config/aarch64/arm_private_fp8.h
+- sources/gcc/gcc/config/aarch64/arm_private_neon_types.h
+- sources/gcc/gcc/config/aarch64/arm_sme.h
+- sources/gcc/gcc/config/aarch64/arm_sve.h
+- sources/gcc/gcc/config/aarch64/biarchilp32.h
+- sources/gcc/gcc/config/aarch64/biarchlp64.h
+- sources/gcc/gcc/config/aarch64/check-sve-md.awk
+- sources/gcc/gcc/config/aarch64/cortex-a57-fma-steering.cc
+- sources/gcc/gcc/config/aarch64/cygming.h
+- sources/gcc/gcc/config/aarch64/driver-aarch64.cc
+- sources/gcc/gcc/config/aarch64/fractional-cost.h
+- sources/gcc/gcc/config/aarch64/gcc-auto-profile
+- sources/gcc/gcc/config/aarch64/geniterators.sh
+- sources/gcc/gcc/config/aarch64/gentune.sh
+- sources/gcc/gcc/config/aarch64/host-aarch64-darwin.cc
+- sources/gcc/gcc/config/aarch64/rtems.h
+
+## Child Folders
+- tuning_models

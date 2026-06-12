@@ -1,0 +1,22 @@
+# Research: sources/rust/tests/ui/codegen/normalization-overflow/recursion-issue-92004.rs
+
+## Purpose
+This source is a focused Rust UI regression for rustc code generation and backend regression behavior. It targets recursion issue regression for issue 92004, using a reduced crate so rustc reaches the relevant language, diagnostic, or backend path without unrelated project context.
+
+## Important APIs/Data Structures
+Functions: `main`, `decode`, `decode_packets`, `decode_packet`, `operator_packet`, `extend_number`. Types/traits: `Packet`, `OperatorPacket`. Compiler-facing constructs include `debug information`, `panic runtime or handler path`, `overflow or recursion guard`.
+
+## Control Flow
+The test enters through `main`; then drives rustc far enough to monomorphize and/or lower the crate to backend codegen artifacts; then expects 1 error annotation(s) and 0 warning annotation(s) to match rustc output.
+
+## Dependencies
+Imports: `std::vec::Vec`, `std::iter::Peekable`.
+
+## Integration Points
+This file integrates with Rust compiletest as a UI fixture for rustc code generation and backend regression behavior. Compiletest directives steer the harness with `compile-flags: -Copt-level=0`, `edition:2021`. Backend integration includes monomorphization, layout/ABI selection, LLVM lowering, and target-option validation where requested by directives.
+
+## Risks
+Expected diagnostics are span- and wording-sensitive; unrelated inference or suggestion changes can require `.stderr` updates. Codegen tests can be target-, optimization-, and LLVM-version-sensitive, especially when checking miscompiles, ABI layout, or backend flags.
+
+## Test/Build Signals
+Compile flags from directives are `compile-flags: -Copt-level=0`. Inline annotations request 1 error(s), 0 warning(s), and 0 note/help marker(s).

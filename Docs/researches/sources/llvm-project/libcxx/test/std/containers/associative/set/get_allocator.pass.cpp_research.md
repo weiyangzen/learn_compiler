@@ -1,0 +1,28 @@
+# Research: sources/llvm-project/libcxx/test/std/containers/associative/set/get_allocator.pass.cpp
+
+## Purpose
+Tests that `std::set::get_allocator()` returns the allocator object supplied at construction.
+
+## Important APIs/Data Structures
+- Source size: 34 lines.
+- Exercised API surface: `get_allocator`
+- `std::set` with iterator, comparator, allocator, node-handle, and observer types as required by the specific test
+- `test_allocator` helper for allocator identity/propagation probes
+
+## Control Flow
+The test builds ordered sets from arrays or initializer lists, applies the target operation, and checks iterator positions, counts, sizes, ordering, allocator/comparator state, and duplicate behavior.
+Observed helpers/entry points: `main`. Assertion profile: 2 runtime assertion/check calls and 0 `static_assert` checks.
+
+## Dependencies
+- Standard/library headers: <set>, <cassert>
+- Local libc++ test helpers: test_allocator.h, test_macros.h
+
+## Integration Points
+Feeds libc++ associative-container conformance for `<set>`; neighboring tests share allocator, iterator, comparison, and value-type utilities to cover the same tree implementation from different public APIs.
+
+## Risks
+- Tree ordering regressions may pass size checks but fail iterator position, bound lookup, comparator, or lexicographical comparison assertions.
+- Allocator and comparator state are observable in many tests, so propagation or storage mistakes can regress only custom-helper instantiations.
+
+## Test/Build Signals
+- Expected signal is a `.pass.cpp` test that compiles, runs, and exits with all assertions satisfied.

@@ -1,0 +1,87 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.target/loongarch
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 73
+- recursive_file_count: 759
+- direct_child_folder_count: 3
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/attr-check-error-message.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/attr-check-error-message1.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/attr-check-error-message2.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/attr-check-error-message3.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/attr-check-error-message4.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/attr-check-error-message5.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/attr-check-error-message6.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/attr-check-error-message7.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/attr-check-warning-message1.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/attr-check-warning-message2.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/attr-check-warning-message3.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/bitwise-shift-reassoc-clobber.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/bstrins-5.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/bstrins-6.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/builtin_thread_pointer.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/cas-acquire.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/direct-extern-2.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/div-1.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/div-2.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/div-3.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/div-4.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/eh_return-normal-return.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/fcopysign.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/float-load.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/fmax-fmin.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/jump-table-annotate.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/larch-builtin.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/pr106459.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/pr107713-1.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/pr107713-2.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/pr107731.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/pr111334.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/pr115752.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/pr119408.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/pr121906.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/pr122695-1.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/pr122695-2.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/pr123171.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/pr125049.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/pr96692.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/pragma-la64V1_1-2.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/pragma-la64V1_1.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/regname-float-abi.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/regname-fp-s9.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/short-circuit.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/shrink-wrap.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/smulsi3_highpart.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/stack-check-alloca-1.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/stack-check-alloca-2.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/stack-check-alloca-3.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/stack-check-alloca-4.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/stack-check-alloca-5.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/stack-check-alloca-6.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/stack-check-alloca.h
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/stack-check-cfa-1.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/stack-check-cfa-2.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/stack-check-prologue-1.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/stack-check-prologue-2.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/stack-check-prologue-3.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/stack-check-prologue-4.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/stack-check-prologue-5.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/stack-check-prologue-6.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/stack-check-prologue-7.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/stack-check-prologue.h
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/strict_align-func-attr-1.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/strict_align-func-attr-2.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/strict_align-pragma-attr-1.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/strict_align-pragma-attr-2.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/trap-1.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/trap-default.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/umulsi3_highpart.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/va_arg.c
+- sources/gcc/gcc/testsuite/gcc.target/loongarch/vect-mode-tieable.c
+
+## Child Folders
+- la32
+- la64
+- vector

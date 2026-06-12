@@ -1,0 +1,30 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/sparc/edge.c
+
+## Purpose
+SPARC target regression test. The file drives target builtins and checks that GCC emits the intended instructions or optimized constants. DejaGnu runs it as `compile`.
+
+## Important APIs/Data Structures
+- Defined functions: `test_edge8`, `test_edge8l`, `test_edge16`, `test_edge16l`, `test_edge32`, `test_edge32l`.
+- Builtins/APIs under test: `__builtin_vis_edge16`, `__builtin_vis_edge16l`, `__builtin_vis_edge32`, `__builtin_vis_edge32l`, `__builtin_vis_edge8`, `__builtin_vis_edge8l`.
+- Important data structures are limited to scalar parameters, locals, and target-visible ABI types in the helper signatures.
+
+## Control Flow
+- Control enters through `test_edge8`, `test_edge8l`, `test_edge16`, `test_edge16l` and proceeds through small helpers that isolate one addressing mode, builtin, ABI edge case, or optimizer pattern at a time.
+- Most helpers are straight-line expressions or memory operations, so the interesting behavior is in instruction selection rather than high-level branching.
+
+## Dependencies
+- Primary DejaGnu action: `compile`.
+- Target/build options in this file: `dg-options "-O -mcpu=ultrasparc -mvis"`.
+
+## Integration Points
+- The main integration point is the SPARC backend lowering for `__builtin_vis_edge16`, `__builtin_vis_edge16l`, `__builtin_vis_edge32`, `__builtin_vis_edge32l`, `__builtin_vis_edge8`, `__builtin_vis_edge8l`, with pass/fail determined by emitted instructions, helper calls, or optimized dumps.
+- DejaGnu post-processing checks `scan-assembler` against patterns such as `edge8 %`, `edge8l %`, `edge16 %`, `edge16l %`, `edge32 %`, `edge32l %`.
+
+## Risks
+- Compile-only coverage cannot catch semantic regressions that still emit the expected instruction text.
+- Pure assembler regex checks are brittle with respect to mnemonic aliases, scheduling, register allocation, and formatting changes in the backend printer.
+- The test assumes a specific builtin-to-lowering contract; valid backend improvements that choose a different equivalent sequence may require expectation updates.
+
+## Test/Build Signals
+- Directive signals: `dg-do compile`; `dg-options "-O -mcpu=ultrasparc -mvis"`.
+- Final validation signals: `scan-assembler` on `edge8 %`; `scan-assembler` on `edge8l %`; `scan-assembler` on `edge16 %`; `scan-assembler` on `edge16l %`; `scan-assembler` on `edge32 %`; `scan-assembler` on `edge32l %`.

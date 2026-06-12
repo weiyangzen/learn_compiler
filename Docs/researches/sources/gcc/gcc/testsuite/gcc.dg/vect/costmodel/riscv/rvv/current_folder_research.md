@@ -1,0 +1,93 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 82
+- recursive_file_count: 82
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul-ice-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul-ice-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul-ice-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul-mixed-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul1-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul1-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul1-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul1-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul1-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul1-6.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul1-7.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul2-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul2-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul2-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul2-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul2-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul2-6.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul2-7.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul4-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul4-10.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul4-11.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul4-12.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul4-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul4-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul4-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul4-6.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul4-7.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul4-8.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul4-9.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul8-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul8-10.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul8-11.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul8-12.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul8-13.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul8-14.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul8-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul8-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul8-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul8-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul8-6.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul8-7.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul8-8.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/dynamic-lmul8-9.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/no-dynamic-lmul-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr111153-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr111317.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr11153-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr111848.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr112387-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr112387-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr113112-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr113112-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr113112-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr113112-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr113112-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr113247-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr113247-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr113247-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr113247-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr113281-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr113281-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr113281-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr113281-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr113281-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr114264.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr114506.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/pr114516.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/riscv_vector.h
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/vla_vs_vls-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/vla_vs_vls-10.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/vla_vs_vls-11.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/vla_vs_vls-12.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/vla_vs_vls-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/vla_vs_vls-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/vla_vs_vls-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/vla_vs_vls-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/vla_vs_vls-6.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/vla_vs_vls-7.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/vla_vs_vls-8.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/vla_vs_vls-9.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/vse-slp-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/vect/costmodel/riscv/rvv/vse-slp-2.c
+
+## Child Folders

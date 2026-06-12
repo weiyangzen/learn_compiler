@@ -1,0 +1,86 @@
+# Folder Research: sources/newlib-cygwin/newlib/libm/complex
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 75
+- recursive_file_count: 75
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/newlib-cygwin/newlib/libm/complex/Makefile.inc
+- sources/newlib-cygwin/newlib/libm/complex/cabs.c
+- sources/newlib-cygwin/newlib/libm/complex/cabsf.c
+- sources/newlib-cygwin/newlib/libm/complex/cabsl.c
+- sources/newlib-cygwin/newlib/libm/complex/cacos.c
+- sources/newlib-cygwin/newlib/libm/complex/cacosf.c
+- sources/newlib-cygwin/newlib/libm/complex/cacosh.c
+- sources/newlib-cygwin/newlib/libm/complex/cacoshf.c
+- sources/newlib-cygwin/newlib/libm/complex/cacoshl.c
+- sources/newlib-cygwin/newlib/libm/complex/cacosl.c
+- sources/newlib-cygwin/newlib/libm/complex/carg.c
+- sources/newlib-cygwin/newlib/libm/complex/cargf.c
+- sources/newlib-cygwin/newlib/libm/complex/cargl.c
+- sources/newlib-cygwin/newlib/libm/complex/casin.c
+- sources/newlib-cygwin/newlib/libm/complex/casinf.c
+- sources/newlib-cygwin/newlib/libm/complex/casinh.c
+- sources/newlib-cygwin/newlib/libm/complex/casinhf.c
+- sources/newlib-cygwin/newlib/libm/complex/casinhl.c
+- sources/newlib-cygwin/newlib/libm/complex/casinl.c
+- sources/newlib-cygwin/newlib/libm/complex/catan.c
+- sources/newlib-cygwin/newlib/libm/complex/catanf.c
+- sources/newlib-cygwin/newlib/libm/complex/catanh.c
+- sources/newlib-cygwin/newlib/libm/complex/catanhf.c
+- sources/newlib-cygwin/newlib/libm/complex/catanhl.c
+- sources/newlib-cygwin/newlib/libm/complex/catanl.c
+- sources/newlib-cygwin/newlib/libm/complex/ccos.c
+- sources/newlib-cygwin/newlib/libm/complex/ccosf.c
+- sources/newlib-cygwin/newlib/libm/complex/ccosh.c
+- sources/newlib-cygwin/newlib/libm/complex/ccoshf.c
+- sources/newlib-cygwin/newlib/libm/complex/ccoshl.c
+- sources/newlib-cygwin/newlib/libm/complex/ccosl.c
+- sources/newlib-cygwin/newlib/libm/complex/cephes_subr.c
+- sources/newlib-cygwin/newlib/libm/complex/cephes_subr.h
+- sources/newlib-cygwin/newlib/libm/complex/cephes_subrf.c
+- sources/newlib-cygwin/newlib/libm/complex/cephes_subrf.h
+- sources/newlib-cygwin/newlib/libm/complex/cephes_subrl.c
+- sources/newlib-cygwin/newlib/libm/complex/cephes_subrl.h
+- sources/newlib-cygwin/newlib/libm/complex/cexp.c
+- sources/newlib-cygwin/newlib/libm/complex/cexpf.c
+- sources/newlib-cygwin/newlib/libm/complex/cexpl.c
+- sources/newlib-cygwin/newlib/libm/complex/cimag.c
+- sources/newlib-cygwin/newlib/libm/complex/cimagf.c
+- sources/newlib-cygwin/newlib/libm/complex/cimagl.c
+- sources/newlib-cygwin/newlib/libm/complex/clog.c
+- sources/newlib-cygwin/newlib/libm/complex/clog10.c
+- sources/newlib-cygwin/newlib/libm/complex/clog10f.c
+- sources/newlib-cygwin/newlib/libm/complex/clogf.c
+- sources/newlib-cygwin/newlib/libm/complex/clogl.c
+- sources/newlib-cygwin/newlib/libm/complex/conj.c
+- sources/newlib-cygwin/newlib/libm/complex/conjf.c
+- sources/newlib-cygwin/newlib/libm/complex/conjl.c
+- sources/newlib-cygwin/newlib/libm/complex/cpow.c
+- sources/newlib-cygwin/newlib/libm/complex/cpowf.c
+- sources/newlib-cygwin/newlib/libm/complex/cpowl.c
+- sources/newlib-cygwin/newlib/libm/complex/cproj.c
+- sources/newlib-cygwin/newlib/libm/complex/cprojf.c
+- sources/newlib-cygwin/newlib/libm/complex/cprojl.c
+- sources/newlib-cygwin/newlib/libm/complex/creal.c
+- sources/newlib-cygwin/newlib/libm/complex/crealf.c
+- sources/newlib-cygwin/newlib/libm/complex/creall.c
+- sources/newlib-cygwin/newlib/libm/complex/csin.c
+- sources/newlib-cygwin/newlib/libm/complex/csinf.c
+- sources/newlib-cygwin/newlib/libm/complex/csinh.c
+- sources/newlib-cygwin/newlib/libm/complex/csinhf.c
+- sources/newlib-cygwin/newlib/libm/complex/csinhl.c
+- sources/newlib-cygwin/newlib/libm/complex/csinl.c
+- sources/newlib-cygwin/newlib/libm/complex/csqrt.c
+- sources/newlib-cygwin/newlib/libm/complex/csqrtf.c
+- sources/newlib-cygwin/newlib/libm/complex/csqrtl.c
+- sources/newlib-cygwin/newlib/libm/complex/ctan.c
+- sources/newlib-cygwin/newlib/libm/complex/ctanf.c
+- sources/newlib-cygwin/newlib/libm/complex/ctanh.c
+- sources/newlib-cygwin/newlib/libm/complex/ctanhf.c
+- sources/newlib-cygwin/newlib/libm/complex/ctanhl.c
+- sources/newlib-cygwin/newlib/libm/complex/ctanl.c
+
+## Child Folders

@@ -1,0 +1,24 @@
+# Research: sources/llvm-project/lldb/test/API/functionalities/step-vrs-interrupt/Makefile
+
+## Purpose
+Build recipe for the `step-vrs-interrupt` LLDB API test fixture. It tells the lldbsuite make harness which sources, libraries, and generated artifacts are needed for this scenario.
+
+## Important APIs/Data Structures
+- Build variables/rules: `CXX_SOURCES := main.cpp`, `include Makefile.rules`
+
+## Control Flow
+- The test harness invokes this makefile, expands source and linker variables, builds any dynamic libraries or executables, then hands the artifacts to the Python test.
+
+## Dependencies
+- Includes `Makefile.rules`, the external lldbsuite build harness file referenced by this makefile but not inspected here.
+- Uses `CXX_SOURCES` to declare build inputs or options.
+
+## Integration Points
+- Discovered by lldbsuite when the corresponding Python API test calls `self.build()` or otherwise requests fixture construction.
+
+## Risks
+- Build variable changes can silently alter which fixture code is tested.
+- Compiler/debug-info defaults from the harness affect debugger observations.
+
+## Test and Build Signals
+- Successful build of declared objects/libraries/executables is the direct signal; the paired Python test supplies behavioral assertions.

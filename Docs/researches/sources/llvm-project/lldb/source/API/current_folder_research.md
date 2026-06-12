@@ -1,0 +1,97 @@
+# Folder Research: sources/llvm-project/lldb/source/API
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 86
+- recursive_file_count: 86
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/lldb/source/API/CMakeLists.txt
+- sources/llvm-project/lldb/source/API/SBAddress.cpp
+- sources/llvm-project/lldb/source/API/SBAddressRange.cpp
+- sources/llvm-project/lldb/source/API/SBAddressRangeList.cpp
+- sources/llvm-project/lldb/source/API/SBAttachInfo.cpp
+- sources/llvm-project/lldb/source/API/SBBlock.cpp
+- sources/llvm-project/lldb/source/API/SBBreakpoint.cpp
+- sources/llvm-project/lldb/source/API/SBBreakpointLocation.cpp
+- sources/llvm-project/lldb/source/API/SBBreakpointName.cpp
+- sources/llvm-project/lldb/source/API/SBBreakpointOptionCommon.cpp
+- sources/llvm-project/lldb/source/API/SBBreakpointOptionCommon.h
+- sources/llvm-project/lldb/source/API/SBBroadcaster.cpp
+- sources/llvm-project/lldb/source/API/SBCommandInterpreter.cpp
+- sources/llvm-project/lldb/source/API/SBCommandInterpreterRunOptions.cpp
+- sources/llvm-project/lldb/source/API/SBCommandReturnObject.cpp
+- sources/llvm-project/lldb/source/API/SBCommunication.cpp
+- sources/llvm-project/lldb/source/API/SBCompileUnit.cpp
+- sources/llvm-project/lldb/source/API/SBData.cpp
+- sources/llvm-project/lldb/source/API/SBDebugger.cpp
+- sources/llvm-project/lldb/source/API/SBDeclaration.cpp
+- sources/llvm-project/lldb/source/API/SBEnvironment.cpp
+- sources/llvm-project/lldb/source/API/SBError.cpp
+- sources/llvm-project/lldb/source/API/SBEvent.cpp
+- sources/llvm-project/lldb/source/API/SBExecutionContext.cpp
+- sources/llvm-project/lldb/source/API/SBExpressionOptions.cpp
+- sources/llvm-project/lldb/source/API/SBFile.cpp
+- sources/llvm-project/lldb/source/API/SBFileSpec.cpp
+- sources/llvm-project/lldb/source/API/SBFileSpecList.cpp
+- sources/llvm-project/lldb/source/API/SBFormat.cpp
+- sources/llvm-project/lldb/source/API/SBFrame.cpp
+- sources/llvm-project/lldb/source/API/SBFrameList.cpp
+- sources/llvm-project/lldb/source/API/SBFunction.cpp
+- sources/llvm-project/lldb/source/API/SBHostOS.cpp
+- sources/llvm-project/lldb/source/API/SBInstruction.cpp
+- sources/llvm-project/lldb/source/API/SBInstructionList.cpp
+- sources/llvm-project/lldb/source/API/SBLanguageRuntime.cpp
+- sources/llvm-project/lldb/source/API/SBLaunchInfo.cpp
+- sources/llvm-project/lldb/source/API/SBLineEntry.cpp
+- sources/llvm-project/lldb/source/API/SBListener.cpp
+- sources/llvm-project/lldb/source/API/SBMemoryRegionInfo.cpp
+- sources/llvm-project/lldb/source/API/SBMemoryRegionInfoList.cpp
+- sources/llvm-project/lldb/source/API/SBModule.cpp
+- sources/llvm-project/lldb/source/API/SBModuleSpec.cpp
+- sources/llvm-project/lldb/source/API/SBMutex.cpp
+- sources/llvm-project/lldb/source/API/SBPlatform.cpp
+- sources/llvm-project/lldb/source/API/SBProcess.cpp
+- sources/llvm-project/lldb/source/API/SBProcessInfo.cpp
+- sources/llvm-project/lldb/source/API/SBProcessInfoList.cpp
+- sources/llvm-project/lldb/source/API/SBProgress.cpp
+- sources/llvm-project/lldb/source/API/SBQueue.cpp
+- sources/llvm-project/lldb/source/API/SBQueueItem.cpp
+- sources/llvm-project/lldb/source/API/SBReproducer.cpp
+- sources/llvm-project/lldb/source/API/SBSaveCoreOptions.cpp
+- sources/llvm-project/lldb/source/API/SBScriptObject.cpp
+- sources/llvm-project/lldb/source/API/SBSection.cpp
+- sources/llvm-project/lldb/source/API/SBSourceManager.cpp
+- sources/llvm-project/lldb/source/API/SBStatisticsOptions.cpp
+- sources/llvm-project/lldb/source/API/SBStream.cpp
+- sources/llvm-project/lldb/source/API/SBStringList.cpp
+- sources/llvm-project/lldb/source/API/SBStructuredData.cpp
+- sources/llvm-project/lldb/source/API/SBSymbol.cpp
+- sources/llvm-project/lldb/source/API/SBSymbolContext.cpp
+- sources/llvm-project/lldb/source/API/SBSymbolContextList.cpp
+- sources/llvm-project/lldb/source/API/SBTarget.cpp
+- sources/llvm-project/lldb/source/API/SBThread.cpp
+- sources/llvm-project/lldb/source/API/SBThreadCollection.cpp
+- sources/llvm-project/lldb/source/API/SBThreadPlan.cpp
+- sources/llvm-project/lldb/source/API/SBTrace.cpp
+- sources/llvm-project/lldb/source/API/SBTraceCursor.cpp
+- sources/llvm-project/lldb/source/API/SBType.cpp
+- sources/llvm-project/lldb/source/API/SBTypeCategory.cpp
+- sources/llvm-project/lldb/source/API/SBTypeEnumMember.cpp
+- sources/llvm-project/lldb/source/API/SBTypeFilter.cpp
+- sources/llvm-project/lldb/source/API/SBTypeFormat.cpp
+- sources/llvm-project/lldb/source/API/SBTypeNameSpecifier.cpp
+- sources/llvm-project/lldb/source/API/SBTypeSummary.cpp
+- sources/llvm-project/lldb/source/API/SBTypeSynthetic.cpp
+- sources/llvm-project/lldb/source/API/SBUnixSignals.cpp
+- sources/llvm-project/lldb/source/API/SBValue.cpp
+- sources/llvm-project/lldb/source/API/SBValueList.cpp
+- sources/llvm-project/lldb/source/API/SBVariablesOptions.cpp
+- sources/llvm-project/lldb/source/API/SBWatchpoint.cpp
+- sources/llvm-project/lldb/source/API/SBWatchpointOptions.cpp
+- sources/llvm-project/lldb/source/API/SystemInitializerFull.cpp
+- sources/llvm-project/lldb/source/API/SystemInitializerFull.h
+- sources/llvm-project/lldb/source/API/Utils.h
+
+## Child Folders

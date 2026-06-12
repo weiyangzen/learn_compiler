@@ -1,0 +1,101 @@
+# Folder Research: sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 90
+- recursive_file_count: 90
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/all_build_alias.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/all_build_custom.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/all_build_cxx.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/all_build_direct.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/all_build_external.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/all_build_framework.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/all_build_imported.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/all_build_interface.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/all_build_object.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/all_build_top.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/apple_exe_framework.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/apple_import_framework.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/apple_shared_framework.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/apple_static_framework.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/c_alias_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/c_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/c_headers_1.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/c_headers_2.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/c_lib.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/c_object_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/c_object_lib.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/c_shared_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/c_shared_lib.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/c_sources_1.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/c_sources_2.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/c_static_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/c_static_lib.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/c_subdir.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/compile_usage_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/custom_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/custom_tgt.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/cxx_alias_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/cxx_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/cxx_exe_cross_emulator.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/cxx_exe_cross_emulator_args.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/cxx_exe_precompileheader.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/cxx_exe_precompileheader_2arch.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/cxx_exe_precompileheader_multigen.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/cxx_exe_test_launcher.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/cxx_exe_test_launcher_and_cross_emulator.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/cxx_lib.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/cxx_object_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/cxx_object_lib.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/cxx_shared_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/cxx_shared_lib.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/cxx_standard_compile_feature_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/cxx_standard_compile_feature_exe_languagestandard.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/cxx_standard_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/cxx_static_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/cxx_static_lib.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/exe_framework.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/generated_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/iface_none.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/iface_srcs.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/iface_symbolic.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/import_framework.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/imported_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/imported_interface_lib.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/imported_interface_symbolic_lib.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/imported_lib.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/imported_object_lib.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/imported_shared_lib.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/imported_static_lib.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/inject_direct_lib.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/inject_direct_lib_impl.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/interface_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/interface_lib.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/link_imported_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/link_imported_interface_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/link_imported_interface_symbolic_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/link_imported_object_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/link_imported_shared_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/link_imported_static_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/link_transitive_direct_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/link_usage_exe.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/shared_framework.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/static_framework.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/transitive_direct_lib.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/unused_imported_shared_lib.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/usage_lib.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/zero_check_alias.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/zero_check_custom.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/zero_check_cxx.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/zero_check_direct.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/zero_check_external.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/zero_check_framework.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/zero_check_imported.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/zero_check_interface.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/zero_check_object.json
+- sources/cmake/Tests/RunCMake/FileAPI/codemodel-v2-data/targets/zero_check_top.json
+
+## Child Folders

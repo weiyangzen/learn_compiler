@@ -1,0 +1,119 @@
+# Folder Research: sources/linux/tools/testing/selftests/mm
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 107
+- recursive_file_count: 109
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/linux/tools/testing/selftests/mm/Makefile
+- sources/linux/tools/testing/selftests/mm/charge_reserved_hugetlb.sh
+- sources/linux/tools/testing/selftests/mm/check_config.sh
+- sources/linux/tools/testing/selftests/mm/compaction_test.c
+- sources/linux/tools/testing/selftests/mm/cow.c
+- sources/linux/tools/testing/selftests/mm/droppable.c
+- sources/linux/tools/testing/selftests/mm/folio_split_race_test.c
+- sources/linux/tools/testing/selftests/mm/guard-regions.c
+- sources/linux/tools/testing/selftests/mm/gup_longterm.c
+- sources/linux/tools/testing/selftests/mm/gup_test.c
+- sources/linux/tools/testing/selftests/mm/hmm-tests.c
+- sources/linux/tools/testing/selftests/mm/hugepage-mmap.c
+- sources/linux/tools/testing/selftests/mm/hugepage-mremap.c
+- sources/linux/tools/testing/selftests/mm/hugepage-shm.c
+- sources/linux/tools/testing/selftests/mm/hugepage-vmemmap.c
+- sources/linux/tools/testing/selftests/mm/hugetlb-madvise.c
+- sources/linux/tools/testing/selftests/mm/hugetlb-read-hwpoison.c
+- sources/linux/tools/testing/selftests/mm/hugetlb-soft-offline.c
+- sources/linux/tools/testing/selftests/mm/hugetlb_dio.c
+- sources/linux/tools/testing/selftests/mm/hugetlb_fault_after_madv.c
+- sources/linux/tools/testing/selftests/mm/hugetlb_madv_vs_map.c
+- sources/linux/tools/testing/selftests/mm/hugetlb_reparenting_test.sh
+- sources/linux/tools/testing/selftests/mm/khugepaged.c
+- sources/linux/tools/testing/selftests/mm/ksft_compaction.sh
+- sources/linux/tools/testing/selftests/mm/ksft_cow.sh
+- sources/linux/tools/testing/selftests/mm/ksft_gup_test.sh
+- sources/linux/tools/testing/selftests/mm/ksft_hmm.sh
+- sources/linux/tools/testing/selftests/mm/ksft_hugetlb.sh
+- sources/linux/tools/testing/selftests/mm/ksft_hugevm.sh
+- sources/linux/tools/testing/selftests/mm/ksft_ksm.sh
+- sources/linux/tools/testing/selftests/mm/ksft_ksm_numa.sh
+- sources/linux/tools/testing/selftests/mm/ksft_madv_guard.sh
+- sources/linux/tools/testing/selftests/mm/ksft_madv_populate.sh
+- sources/linux/tools/testing/selftests/mm/ksft_mdwe.sh
+- sources/linux/tools/testing/selftests/mm/ksft_memfd_secret.sh
+- sources/linux/tools/testing/selftests/mm/ksft_memory_failure.sh
+- sources/linux/tools/testing/selftests/mm/ksft_migration.sh
+- sources/linux/tools/testing/selftests/mm/ksft_mkdirty.sh
+- sources/linux/tools/testing/selftests/mm/ksft_mlock.sh
+- sources/linux/tools/testing/selftests/mm/ksft_mmap.sh
+- sources/linux/tools/testing/selftests/mm/ksft_mremap.sh
+- sources/linux/tools/testing/selftests/mm/ksft_page_frag.sh
+- sources/linux/tools/testing/selftests/mm/ksft_pagemap.sh
+- sources/linux/tools/testing/selftests/mm/ksft_pfnmap.sh
+- sources/linux/tools/testing/selftests/mm/ksft_pkey.sh
+- sources/linux/tools/testing/selftests/mm/ksft_process_madv.sh
+- sources/linux/tools/testing/selftests/mm/ksft_process_mrelease.sh
+- sources/linux/tools/testing/selftests/mm/ksft_rmap.sh
+- sources/linux/tools/testing/selftests/mm/ksft_soft_dirty.sh
+- sources/linux/tools/testing/selftests/mm/ksft_thp.sh
+- sources/linux/tools/testing/selftests/mm/ksft_userfaultfd.sh
+- sources/linux/tools/testing/selftests/mm/ksft_vma_merge.sh
+- sources/linux/tools/testing/selftests/mm/ksft_vmalloc.sh
+- sources/linux/tools/testing/selftests/mm/ksm_functional_tests.c
+- sources/linux/tools/testing/selftests/mm/ksm_tests.c
+- sources/linux/tools/testing/selftests/mm/madv_populate.c
+- sources/linux/tools/testing/selftests/mm/map_fixed_noreplace.c
+- sources/linux/tools/testing/selftests/mm/map_hugetlb.c
+- sources/linux/tools/testing/selftests/mm/map_populate.c
+- sources/linux/tools/testing/selftests/mm/mdwe_test.c
+- sources/linux/tools/testing/selftests/mm/memfd_secret.c
+- sources/linux/tools/testing/selftests/mm/memory-failure.c
+- sources/linux/tools/testing/selftests/mm/merge.c
+- sources/linux/tools/testing/selftests/mm/migration.c
+- sources/linux/tools/testing/selftests/mm/mkdirty.c
+- sources/linux/tools/testing/selftests/mm/mlock-random-test.c
+- sources/linux/tools/testing/selftests/mm/mlock2-tests.c
+- sources/linux/tools/testing/selftests/mm/mlock2.h
+- sources/linux/tools/testing/selftests/mm/mrelease_test.c
+- sources/linux/tools/testing/selftests/mm/mremap_dontunmap.c
+- sources/linux/tools/testing/selftests/mm/mremap_test.c
+- sources/linux/tools/testing/selftests/mm/mseal_helpers.h
+- sources/linux/tools/testing/selftests/mm/mseal_test.c
+- sources/linux/tools/testing/selftests/mm/on-fault-limit.c
+- sources/linux/tools/testing/selftests/mm/pagemap_ioctl.c
+- sources/linux/tools/testing/selftests/mm/pfnmap.c
+- sources/linux/tools/testing/selftests/mm/pkey-arm64.h
+- sources/linux/tools/testing/selftests/mm/pkey-helpers.h
+- sources/linux/tools/testing/selftests/mm/pkey-powerpc.h
+- sources/linux/tools/testing/selftests/mm/pkey-x86.h
+- sources/linux/tools/testing/selftests/mm/pkey_sighandler_tests.c
+- sources/linux/tools/testing/selftests/mm/pkey_util.c
+- sources/linux/tools/testing/selftests/mm/prctl_thp_disable.c
+- sources/linux/tools/testing/selftests/mm/process_madv.c
+- sources/linux/tools/testing/selftests/mm/protection_keys.c
+- sources/linux/tools/testing/selftests/mm/rmap.c
+- sources/linux/tools/testing/selftests/mm/run_vmtests.sh
+- sources/linux/tools/testing/selftests/mm/soft-dirty.c
+- sources/linux/tools/testing/selftests/mm/split_huge_page_test.c
+- sources/linux/tools/testing/selftests/mm/test_hmm.sh
+- sources/linux/tools/testing/selftests/mm/test_page_frag.sh
+- sources/linux/tools/testing/selftests/mm/test_vmalloc.sh
+- sources/linux/tools/testing/selftests/mm/thp_settings.c
+- sources/linux/tools/testing/selftests/mm/thp_settings.h
+- sources/linux/tools/testing/selftests/mm/thuge-gen.c
+- sources/linux/tools/testing/selftests/mm/transhuge-stress.c
+- sources/linux/tools/testing/selftests/mm/uffd-common.c
+- sources/linux/tools/testing/selftests/mm/uffd-common.h
+- sources/linux/tools/testing/selftests/mm/uffd-stress.c
+- sources/linux/tools/testing/selftests/mm/uffd-unit-tests.c
+- sources/linux/tools/testing/selftests/mm/uffd-wp-mremap.c
+- sources/linux/tools/testing/selftests/mm/va_high_addr_switch.c
+- sources/linux/tools/testing/selftests/mm/va_high_addr_switch.sh
+- sources/linux/tools/testing/selftests/mm/vm_util.c
+- sources/linux/tools/testing/selftests/mm/vm_util.h
+- sources/linux/tools/testing/selftests/mm/write_hugetlb_memory.sh
+- sources/linux/tools/testing/selftests/mm/write_to_hugetlbfs.c
+
+## Child Folders
+- page_frag

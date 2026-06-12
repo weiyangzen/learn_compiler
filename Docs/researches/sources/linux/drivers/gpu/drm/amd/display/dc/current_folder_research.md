@@ -1,0 +1,86 @@
+# Folder Research: sources/linux/drivers/gpu/drm/amd/display/dc
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 34
+- recursive_file_count: 1035
+- direct_child_folder_count: 41
+
+## Direct Files
+- sources/linux/drivers/gpu/drm/amd/display/dc/Makefile
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_bios_types.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_ddc_types.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_dmub_srv.c
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_dmub_srv.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_dp_types.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_dsc.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_edid_parser.c
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_edid_parser.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_fused_io.c
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_fused_io.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_hdmi_types.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_helper.c
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_hw_types.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_plane.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_plane_priv.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_spl_translate.c
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_spl_translate.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_stat.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_state.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_state_priv.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_stream.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_stream_priv.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_trace.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dc_types.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dm_cp_psp.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dm_event_log.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dm_helpers.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dm_pp_smu.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dm_services.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/dm_services_types.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/irq_types.h
+- sources/linux/drivers/gpu/drm/amd/display/dc/os_types.h
+
+## Child Folders
+- basics
+- bios
+- clk_mgr
+- core
+- dccg
+- dce
+- dce110
+- dce112
+- dce120
+- dce60
+- dce80
+- dcn10
+- dcn20
+- dcn201
+- dcn21
+- dcn30
+- dcn301
+- dcn31
+- dio
+- dml
+- dml2_0
+- dpp
+- dsc
+- dwb
+- gpio
+- hdcp
+- hpo
+- hubbub
+- hubp
+- hwss
+- inc
+- irq
+- link
+- mmhubbub
+- mpc
+- opp
+- optc
+- pg
+- resource
+- soc_and_ip_translator
+- sspl

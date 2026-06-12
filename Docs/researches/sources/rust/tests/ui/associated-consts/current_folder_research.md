@@ -1,0 +1,81 @@
+# Folder Research: sources/rust/tests/ui/associated-consts
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 69
+- recursive_file_count: 71
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/rust/tests/ui/associated-consts/assoc-const-and-type-same-name.rs
+- sources/rust/tests/ui/associated-consts/assoc-const-in-array-initializer.rs
+- sources/rust/tests/ui/associated-consts/assoc-const-in-array-size.rs
+- sources/rust/tests/ui/associated-consts/assoc-const-in-static-array-size.rs
+- sources/rust/tests/ui/associated-consts/assoc-const-through-assoc-type-path.rs
+- sources/rust/tests/ui/associated-consts/associated-const-access.rs
+- sources/rust/tests/ui/associated-consts/associated-const-ambiguity-report.rs
+- sources/rust/tests/ui/associated-consts/associated-const-array-len.rs
+- sources/rust/tests/ui/associated-consts/associated-const-const-eval.rs
+- sources/rust/tests/ui/associated-consts/associated-const-cross-crate-const-eval.rs
+- sources/rust/tests/ui/associated-consts/associated-const-cross-crate-defaults.rs
+- sources/rust/tests/ui/associated-consts/associated-const-cross-crate.rs
+- sources/rust/tests/ui/associated-consts/associated-const-dead-code.rs
+- sources/rust/tests/ui/associated-consts/associated-const-generic-obligations.rs
+- sources/rust/tests/ui/associated-consts/associated-const-impl-wrong-lifetime.rs
+- sources/rust/tests/ui/associated-consts/associated-const-impl-wrong-type.rs
+- sources/rust/tests/ui/associated-consts/associated-const-in-enum-discriminant.rs
+- sources/rust/tests/ui/associated-consts/associated-const-in-global-const.rs
+- sources/rust/tests/ui/associated-consts/associated-const-in-trait.rs
+- sources/rust/tests/ui/associated-consts/associated-const-inherent-impl.rs
+- sources/rust/tests/ui/associated-consts/associated-const-marks-live-code.rs
+- sources/rust/tests/ui/associated-consts/associated-const-match-patterns.rs
+- sources/rust/tests/ui/associated-consts/associated-const-no-item.rs
+- sources/rust/tests/ui/associated-consts/associated-const-outer-ty-refs.rs
+- sources/rust/tests/ui/associated-consts/associated-const-overwrite-default.rs
+- sources/rust/tests/ui/associated-consts/associated-const-private-impl.rs
+- sources/rust/tests/ui/associated-consts/associated-const-public-impl.rs
+- sources/rust/tests/ui/associated-consts/associated-const-range-match-patterns.rs
+- sources/rust/tests/ui/associated-consts/associated-const-resolution-order.rs
+- sources/rust/tests/ui/associated-consts/associated-const-self-type.rs
+- sources/rust/tests/ui/associated-consts/associated-const-trait-bound.rs
+- sources/rust/tests/ui/associated-consts/associated-const-type-parameter-arrays-2.rs
+- sources/rust/tests/ui/associated-consts/associated-const-type-parameter-arrays.rs
+- sources/rust/tests/ui/associated-consts/associated-const-type-parameter-pattern.rs
+- sources/rust/tests/ui/associated-consts/associated-const-type-parameters.rs
+- sources/rust/tests/ui/associated-consts/associated-const-ufcs-infer-trait.rs
+- sources/rust/tests/ui/associated-consts/associated-const-use-default.rs
+- sources/rust/tests/ui/associated-consts/associated-const-use-impl-of-same-trait.rs
+- sources/rust/tests/ui/associated-consts/associated-const.rs
+- sources/rust/tests/ui/associated-consts/constant-trait-item-reference-selection-26095.rs
+- sources/rust/tests/ui/associated-consts/defaults-cyclic-fail.rs
+- sources/rust/tests/ui/associated-consts/defaults-cyclic-pass.rs
+- sources/rust/tests/ui/associated-consts/defaults-not-assumed-fail.rs
+- sources/rust/tests/ui/associated-consts/defaults-not-assumed-pass.rs
+- sources/rust/tests/ui/associated-consts/double-elided.rs
+- sources/rust/tests/ui/associated-consts/freeze.rs
+- sources/rust/tests/ui/associated-consts/infer-placeholder-in-non-suggestable-pos.rs
+- sources/rust/tests/ui/associated-consts/issue-110933.rs
+- sources/rust/tests/ui/associated-consts/issue-24949-assoc-const-static-recursion-impl.rs
+- sources/rust/tests/ui/associated-consts/issue-24949-assoc-const-static-recursion-trait-default.rs
+- sources/rust/tests/ui/associated-consts/issue-24949-assoc-const-static-recursion-trait.rs
+- sources/rust/tests/ui/associated-consts/issue-47814.rs
+- sources/rust/tests/ui/associated-consts/issue-58022.rs
+- sources/rust/tests/ui/associated-consts/issue-63496.rs
+- sources/rust/tests/ui/associated-consts/issue-69020-assoc-const-arith-overflow.rs
+- sources/rust/tests/ui/associated-consts/issue-88599-ref-self.rs
+- sources/rust/tests/ui/associated-consts/issue-93775.rs
+- sources/rust/tests/ui/associated-consts/mismatched_impl_ty_1.rs
+- sources/rust/tests/ui/associated-consts/mismatched_impl_ty_2.rs
+- sources/rust/tests/ui/associated-consts/mismatched_impl_ty_3.rs
+- sources/rust/tests/ui/associated-consts/no-assoc-item-bytes-on-usize.rs
+- sources/rust/tests/ui/associated-consts/shadowed-const.rs
+- sources/rust/tests/ui/associated-consts/trait-associated-const-usage-43483.rs
+- sources/rust/tests/ui/associated-consts/trait-const-with-phantom-data-lifetime.rs
+- sources/rust/tests/ui/associated-consts/traits-associated-consts-ice-56870.rs
+- sources/rust/tests/ui/associated-consts/type-const-in-array-len-wrong-type.rs
+- sources/rust/tests/ui/associated-consts/type-const-in-array-len.rs
+- sources/rust/tests/ui/associated-consts/wrong-projection-self-ty-invalid-bivariant-arg.rs
+- sources/rust/tests/ui/associated-consts/wrong-projection-self-ty-invalid-bivariant-arg2.rs
+
+## Child Folders
+- auxiliary

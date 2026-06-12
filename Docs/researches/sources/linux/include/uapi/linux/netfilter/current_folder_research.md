@@ -1,0 +1,102 @@
+# Folder Research: sources/linux/include/uapi/linux/netfilter
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 90
+- recursive_file_count: 94
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/linux/include/uapi/linux/netfilter/nf_conntrack_common.h
+- sources/linux/include/uapi/linux/netfilter/nf_conntrack_ftp.h
+- sources/linux/include/uapi/linux/netfilter/nf_conntrack_sctp.h
+- sources/linux/include/uapi/linux/netfilter/nf_conntrack_tcp.h
+- sources/linux/include/uapi/linux/netfilter/nf_conntrack_tuple_common.h
+- sources/linux/include/uapi/linux/netfilter/nf_log.h
+- sources/linux/include/uapi/linux/netfilter/nf_nat.h
+- sources/linux/include/uapi/linux/netfilter/nf_synproxy.h
+- sources/linux/include/uapi/linux/netfilter/nf_tables.h
+- sources/linux/include/uapi/linux/netfilter/nf_tables_compat.h
+- sources/linux/include/uapi/linux/netfilter/nfnetlink.h
+- sources/linux/include/uapi/linux/netfilter/nfnetlink_acct.h
+- sources/linux/include/uapi/linux/netfilter/nfnetlink_compat.h
+- sources/linux/include/uapi/linux/netfilter/nfnetlink_conntrack.h
+- sources/linux/include/uapi/linux/netfilter/nfnetlink_cthelper.h
+- sources/linux/include/uapi/linux/netfilter/nfnetlink_cttimeout.h
+- sources/linux/include/uapi/linux/netfilter/nfnetlink_hook.h
+- sources/linux/include/uapi/linux/netfilter/nfnetlink_log.h
+- sources/linux/include/uapi/linux/netfilter/nfnetlink_osf.h
+- sources/linux/include/uapi/linux/netfilter/nfnetlink_queue.h
+- sources/linux/include/uapi/linux/netfilter/x_tables.h
+- sources/linux/include/uapi/linux/netfilter/xt_AUDIT.h
+- sources/linux/include/uapi/linux/netfilter/xt_CHECKSUM.h
+- sources/linux/include/uapi/linux/netfilter/xt_CLASSIFY.h
+- sources/linux/include/uapi/linux/netfilter/xt_CONNMARK.h
+- sources/linux/include/uapi/linux/netfilter/xt_CONNSECMARK.h
+- sources/linux/include/uapi/linux/netfilter/xt_CT.h
+- sources/linux/include/uapi/linux/netfilter/xt_DSCP.h
+- sources/linux/include/uapi/linux/netfilter/xt_HMARK.h
+- sources/linux/include/uapi/linux/netfilter/xt_IDLETIMER.h
+- sources/linux/include/uapi/linux/netfilter/xt_LED.h
+- sources/linux/include/uapi/linux/netfilter/xt_LOG.h
+- sources/linux/include/uapi/linux/netfilter/xt_MARK.h
+- sources/linux/include/uapi/linux/netfilter/xt_NFLOG.h
+- sources/linux/include/uapi/linux/netfilter/xt_NFQUEUE.h
+- sources/linux/include/uapi/linux/netfilter/xt_RATEEST.h
+- sources/linux/include/uapi/linux/netfilter/xt_SECMARK.h
+- sources/linux/include/uapi/linux/netfilter/xt_SYNPROXY.h
+- sources/linux/include/uapi/linux/netfilter/xt_TCPMSS.h
+- sources/linux/include/uapi/linux/netfilter/xt_TCPOPTSTRIP.h
+- sources/linux/include/uapi/linux/netfilter/xt_TEE.h
+- sources/linux/include/uapi/linux/netfilter/xt_TPROXY.h
+- sources/linux/include/uapi/linux/netfilter/xt_addrtype.h
+- sources/linux/include/uapi/linux/netfilter/xt_bpf.h
+- sources/linux/include/uapi/linux/netfilter/xt_cgroup.h
+- sources/linux/include/uapi/linux/netfilter/xt_cluster.h
+- sources/linux/include/uapi/linux/netfilter/xt_comment.h
+- sources/linux/include/uapi/linux/netfilter/xt_connbytes.h
+- sources/linux/include/uapi/linux/netfilter/xt_connlabel.h
+- sources/linux/include/uapi/linux/netfilter/xt_connlimit.h
+- sources/linux/include/uapi/linux/netfilter/xt_connmark.h
+- sources/linux/include/uapi/linux/netfilter/xt_conntrack.h
+- sources/linux/include/uapi/linux/netfilter/xt_cpu.h
+- sources/linux/include/uapi/linux/netfilter/xt_dccp.h
+- sources/linux/include/uapi/linux/netfilter/xt_devgroup.h
+- sources/linux/include/uapi/linux/netfilter/xt_dscp.h
+- sources/linux/include/uapi/linux/netfilter/xt_ecn.h
+- sources/linux/include/uapi/linux/netfilter/xt_esp.h
+- sources/linux/include/uapi/linux/netfilter/xt_hashlimit.h
+- sources/linux/include/uapi/linux/netfilter/xt_helper.h
+- sources/linux/include/uapi/linux/netfilter/xt_ipcomp.h
+- sources/linux/include/uapi/linux/netfilter/xt_iprange.h
+- sources/linux/include/uapi/linux/netfilter/xt_ipvs.h
+- sources/linux/include/uapi/linux/netfilter/xt_l2tp.h
+- sources/linux/include/uapi/linux/netfilter/xt_length.h
+- sources/linux/include/uapi/linux/netfilter/xt_limit.h
+- sources/linux/include/uapi/linux/netfilter/xt_mac.h
+- sources/linux/include/uapi/linux/netfilter/xt_mark.h
+- sources/linux/include/uapi/linux/netfilter/xt_multiport.h
+- sources/linux/include/uapi/linux/netfilter/xt_nfacct.h
+- sources/linux/include/uapi/linux/netfilter/xt_osf.h
+- sources/linux/include/uapi/linux/netfilter/xt_owner.h
+- sources/linux/include/uapi/linux/netfilter/xt_physdev.h
+- sources/linux/include/uapi/linux/netfilter/xt_pkttype.h
+- sources/linux/include/uapi/linux/netfilter/xt_policy.h
+- sources/linux/include/uapi/linux/netfilter/xt_quota.h
+- sources/linux/include/uapi/linux/netfilter/xt_rateest.h
+- sources/linux/include/uapi/linux/netfilter/xt_realm.h
+- sources/linux/include/uapi/linux/netfilter/xt_recent.h
+- sources/linux/include/uapi/linux/netfilter/xt_rpfilter.h
+- sources/linux/include/uapi/linux/netfilter/xt_sctp.h
+- sources/linux/include/uapi/linux/netfilter/xt_set.h
+- sources/linux/include/uapi/linux/netfilter/xt_socket.h
+- sources/linux/include/uapi/linux/netfilter/xt_state.h
+- sources/linux/include/uapi/linux/netfilter/xt_statistic.h
+- sources/linux/include/uapi/linux/netfilter/xt_string.h
+- sources/linux/include/uapi/linux/netfilter/xt_tcpmss.h
+- sources/linux/include/uapi/linux/netfilter/xt_tcpudp.h
+- sources/linux/include/uapi/linux/netfilter/xt_time.h
+- sources/linux/include/uapi/linux/netfilter/xt_u32.h
+
+## Child Folders
+- ipset

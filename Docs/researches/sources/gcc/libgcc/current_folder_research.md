@@ -1,0 +1,91 @@
+# Folder Research: sources/gcc/libgcc
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 78
+- recursive_file_count: 1277
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/gcc/libgcc/Makefile.in
+- sources/gcc/libgcc/configure
+- sources/gcc/libgcc/configure.ac
+- sources/gcc/libgcc/crtstuff.c
+- sources/gcc/libgcc/dfp-bit.c
+- sources/gcc/libgcc/dfp-bit.h
+- sources/gcc/libgcc/divmod.c
+- sources/gcc/libgcc/emutls.c
+- sources/gcc/libgcc/enable-execute-stack-empty.c
+- sources/gcc/libgcc/enable-execute-stack-mprotect.c
+- sources/gcc/libgcc/find-symver.awk
+- sources/gcc/libgcc/fixed-bit.c
+- sources/gcc/libgcc/fixed-bit.h
+- sources/gcc/libgcc/fixed-obj.mk
+- sources/gcc/libgcc/floatunsidf.c
+- sources/gcc/libgcc/floatunsisf.c
+- sources/gcc/libgcc/floatunsitf.c
+- sources/gcc/libgcc/floatunsixf.c
+- sources/gcc/libgcc/fp-bit.c
+- sources/gcc/libgcc/fp-bit.h
+- sources/gcc/libgcc/gbl-ctors.h
+- sources/gcc/libgcc/gcov.h
+- sources/gcc/libgcc/gen-fixed.sh
+- sources/gcc/libgcc/generic-morestack-thread.c
+- sources/gcc/libgcc/generic-morestack.c
+- sources/gcc/libgcc/generic-morestack.h
+- sources/gcc/libgcc/gstdint.h
+- sources/gcc/libgcc/gthr-posix.h
+- sources/gcc/libgcc/gthr-single.h
+- sources/gcc/libgcc/gthr.h
+- sources/gcc/libgcc/hardcfr.c
+- sources/gcc/libgcc/libgcc2.c
+- sources/gcc/libgcc/libgcc2.h
+- sources/gcc/libgcc/libgcov-driver-system.c
+- sources/gcc/libgcc/libgcov-driver.c
+- sources/gcc/libgcc/libgcov-interface.c
+- sources/gcc/libgcc/libgcov-merge.c
+- sources/gcc/libgcc/libgcov-profiler.c
+- sources/gcc/libgcc/libgcov-util.c
+- sources/gcc/libgcc/libgcov.h
+- sources/gcc/libgcc/memcmp.c
+- sources/gcc/libgcc/memcpy.c
+- sources/gcc/libgcc/memmove.c
+- sources/gcc/libgcc/memset.c
+- sources/gcc/libgcc/mkheader.sh
+- sources/gcc/libgcc/mkmap-flat.awk
+- sources/gcc/libgcc/mkmap-symver.awk
+- sources/gcc/libgcc/offloadstuff.c
+- sources/gcc/libgcc/shared-object.mk
+- sources/gcc/libgcc/siditi-object.mk
+- sources/gcc/libgcc/static-object.mk
+- sources/gcc/libgcc/strub.c
+- sources/gcc/libgcc/sync.c
+- sources/gcc/libgcc/udivhi3.c
+- sources/gcc/libgcc/udivmod.c
+- sources/gcc/libgcc/udivmodhi4.c
+- sources/gcc/libgcc/udivmodsi4.c
+- sources/gcc/libgcc/unwind-arm-common.inc
+- sources/gcc/libgcc/unwind-c.c
+- sources/gcc/libgcc/unwind-compat.c
+- sources/gcc/libgcc/unwind-compat.h
+- sources/gcc/libgcc/unwind-dw2-btree.h
+- sources/gcc/libgcc/unwind-dw2-execute_cfa.h
+- sources/gcc/libgcc/unwind-dw2-fde-compat.c
+- sources/gcc/libgcc/unwind-dw2-fde-dip.c
+- sources/gcc/libgcc/unwind-dw2-fde.c
+- sources/gcc/libgcc/unwind-dw2-fde.h
+- sources/gcc/libgcc/unwind-dw2.c
+- sources/gcc/libgcc/unwind-dw2.h
+- sources/gcc/libgcc/unwind-generic.h
+- sources/gcc/libgcc/unwind-pe.h
+- sources/gcc/libgcc/unwind-seh.c
+- sources/gcc/libgcc/unwind-sjlj.c
+- sources/gcc/libgcc/unwind.inc
+- sources/gcc/libgcc/vtv_end.c
+- sources/gcc/libgcc/vtv_end_preinit.c
+- sources/gcc/libgcc/vtv_start.c
+- sources/gcc/libgcc/vtv_start_preinit.c
+
+## Child Folders
+- config
+- soft-fp

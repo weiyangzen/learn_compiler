@@ -1,0 +1,36 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/powerpc/xxgenpc-runnable.c
+
+## Purpose
+- Primary test mode is `run { target { power10_hw } }, link { target { ! power10_hw } }` under DejaGnu, so the file's role is to validate target-specific compiler behavior rather than provide reusable program logic.
+- This runnable PowerPC test validates newer vector mask or predicate-manipulation operations using concrete element-by-element expected results, not just instruction scans.
+
+## Important APIs/Data Structures
+- Uses Altivec/VSX vector types and overloaded intrinsics from `altivec.h`; these types are the main data model the test feeds into the backend.
+- `abort()` is the failure signaling API for runnable cases, collapsing any mismatch into a simple non-zero termination visible to DejaGnu.
+- Defined functions/macros exposed to the test harness include `main`.
+- Important vector data shapes mentioned directly in the file: `vector unsigned char`, `vector unsigned short`, `vector unsigned int`.
+
+## Control Flow
+- `main` drives the scenario end-to-end, initializes representative inputs, invokes the target operation, and uses `abort()` or direct comparisons to signal failure.
+- The test executes the same operation across multiple element widths or immediates and compares every lane, which makes control flow repetitive but semantically exhaustive for the chosen cases.
+- At the harness level the flow is driven by directives: `dg-do run { target { power10_hw } }`; `dg-do link { target { ! power10_hw } }`.
+
+## Dependencies
+- Depends on the PowerPC backend, DejaGnu target selectors, and the target options embedded in `dg-options`/`dg-require-effective-target` directives.
+- Direct source dependencies are `altivec.h`, `stdio.h`.
+- Compilation options are part of the dependency surface: `dg-options "-mdejagnu-cpu=power10 -O2"`.
+- Target gating depends on directives such as `dg-require-effective-target power10_ok`.
+
+## Integration Points
+- Integrates directly with GCC PowerPC builtin lowering and vector type handling through `altivec.h` overload resolution.
+- At runtime it relies on the DejaGnu execute harness to run the produced binary on hardware or an appropriate simulator.
+- The file directly composes with sibling test fixtures via `altivec.h`, `stdio.h`.
+
+## Risks
+- Runtime checks assume the target effective-target predicate accurately represents executable support; mismatches show up as environment failures rather than logic bugs.
+- The expected values encode lane numbering and endianness-sensitive semantics, so backend interpretation mistakes show up as data mismatches.
+- The optional `DEBUG` path shows the runnable test was written for interactive triage, but normal execution still collapses all failures to `abort()`, which hides partial-state detail in automation logs.
+
+## Test/Build Signals
+- The main build signal is whether the file compiles/assembles/runs under the stated target constraints without violating any embedded diagnostic expectation.
+- There are no explicit scan directives here, so the harness mainly checks success or failure of the requested compile/assemble/run step under the target gate.

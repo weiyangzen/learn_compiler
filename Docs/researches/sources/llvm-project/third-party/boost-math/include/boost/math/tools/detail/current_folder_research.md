@@ -1,0 +1,126 @@
+# Folder Research: sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 115
+- recursive_file_count: 115
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/is_const_iterable.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner1_10.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner1_11.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner1_12.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner1_13.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner1_14.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner1_15.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner1_16.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner1_17.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner1_18.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner1_19.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner1_2.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner1_20.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner1_3.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner1_4.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner1_5.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner1_6.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner1_7.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner1_8.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner1_9.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner2_10.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner2_11.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner2_12.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner2_13.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner2_14.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner2_15.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner2_16.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner2_17.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner2_18.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner2_19.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner2_2.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner2_20.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner2_3.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner2_4.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner2_5.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner2_6.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner2_7.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner2_8.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner2_9.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner3_10.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner3_11.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner3_12.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner3_13.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner3_14.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner3_15.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner3_16.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner3_17.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner3_18.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner3_19.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner3_2.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner3_20.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner3_3.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner3_4.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner3_5.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner3_6.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner3_7.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner3_8.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/polynomial_horner3_9.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner1_10.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner1_11.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner1_12.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner1_13.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner1_14.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner1_15.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner1_16.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner1_17.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner1_18.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner1_19.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner1_2.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner1_20.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner1_3.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner1_4.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner1_5.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner1_6.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner1_7.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner1_8.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner1_9.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner2_10.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner2_11.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner2_12.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner2_13.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner2_14.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner2_15.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner2_16.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner2_17.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner2_18.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner2_19.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner2_2.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner2_20.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner2_3.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner2_4.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner2_5.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner2_6.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner2_7.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner2_8.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner2_9.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner3_10.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner3_11.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner3_12.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner3_13.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner3_14.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner3_15.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner3_16.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner3_17.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner3_18.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner3_19.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner3_2.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner3_20.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner3_3.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner3_4.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner3_5.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner3_6.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner3_7.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner3_8.hpp
+- sources/llvm-project/third-party/boost-math/include/boost/math/tools/detail/rational_horner3_9.hpp
+
+## Child Folders

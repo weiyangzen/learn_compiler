@@ -1,0 +1,28 @@
+# Research: sources/llvm-project/libcxx/test/std/utilities/memory/util.smartptr/util.smartptr.shared.atomic/atomic_exchange.pass.cpp
+
+## Purpose
+This file belongs to the libc++ `shared atomic non-member operations` conformance area and validates `std::atomic_exchange` for `std::shared_ptr`, checking that the old owner is returned while the target pointer receives the replacement owner.
+
+## Important APIs and Data Structures
+Commented standard surface in the file highlights: `shared_ptr`; `shared_ptr<T>`; `atomic_exchange(shared_ptr<T>* p, shared_ptr<T> r)`.
+Primary standard-library entities exercised: `std::shared_ptr`, `std::atomic_exchange`.
+
+## Control Flow
+The test creates concrete `std::shared_ptr<int>` owners, invokes the named atomic free function, and validates the resulting stored pointer/value relationships with `assert`.
+The exchange path checks both the returned old owner and the new stored owner.
+Named local routines visible in the source include: `main`.
+The `main` function is the execution entry for runtime tests; compile-only and verify tests rely on translation rather than a meaningful runtime path.
+
+## Dependencies
+Standard headers: `<memory>`, `<cassert>`. Local test support: `"test_macros.h"`.
+
+## Integration Points
+This test integrates with the libc++ test suite by living under `sources/llvm-project/libcxx/test/std/utilities/memory/util.smartptr/util.smartptr.shared.atomic` and by using the filename suffix to select runtime, compile-pass, compile-fail, or verify behavior.
+The local support headers provide portable assertions, allocator/deleter instrumentation, feature macros, or thread wrappers used across adjacent smart-pointer tests.
+The observable contract feeds back into `<memory>` smart-pointer implementation details such as control-block lifetime, deleter storage, allocator use, owner ordering, and overload constraints.
+
+## Risks
+Reference-count synchronization regressions can be subtle: a test may pass functionally but still expose data races under TSAN or thread-enabled configurations.
+
+## Test and Build Signals
+Test kind: runtime pass test. Runtime `assert` calls: 2. `static_assert` calls: 0. Lit annotations: `UNSUPPORTED: no-threads`; `UNSUPPORTED: c++03`. It participates in libc++ standard-version and feature-gating through `test_macros.h`.

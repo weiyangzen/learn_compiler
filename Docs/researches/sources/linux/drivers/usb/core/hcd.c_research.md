@@ -1,0 +1,32 @@
+# Research: sources/linux/drivers/usb/core/hcd.c
+
+## Purpose
+This file is the generic USB Host Controller Driver framework. It manages USB bus registration, virtual root-hub emulation, HCD allocation and teardown, URB submission/unlink/giveback, DMA mapping, endpoint bandwidth and stream helpers, root-hub suspend/resume, host-controller death handling, local DMA memory pools, and usbmon registration.
+
+## Important APIs and Data Structures
+Global bus state is tracked by `usb_bus_idr` under `usb_bus_idr_lock`. Root-hub and URB concurrency uses `hcd_root_hub_lock`, `hcd_urb_list_lock`, `hcd_urb_unlink_lock`, and `usb_kill_urb_queue`. Root-hub descriptors are synthesized from static descriptor arrays for USB 1.1, 2.0, 3.0, and 3.1+ speeds, with configuration descriptors for full/high/super speed.
+
+Important exported APIs include `usb_hcd_poll_rh_status()`, `usb_hcd_start_port_resume()`, `usb_hcd_end_port_resume()`, `usb_calc_bus_time()`, `usb_hcd_link_urb_to_ep()`, `usb_hcd_check_unlink_urb()`, `usb_hcd_unlink_urb_from_ep()`, DMA map/unmap helpers, `usb_hcd_giveback_urb()`, `usb_hcd_flush_endpoint()`, `usb_hcd_alloc_bandwidth()`, endpoint disable/reset helpers, stream allocation/free helpers, `hcd_bus_suspend()`, `hcd_bus_resume()`, `usb_hcd_resume_root_hub()`, `usb_hcd_irq()`, `usb_hc_died()`, `usb_create_hcd()`, `usb_create_shared_hcd()`, `usb_add_hcd()`, `usb_remove_hcd()`, `usb_hcd_setup_local_mem()`, and usbmon register/deregister hooks.
+
+The central structures are `struct usb_hcd`, `struct usb_bus`, `struct urb`, `struct usb_host_endpoint`, `struct hc_driver`, root-hub `struct usb_device`, `struct giveback_urb_bh`, and optional local-memory `gen_pool`.
+
+## Control Flow
+Root-hub control URBs are handled synchronously by `rh_call_control()`, which links the URB, decodes standard device/interface/endpoint requests, synthesizes descriptor or status responses, delegates hub-class requests to `hcd->driver->hub_control()`, patches wakeup and TT capability bits when needed, unlinks the URB, and gives it back. Root-hub interrupt status URBs are queued through `rh_queue_status()` and completed by `usb_hcd_poll_rh_status()` using `hub_status_data()` or a polling timer.
+
+HCD creation starts with `usb_create_hcd()` or `usb_create_shared_hcd()`, which allocate the HCD and shared mutexes, initialize the embedded `usb_bus`, timers, work items, driver pointer, speed, and product string. `usb_add_hcd()` powers and initializes root-hub PHYs, sets authorization policy, creates DMA buffer pools, registers the bus, allocates the root hub, sets root-hub speed, runs the HCD reset callback, initializes giveback workqueues, requests IRQs for the primary HCD, starts hardware, and registers root hubs unless registration is deferred. Failure paths unwind each stage in reverse. `usb_remove_hcd()` marks the root hub not running, disconnects the root hub, cancels wake/death work, stops the HCD and polling timer, frees IRQs, deregisters the bus, destroys buffer pools, powers down PHYs, and drops the root-hub reference.
+
+Normal URB submission through `usb_hcd_submit_urb()` takes an HCD-owned URB reference, notifies usbmon, sends root-hub URBs to root-hub emulation, otherwise maps buffers for DMA and calls the concrete HCD's `urb_enqueue()`. Submission failure clears ownership state and reference counts. Unlink uses `usb_hcd_unlink_urb()` to pin the device while calling root-hub dequeue or the HCD's `urb_dequeue()`. Completion uses `usb_hcd_giveback_urb()` to preserve unlink status, optionally queue high-priority or low-priority BH work, unmap DMA, notify usbmon, unanchor the URB, invoke the completion callback, wake kill/poison waiters, and release the HCD-owned reference.
+
+PM control for root hubs runs through `hcd_bus_suspend()` and `hcd_bus_resume()`, which call HCD bus callbacks, update root-hub state and `HCD_FLAG_RH_RUNNING`, suspend/resume PHYs for system PM, detect wakeup races, and trigger `usb_hc_died()` on serious resume failures. `usb_hcd_resume_root_hub()` records pending wakeup and schedules work to call `usb_remote_wakeup()`.
+
+## Dependencies
+The file depends on core USB structures and helpers, HCD driver callbacks in `struct hc_driver`, hub and port helpers, PHY roothub support, DMA mapping, generic allocation pools, workqueues, timers, runtime PM, IRQ handling, krefs, usbmon, KCOV USB remote coverage, and optional OTG and HCD test-mode configuration.
+
+## Integration Points
+Bus glue such as `hcd-pci.c` calls `usb_create_hcd()`, `usb_add_hcd()`, `usb_remove_hcd()`, `usb_hcd_irq()`, and `usb_hc_died()`. `generic.c` calls `hcd_bus_suspend()` and `hcd_bus_resume()` for root hubs. `driver.c` uses `usb_hcd_flush_endpoint()` during suspend and unbind and HCD wakeup capability during autosuspend checks. Concrete host-controller drivers implement the callbacks invoked here for hardware reset/start/stop, IRQ handling, URB enqueue/dequeue, hub control/status, bandwidth scheduling, streams, endpoint state, and PCI or platform PM.
+
+## Risks
+This file contains several high-risk concurrency boundaries. URB list state is shared among submit, unlink, flush, and completion paths and must keep use counts, reject counters, and memory barriers aligned with `usb_kill_urb()` and poisoning semantics. DMA map/unmap flags must be idempotent and match setup, scatter-gather, page, single, local-memory, and pre-mapped transfer modes. Root-hub emulation must complete control URBs synchronously but status URBs asynchronously without racing HCD death or root-hub removal. Add/remove failure paths are long and must unwind PHY power, bus IDs, root-hub references, IRQs, timers, work items, and shared-HCD pointers correctly. Suspend/resume can race with wakeup events and must restore HCD flags on failures.
+
+## Test and Build Signals
+Build coverage requires USB HCD core support; optional paths require `CONFIG_PM`, `CONFIG_USB_OTG`, `CONFIG_USB_HCD_TEST_MODE`, and `CONFIG_USB_MON`. Runtime signals include root-hub descriptor reads, hub status polling, bus-number allocation and removal, successful root-hub registration, URB submit/unlink/completion under usbmon, endpoint flush during disconnect and suspend, bandwidth checks on configuration and alternate-setting changes, stream allocation on SuperSpeed bulk endpoints, HCD death uevents and cleanup, root-hub suspend/resume with remote wakeup, and clean add/remove cycles for primary and shared HCDs.

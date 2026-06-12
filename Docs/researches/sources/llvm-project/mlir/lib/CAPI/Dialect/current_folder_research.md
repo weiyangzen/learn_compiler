@@ -1,0 +1,86 @@
+# Folder Research: sources/llvm-project/mlir/lib/CAPI/Dialect
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 75
+- recursive_file_count: 75
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/mlir/lib/CAPI/Dialect/AMDGPU.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/AMDGPUPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/Affine.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/AffinePasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/Arith.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/ArithPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/ArmNeon.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/ArmSME.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/ArmSMEPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/ArmSVE.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/ArmSVEPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/Async.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/AsyncPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/Bufferization.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/BufferizationPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/CMakeLists.txt
+- sources/llvm-project/mlir/lib/CAPI/Dialect/Complex.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/ControlFlow.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/DLTI.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/EmitC.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/EmitCPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/Func.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/FuncPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/GPU.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/GPUPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/IRDL.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/Index.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/LLVM.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/LLVMPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/Linalg.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/LinalgPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/MLProgram.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/MLProgramPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/MPI.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/Math.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/MathPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/MemRef.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/MemRefPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/NVGPU.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/NVGPUPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/NVVM.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/OpenACC.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/OpenACCPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/OpenMP.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/PDL.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/PDLInterp.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/Ptr.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/Quant.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/ROCDL.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/SCF.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/SCFPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/SMT.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/SPIRV.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/SPIRVPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/Shape.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/ShapePasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/Shard.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/ShardPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/SparseTensor.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/SparseTensorPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/Tensor.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/TensorPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/Tosa.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/TosaPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/Transform.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/TransformInterpreter.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/TransformPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/UB.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/VCIX.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/Vector.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/VectorPasses.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/WasmSSA.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/X86.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/XeGPU.cpp
+- sources/llvm-project/mlir/lib/CAPI/Dialect/XeVM.cpp
+
+## Child Folders

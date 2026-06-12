@@ -1,0 +1,92 @@
+# Folder Research: sources/gcc/gcc/config/riscv
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 81
+- recursive_file_count: 81
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/config/riscv/andes-vector-builtins-bases.cc
+- sources/gcc/gcc/config/riscv/andes-vector-builtins-bases.h
+- sources/gcc/gcc/config/riscv/andes-vector-builtins-functions.def
+- sources/gcc/gcc/config/riscv/andes.def
+- sources/gcc/gcc/config/riscv/andes_vector.h
+- sources/gcc/gcc/config/riscv/arch-canonicalize
+- sources/gcc/gcc/config/riscv/corev.def
+- sources/gcc/gcc/config/riscv/elf.h
+- sources/gcc/gcc/config/riscv/freebsd.h
+- sources/gcc/gcc/config/riscv/gen-riscv-ext-opt.cc
+- sources/gcc/gcc/config/riscv/gen-riscv-ext-texi.cc
+- sources/gcc/gcc/config/riscv/gen-riscv-mcpu-texi.cc
+- sources/gcc/gcc/config/riscv/gen-riscv-mtune-texi.cc
+- sources/gcc/gcc/config/riscv/genrvv-type-indexer.cc
+- sources/gcc/gcc/config/riscv/gnu.h
+- sources/gcc/gcc/config/riscv/linux.h
+- sources/gcc/gcc/config/riscv/multilib-generator
+- sources/gcc/gcc/config/riscv/pipeline-checker
+- sources/gcc/gcc/config/riscv/riscv-avlprop.cc
+- sources/gcc/gcc/config/riscv/riscv-bclr-lowest-set-bit.cc
+- sources/gcc/gcc/config/riscv/riscv-builtins.cc
+- sources/gcc/gcc/config/riscv/riscv-c.cc
+- sources/gcc/gcc/config/riscv/riscv-cmo.def
+- sources/gcc/gcc/config/riscv/riscv-cores.def
+- sources/gcc/gcc/config/riscv/riscv-d.cc
+- sources/gcc/gcc/config/riscv/riscv-d.h
+- sources/gcc/gcc/config/riscv/riscv-ext-andes.def
+- sources/gcc/gcc/config/riscv/riscv-ext-corev.def
+- sources/gcc/gcc/config/riscv/riscv-ext-mips.def
+- sources/gcc/gcc/config/riscv/riscv-ext-sifive.def
+- sources/gcc/gcc/config/riscv/riscv-ext-spacemit.def
+- sources/gcc/gcc/config/riscv/riscv-ext-thead.def
+- sources/gcc/gcc/config/riscv/riscv-ext-ventana.def
+- sources/gcc/gcc/config/riscv/riscv-ext.def
+- sources/gcc/gcc/config/riscv/riscv-feature-bits.h
+- sources/gcc/gcc/config/riscv/riscv-ftypes.def
+- sources/gcc/gcc/config/riscv/riscv-fusion.cc
+- sources/gcc/gcc/config/riscv/riscv-modes.def
+- sources/gcc/gcc/config/riscv/riscv-opt-popretz.cc
+- sources/gcc/gcc/config/riscv/riscv-opts.h
+- sources/gcc/gcc/config/riscv/riscv-passes.def
+- sources/gcc/gcc/config/riscv/riscv-profiles.def
+- sources/gcc/gcc/config/riscv/riscv-protos.h
+- sources/gcc/gcc/config/riscv/riscv-scalar-crypto.def
+- sources/gcc/gcc/config/riscv/riscv-selftests.cc
+- sources/gcc/gcc/config/riscv/riscv-shorten-memrefs.cc
+- sources/gcc/gcc/config/riscv/riscv-sr.cc
+- sources/gcc/gcc/config/riscv/riscv-string.cc
+- sources/gcc/gcc/config/riscv/riscv-subset.h
+- sources/gcc/gcc/config/riscv/riscv-target-attr.cc
+- sources/gcc/gcc/config/riscv/riscv-v.cc
+- sources/gcc/gcc/config/riscv/riscv-v.h
+- sources/gcc/gcc/config/riscv/riscv-vect-permconst.cc
+- sources/gcc/gcc/config/riscv/riscv-vector-builtins-bases.cc
+- sources/gcc/gcc/config/riscv/riscv-vector-builtins-bases.h
+- sources/gcc/gcc/config/riscv/riscv-vector-builtins-functions.def
+- sources/gcc/gcc/config/riscv/riscv-vector-builtins-shapes.cc
+- sources/gcc/gcc/config/riscv/riscv-vector-builtins-shapes.h
+- sources/gcc/gcc/config/riscv/riscv-vector-builtins-types.def
+- sources/gcc/gcc/config/riscv/riscv-vector-builtins.cc
+- sources/gcc/gcc/config/riscv/riscv-vector-builtins.def
+- sources/gcc/gcc/config/riscv/riscv-vector-builtins.h
+- sources/gcc/gcc/config/riscv/riscv-vector-costs.cc
+- sources/gcc/gcc/config/riscv/riscv-vector-costs.h
+- sources/gcc/gcc/config/riscv/riscv-vector-switch.def
+- sources/gcc/gcc/config/riscv/riscv-vsetvl.cc
+- sources/gcc/gcc/config/riscv/riscv-vsetvl.def
+- sources/gcc/gcc/config/riscv/riscv-zicfilp.cc
+- sources/gcc/gcc/config/riscv/riscv.cc
+- sources/gcc/gcc/config/riscv/riscv.h
+- sources/gcc/gcc/config/riscv/riscv_bitmanip.h
+- sources/gcc/gcc/config/riscv/riscv_crypto.h
+- sources/gcc/gcc/config/riscv/riscv_th_vector.h
+- sources/gcc/gcc/config/riscv/riscv_vector.h
+- sources/gcc/gcc/config/riscv/rtems.h
+- sources/gcc/gcc/config/riscv/sifive-vector-builtins-bases.cc
+- sources/gcc/gcc/config/riscv/sifive-vector-builtins-bases.h
+- sources/gcc/gcc/config/riscv/sifive-vector-builtins-functions.def
+- sources/gcc/gcc/config/riscv/sifive_vector.h
+- sources/gcc/gcc/config/riscv/thead-vector-builtins-functions.def
+- sources/gcc/gcc/config/riscv/thead.cc
+
+## Child Folders

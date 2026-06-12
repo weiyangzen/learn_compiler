@@ -1,0 +1,22 @@
+# Research: sources/musl/src/math/fabsl.c
+
+## Purpose
+This long-double source implements absolute value by clearing the floating-point sign bit.
+
+## Important APIs/Data Structures
+Functions/symbols: `fabsl`. Precision/family: long-double `fabs`. no large local data tables; behavior is encoded directly in control flow or x87 instructions.
+
+## Control Flow
+Control flow is intentionally small: evaluate NaN or ordering edge cases first, perform the required comparison or bit manipulation, and return the C/POSIX-specified result without allocating state.
+
+## Dependencies
+Direct includes: `libm.h`. Internal/helper references observed: fabs.
+
+## Integration Points
+exports or defines `fabsl`; relies on musl `libm.h` bit helpers and internal kernels
+
+## Risks
+Bit-field mistakes can break signed zero, subnormal normalization, infinity/NaN classification, or ABI-visible legacy behavior.
+
+## Test/Build Signals
+build this file through the musl libm target for the relevant precision and architecture; compare against known libm edge cases for zero, subnormal, infinity, NaN, and sign preservation; run cross-precision conformance checks against the neighboring float/double/long-double implementation. Source size signal: 15 lines, so review depth should match the concentrated numerical surface rather than raw file size.

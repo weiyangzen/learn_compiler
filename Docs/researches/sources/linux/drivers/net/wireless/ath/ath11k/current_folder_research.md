@@ -1,0 +1,82 @@
+# Folder Research: sources/linux/drivers/net/wireless/ath/ath11k
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 71
+- recursive_file_count: 71
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/net/wireless/ath/ath11k/Kconfig
+- sources/linux/drivers/net/wireless/ath/ath11k/Makefile
+- sources/linux/drivers/net/wireless/ath/ath11k/ahb.c
+- sources/linux/drivers/net/wireless/ath/ath11k/ahb.h
+- sources/linux/drivers/net/wireless/ath/ath11k/ce.c
+- sources/linux/drivers/net/wireless/ath/ath11k/ce.h
+- sources/linux/drivers/net/wireless/ath/ath11k/cfr.c
+- sources/linux/drivers/net/wireless/ath/ath11k/cfr.h
+- sources/linux/drivers/net/wireless/ath/ath11k/core.c
+- sources/linux/drivers/net/wireless/ath/ath11k/core.h
+- sources/linux/drivers/net/wireless/ath/ath11k/coredump.c
+- sources/linux/drivers/net/wireless/ath/ath11k/coredump.h
+- sources/linux/drivers/net/wireless/ath/ath11k/dbring.c
+- sources/linux/drivers/net/wireless/ath/ath11k/dbring.h
+- sources/linux/drivers/net/wireless/ath/ath11k/debug.c
+- sources/linux/drivers/net/wireless/ath/ath11k/debug.h
+- sources/linux/drivers/net/wireless/ath/ath11k/debugfs.c
+- sources/linux/drivers/net/wireless/ath/ath11k/debugfs.h
+- sources/linux/drivers/net/wireless/ath/ath11k/debugfs_htt_stats.c
+- sources/linux/drivers/net/wireless/ath/ath11k/debugfs_htt_stats.h
+- sources/linux/drivers/net/wireless/ath/ath11k/debugfs_sta.c
+- sources/linux/drivers/net/wireless/ath/ath11k/debugfs_sta.h
+- sources/linux/drivers/net/wireless/ath/ath11k/dp.c
+- sources/linux/drivers/net/wireless/ath/ath11k/dp.h
+- sources/linux/drivers/net/wireless/ath/ath11k/dp_rx.c
+- sources/linux/drivers/net/wireless/ath/ath11k/dp_rx.h
+- sources/linux/drivers/net/wireless/ath/ath11k/dp_tx.c
+- sources/linux/drivers/net/wireless/ath/ath11k/dp_tx.h
+- sources/linux/drivers/net/wireless/ath/ath11k/fw.c
+- sources/linux/drivers/net/wireless/ath/ath11k/fw.h
+- sources/linux/drivers/net/wireless/ath/ath11k/hal.c
+- sources/linux/drivers/net/wireless/ath/ath11k/hal.h
+- sources/linux/drivers/net/wireless/ath/ath11k/hal_desc.h
+- sources/linux/drivers/net/wireless/ath/ath11k/hal_rx.c
+- sources/linux/drivers/net/wireless/ath/ath11k/hal_rx.h
+- sources/linux/drivers/net/wireless/ath/ath11k/hal_tx.c
+- sources/linux/drivers/net/wireless/ath/ath11k/hal_tx.h
+- sources/linux/drivers/net/wireless/ath/ath11k/hif.h
+- sources/linux/drivers/net/wireless/ath/ath11k/htc.c
+- sources/linux/drivers/net/wireless/ath/ath11k/htc.h
+- sources/linux/drivers/net/wireless/ath/ath11k/hw.c
+- sources/linux/drivers/net/wireless/ath/ath11k/hw.h
+- sources/linux/drivers/net/wireless/ath/ath11k/mac.c
+- sources/linux/drivers/net/wireless/ath/ath11k/mac.h
+- sources/linux/drivers/net/wireless/ath/ath11k/mhi.c
+- sources/linux/drivers/net/wireless/ath/ath11k/mhi.h
+- sources/linux/drivers/net/wireless/ath/ath11k/p2p.c
+- sources/linux/drivers/net/wireless/ath/ath11k/p2p.h
+- sources/linux/drivers/net/wireless/ath/ath11k/pci.c
+- sources/linux/drivers/net/wireless/ath/ath11k/pci.h
+- sources/linux/drivers/net/wireless/ath/ath11k/pcic.c
+- sources/linux/drivers/net/wireless/ath/ath11k/pcic.h
+- sources/linux/drivers/net/wireless/ath/ath11k/peer.c
+- sources/linux/drivers/net/wireless/ath/ath11k/peer.h
+- sources/linux/drivers/net/wireless/ath/ath11k/qmi.c
+- sources/linux/drivers/net/wireless/ath/ath11k/qmi.h
+- sources/linux/drivers/net/wireless/ath/ath11k/reg.c
+- sources/linux/drivers/net/wireless/ath/ath11k/reg.h
+- sources/linux/drivers/net/wireless/ath/ath11k/rx_desc.h
+- sources/linux/drivers/net/wireless/ath/ath11k/spectral.c
+- sources/linux/drivers/net/wireless/ath/ath11k/spectral.h
+- sources/linux/drivers/net/wireless/ath/ath11k/testmode.c
+- sources/linux/drivers/net/wireless/ath/ath11k/testmode.h
+- sources/linux/drivers/net/wireless/ath/ath11k/thermal.c
+- sources/linux/drivers/net/wireless/ath/ath11k/thermal.h
+- sources/linux/drivers/net/wireless/ath/ath11k/trace.c
+- sources/linux/drivers/net/wireless/ath/ath11k/trace.h
+- sources/linux/drivers/net/wireless/ath/ath11k/wmi.c
+- sources/linux/drivers/net/wireless/ath/ath11k/wmi.h
+- sources/linux/drivers/net/wireless/ath/ath11k/wow.c
+- sources/linux/drivers/net/wireless/ath/ath11k/wow.h
+
+## Child Folders

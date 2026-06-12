@@ -1,0 +1,124 @@
+# Folder Research: sources/linux/drivers/net/ethernet/intel/ice
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 111
+- recursive_file_count: 127
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/linux/drivers/net/ethernet/intel/ice/Makefile
+- sources/linux/drivers/net/ethernet/intel/ice/ice.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_adapter.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_adapter.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_adminq_cmd.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_arfs.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_arfs.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_base.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_base.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_common.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_common.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_controlq.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_controlq.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_dcb.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_dcb.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_dcb_lib.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_dcb_lib.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_dcb_nl.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_dcb_nl.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_ddp.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_ddp.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_debugfs.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_devids.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_dpll.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_dpll.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_eswitch.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_eswitch.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_eswitch_br.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_eswitch_br.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_ethtool.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_ethtool.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_ethtool_fdir.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_fdir.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_fdir.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_flex_pipe.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_flex_pipe.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_flex_type.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_flow.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_flow.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_fltr.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_fltr.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_fw_update.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_fw_update.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_gnss.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_gnss.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_hw_autogen.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_hwmon.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_hwmon.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_idc.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_idc_int.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_irq.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_irq.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_lag.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_lag.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_lan_tx_rx.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_lib.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_lib.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_main.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_nvm.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_nvm.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_osdep.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_parser.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_parser.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_parser_rt.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_pf_vsi_vlan_ops.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_pf_vsi_vlan_ops.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_protocol_type.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_ptp.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_ptp.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_ptp_consts.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_ptp_hw.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_ptp_hw.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_repr.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_repr.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_sbq_cmd.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_sched.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_sched.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_sf_eth.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_sf_eth.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_sf_vsi_vlan_ops.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_sf_vsi_vlan_ops.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_sriov.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_sriov.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_switch.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_switch.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_tc_lib.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_tc_lib.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_trace.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_tspll.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_tspll.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_txrx.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_txrx.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_txrx_lib.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_txrx_lib.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_type.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_vf_lib.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_vf_lib.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_vf_lib_private.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_vf_mbx.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_vf_mbx.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_vf_vsi_vlan_ops.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_vf_vsi_vlan_ops.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_vlan.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_vlan_mode.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_vlan_mode.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_vsi_vlan_lib.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_vsi_vlan_lib.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_vsi_vlan_ops.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_vsi_vlan_ops.h
+- sources/linux/drivers/net/ethernet/intel/ice/ice_xsk.c
+- sources/linux/drivers/net/ethernet/intel/ice/ice_xsk.h
+
+## Child Folders
+- devlink
+- virt

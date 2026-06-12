@@ -1,0 +1,25 @@
+# Research: sources/cmake/Tests/RunCMake/include_directories/incomplete-genex.cmake
+
+## Purpose
+- This is a narrow CMake regression script used by the `RunCMake` test suite to trigger one behavior and make the resulting control flow observable.
+- The file is intentionally self-contained so that failures point to a single language or command feature rather than a larger project graph.
+
+## Important APIs/Data Structures
+- Primary CMake commands or callable entry points visible here: `enable_language()`, `add_library()`, `segfault()`, `Preprocess()`, `target_include_directories()`, `export()`, `install()`.
+- Notable variables or symbolic tokens present in the file: `CXX`, `PUBLIC`, `BUILD_INTERFACE`, `TARGETS`, `FILE`, `EXPORT`, `DESTINATION`.
+
+## Control Flow
+- The script is mostly declarative and relies on command evaluation order from top to bottom.
+
+## Dependencies
+- The file belongs to the `sources/cmake/Tests/RunCMake/include_directories` subtree and therefore depends on the shared RunCMake testing conventions for that suite.
+
+## Integration Points
+- The main integration point is the `RunCMake/include_directories` harness, which executes or references this file as part of an isolated regression scenario.
+
+## Risks
+- The main risk is semantic drift between the test's narrow expectation and the broader CMake behavior it is intended to pin down.
+
+## Test/Build Signals
+- This artifact contributes to `RunCMake/include_directories` regression coverage, so its primary signal is whether the surrounding case continues to configure, build, or fail in the expected way.
+- Command usage such as `enable_language()`, `add_library()`, `segfault()`, `Preprocess()`, `target_include_directories()`, `export()` indicates whether the file contributes at configure time, script time, or post-build verification time.

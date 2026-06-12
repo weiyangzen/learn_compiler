@@ -1,0 +1,85 @@
+# Folder Research: sources/cmake/Tests/RunCMake/FindPython
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 71
+- recursive_file_count: 78
+- direct_child_folder_count: 3
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/FindPython/Android.cmake
+- sources/cmake/Tests/RunCMake/FindPython/ArtifactsInteractive.cmake
+- sources/cmake/Tests/RunCMake/FindPython/ArtifactsPrefix.cmake
+- sources/cmake/Tests/RunCMake/FindPython/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/FindPython/CrossCompiling-BOTH.cmake
+- sources/cmake/Tests/RunCMake/FindPython/CrossCompiling-CMP0190-NEW.Python.V2-stderr.txt
+- sources/cmake/Tests/RunCMake/FindPython/CrossCompiling-CMP0190-NEW.Python.V3-stderr.txt
+- sources/cmake/Tests/RunCMake/FindPython/CrossCompiling-CMP0190-NEW.Python2-stderr.txt
+- sources/cmake/Tests/RunCMake/FindPython/CrossCompiling-CMP0190-NEW.Python3-stderr.txt
+- sources/cmake/Tests/RunCMake/FindPython/CrossCompiling-CMP0190-NEW.cmake
+- sources/cmake/Tests/RunCMake/FindPython/CrossCompiling-CMP0190-OLD.cmake
+- sources/cmake/Tests/RunCMake/FindPython/CrossCompiling-CMP0190.cmake
+- sources/cmake/Tests/RunCMake/FindPython/CrossCompiling-HOST.cmake
+- sources/cmake/Tests/RunCMake/FindPython/CrossCompiling-TARGET.cmake
+- sources/cmake/Tests/RunCMake/FindPython/CustomFailureMessage.Include-stderr.txt
+- sources/cmake/Tests/RunCMake/FindPython/CustomFailureMessage.Interpreter-stderr.txt
+- sources/cmake/Tests/RunCMake/FindPython/CustomFailureMessage.Library-stderr.txt
+- sources/cmake/Tests/RunCMake/FindPython/CustomFailureMessage.Multiple-stderr.txt
+- sources/cmake/Tests/RunCMake/FindPython/CustomFailureMessage.NumPy-stderr.txt
+- sources/cmake/Tests/RunCMake/FindPython/CustomFailureMessage.cmake
+- sources/cmake/Tests/RunCMake/FindPython/DifferentComponents.cmake
+- sources/cmake/Tests/RunCMake/FindPython/ExactVersion.cmake
+- sources/cmake/Tests/RunCMake/FindPython/FindPythonScript.cmake
+- sources/cmake/Tests/RunCMake/FindPython/Implementation.cmake
+- sources/cmake/Tests/RunCMake/FindPython/IronPython.cmake
+- sources/cmake/Tests/RunCMake/FindPython/MultiplePackages.cmake
+- sources/cmake/Tests/RunCMake/FindPython/NumPy-CMP0201-NEW.cmake
+- sources/cmake/Tests/RunCMake/FindPython/NumPy-CMP0201-OLD.cmake
+- sources/cmake/Tests/RunCMake/FindPython/NumPy.cmake
+- sources/cmake/Tests/RunCMake/FindPython/NumPyOnly-CMP0201-NEW.cmake
+- sources/cmake/Tests/RunCMake/FindPython/NumPyOnly-CMP0201-OLD.cmake
+- sources/cmake/Tests/RunCMake/FindPython/NumPyOnly.cmake
+- sources/cmake/Tests/RunCMake/FindPython/NumPySABIModule.cmake
+- sources/cmake/Tests/RunCMake/FindPython/PyPy.cmake
+- sources/cmake/Tests/RunCMake/FindPython/Python.cmake
+- sources/cmake/Tests/RunCMake/FindPython/Python2-BadComponent-result.txt
+- sources/cmake/Tests/RunCMake/FindPython/Python2-BadComponent-stderr.txt
+- sources/cmake/Tests/RunCMake/FindPython/Python2-BadComponent.cmake
+- sources/cmake/Tests/RunCMake/FindPython/Python2.cmake
+- sources/cmake/Tests/RunCMake/FindPython/Python2Embedded.cmake
+- sources/cmake/Tests/RunCMake/FindPython/Python2Module.cmake
+- sources/cmake/Tests/RunCMake/FindPython/Python2SABIModule-result.txt
+- sources/cmake/Tests/RunCMake/FindPython/Python2SABIModule-stderr.txt
+- sources/cmake/Tests/RunCMake/FindPython/Python2SABIModule.cmake
+- sources/cmake/Tests/RunCMake/FindPython/Python3-BadComponent-result.txt
+- sources/cmake/Tests/RunCMake/FindPython/Python3-BadComponent-stderr.txt
+- sources/cmake/Tests/RunCMake/FindPython/Python3-BadComponent.cmake
+- sources/cmake/Tests/RunCMake/FindPython/Python3.cmake
+- sources/cmake/Tests/RunCMake/FindPython/Python3Embedded.cmake
+- sources/cmake/Tests/RunCMake/FindPython/Python3Module.cmake
+- sources/cmake/Tests/RunCMake/FindPython/Python3SABIModule.cmake
+- sources/cmake/Tests/RunCMake/FindPython/RequiredArtifacts.cmake
+- sources/cmake/Tests/RunCMake/FindPython/RequiredArtifactsCheck.cmake
+- sources/cmake/Tests/RunCMake/FindPython/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/FindPython/SOABI.cmake
+- sources/cmake/Tests/RunCMake/FindPython/SpecifyABI.cmake
+- sources/cmake/Tests/RunCMake/FindPython/TEST_spam.c
+- sources/cmake/Tests/RunCMake/FindPython/UnversionedNames.cmake
+- sources/cmake/Tests/RunCMake/FindPython/VersionRange.cmake
+- sources/cmake/Tests/RunCMake/FindPython/VirtualEnv.cmake
+- sources/cmake/Tests/RunCMake/FindPython/VirtualEnvConda.cmake
+- sources/cmake/Tests/RunCMake/FindPython/VirtualEnvDefault.cmake
+- sources/cmake/Tests/RunCMake/FindPython/VirtualEnvOnly.cmake
+- sources/cmake/Tests/RunCMake/FindPython/VirtualEnvStandard.cmake
+- sources/cmake/Tests/RunCMake/FindPython/android_toolchain.cmake
+- sources/cmake/Tests/RunCMake/FindPython/arraytest.c
+- sources/cmake/Tests/RunCMake/FindPython/display_time.c
+- sources/cmake/Tests/RunCMake/FindPython/display_time.h
+- sources/cmake/Tests/RunCMake/FindPython/main.c
+- sources/cmake/Tests/RunCMake/FindPython/raise-error.cmake
+- sources/cmake/Tests/RunCMake/FindPython/spam.c
+
+## Child Folders
+- android_root
+- pseudo_emulator
+- subdir

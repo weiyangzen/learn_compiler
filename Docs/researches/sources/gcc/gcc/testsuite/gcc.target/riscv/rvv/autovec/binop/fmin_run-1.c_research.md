@@ -1,0 +1,27 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/fmin_run-1.c
+
+## Purpose
+Run-time RVV autovectorization regression that executes a vectorizable loop pattern and aborts if the computed vector results diverge from the scalar reference.
+
+## Important APIs/Data Structures
+Key symbols: FN, __builtin_fmin.
+Builtins under test: __builtin_fmin.
+
+## Control Flow
+the generated executable runs a self-checking harness and aborts on mismatches.
+
+## Dependencies
+- local/system includes: fmax_run-1.c.
+- DejaGnu directives: dg-additional-options "-mrvv-vector-bits=scalable -fno-vect-cost-model -fno-signaling-nans".
+
+## Integration Points
+- integrates with the target runtime harness and requires execution support for the selected RISC-V effective target.
+- reuses neighboring testsuite helpers: fmax_run-1.c.
+
+## Risks
+- run tests depend on target execution availability and exact edge-case semantics, so failures may reflect simulator/runtime setup as well as compiler bugs.
+- autovectorization coverage depends on optimization heuristics, RVV cost model choices, and vector-length configuration flags.
+
+## Test/Build Signals
+- mode/options: dg-additional-options "-mrvv-vector-bits=scalable -fno-vect-cost-model -fno-signaling-nans"
+- validation comes from successful execution without hitting `abort`/`__builtin_abort`

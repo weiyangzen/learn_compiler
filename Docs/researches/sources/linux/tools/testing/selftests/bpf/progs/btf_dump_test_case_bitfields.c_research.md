@@ -1,0 +1,22 @@
+# Research: sources/linux/tools/testing/selftests/bpf/progs/btf_dump_test_case_bitfields.c
+
+## Purpose
+Supplies C constructs for the BTF dump test case `bitfields`. The file is compiled to BTF so dump logic can validate rendering of this language feature without needing runtime BPF hooks.
+
+## Important APIs/Data Structures
+Sections: none declared in this file. Maps/data: no BPF map definition in this file. Functions/callbacks: none declared in this file; BPF_PROG-style wrappers: 0. Globals and knobs: none declared in this file. Kernel/user visible structs or local type references: `bitfields_only_mixed_types`, `bitfield_mixed_with_others`, `bitfield_flushed`. Helper/kfunc calls observed: none declared in this file.
+
+## Control Flow
+Control flow is minimal or absent because the source is a BTF shape fixture. Any function bodies exist only to keep otherwise-unused declarations reachable for compilation and BTF dumping.
+
+## Dependencies
+Includes: `stdbool.h`. Defined macros: none declared in this file. Test-loader annotations: none declared in this file. Build depends on standard libbpf helper headers and kernel UAPI types.
+
+## Integration Points
+Integrated by BTF dump tests that compile this source, dump the resulting BTF as C syntax, and compare the rendered declarations with expected output.
+
+## Risks
+compiler changes can alter emitted BTF ordering, padding, or typedef spelling
+
+## Test/Build Signals
+BTF dump comparison should keep the expected declaration spelling and layout.

@@ -1,0 +1,32 @@
+# Research: sources/llvm-project/lld/test/ELF/cgprofile-warn.s
+
+## Purpose
+
+This is an lld ELF lit assembly test for ELF. It checks warnings for unusable or partially matched call-graph profile edges.
+
+## Important APIs and Data Structures
+
+- Lit commands: 12 RUN line(s), using `llvm-mc`, `ld.lld`, `FileCheck`, `echo`.
+- Check surface: prefixes/pattern families `C`, `A`, `CHECK`, `NOWARN-NOT`.
+- Assembly surface: symbols `A`, `C`; sections `.text.A`, `.text.C`; directives `globl`, `section`.
+- Relocation/API surface: none directly named.
+
+## Control Flow
+
+The RUN pipeline assembles this source, or split fragments from it, into temporary object files with `llvm-mc`. `ld.lld` links those inputs with the options under test, sometimes producing executable, shared, or relocatable output. `FileCheck` prefixes compare those dumps against the expected encodings, ordering, warnings, or metadata. The assembly body defines the local symbols, sections, padding, and relocation uses needed to force the scenario, while the check lines validate the final linker-visible behavior rather than executing the produced binary.
+
+## Dependencies
+
+This test depends on lit tools `llvm-mc`, `ld.lld`, `FileCheck`, `echo`; notable options `--call-graph-ordering-file`, `--check-prefix=NOWARN`, `--no-warn-symbol-ordering`. It also depends on target assembly syntax accepted by `llvm-mc`, lld's ELF driver semantics, and stable text output from the LLVM inspection tools used in the RUN lines.
+
+## Integration Points
+
+The file integrates with the lld ELF lit suite for ELF; call graph profile parsing, ordering, and diagnostics. Within the test suite it serves as a regression guard for the exact command sequence in its RUN lines and for the specific symbols, relocations, dynamic tags, section layout, or diagnostics named by its checks.
+
+## Risks
+
+Call-graph profile behavior is sensitive to text parser diagnostics, edge matching, and ordering interactions with ICF or order files. Because the expected output is textual, legitimate formatting changes in LLVM tools may also require coordinated FileCheck updates even when binary behavior is unchanged.
+
+## Test/Build Signals
+
+`llvm-lit` executes 12 RUN command line(s) from this file. FileCheck patterns lock down the expected observable output. A healthy result is that all RUN lines complete with the expected success or failure status and every FileCheck prefix in this source matches exactly.

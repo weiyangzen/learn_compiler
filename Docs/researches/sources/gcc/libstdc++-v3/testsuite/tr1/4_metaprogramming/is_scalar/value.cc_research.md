@@ -1,0 +1,22 @@
+# Research: sources/gcc/libstdc++-v3/testsuite/tr1/4_metaprogramming/is_scalar/value.cc
+
+## Purpose
+Runtime classification test for the boolean trait `std::tr1::is_scalar`. It samples types that should and should not satisfy the category so the trait's `::value` is validated against concrete expectations.
+
+## Important APIs/Data Structures
+`std::tr1::is_scalar` is exercised through the shared `__gnu_test::test_category` helper, with `VERIFY` turning each expected boolean into a test failure if the trait answers incorrectly. Helper types from `testsuite_tr1.h` expand the coverage beyond primitive types.
+
+## Control Flow
+`test01()` performs a sequence of boolean assertions over representative positive and negative examples, and `main()` executes that sequence. Some files are almost entirely a matrix of `VERIFY(test_category<...>(expected))` checks.
+
+## Dependencies
+This file includes `<tr1/type_traits>`, `<testsuite_hooks.h>`, `<testsuite_tr1.h>`.
+
+## Integration Points
+This file belongs to the TR1 metaprogramming regression suite for 4.5.2 Composite type traits. It ties the public trait `std::tr1::is_scalar` to the shared libstdc++ testsuite harness so semantic regressions show up as assertion failures instead of only compile errors.
+
+## Risks
+These category tests are representative, not exhaustive. Less common cases such as incomplete types, unusual cv-qualified arrays, compiler extensions, or ABI-specific built-ins may require separate regression tests.
+
+## Test/Build Signals
+Test/build signal: runtime test with `main()` calling `test01()`. Detected `VERIFY` assertions: 8. DejaGNU directives: none beyond normal execution.

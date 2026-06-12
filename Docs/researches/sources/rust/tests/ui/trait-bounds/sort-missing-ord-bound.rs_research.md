@@ -1,0 +1,26 @@
+# Research: sources/rust/tests/ui/trait-bounds/sort-missing-ord-bound.rs
+
+## Purpose
+regression test for issue https://github.com/rust-lang/rust/issues/20162 The file is a negative diagnostic coverage case for trait-bound diagnostics, centered on `sort-missing-ord-bound` and trait predicate parsing, well-formedness, selection, and diagnostic suggestions.
+
+## Important APIs/Data Structures
+- declared items include `struct X`, `fn main`.
+
+## Control Flow
+- execution enters through `main`, which drives the minimal scenario rather than application logic expected-error annotations pin 1 compiler error site(s).
+
+## Dependencies
+- no external crate dependency is declared in the source; it depends on the Rust UI harness and standard prelude/core language behavior.
+
+## Integration Points
+- This report should be read as a leaf UI test tied to trait predicate parsing, well-formedness, selection, and diagnostic suggestions. It integrates through compiletest directives, in-source expected diagnostics, and any auxiliary crates named by the source rather than through a reusable library API.
+- Integration is with HIR lowering, trait predicate collection, obligation solving, and diagnostic recovery for rejected trait syntax or unsatisfied bounds.
+
+## Risks
+- diagnostic wording or span drift can break the UI annotations even when the compiler still rejects the code.
+
+## Test/Build Signals
+- UI directives/signals: `regression test for issue https://github.com/rust-lang/rust/issues/20162`.
+- expected diagnostics: ERROR=1.
+- diagnostic examples: `ERROR: `X: Ord` is not satisfied`.
+- Source size: 10 line(s); this report was generated from the listed source file only.

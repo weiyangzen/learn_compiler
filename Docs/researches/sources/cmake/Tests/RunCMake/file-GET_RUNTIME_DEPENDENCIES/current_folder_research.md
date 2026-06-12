@@ -1,0 +1,83 @@
+# Folder Research: sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 68
+- recursive_file_count: 83
+- direct_child_folder_count: 4
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/CMP0207-NEW.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/CMP0207-OLD.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/CMP0207-WARN-all-stderr.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/CMP0207-WARN.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/CMP0207-common.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/badargs1-result.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/badargs1-stderr.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/badargs1.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/badargs2-result.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/badargs2-stderr.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/badargs2.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/file-filter-all-check.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/file-filter.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/linux-all-check.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/linux-all-stderr.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/linux-conflict-all-result.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/linux-conflict-all-stderr.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/linux-conflict.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/linux-indirect-dependencies-all-stdout.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/linux-indirect-dependencies.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/linux-notfile-all-result.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/linux-notfile-all-stderr.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/linux-notfile.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/linux-parent-rpath-propagation.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/linux-unresolved-all-result.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/linux-unresolved-all-stderr.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/linux-unresolved.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/linux.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/macos-all-check.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/macos-conflict-all-result.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/macos-conflict-all-stderr.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/macos-conflict.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/macos-notfile-all-result.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/macos-notfile-all-stderr.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/macos-notfile.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/macos-parent-rpath-propagation.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/macos-rpath.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/macos-unresolved-all-result.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/macos-unresolved-all-stderr.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/macos-unresolved.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/macos.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/project-stderr.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/project.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/unsupported-result.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/unsupported-stderr.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/unsupported.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/variable-propagation-all-result.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/variable-propagation-all-stderr.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/variable-propagation-dev-result.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/variable-propagation-dev-stderr.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/variable-propagation.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/windows-all-check.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/windows-conflict-all-result.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/windows-conflict-all-stderr-Borland.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/windows-conflict-all-stderr-OrangeC.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/windows-conflict-all-stderr.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/windows-conflict.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/windows-notfile-all-result.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/windows-notfile-all-stderr.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/windows-notfile.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/windows-unresolved-all-result.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/windows-unresolved-all-stderr-Borland.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/windows-unresolved-all-stderr-OrangeC.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/windows-unresolved-all-stderr.txt
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/windows-unresolved.cmake
+- sources/cmake/Tests/RunCMake/file-GET_RUNTIME_DEPENDENCIES/windows.cmake
+
+## Child Folders
+- CMP0207-subdir
+- linux
+- macos
+- windows

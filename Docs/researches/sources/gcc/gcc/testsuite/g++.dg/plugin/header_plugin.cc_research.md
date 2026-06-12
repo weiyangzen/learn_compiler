@@ -1,0 +1,24 @@
+# Research: sources/gcc/gcc/testsuite/g++.dg/plugin/header_plugin.cc
+
+## Purpose
+This file is a GCC testsuite artifact for GCC plugin callback integration and plugin-facing APIs. It uses `header_plugin.cc` to lock in a narrow regression scenario rather than provide reusable production logic.
+
+## Important APIs/data structures
+- Function or method bodies present: plugin_init.
+- Named classes/structs/enums/unions: plugin_name_args, plugin_gcc_version.
+- Direct includes that shape semantics: "gcc-plugin.h", <stdlib.h>, "config.h", "system.h", "coretypes.h", "tree.h", and 12 more.
+
+## Control flow
+Top-level executable behavior is carried by plugin_init. Control constructs exercised include 1 `return`.
+
+## Dependencies
+Direct include dependencies: "gcc-plugin.h", <stdlib.h>, "config.h", "system.h", "coretypes.h", "tree.h", and 12 more.
+
+## Integration points
+The file participates directly as a translation unit in the GCC testsuite, with success defined by compilation, diagnostics, assembly shape, or runtime behavior recorded in `dg-*` directives.
+
+## Risks
+The scenario depends on a specialized subsystem or target capability, which makes cross-target drift and environment-specific failures more likely.
+
+## Test/build signals
+Build/test signal summary: 31 lines, 614 bytes, translation-unit style participation.

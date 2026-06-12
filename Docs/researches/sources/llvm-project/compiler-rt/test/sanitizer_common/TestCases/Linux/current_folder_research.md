@@ -1,0 +1,88 @@
+# Folder Research: sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 77
+- recursive_file_count: 77
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/abort_on_error.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/aligned_alloc-alignment.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/aligned_alloc.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/allocator_returns_null_std.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/allow_user_segv.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/argp_parse.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/assert.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/b64.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/cap.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/cloak_sigaction.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/cloak_signal.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/clock_gettime.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/closedir.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/copy_file_range.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/decorate_proc_maps.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/deepbind.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/dn_expand.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/dump_registers_aarch64.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/dump_registers_arm.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/dump_registers_i386.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/dump_registers_x86_64.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/free_aligned_sized.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/free_sized.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/get_sock_peer_name.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/getgrouplist.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/getpwnam_r_invalid_user.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/getservent_r.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/iconv_test.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/ill.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/internal_symbolizer.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/lit.local.cfg.py
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/malloc_usable_size.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/mallopt.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/mlock_test.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/mmap64_test.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/mmap_56bit_test.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/mprobe.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/name_to_handle_at.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/netent.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/new_delete_test.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/odd_stack_size.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/open_memstream.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/pie_no_aslr.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/prctl.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/preadv2.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/protoent.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/pthread_getaffinity_np.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/pthread_join.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/pthread_join_invalid.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/pthread_mutex.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/ptrace.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/ptsname.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/pvalloc-overflow.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/recv_msg_trunc.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/release_to_os_test.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/replace_dlopen_main_program_test.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/resize_tls_dynamic.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/sched_getparam.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/sem_init_glibc.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/setuid.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/signal_line.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/signal_name.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/signal_segv_handler.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/signal_send.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/signal_trap_handler.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/soft_rss_limit_mb_test.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/static-link.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/symbolize_stack_fp.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/sysconf_interceptor_bypass_test.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/sysmsg.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/timerfd.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/tls_get_addr.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/tls_malloc_hook.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/ttyent.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/unexpected_format_specifier_test.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/use_tls_test.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Linux/xdrrec.cpp
+
+## Child Folders

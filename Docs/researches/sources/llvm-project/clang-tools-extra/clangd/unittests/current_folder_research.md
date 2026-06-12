@@ -1,0 +1,102 @@
+# Folder Research: sources/llvm-project/clang-tools-extra/clangd/unittests
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 86
+- recursive_file_count: 129
+- direct_child_folder_count: 5
+
+## Direct Files
+- sources/llvm-project/clang-tools-extra/clangd/unittests/ASTSignalsTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/ASTTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/Annotations.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/Annotations.h
+- sources/llvm-project/clang-tools-extra/clangd/unittests/BackgroundIndexTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/CMakeLists.txt
+- sources/llvm-project/clang-tools-extra/clangd/unittests/CallHierarchyTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/CanonicalIncludesTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/ClangdLSPServerTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/ClangdTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/CodeCompleteTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/CodeCompletionStringsTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/CollectMacrosTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/CompileCommandsTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/CompilerTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/ConfigCompileTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/ConfigProviderTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/ConfigTesting.h
+- sources/llvm-project/clang-tools-extra/clangd/unittests/ConfigYAMLTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/DecisionForestTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/DexTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/DiagnosticsTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/DraftStoreTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/DumpASTTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/ExpectedTypeTest.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/FSTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/FeatureModulesRegistryTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/FeatureModulesTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/FileDistanceTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/FileIndexTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/FindSymbolsTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/FindTargetTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/FormatTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/FuzzyMatchTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/GlobalCompilationDatabaseTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/HeaderSourceSwitchTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/HeadersTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/HoverTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/IncludeCleanerTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/IndexActionTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/IndexTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/InlayHintTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/InsertionPointTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/JSONTransportTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/LSPBinderTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/LSPClient.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/LSPClient.h
+- sources/llvm-project/clang-tools-extra/clangd/unittests/LoggerTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/Matchers.h
+- sources/llvm-project/clang-tools-extra/clangd/unittests/ModulesTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/ParsedASTTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/PathMappingTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/PreambleTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/PrerequisiteModulesTest.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/PrintASTTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/ProjectAwareIndexTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/QualityTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/RIFFTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/RenameTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/ReplayPeambleTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/SelectionTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/SemanticHighlightingTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/SemanticSelectionTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/SerializationTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/SourceCodeTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/StdLibTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/SymbolCollectorTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/SymbolDocumentationTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/SymbolInfoTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/SyncAPI.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/SyncAPI.h
+- sources/llvm-project/clang-tools-extra/clangd/unittests/TUSchedulerTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/TestFS.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/TestFS.h
+- sources/llvm-project/clang-tools-extra/clangd/unittests/TestIndex.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/TestIndex.h
+- sources/llvm-project/clang-tools-extra/clangd/unittests/TestTU.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/TestTU.h
+- sources/llvm-project/clang-tools-extra/clangd/unittests/TestWorkspace.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/TestWorkspace.h
+- sources/llvm-project/clang-tools-extra/clangd/unittests/ThreadCrashReporterTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/TidyProviderTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/TypeHierarchyTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/URITests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/XRefsTests.cpp
+- sources/llvm-project/clang-tools-extra/clangd/unittests/lit.cfg.py
+
+## Child Folders
+- decision_forest_model
+- remote
+- support
+- tweaks
+- xpc

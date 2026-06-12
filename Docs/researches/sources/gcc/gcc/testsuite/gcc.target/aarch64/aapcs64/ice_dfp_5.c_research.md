@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/aarch64/aapcs64/ice_dfp_5.c
+
+## Purpose
+This file is a DFP-flavored AAPCS64 ICE regression. Its main job is to ensure GCC can compile the relevant type/passing pattern without crashing while still routing it through ABI classification logic.
+
+## Important APIs/Data Structures
+Named functions visible in the file include test. Important declared types/data structures include struct S, struct S, struct S, struct S. The key pseudo-APIs are the harness macros from `abitest.h`/`abitest-2.h`: `ARG`, `LAST_ARG`, `ANON`, `ANON_PROMOTED`, `PTR`, and `FUNC_VAL_CHECK`, which encode ABI expectations in source form.
+
+## Control Flow
+The file is mostly declarative: GCC compiles the type pattern, then the surrounding ABI framework determines whether register allocation, stack layout, or return classification matches the encoded expectations.
+
+## Dependencies
+All runnable AAPCS64 cases depend on the shared harness contract: `abitest-common.h` defines the saved-register offsets, `abitest.S` materializes the snapshot, and `validate_memory.h` performs byte-level comparison for tricky layouts.
+
+## Integration Points
+The source is tightly integrated with the AAPCS64 mini-framework: the test file is included as data by shared headers, expanded into call/check code, and in many cases paired with `abitest.S` so raw register/stack state can be inspected. This source carries little or no inline DejaGnu metadata, which suggests surrounding `.exp` logic or historical testsuite conventions provide the build context.
+
+## Risks
+The main risk is hidden coupling between the macro DSL, hard-coded register offsets, and the assembly harness. If one piece changes without the others, the test can fail in ways that look like ABI regressions but are really framework drift.
+
+## Test/Build Signals
+Inline test metadata is sparse here. The strongest build signal is simply whether the translation unit compiles, links, or behaves correctly inside the surrounding testsuite driver.

@@ -1,0 +1,89 @@
+# Folder Research: sources/linux/drivers/md/dm-vdo
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 77
+- recursive_file_count: 109
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/linux/drivers/md/dm-vdo/Kconfig
+- sources/linux/drivers/md/dm-vdo/Makefile
+- sources/linux/drivers/md/dm-vdo/action-manager.c
+- sources/linux/drivers/md/dm-vdo/action-manager.h
+- sources/linux/drivers/md/dm-vdo/admin-state.c
+- sources/linux/drivers/md/dm-vdo/admin-state.h
+- sources/linux/drivers/md/dm-vdo/block-map.c
+- sources/linux/drivers/md/dm-vdo/block-map.h
+- sources/linux/drivers/md/dm-vdo/completion.c
+- sources/linux/drivers/md/dm-vdo/completion.h
+- sources/linux/drivers/md/dm-vdo/constants.h
+- sources/linux/drivers/md/dm-vdo/cpu.h
+- sources/linux/drivers/md/dm-vdo/data-vio.c
+- sources/linux/drivers/md/dm-vdo/data-vio.h
+- sources/linux/drivers/md/dm-vdo/dedupe.c
+- sources/linux/drivers/md/dm-vdo/dedupe.h
+- sources/linux/drivers/md/dm-vdo/dm-vdo-target.c
+- sources/linux/drivers/md/dm-vdo/dump.c
+- sources/linux/drivers/md/dm-vdo/dump.h
+- sources/linux/drivers/md/dm-vdo/encodings.c
+- sources/linux/drivers/md/dm-vdo/encodings.h
+- sources/linux/drivers/md/dm-vdo/errors.c
+- sources/linux/drivers/md/dm-vdo/errors.h
+- sources/linux/drivers/md/dm-vdo/flush.c
+- sources/linux/drivers/md/dm-vdo/flush.h
+- sources/linux/drivers/md/dm-vdo/funnel-queue.c
+- sources/linux/drivers/md/dm-vdo/funnel-queue.h
+- sources/linux/drivers/md/dm-vdo/funnel-workqueue.c
+- sources/linux/drivers/md/dm-vdo/funnel-workqueue.h
+- sources/linux/drivers/md/dm-vdo/int-map.c
+- sources/linux/drivers/md/dm-vdo/int-map.h
+- sources/linux/drivers/md/dm-vdo/io-submitter.c
+- sources/linux/drivers/md/dm-vdo/io-submitter.h
+- sources/linux/drivers/md/dm-vdo/logger.c
+- sources/linux/drivers/md/dm-vdo/logger.h
+- sources/linux/drivers/md/dm-vdo/logical-zone.c
+- sources/linux/drivers/md/dm-vdo/logical-zone.h
+- sources/linux/drivers/md/dm-vdo/memory-alloc.c
+- sources/linux/drivers/md/dm-vdo/memory-alloc.h
+- sources/linux/drivers/md/dm-vdo/message-stats.c
+- sources/linux/drivers/md/dm-vdo/message-stats.h
+- sources/linux/drivers/md/dm-vdo/murmurhash3.c
+- sources/linux/drivers/md/dm-vdo/murmurhash3.h
+- sources/linux/drivers/md/dm-vdo/numeric.h
+- sources/linux/drivers/md/dm-vdo/packer.c
+- sources/linux/drivers/md/dm-vdo/packer.h
+- sources/linux/drivers/md/dm-vdo/permassert.c
+- sources/linux/drivers/md/dm-vdo/permassert.h
+- sources/linux/drivers/md/dm-vdo/physical-zone.c
+- sources/linux/drivers/md/dm-vdo/physical-zone.h
+- sources/linux/drivers/md/dm-vdo/priority-table.c
+- sources/linux/drivers/md/dm-vdo/priority-table.h
+- sources/linux/drivers/md/dm-vdo/recovery-journal.c
+- sources/linux/drivers/md/dm-vdo/recovery-journal.h
+- sources/linux/drivers/md/dm-vdo/repair.c
+- sources/linux/drivers/md/dm-vdo/repair.h
+- sources/linux/drivers/md/dm-vdo/slab-depot.c
+- sources/linux/drivers/md/dm-vdo/slab-depot.h
+- sources/linux/drivers/md/dm-vdo/statistics.h
+- sources/linux/drivers/md/dm-vdo/status-codes.c
+- sources/linux/drivers/md/dm-vdo/status-codes.h
+- sources/linux/drivers/md/dm-vdo/string-utils.c
+- sources/linux/drivers/md/dm-vdo/string-utils.h
+- sources/linux/drivers/md/dm-vdo/thread-device.c
+- sources/linux/drivers/md/dm-vdo/thread-device.h
+- sources/linux/drivers/md/dm-vdo/thread-registry.c
+- sources/linux/drivers/md/dm-vdo/thread-registry.h
+- sources/linux/drivers/md/dm-vdo/thread-utils.c
+- sources/linux/drivers/md/dm-vdo/thread-utils.h
+- sources/linux/drivers/md/dm-vdo/time-utils.h
+- sources/linux/drivers/md/dm-vdo/types.h
+- sources/linux/drivers/md/dm-vdo/vdo.c
+- sources/linux/drivers/md/dm-vdo/vdo.h
+- sources/linux/drivers/md/dm-vdo/vio.c
+- sources/linux/drivers/md/dm-vdo/vio.h
+- sources/linux/drivers/md/dm-vdo/wait-queue.c
+- sources/linux/drivers/md/dm-vdo/wait-queue.h
+
+## Child Folders
+- indexer

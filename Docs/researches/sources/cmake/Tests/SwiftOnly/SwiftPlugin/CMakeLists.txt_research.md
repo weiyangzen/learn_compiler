@@ -1,0 +1,26 @@
+# Research: sources/cmake/Tests/SwiftOnly/SwiftPlugin/CMakeLists.txt
+
+## Purpose
+This file is the local CMake entry point for Swift-only project coverage. It declares the targets, tests, policies, or generator-specific settings that make the directory executable under CMake/CTest.
+
+## Important APIs/Data Structures
+- Core CMake commands: `add_executable`, `set_target_properties`, `add_library`, `target_link_libraries`.
+- Key variables/properties: `PROPERTIES`, `ENABLE_EXPORTS`, `TRUE`, `MODULE`, `PRIVATE`.
+- The main data structure is the ordered argument list passed into the invoked commands; this matters for generator expressions, result variables, and policy toggles.
+
+## Control Flow
+Execution is top-down: it starts with `add_executable()`, then `set_target_properties()`, then continues through `add_library()`, `target_link_libraries()`.
+
+## Dependencies
+- Local file dependencies visible from the same subset: the script mostly depends on built-in CMake behavior.
+
+## Integration Points
+- CMake treats this file as the entry point when the directory is configured directly or through a parent test harness.
+- At the suite level, it contributes to Swift-only project coverage.
+
+## Risks
+- Most scripts are intentionally narrow but still depend on policy defaults, compiler availability, generator semantics, and command-line diagnostics that can drift across platforms.
+- The scenario is also gated by optional toolchains or platform SDKs, so portability is lower than for plain C/C++ tests.
+
+## Test/Build Signals
+- Generation/build success is a key signal because the file declares concrete targets and target properties.

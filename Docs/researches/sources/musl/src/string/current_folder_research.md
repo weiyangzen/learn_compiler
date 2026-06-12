@@ -1,0 +1,89 @@
+# Folder Research: sources/musl/src/string
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 74
+- recursive_file_count: 85
+- direct_child_folder_count: 4
+
+## Direct Files
+- sources/musl/src/string/bcmp.c
+- sources/musl/src/string/bcopy.c
+- sources/musl/src/string/bzero.c
+- sources/musl/src/string/explicit_bzero.c
+- sources/musl/src/string/index.c
+- sources/musl/src/string/memccpy.c
+- sources/musl/src/string/memchr.c
+- sources/musl/src/string/memcmp.c
+- sources/musl/src/string/memcpy.c
+- sources/musl/src/string/memmem.c
+- sources/musl/src/string/memmove.c
+- sources/musl/src/string/mempcpy.c
+- sources/musl/src/string/memrchr.c
+- sources/musl/src/string/memset.c
+- sources/musl/src/string/rindex.c
+- sources/musl/src/string/stpcpy.c
+- sources/musl/src/string/stpncpy.c
+- sources/musl/src/string/strcasecmp.c
+- sources/musl/src/string/strcasestr.c
+- sources/musl/src/string/strcat.c
+- sources/musl/src/string/strchr.c
+- sources/musl/src/string/strchrnul.c
+- sources/musl/src/string/strcmp.c
+- sources/musl/src/string/strcpy.c
+- sources/musl/src/string/strcspn.c
+- sources/musl/src/string/strdup.c
+- sources/musl/src/string/strerror_r.c
+- sources/musl/src/string/strlcat.c
+- sources/musl/src/string/strlcpy.c
+- sources/musl/src/string/strlen.c
+- sources/musl/src/string/strncasecmp.c
+- sources/musl/src/string/strncat.c
+- sources/musl/src/string/strncmp.c
+- sources/musl/src/string/strncpy.c
+- sources/musl/src/string/strndup.c
+- sources/musl/src/string/strnlen.c
+- sources/musl/src/string/strpbrk.c
+- sources/musl/src/string/strrchr.c
+- sources/musl/src/string/strsep.c
+- sources/musl/src/string/strsignal.c
+- sources/musl/src/string/strspn.c
+- sources/musl/src/string/strstr.c
+- sources/musl/src/string/strtok.c
+- sources/musl/src/string/strtok_r.c
+- sources/musl/src/string/strverscmp.c
+- sources/musl/src/string/swab.c
+- sources/musl/src/string/wcpcpy.c
+- sources/musl/src/string/wcpncpy.c
+- sources/musl/src/string/wcscasecmp.c
+- sources/musl/src/string/wcscasecmp_l.c
+- sources/musl/src/string/wcscat.c
+- sources/musl/src/string/wcschr.c
+- sources/musl/src/string/wcscmp.c
+- sources/musl/src/string/wcscpy.c
+- sources/musl/src/string/wcscspn.c
+- sources/musl/src/string/wcsdup.c
+- sources/musl/src/string/wcslen.c
+- sources/musl/src/string/wcsncasecmp.c
+- sources/musl/src/string/wcsncasecmp_l.c
+- sources/musl/src/string/wcsncat.c
+- sources/musl/src/string/wcsncmp.c
+- sources/musl/src/string/wcsncpy.c
+- sources/musl/src/string/wcsnlen.c
+- sources/musl/src/string/wcspbrk.c
+- sources/musl/src/string/wcsrchr.c
+- sources/musl/src/string/wcsspn.c
+- sources/musl/src/string/wcsstr.c
+- sources/musl/src/string/wcstok.c
+- sources/musl/src/string/wcswcs.c
+- sources/musl/src/string/wmemchr.c
+- sources/musl/src/string/wmemcmp.c
+- sources/musl/src/string/wmemcpy.c
+- sources/musl/src/string/wmemmove.c
+- sources/musl/src/string/wmemset.c
+
+## Child Folders
+- aarch64
+- arm
+- i386
+- x86_64

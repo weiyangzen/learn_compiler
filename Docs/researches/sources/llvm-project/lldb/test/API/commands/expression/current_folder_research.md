@@ -1,0 +1,93 @@
+# Folder Research: sources/llvm-project/lldb/test/API/commands/expression
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 1
+- recursive_file_count: 333
+- direct_child_folder_count: 81
+
+## Direct Files
+- sources/llvm-project/lldb/test/API/commands/expression/TestRegisterExpressionEndian.py
+
+## Child Folders
+- anonymous-struct
+- argument_passing_restrictions
+- bitfield_enums
+- calculator_mode
+- call-function
+- call-restarts
+- call-throws
+- cast_int_to_anonymous_enum
+- char
+- class_template_specialization_empty_pack
+- codegen-crash-import-def-arraytype-element
+- codegen-crash-typedefdecl-not-in_declcontext
+- completion
+- completion-crash-incomplete-record
+- completion-crash-invalid-iterator
+- completion-in-lambda-and-unnamed-class
+- context-object
+- context-object-objc
+- deleting-implicit-copy-constructor
+- diagnostics
+- dollar-in-variable
+- dont_allow_jit
+- entry-bp
+- error-limit
+- expr-from-non-zero-frame
+- expr-in-syscall
+- expr-with-fork
+- expr_inside_lambda
+- fixits
+- formatters
+- function_template_specialization_temp_args
+- ignore-artificial-constructors
+- import-std-module
+- import_base_class_when_class_has_derived_member
+- import_builtin_fileid
+- inline-namespace
+- invalid-args
+- ir-interpreter
+- ir-interpreter-phi-nodes
+- issue_11588
+- macros
+- memory-allocation
+- multiline-completion
+- multiline-navigation
+- namespace-alias
+- namespace_local_var_same_name_cpp_and_c
+- namespace_local_var_same_name_obj_c
+- nested
+- no-deadlock
+- options
+- persist_objc_pointeetype
+- persistent_ptr_update
+- persistent_result
+- persistent_types
+- persistent_variables
+- po_persistent_result
+- po_verbosity
+- pr35310
+- pr52257
+- ptrauth
+- ptrauth-auth-traps
+- ptrauth-objc
+- ptrauth-vtable
+- radar_8638051
+- radar_9531204
+- radar_9673664
+- rdar42038760
+- rdar44436068
+- regression-access-function-template-in-record
+- result_numbering
+- save_jit_objects
+- scoped_enums
+- static-initializers
+- test
+- timeout
+- top-level
+- two-files
+- unicode-in-variable
+- unwind_expression
+- weak_symbols
+- xvalue

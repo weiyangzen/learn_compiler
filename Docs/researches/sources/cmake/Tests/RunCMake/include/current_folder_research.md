@@ -1,0 +1,117 @@
+# Folder Research: sources/cmake/Tests/RunCMake/include
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 101
+- recursive_file_count: 111
+- direct_child_folder_count: 5
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/include/CMP0024-NEW-result.txt
+- sources/cmake/Tests/RunCMake/include/CMP0024-NEW-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0024-NEW.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0146-NEW-name-result.txt
+- sources/cmake/Tests/RunCMake/include/CMP0146-NEW-name-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0146-NEW-name.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0146-NEW-path-result.txt
+- sources/cmake/Tests/RunCMake/include/CMP0146-NEW-path-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0146-NEW-path.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0146-OLD-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0146-OLD.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0146-WARN-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0146-WARN.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0148-Interp-NEW-name-result.txt
+- sources/cmake/Tests/RunCMake/include/CMP0148-Interp-NEW-name-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0148-Interp-NEW-name.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0148-Interp-NEW-path-result.txt
+- sources/cmake/Tests/RunCMake/include/CMP0148-Interp-NEW-path-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0148-Interp-NEW-path.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0148-Interp-OLD-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0148-Interp-OLD.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0148-Interp-WARN-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0148-Interp-WARN.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0148-Libs-NEW-name-result.txt
+- sources/cmake/Tests/RunCMake/include/CMP0148-Libs-NEW-name-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0148-Libs-NEW-name.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0148-Libs-NEW-path-result.txt
+- sources/cmake/Tests/RunCMake/include/CMP0148-Libs-NEW-path-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0148-Libs-NEW-path.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0148-Libs-OLD-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0148-Libs-OLD.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0148-Libs-WARN-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0148-Libs-WARN.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0167-NEW-name-result.txt
+- sources/cmake/Tests/RunCMake/include/CMP0167-NEW-name-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0167-NEW-name.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0167-NEW-path-result.txt
+- sources/cmake/Tests/RunCMake/include/CMP0167-NEW-path-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0167-NEW-path.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0167-OLD.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0167-WARN-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0167-WARN.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0188-NEW-name-result.txt
+- sources/cmake/Tests/RunCMake/include/CMP0188-NEW-name-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0188-NEW-name.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0188-NEW-path-result.txt
+- sources/cmake/Tests/RunCMake/include/CMP0188-NEW-path-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0188-NEW-path.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0188-OLD.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0188-WARN-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0188-WARN.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0191-NEW-name-result.txt
+- sources/cmake/Tests/RunCMake/include/CMP0191-NEW-name-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0191-NEW-name.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0191-NEW-path-result.txt
+- sources/cmake/Tests/RunCMake/include/CMP0191-NEW-path-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0191-NEW-path.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0191-OLD.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0191-WARN-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0191-WARN.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0196-NEW-name-result.txt
+- sources/cmake/Tests/RunCMake/include/CMP0196-NEW-name-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0196-NEW-name.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0196-NEW-path-result.txt
+- sources/cmake/Tests/RunCMake/include/CMP0196-NEW-path-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0196-NEW-path.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0196-OLD.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0196-WARN-stderr.txt
+- sources/cmake/Tests/RunCMake/include/CMP0196-WARN.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0198-NEW-root-stdout.txt
+- sources/cmake/Tests/RunCMake/include/CMP0198-NEW-subdir-stdout.txt
+- sources/cmake/Tests/RunCMake/include/CMP0198-NEW-subdir.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0198-OLD-root-stdout.txt
+- sources/cmake/Tests/RunCMake/include/CMP0198-OLD-subdir-stdout.txt
+- sources/cmake/Tests/RunCMake/include/CMP0198-OLD-subdir.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0198-WARN-root-stdout.txt
+- sources/cmake/Tests/RunCMake/include/CMP0198-WARN-subdir-stdout.txt
+- sources/cmake/Tests/RunCMake/include/CMP0198-WARN-subdir.cmake
+- sources/cmake/Tests/RunCMake/include/CMP0198-implicit-NEW-root-stdout.txt
+- sources/cmake/Tests/RunCMake/include/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/include/EmptyString-stderr.txt
+- sources/cmake/Tests/RunCMake/include/EmptyString.cmake
+- sources/cmake/Tests/RunCMake/include/EmptyStringOptional-stderr.txt
+- sources/cmake/Tests/RunCMake/include/EmptyStringOptional.cmake
+- sources/cmake/Tests/RunCMake/include/ExportExportInclude-result.txt
+- sources/cmake/Tests/RunCMake/include/ExportExportInclude-stderr.txt
+- sources/cmake/Tests/RunCMake/include/ExportExportInclude.cmake
+- sources/cmake/Tests/RunCMake/include/IncludeIsDirectory-result.txt
+- sources/cmake/Tests/RunCMake/include/IncludeIsDirectory-stderr.txt
+- sources/cmake/Tests/RunCMake/include/IncludeIsDirectory.cmake
+- sources/cmake/Tests/RunCMake/include/IncludeMalformed-result.txt
+- sources/cmake/Tests/RunCMake/include/IncludeMalformed-stderr.txt
+- sources/cmake/Tests/RunCMake/include/IncludeMalformed.cmake
+- sources/cmake/Tests/RunCMake/include/ParentVariableRoot-stdout.txt
+- sources/cmake/Tests/RunCMake/include/ParentVariableScript-stdout.txt
+- sources/cmake/Tests/RunCMake/include/ParentVariableScript.cmake
+- sources/cmake/Tests/RunCMake/include/ParentVariableSubDir-stdout.txt
+- sources/cmake/Tests/RunCMake/include/ParentVariableSubDir.cmake
+- sources/cmake/Tests/RunCMake/include/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/include/empty.cpp
+- sources/cmake/Tests/RunCMake/include/malformedInclude.cmake
+
+## Child Folders
+- ParentVariableRoot
+- ParentVariableScript
+- ParentVariableSubDir
+- subdir1
+- subdir2

@@ -1,0 +1,26 @@
+# Research: sources/gcc/gcc/testsuite/gcc.dg/builtin-choose-expr-2.c
+
+## Purpose
+This file is a GCC `gcc.dg` testcase for `__builtin_choose_expr` compile-time selection and diagnostic behavior. Its primary harness contract is `compile`, so the file is meant to validate compiler behavior through successful translation or expected diagnostics rather than through reusable application logic. The executable surface is concentrated in f. The motivating note in the file is `Test diagnostic for invalid use of __builtin_choose_expr.`. DejaGnu directives further shape the scenario with dg-do: compile, dg-error: first argument to '__builtin_choose_expr' not a constant.
+
+## Important APIs/Data Structures
+- Function definitions under test: f.
+- Compiler builtins referenced explicitly: __builtin_choose_expr.
+
+## Control Flow
+Control reaches the interesting behavior through f. Visible control constructs include 1 `for`. For compile-only or diagnostic cases, control-flow structure is secondary to whether the front end or optimizer accepts and lowers the construct correctly.
+
+## Dependencies
+- Header dependencies: none; the source relies on builtin syntax, implicit declarations in the testsuite style, or locally declared helpers.
+- Library-facing calls visible in the source: none beyond the implicit startup/runtime environment expected by the DejaGnu harness.
+- GCC builtin dependencies: __builtin_choose_expr.
+- Harness dependencies from directives: dg-do: compile, dg-error: first argument to '__builtin_choose_expr' not a constant.
+
+## Integration Points
+The file integrates with GCC's `gcc.dg` harness through inline DejaGnu metadata, with `compile` acting as the primary execution mode. The source path `sources/gcc/gcc/testsuite/gcc.dg/builtin-choose-expr-2.c` is itself a stable testsuite identity used by GCC regression infrastructure and by bug references embedded in comments.
+
+## Risks
+Direct builtin usage couples the testcase to front-end folding rules and backend expansion paths, so regressions may appear even when ordinary C code is unaffected. Diagnostic tests are sensitive to wording and phase changes: a correct compiler fix can still break the testcase if messages move or become more precise.
+
+## Test/Build Signals
+Build/test signal summary: 12 source lines, 319 bytes, 2 directive categories, mode `compile`. Expected diagnostics are embedded inline, so the compile log is part of the oracle.

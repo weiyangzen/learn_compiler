@@ -1,0 +1,49 @@
+# Research: sources/rust/tests/rustdoc-html/multiple-mods-w-same-name-doc-inline-last-item-83375.rs
+
+## Purpose
+
+`sources/rust/tests/rustdoc-html/multiple-mods-w-same-name-doc-inline-last-item-83375.rs` is a Rust rustdoc HTML test fixture for rustdoc HTML rendering, centered on the `multiple-mods-w-same-name-doc-inline-last-item-83375` case. Doc comments in the fixture are part of the observable rustdoc output.
+
+## Important APIs/Data Structures
+
+Declared Rust items observed in the fixture:
+- mod sub
+- struct Item
+- mod prelude
+- mod prelude
+
+Important crate/item attributes include:
+- #![crate_name = "foo"]
+- #[doc(inline)]
+
+Representative documentation payload:
+- #[doc(inline)]
+
+Compiletest directives are part of the test API:
+- //@ count foo/index.html '//a[@class="mod"][@title="mod foo::prelude"]' 1
+- //@ count foo/prelude/index.html '//ul[@class="item-table"]' 0
+
+## Control Flow
+
+Compiletest feeds this crate to rustdoc using the file-local `//@` directives. Rustdoc parses the declared items, expands macros where applicable, resolves links/imports/impls, and emits crate HTML plus support data. The listed checks then assert selected HTML fragments, paths, counts, or generated side files for the target case. The observable control path is the rustdoc pipeline for rustdoc HTML rendering, not runtime execution of a binary.
+
+## Dependencies
+
+Dependencies and imports visible in the fixture:
+- pub use super::Item
+- pub use sub::*
+
+## Integration Points
+
+`sources/rust/tests/rustdoc-html/multiple-mods-w-same-name-doc-inline-last-item-83375.rs` integrates with the Rust repository's `rustdoc-html` test suite. The report target is `Docs/researches/sources/rust/tests/rustdoc-html/multiple-mods-w-same-name-doc-inline-last-item-83375.rs_research.md`, while the source file itself is the authoritative fixture used by compiletest. Category-level integration is rustdoc HTML rendering; neighboring files in the same directory usually exercise adjacent rustdoc regressions.
+
+## Risks
+
+Because this is a rustdoc HTML rendering fixture, small changes in rustdoc item classification, URL generation, CSS class names, or HTML structure can break expectations even when Rust code still compiles. Doc comment wording, markdown normalization, or heading generation may be part of the expected output.
+
+## Test/Build Signals
+
+Primary signals are the file-local rustdoc/compiletest directives:
+- //@ count foo/index.html '//a[@class="mod"][@title="mod foo::prelude"]' 1
+- //@ count foo/prelude/index.html '//ul[@class="item-table"]' 0
+A passing run means rustdoc produced the expected HTML, source pages, redirects, diagnostics, or search-index artifacts for this fixture.

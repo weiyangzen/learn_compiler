@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/aarch64/sme2/acle-asm/read_hor_za8_vg2.c
+
+## Purpose
+Validates horizontal ZA slice reads into grouped Z registers for the file-specific element width and vector-group size.
+
+## Important APIs/Data Structures
+Test harness macros: `TEST_READ_ZA_XN`. ACLE APIs exercised: `svread_hor_za8_s8_vg2`, `svread_hor_za8_u8_vg2`, `svread_hor_za8_mf8_vg2`. Key data types: `svint8x2_t`, `svuint8x2_t`, `svmfloat8x2_t`. Assembly shapes under inspection: `mov`, `mova`, `add`, `sub`.
+
+## Control Flow
+The file is declarative: 22 macro-instantiated wrappers are emitted from `TEST_READ_ZA_XN` and each wrapper is paired with a regex comment that `check-function-bodies` matches against generated assembly. The wrappers vary tile numbers, row/column indices, element-type overloads, grouped destinations, and boundary offsets such as `+7`, `+8`, or `-1` to confirm address folding rules.
+
+## Dependencies
+Depends on `test_sme2_acle.h` for test macros, typed aliases, and the assembly-check harness used by every wrapper. The explicit runner dependency in the file body is the standard `check-function-bodies` DejaGnu post-pass embedded in the header comment.
+
+## Integration Points
+This source plugs into the GCC AArch64 testsuite as an instruction-selection oracle: `svread_hor_za8_s8_vg2`, `svread_hor_za8_u8_vg2`, `svread_hor_za8_mf8_vg2` must lower to `mov`, `mova`, `add`, `sub` while still matching the generic overload spellings embedded beside the typed calls. It also integrates with ZA addressing and grouped-register allocation rules, not just opcode selection.
+
+## Risks
+The main failure mode is drift between ACLE intrinsic expansion and the regex patterns in the comments, which can hide backend regressions or produce brittle false failures when register allocation strategy changes. ZA read tests also risk boundary bugs in folded index arithmetic, tile-orientation selection, or row/column encoding.
+
+## Test/Build Signals
+The file contains 22 wrapper tests; representative names include `read_za8_s8_z0_0_0`, `read_za8_u8_z4_0_1`, `read_za8_mf8_z4_0_1`. Expected instructions seen in the regex bodies are `mov`, `mova`, `add`, `sub`. Successful execution signal is a clean `check-function-bodies` match after compilation or assembly.

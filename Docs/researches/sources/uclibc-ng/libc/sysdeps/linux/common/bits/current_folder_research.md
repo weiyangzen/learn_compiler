@@ -1,0 +1,124 @@
+# Folder Research: sources/uclibc-ng/libc/sysdeps/linux/common/bits
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 113
+- recursive_file_count: 113
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/atomic.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/byteswap-16.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/byteswap-common.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/byteswap.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/cmathcalls.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/confname.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/dirent.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/dlfcn.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/elfclass.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/endian.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/environments.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/epoll.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/errno.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/eventfd.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/fcntl-linux.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/fcntl.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/fenv.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/fenvinline.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/getopt.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/getopt_int.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/huge_val.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/huge_valf.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/huge_vall.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/hwcap.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/in.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/inf.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/initspin.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/inotify.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/ioctl-types.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/ioctls.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/ipc.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/jmp_buf_tag.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/kernel-features.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/kernel_sigaction.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/kernel_stat.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/kernel_types.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/local_lim.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/locale.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/mathcalls.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/mathdef.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/mathinline.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/mman-common.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/mman-linux.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/mman-shared.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/mman.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/mqueue.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/msq.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/nan.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/netdb.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/poll.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/posix1_lim.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/posix2_lim.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/posix_opt.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/resource.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/sched.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/select.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/sem.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/setjmp.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/shm.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/sigaction.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/sigcontext.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/sigcontextinfo.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/siginfo.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/signalfd.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/signum.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/sigset.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/sigstack.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/sigthread.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/sockaddr.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/socket.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/socket_type.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/stab.def
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/stackinfo.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/stat.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/statfs.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/statvfs.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/statx.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/stdio.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/stdio_lim.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/syscalls-common.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/syscalls.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/termios.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/time.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/timerfd.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/types.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/typesizes.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/uClibc_alloc.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/uClibc_arch_features.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/uClibc_charclass.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/uClibc_clk_tck.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/uClibc_ctype.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/uClibc_fpmax.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/uClibc_local_lim.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/uClibc_locale.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/uClibc_mutex.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/uClibc_page.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/uClibc_posix_opt.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/uClibc_pthread.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/uClibc_stdio.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/uClibc_touplow.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/uClibc_uintmaxtostr.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/uClibc_uwchar.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/uClibc_va_copy.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/uio.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/ustat.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/utmp.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/utmpx.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/utsname.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/waitflags.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/waitstatus.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/wchar.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/wordsize.h
+- sources/uclibc-ng/libc/sysdeps/linux/common/bits/xopen_lim.h
+
+## Child Folders

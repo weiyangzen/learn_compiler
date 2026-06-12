@@ -1,0 +1,25 @@
+# Research: sources/rust/tests/ui/borrowck/format-args-temporary-scopes.rs
+
+## Purpose
+`sources/rust/tests/ui/borrowck/format-args-temporary-scopes.rs` is a Rust UI test whose success mode is inferred from its directives and inline annotations for MIR borrow checking and ownership diagnostics. It keeps the scenario compact so changes in compiler checking can be attributed to the specific constructs in this file rather than to broader project behavior. The source comment states: "! Test for #145784 as it relates to format arguments: arguments to macros such as `println!`"
+
+## Important APIs/Data Structures
+- Local functions and entry points: `temp`, `main`.
+- Local data structures and aliases: No local structs/enums/traits/unions are declared.
+
+## Control Flow
+`main` is the top-level driver; it constructs the local values, invokes helper functions, and either reaches the assertions for run-pass coverage or intentionally reaches annotated compile-time failures. Borrowck-sensitive operations are arranged so the MIR borrow checker must reason about the lifetime of loans, moves, reborrows, drop scopes, or initialization state at each statement boundary.
+
+## Dependencies
+no external crate imports; the test is mostly self-contained Rust code.
+
+## Integration Points
+Rust compiletest consumes the `//@` directives and inline `//~` annotations to decide whether this file is a run-pass, check-pass, build-pass, or diagnostic UI test. The file integrates with MIR borrow checking, region inference, move-path analysis, definite-initialization tracking, and diagnostic suggestion code. Directives present here: `revisions: e2021 e2024`, `[e2021] check-pass`, `[e2021] edition: 2021`, `[e2024] edition: 2024`. Revision-specific expectations are encoded for `e2021 e2024`.
+
+## Risks
+- Small edits can change MIR drop scopes or non-lexical lifetime regions, accidentally turning the test from a borrowck regression into a parser/typeck failure or a false pass.
+
+## Test/Build Signals
+- Compiletest infers the expected outcome from inline annotations and default UI-test behavior.
+- No inline error annotations are present; success is signaled by clean checking, building, or execution.
+- Revisions: `e2021 e2024`.

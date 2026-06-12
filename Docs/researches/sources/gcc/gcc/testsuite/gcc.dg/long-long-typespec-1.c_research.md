@@ -1,0 +1,765 @@
+# Research: sources/gcc/gcc/testsuite/gcc.dg/long-long-typespec-1.c
+
+## Purpose
+This testcase is compiled to probe GCC behavior around `long-long-typespec-1.c`. It captures a front-end parsing or semantic corner case rather than implementing meaningful application logic. Pass/fail is determined by DejaGnu harness checks embedded in comments, not by user-facing program output alone.
+
+## Important APIs/Data Structures
+- top-level declaration `typedef char type;`
+- top-level declaration `extern *x0;`
+- top-level declaration `void *x1;`
+- top-level declaration `char *x2;`
+- top-level declaration `short *x3;`
+- top-level declaration `int *x4;`
+- top-level declaration `long *x5;`
+- top-level declaration `float *x6;`
+- top-level declaration `double *x7;`
+- top-level declaration `signed *x8;`
+
+## Control Flow
+- Compilation itself is the endpoint for the scenario: success comes from producing the expected diagnostic outcome instead of running a substantial workload.
+
+## Dependencies
+- Harness mode comes from `{ dg-do compile }`, which determines whether GCC only compiles, links, or runs the testcase.
+- Compiler behavior is steered by `{ dg-options "-std=iso9899:1990 -pedantic-errors -Wno-long-long" }`, which enables the pass, dump stream, or target mode under test.
+- External objects `x0` are supplied outside this file and shape linkage assumptions.
+- Harness directive `{ dg-error "" "void void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "void char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "void short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "void int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "void long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "void float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "void double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "void signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "void unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "float void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "float char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "float short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "float int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "float long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "float float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "float double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "float signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "float unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "double void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "double char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "double short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "double int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "double float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "double double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "double signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "double unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "type void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "type char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "type short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "type int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "type long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "type float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "type double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "type signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "type unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char signed void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char signed char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char signed short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char signed int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char signed long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char signed float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char signed double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char signed signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char signed unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char unsigned void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char unsigned char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char unsigned short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char unsigned int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char unsigned long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char unsigned float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char unsigned double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char unsigned signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "char unsigned unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short signed void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short signed char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short signed short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short signed long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short signed float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short signed double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short signed signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short signed unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short unsigned void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short unsigned char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short unsigned short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short unsigned long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short unsigned float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short unsigned double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short unsigned signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short unsigned unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long double void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long double char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long double short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long double int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long double long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long double float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long double double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long double signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long double unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "double long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "double long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "double long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "double long int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "double long long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "double long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "double long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "double long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "double long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed char void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed char char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed char short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed char int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed char long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed char float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed char double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed char signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed char unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed short void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed short char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed short short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed short long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed short float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed short double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed short signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed short unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned char void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned char char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned char short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned char int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned char long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned char float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned char double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned char signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned char unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned short void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned short char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned short short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned short long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned short float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned short double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned short signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned short unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int signed void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int signed char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int signed short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int signed int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int signed long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int signed float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int signed double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int signed signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int signed unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int unsigned void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int unsigned char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int unsigned short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int unsigned int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int unsigned long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int unsigned float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int unsigned double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int unsigned signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short int unsigned unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short signed int void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short signed int char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short signed int short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short signed int int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short signed int long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short signed int float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short signed int double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short signed int signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short signed int unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short unsigned int void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short unsigned int char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short unsigned int short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short unsigned int int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short unsigned int long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short unsigned int float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short unsigned int double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short unsigned int signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "short unsigned int unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short signed void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short signed char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short signed short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short signed int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short signed long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short signed float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short signed double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short signed signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short signed unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short unsigned void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short unsigned char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short unsigned short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short unsigned int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short unsigned long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short unsigned float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short unsigned double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short unsigned signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int short unsigned unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long signed void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long signed char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long signed short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long signed int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long signed float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long signed double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long signed signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long signed unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long unsigned void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long unsigned char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long unsigned short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long unsigned int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long unsigned float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long unsigned double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long unsigned signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long unsigned unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed short void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed short char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed short short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed short int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed short long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed short float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed short double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed short signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed short unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed long int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned short void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned short char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned short short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned short int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned short long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned short float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned short double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned short signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned short unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned long int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int signed void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int signed char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int signed short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int signed int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int signed float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int signed double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int signed signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int signed unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int unsigned void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int unsigned char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int unsigned short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int unsigned int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int unsigned float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int unsigned double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int unsigned signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int unsigned unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long signed void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long signed char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long signed short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long signed long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long signed float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long signed double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long signed signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long signed unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long unsigned void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long unsigned char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long unsigned short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long unsigned long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long unsigned float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long unsigned double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long unsigned signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long unsigned unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed int void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed int char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed int short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed int int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed int float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed int double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed int signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed int unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed long long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned int void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned int char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned int short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned int int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned int float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned int double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned int signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned int unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned long long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed short int void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed short int char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed short int short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed short int int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed short int long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed short int float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed short int double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed short int signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed short int unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int short void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int short char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int short short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int short int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int short long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int short float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int short double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int short signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int short unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int long int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long int void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long int char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long int short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long int int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long int float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long int double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long int signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long int unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long long long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned short int void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned short int char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned short int short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned short int int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned short int long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned short int float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned short int double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned short int signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned short int unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int short void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int short char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int short short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int short int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int short long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int short float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int short double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int short signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int short unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int long int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long int void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long int char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long int short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long int int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long int float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long int double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long int signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long int unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long long long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long signed void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long signed char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long signed short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long signed int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long signed long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long signed float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long signed double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long signed signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long signed unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long unsigned void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long unsigned char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long unsigned short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long unsigned int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long unsigned long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long unsigned float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long unsigned double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long unsigned signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long long unsigned unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long signed long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long signed long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long signed long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long signed long int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long signed long long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long signed long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long signed long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long signed long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long signed long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long unsigned long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long unsigned long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long unsigned long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long unsigned long int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long unsigned long long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long unsigned long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long unsigned long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long unsigned long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int long unsigned long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed long long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed long long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed long long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed long long int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed long long long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed long long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed long long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed long long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int signed long long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned long long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned long long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned long long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned long long int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned long long long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned long long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned long long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned long long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "int unsigned long long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long signed void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long signed char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long signed short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long signed int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long signed long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long signed float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long signed double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long signed signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long signed unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long unsigned void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long unsigned char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long unsigned short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long unsigned int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long unsigned long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long unsigned float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long unsigned double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long unsigned signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int long unsigned unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int signed long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int signed long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int signed long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int signed long int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int signed long long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int signed long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int signed long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int signed long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int signed long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int unsigned long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int unsigned long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int unsigned long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int unsigned long int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int unsigned long long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int unsigned long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int unsigned long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int unsigned long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long int unsigned long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int signed void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int signed char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int signed short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int signed int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int signed long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int signed float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int signed double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int signed signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int signed unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int unsigned void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int unsigned char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int unsigned short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int unsigned int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int unsigned long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int unsigned float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int unsigned double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int unsigned signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long int unsigned unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long signed int void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long signed int char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long signed int short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long signed int int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long signed int long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long signed int float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long signed int double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long signed int signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long signed int unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long unsigned int void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long unsigned int char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long unsigned int short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long unsigned int int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long unsigned int long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long unsigned int float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long unsigned int double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long unsigned int signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long long unsigned int unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed int long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed int long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed int long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed int long int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed int long long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed int long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed int long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed int long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed int long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed long int void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed long int char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed long int short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed long int int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed long int long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed long int float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed long int double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed long int signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long signed long int unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned int long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned int long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned int long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned int long int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned int long long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned int long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned int long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned int long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned int long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned long int void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned long int char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned long int short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned long int int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned long int long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned long int float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned long int double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned long int signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "long unsigned long int unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int long long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int long long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int long long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int long long int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int long long long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int long long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int long long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int long long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed int long long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long int long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long int long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long int long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long int long int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long int long long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long int long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long int long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long int long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long int long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long long int void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long long int char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long long int short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long long int int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long long int long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long long int float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long long int double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long long int signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "signed long long int unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int long long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int long long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int long long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int long long int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int long long long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int long long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int long long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int long long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned int long long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long int long void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long int long char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long int long short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long int long int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long int long long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long int long float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long int long double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long int long signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long int long unsigned" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long long int void" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long long int char" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long long int short" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long long int int" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long long int long" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long long int float" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long long int double" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long long int signed" }` adds target gating, final scan checks, or required features.
+- Harness directive `{ dg-error "" "unsigned long long int unsigned" }` adds target gating, final scan checks, or required features.
+
+## Integration Points
+- `extern` declarations make symbol visibility, aliasing, and cross-unit linkage part of the observed behavior.
+
+## Risks
+- Diagnostic tests are brittle with respect to wording, location, and pedantic-mode changes even when the underlying semantic rule stays the same.
+
+## Test/Build Signals
+- Primary mode signal: `{ dg-do compile }`.
+- Build configuration signal: `{ dg-options "-std=iso9899:1990 -pedantic-errors -Wno-long-long" }`.
+- Diagnostic expectations are embedded inline: `{ dg-error "" "void void" }`; `{ dg-error "" "void char" }`; `{ dg-error "" "void short" }`; `{ dg-error "" "void int" }`; `{ dg-error "" "void long" }`; `{ dg-error "" "void float" }`; `{ dg-error "" "void double" }`; `{ dg-error "" "void signed" }`.

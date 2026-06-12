@@ -1,0 +1,22 @@
+# Research: sources/yasm/modules/objfmts/macho/tests/nasm64/macho-reloc64-err.asm
+
+## Purpose
+This assembly fixture is a negative or edge-case Mach-O test intended to provoke diagnostics for invalid or conflicting object-format declarations.
+
+## Important APIs/Data Structures
+Important source-level constructs include sections `[SECTION .data]`, `[SECTION .text]`; exported symbols `[GLOBAL blah]`, `[GLOBAL aha]`; external/common declarations `[EXTERN hi]`, `[EXTERN bye]`; labels labels are implicit or absent. Relocation-sensitive operands include `mov rdi, [rip+ hi]`, `mov eax, uhoh wrt $$`.
+
+## Control Flow
+Assembly is linear: directives establish mode and sections, labels bind offsets, data/instruction directives create bytecode, and object-format-specific annotations are resolved during assembly into symbol table entries, relocations, and section metadata.
+
+## Dependencies
+Depends on the Yasm assembler, the selected Mach-O object-format backend, and the parser syntax implied by the containing test directory (NASM by default, GAS where `-p gas` harnesses are used). Expected `.hex` files named beside the fixture provide byte-level comparison data when listed in Makefile fragments.
+
+## Integration Points
+Integrated through nearby test scripts and Makefile fragments under `sources/yasm/modules/objfmts/macho/tests/nasm64`. The fixture output is normally produced by `out_test.sh` with the object-format flags declared by that directory.
+
+## Risks
+Changes to expression simplification, symbol visibility/type parsing, section attribute handling, or relocation selection can change this fixture output even when instruction bytes look unchanged.
+
+## Test/Build Signals
+The primary signal is successful assembly and stable object bytes/relocation records against the companion expected output in the test suite; negative fixtures signal success by producing the expected diagnostic.

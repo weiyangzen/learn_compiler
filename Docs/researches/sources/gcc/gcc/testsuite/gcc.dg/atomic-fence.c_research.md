@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.dg/atomic-fence.c
+
+## Purpose
+Test __atomic routines for existence and execution with each valid memory model. It primarily checks front-end acceptance, diagnostics, builtin semantics, or generated code in the generic `gcc.dg` harness. The scenario is driven mainly through `main`.
+
+## Important APIs/Data Structures
+Functions under test: int main().
+
+## Control Flow
+Defines 1 function(s): main. Observable branching/iteration constructs: return x1. Notable operations in the exercised path: __atomic builtins.
+
+## Dependencies
+Compiler-specific dependencies: C11/GCC atomic builtins.
+
+## Integration Points
+Harness mode: run. Integration is with the generic `gcc.dg` harness, typically covering parser behavior, tree lowering, warning generation, or builtin expansion.
+
+## Risks
+Atomic builtin tests are sensitive to memory-order handling and backend lowering details across targets.
+
+## Test/Build Signals
+Relevant directives/comments: /* { dg-do run } */ | /* { dg-require-effective-target sync_char_short } */. Signal summary: warnings=0, errors=0, bogus-checks=0, messages=0, final-scans=0, target-requirements=1, option-blocks=0, skip-rules=0.

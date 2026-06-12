@@ -1,0 +1,90 @@
+# Folder Research: sources/newlib-cygwin/newlib/libc/ctype
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 79
+- recursive_file_count: 79
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/newlib-cygwin/newlib/libc/ctype/Makefile.inc
+- sources/newlib-cygwin/newlib/libc/ctype/categories.c
+- sources/newlib-cygwin/newlib/libc/ctype/categories.h
+- sources/newlib-cygwin/newlib/libc/ctype/ctype_.c
+- sources/newlib-cygwin/newlib/libc/ctype/ctype_.h
+- sources/newlib-cygwin/newlib/libc/ctype/ctype_cp.h
+- sources/newlib-cygwin/newlib/libc/ctype/ctype_iso.h
+- sources/newlib-cygwin/newlib/libc/ctype/isalnum.c
+- sources/newlib-cygwin/newlib/libc/ctype/isalnum_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/isalpha.c
+- sources/newlib-cygwin/newlib/libc/ctype/isalpha_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/isascii.c
+- sources/newlib-cygwin/newlib/libc/ctype/isascii_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/isblank.c
+- sources/newlib-cygwin/newlib/libc/ctype/isblank_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/iscntrl.c
+- sources/newlib-cygwin/newlib/libc/ctype/iscntrl_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/isdigit.c
+- sources/newlib-cygwin/newlib/libc/ctype/isdigit_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/islower.c
+- sources/newlib-cygwin/newlib/libc/ctype/islower_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/isprint.c
+- sources/newlib-cygwin/newlib/libc/ctype/isprint_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/ispunct.c
+- sources/newlib-cygwin/newlib/libc/ctype/ispunct_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/isspace.c
+- sources/newlib-cygwin/newlib/libc/ctype/isspace_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/isupper.c
+- sources/newlib-cygwin/newlib/libc/ctype/isupper_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswalnum.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswalnum_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswalpha.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswalpha_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswblank.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswblank_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswcntrl.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswcntrl_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswctype.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswctype_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswdigit.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswdigit_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswgraph.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswgraph_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswlower.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswlower_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswprint.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswprint_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswpunct.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswpunct_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswspace.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswspace_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswupper.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswupper_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswxdigit.c
+- sources/newlib-cygwin/newlib/libc/ctype/iswxdigit_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/isxdigit.c
+- sources/newlib-cygwin/newlib/libc/ctype/isxdigit_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/jp2uc.c
+- sources/newlib-cygwin/newlib/libc/ctype/jp2uc.h
+- sources/newlib-cygwin/newlib/libc/ctype/local.h
+- sources/newlib-cygwin/newlib/libc/ctype/mkcaseconv
+- sources/newlib-cygwin/newlib/libc/ctype/mkcategories
+- sources/newlib-cygwin/newlib/libc/ctype/mkunidata
+- sources/newlib-cygwin/newlib/libc/ctype/toascii.c
+- sources/newlib-cygwin/newlib/libc/ctype/toascii_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/tolower.c
+- sources/newlib-cygwin/newlib/libc/ctype/tolower_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/toupper.c
+- sources/newlib-cygwin/newlib/libc/ctype/toupper_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/towctrans.c
+- sources/newlib-cygwin/newlib/libc/ctype/towctrans_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/towlower.c
+- sources/newlib-cygwin/newlib/libc/ctype/towlower_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/towupper.c
+- sources/newlib-cygwin/newlib/libc/ctype/towupper_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/wctrans.c
+- sources/newlib-cygwin/newlib/libc/ctype/wctrans_l.c
+- sources/newlib-cygwin/newlib/libc/ctype/wctype.c
+- sources/newlib-cygwin/newlib/libc/ctype/wctype_l.c
+
+## Child Folders

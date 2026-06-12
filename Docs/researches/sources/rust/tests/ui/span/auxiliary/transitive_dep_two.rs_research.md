@@ -1,0 +1,38 @@
+# Research: sources/rust/tests/ui/span/auxiliary/transitive_dep_two.rs
+
+## Purpose
+`transitive_dep_two.rs` is a Rust compiler UI test for diagnostic span regression validation. Rust UI coverage for diagnostic span quality across borrow checking, drop checking, trait impl errors, feature gates, imports, and error codes. Its visible test surface includes mostly inline crate-level test code. It is driven by default compiletest behavior, and its inline markers indicate a pass/build/run signal with 0 diagnostic expectation(s).
+
+## Important APIs and Data Structures
+- No named Rust items were detected; the file relies on crate-level expressions, directives, or intentionally invalid syntax to exercise the compiler.
+
+Directive and attribute surface:
+- No compiletest directives or Rust attributes were detected in this source file.
+
+## Control Flow
+This auxiliary crate is declaration-centered. Compiletest builds it before a dependent UI test, so the important flow is crate compilation, metadata emission, and later cross-crate lookup rather than standalone execution.
+
+Compiler-sensitive statements and calls:
+- No assertion, intrinsic, method-call, or unsafe-operation pattern was detected by the source scan; item well-formedness is the main control signal.
+
+## Dependencies
+- line 1: `extern crate transitive_dep_three`
+- Most dependencies are implicit rustc front-end rules, compiletest harness behavior, and the standard prelude.
+
+## Integration Points
+- The file lives in `sources/rust/tests/ui/span/auxiliary` and contributes to the `span` portion of the Rust UI suite.
+- The expected output artifact is the compiletest result for this exact source path, with this research report mirrored at `Docs/researches/sources/rust/tests/ui/span/auxiliary/transitive_dep_two.rs_research.md`.
+- With no inline diagnostic markers, integration depends on successful compile/run behavior or external stderr expectations from the UI harness.
+- As an auxiliary file, it is consumed by another listed or adjacent UI test rather than serving only as a standalone test entry.
+
+## Risks
+- Risk-sensitive constructs visible in the source: `extern`.
+- Span-focused tests are sensitive to parser, HIR lowering, MIR borrow-check, and suggestion-label movement.
+
+## Test and Build Signals
+- Source size: 3 line(s); detected named item count: 0.
+- Inline diagnostic expectations: 0 marker(s).
+- Compiletest directives: none visible; default UI behavior applies.
+
+## Source-Only Notes
+This report was derived only from the listed source file and its in-file directives, declarations, imports, comments, and diagnostic markers. It does not edit or depend on any checklist state.

@@ -1,0 +1,22 @@
+# Research: sources/llvm-project/libcxx/test/std/numerics/rand/rand.dist/rand.dist.samp/rand.dist.samp.plinear/ctor_iterator.pass.cpp
+
+## Purpose
+Checks the `std::piecewise_linear_distribution` constructor overload exercised by this file, including its default values, explicitness rules, normalized stored state, or `param_type` construction path as applicable. Source comments target: template<class RealType = double> class piecewise_linear_distribution template<class InputIterator>
+
+## Important APIs/Data Structures
+Primary APIs and symbols: `std::piecewise_linear_distribution`, `intervals()`, `densities()`, cpp17_input_iterator test adapter. Data fixtures: `std::vector` stores probabilities, intervals, densities, or generated samples; fixed `double` arrays supply boundary and weight fixtures.
+
+## Control Flow
+`main` walks through 5 scoped scenario block(s), constructing local fixtures and checking them immediately. The pass/fail signal is assertion-driven with 36 explicit assertion expression(s).
+
+## Dependencies
+standard headers: `random`, `cassert`, `vector`; libc++ test support: `test_iterators.h`, `test_macros.h`.
+
+## Integration Points
+Integrates into libc++ `<random>` conformance tests for sampling distribution clauses; the file is an executable `.pass.cpp` test that validates the public behavior of `std::piecewise_linear_distribution`.
+
+## Risks
+Iterator constructor coverage depends on the test adapter accurately modeling single-pass input iterator behavior. Exact floating-point comparisons are intentionally tight and may fail if normalization formulas or representation choices change.
+
+## Test/Build Signals
+runtime success is no assertion failure and `main` returning `0`.

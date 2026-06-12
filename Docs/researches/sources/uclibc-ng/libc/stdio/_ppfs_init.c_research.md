@@ -1,0 +1,22 @@
+# Research: sources/uclibc-ng/libc/stdio/_ppfs_init.c
+
+## Purpose
+Build selector for printf parser initialization from `_vfprintf.c`.
+
+## Important APIs/Data Structures
+Defines `L__ppfs_init` and includes `_vfprintf.c`, producing `_ppfs_init`.
+
+## Control Flow
+The file has no standalone logic beyond defining the selector macro; control flow is the selected section of `_vfprintf.c`.
+
+## Dependencies
+Depends on `_vfprintf.c`, `_stdio.h`, parser structs, locale/float/wchar configuration, and variadic argument support.
+
+## Integration Points
+Splits the monolithic printf implementation into smaller objects while preserving shared parser code.
+
+## Risks
+Risks include macro-name skew, duplicate static data, and missing hidden symbols if build lists omit the selector object.
+
+## Test/Build Signals
+Build signal is successful stdio link; runtime tests are printf format parsing, positional args, width/precision stars, and narrow/wide output.

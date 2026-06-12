@@ -1,0 +1,29 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/i386/sse2-mmx-mult-vec.c
+
+## Purpose
+This run-mode testsuite source focuses on `sse2_test` under SSE2-specific options. Even without many explicit intrinsics, the file is still a target-specific backend test because its directives, data layout, and validation strategy are tied to i386 SSE2 behavior.
+
+## Important APIs/Data Structures
+- Key functions: `sse2_test`.
+- Notable local/global data objects include `a`, `b`, `r`, `rc`, which carry expected values, inputs, or dispatch tables for the check.
+- Local preprocessor control points: `N`.
+
+## Control Flow
+Runtime control flows through `sse2_test`. The test sets up aligned vectors, scalar references, or volatile globals, invokes the target operation, then compares the observed result against a scalar expectation with `abort`-style failure paths. A loop over prepared inputs or a dispatch table amplifies coverage.
+
+## Dependencies
+- Headers/includes: `sse2-check.h`.
+- Primary codegen flags come from `dg-options`: `-O2 -ftree-vectorize -msse2`.
+- Execution/compilation is gated by effective-target requirements such as `sse2`.
+
+## Integration Points
+- It plugs into the `sse2-check.h` harness, which supplies the canonical SSE2 test entry convention and result-check helpers used across this testsuite directory.
+
+## Risks
+- The main risk is target specificity: these tests are intentionally narrow and can fail when backend lowering changes even if the surrounding C structure still looks correct.
+
+## Test/Build Signals
+- DejaGnu mode: `run`.
+- Build flags: `-O2 -ftree-vectorize -msse2`.
+- Target gates: `sse2`.
+- Runtime success depends on local `abort`/`__builtin_abort` checks or `check*` helpers reaching the end of execution without failure.

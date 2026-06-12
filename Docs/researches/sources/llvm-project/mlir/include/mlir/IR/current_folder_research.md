@@ -1,0 +1,100 @@
+# Folder Research: sources/llvm-project/mlir/include/mlir/IR
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 89
+- recursive_file_count: 89
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/mlir/include/mlir/IR/Action.h
+- sources/llvm-project/mlir/include/mlir/IR/AffineExpr.h
+- sources/llvm-project/mlir/include/mlir/IR/AffineExprVisitor.h
+- sources/llvm-project/mlir/include/mlir/IR/AffineMap.h
+- sources/llvm-project/mlir/include/mlir/IR/AsmState.h
+- sources/llvm-project/mlir/include/mlir/IR/AttrTypeBase.td
+- sources/llvm-project/mlir/include/mlir/IR/AttrTypeSubElements.h
+- sources/llvm-project/mlir/include/mlir/IR/AttributeSupport.h
+- sources/llvm-project/mlir/include/mlir/IR/Attributes.h
+- sources/llvm-project/mlir/include/mlir/IR/Block.h
+- sources/llvm-project/mlir/include/mlir/IR/BlockSupport.h
+- sources/llvm-project/mlir/include/mlir/IR/Builders.h
+- sources/llvm-project/mlir/include/mlir/IR/BuiltinAttributeInterfaces.h
+- sources/llvm-project/mlir/include/mlir/IR/BuiltinAttributeInterfaces.td
+- sources/llvm-project/mlir/include/mlir/IR/BuiltinAttributes.h
+- sources/llvm-project/mlir/include/mlir/IR/BuiltinAttributes.td
+- sources/llvm-project/mlir/include/mlir/IR/BuiltinDialect.h
+- sources/llvm-project/mlir/include/mlir/IR/BuiltinDialect.td
+- sources/llvm-project/mlir/include/mlir/IR/BuiltinDialectBytecode.td
+- sources/llvm-project/mlir/include/mlir/IR/BuiltinLocationAttributes.td
+- sources/llvm-project/mlir/include/mlir/IR/BuiltinOps.h
+- sources/llvm-project/mlir/include/mlir/IR/BuiltinOps.td
+- sources/llvm-project/mlir/include/mlir/IR/BuiltinTypeInterfaces.h
+- sources/llvm-project/mlir/include/mlir/IR/BuiltinTypeInterfaces.td
+- sources/llvm-project/mlir/include/mlir/IR/BuiltinTypes.h
+- sources/llvm-project/mlir/include/mlir/IR/BuiltinTypes.td
+- sources/llvm-project/mlir/include/mlir/IR/BytecodeBase.td
+- sources/llvm-project/mlir/include/mlir/IR/CMakeLists.txt
+- sources/llvm-project/mlir/include/mlir/IR/CommonAttrConstraints.td
+- sources/llvm-project/mlir/include/mlir/IR/CommonTypeConstraints.td
+- sources/llvm-project/mlir/include/mlir/IR/Constraints.td
+- sources/llvm-project/mlir/include/mlir/IR/Diagnostics.h
+- sources/llvm-project/mlir/include/mlir/IR/Dialect.h
+- sources/llvm-project/mlir/include/mlir/IR/DialectBase.td
+- sources/llvm-project/mlir/include/mlir/IR/DialectImplementation.h
+- sources/llvm-project/mlir/include/mlir/IR/DialectInterface.h
+- sources/llvm-project/mlir/include/mlir/IR/DialectRegistry.h
+- sources/llvm-project/mlir/include/mlir/IR/DialectResourceBlobManager.h
+- sources/llvm-project/mlir/include/mlir/IR/Dominance.h
+- sources/llvm-project/mlir/include/mlir/IR/EnumAttr.td
+- sources/llvm-project/mlir/include/mlir/IR/ExtensibleDialect.h
+- sources/llvm-project/mlir/include/mlir/IR/IRMapping.h
+- sources/llvm-project/mlir/include/mlir/IR/ImplicitLocOpBuilder.h
+- sources/llvm-project/mlir/include/mlir/IR/IntegerSet.h
+- sources/llvm-project/mlir/include/mlir/IR/Interfaces.td
+- sources/llvm-project/mlir/include/mlir/IR/Iterators.h
+- sources/llvm-project/mlir/include/mlir/IR/Location.h
+- sources/llvm-project/mlir/include/mlir/IR/MLIRContext.h
+- sources/llvm-project/mlir/include/mlir/IR/Matchers.h
+- sources/llvm-project/mlir/include/mlir/IR/ODSSupport.h
+- sources/llvm-project/mlir/include/mlir/IR/OpAsmDialectInterface.td
+- sources/llvm-project/mlir/include/mlir/IR/OpAsmInterface.td
+- sources/llvm-project/mlir/include/mlir/IR/OpAsmSupport.h
+- sources/llvm-project/mlir/include/mlir/IR/OpBase.td
+- sources/llvm-project/mlir/include/mlir/IR/OpDefinition.h
+- sources/llvm-project/mlir/include/mlir/IR/OpImplementation.h
+- sources/llvm-project/mlir/include/mlir/IR/Operation.h
+- sources/llvm-project/mlir/include/mlir/IR/OperationSupport.h
+- sources/llvm-project/mlir/include/mlir/IR/OwningOpRef.h
+- sources/llvm-project/mlir/include/mlir/IR/PDLPatternMatch.h.inc
+- sources/llvm-project/mlir/include/mlir/IR/PatternBase.td
+- sources/llvm-project/mlir/include/mlir/IR/PatternMatch.h
+- sources/llvm-project/mlir/include/mlir/IR/Properties.td
+- sources/llvm-project/mlir/include/mlir/IR/QuantStorageTypeInterface.h
+- sources/llvm-project/mlir/include/mlir/IR/QuantStorageTypeInterface.td
+- sources/llvm-project/mlir/include/mlir/IR/Region.h
+- sources/llvm-project/mlir/include/mlir/IR/RegionGraphTraits.h
+- sources/llvm-project/mlir/include/mlir/IR/RegionKindInterface.h
+- sources/llvm-project/mlir/include/mlir/IR/RegionKindInterface.td
+- sources/llvm-project/mlir/include/mlir/IR/Remarks.h
+- sources/llvm-project/mlir/include/mlir/IR/StorageUniquerSupport.h
+- sources/llvm-project/mlir/include/mlir/IR/SymbolInterfaces.td
+- sources/llvm-project/mlir/include/mlir/IR/SymbolTable.h
+- sources/llvm-project/mlir/include/mlir/IR/TensorEncoding.h
+- sources/llvm-project/mlir/include/mlir/IR/TensorEncoding.td
+- sources/llvm-project/mlir/include/mlir/IR/Threading.h
+- sources/llvm-project/mlir/include/mlir/IR/Traits.td
+- sources/llvm-project/mlir/include/mlir/IR/TypeRange.h
+- sources/llvm-project/mlir/include/mlir/IR/TypeSupport.h
+- sources/llvm-project/mlir/include/mlir/IR/TypeUtilities.h
+- sources/llvm-project/mlir/include/mlir/IR/Types.h
+- sources/llvm-project/mlir/include/mlir/IR/Unit.h
+- sources/llvm-project/mlir/include/mlir/IR/UseDefLists.h
+- sources/llvm-project/mlir/include/mlir/IR/Utils.td
+- sources/llvm-project/mlir/include/mlir/IR/Value.h
+- sources/llvm-project/mlir/include/mlir/IR/ValueRange.h
+- sources/llvm-project/mlir/include/mlir/IR/VectorTypes.h
+- sources/llvm-project/mlir/include/mlir/IR/Verifier.h
+- sources/llvm-project/mlir/include/mlir/IR/Visitors.h
+
+## Child Folders

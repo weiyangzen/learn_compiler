@@ -1,0 +1,38 @@
+# Research: sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/clang-tidy-mac-libcxx.cpp
+
+## Purpose
+This is a clang-tidy infrastructure lit test. It validates driver or harness behavior for clang tidy mac libcxx, using clang-tidy command-line options and FileCheck expectations rather than a readability checker implementation.
+
+## Important APIs/Data Structures
+Important APIs are the `clang-tidy` executable, lit substitutions, FileCheck/count/not helpers, and any named check options in the `RUN:` lines. Local source constructs include minimal declarations used only to provoke diagnostics or command behavior.
+
+Concrete entities observed in this file:
+- Includes: <mock_vector>.
+
+## Control Flow
+Lit executes 6 `RUN:` command(s). Those commands may set up temporary files, invoke clang-tidy with selected checks/options, and compare stdout/stderr or fix output using FileCheck prefixes embedded in comments or command pipelines.
+
+Key execution directives:
+- `rm -rf %t`
+- `mkdir %t`
+- `cp -r %S/Inputs/mock-libcxx %t/`
+- `echo '[{"directory":"%t","command":"%t/mock-libcxx/bin/clang++ -stdlib=libc++ -std=c++11 -target x86_64-apple-darwin -c test.cpp","file":"test.cpp"}]' | sed -e 's/\\/\//g' > %t/compile_commands.json`
+- `cp "%s" "%t/test.cpp"`
+- `clang-tidy -header-filter='.*' -system-headers -checks='-*,modernize-use-using'  "%t/test.cpp" | FileCheck %s`
+
+## Dependencies
+Depends on clang-tidy, lit shell features, FileCheck, and any helper inputs mentioned by the commands. Source-level dependencies are <mock_vector>; required features are none; unsupported targets are none.
+
+## Integration Points
+Integrated in `clang-tools-extra/test/clang-tidy/infrastructure` as coverage for clang-tidy test harness behavior, command-line semantics, profile/config output, duplicate diagnostics/fixes, databases, filters, or custom-check plumbing. It helps protect the testing infrastructure that checker-specific tests rely on.
+
+## Risks
+Risks include brittle stdout text, platform-specific shell commands, temporary path assumptions, and diagnostic ordering. Tests with `not`, `count`, generated databases, or VFS/config fixtures can fail when tool output wording or lit substitutions change even if semantic behavior is intact.
+
+## Test/Build Signals
+Test/build signals: 17 line(s), 6 `RUN:` command(s), 1 FileCheck-style directive(s), 0 fix-it expectation marker(s), and 1 expected warning text occurrence(s). Required lit features: none. Unsupported environments: none.
+
+Representative source/config anchors:
+- `// Clang on MacOS can find libc++ living beside the installed compiler.`
+- `// This test makes sure clang-tidy emulates this properly.`
+- `//`

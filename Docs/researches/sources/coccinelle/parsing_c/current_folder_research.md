@@ -1,0 +1,84 @@
+# Folder Research: sources/coccinelle/parsing_c
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 73
+- recursive_file_count: 73
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/coccinelle/parsing_c/Makefile
+- sources/coccinelle/parsing_c/ast_c.ml
+- sources/coccinelle/parsing_c/ast_c.mli
+- sources/coccinelle/parsing_c/authors.txt
+- sources/coccinelle/parsing_c/comment_annotater_c.ml
+- sources/coccinelle/parsing_c/comment_annotater_c.mli
+- sources/coccinelle/parsing_c/compare_c.ml
+- sources/coccinelle/parsing_c/compare_c.mli
+- sources/coccinelle/parsing_c/control_flow_c.ml
+- sources/coccinelle/parsing_c/control_flow_c.mli
+- sources/coccinelle/parsing_c/control_flow_c_build.ml
+- sources/coccinelle/parsing_c/control_flow_c_build.mli
+- sources/coccinelle/parsing_c/copyright.txt
+- sources/coccinelle/parsing_c/cpp_analysis_c.ml
+- sources/coccinelle/parsing_c/cpp_analysis_c.mli
+- sources/coccinelle/parsing_c/cpp_ast_c.ml
+- sources/coccinelle/parsing_c/cpp_ast_c.mli
+- sources/coccinelle/parsing_c/cpp_token_c.ml
+- sources/coccinelle/parsing_c/cpp_token_c.mli
+- sources/coccinelle/parsing_c/credits.txt
+- sources/coccinelle/parsing_c/danger.ml
+- sources/coccinelle/parsing_c/danger.mli
+- sources/coccinelle/parsing_c/flag_parsing_c.ml
+- sources/coccinelle/parsing_c/flag_parsing_c.mli
+- sources/coccinelle/parsing_c/includes.ml
+- sources/coccinelle/parsing_c/includes.mli
+- sources/coccinelle/parsing_c/includes_cache.ml
+- sources/coccinelle/parsing_c/includes_cache.mli
+- sources/coccinelle/parsing_c/lexer_c.mli
+- sources/coccinelle/parsing_c/lexer_parser.ml
+- sources/coccinelle/parsing_c/lexer_parser.mli
+- sources/coccinelle/parsing_c/lib_parsing_c.ml
+- sources/coccinelle/parsing_c/lib_parsing_c.mli
+- sources/coccinelle/parsing_c/license.txt
+- sources/coccinelle/parsing_c/parse_c.ml
+- sources/coccinelle/parsing_c/parse_c.mli
+- sources/coccinelle/parsing_c/parse_string_c.ml
+- sources/coccinelle/parsing_c/parse_string_c.mli
+- sources/coccinelle/parsing_c/parsing_consistency_c.ml
+- sources/coccinelle/parsing_c/parsing_consistency_c.mli
+- sources/coccinelle/parsing_c/parsing_hacks.ml
+- sources/coccinelle/parsing_c/parsing_hacks.mli
+- sources/coccinelle/parsing_c/parsing_recovery_c.ml
+- sources/coccinelle/parsing_c/parsing_recovery_c.mli
+- sources/coccinelle/parsing_c/parsing_stat.ml
+- sources/coccinelle/parsing_c/parsing_stat.mli
+- sources/coccinelle/parsing_c/pretty_print_c.ml
+- sources/coccinelle/parsing_c/pretty_print_c.mli
+- sources/coccinelle/parsing_c/semantic_c.ml
+- sources/coccinelle/parsing_c/semantic_c.mli
+- sources/coccinelle/parsing_c/sexp_ast_c.mli
+- sources/coccinelle/parsing_c/test_parsing_c.ml
+- sources/coccinelle/parsing_c/test_parsing_c.mli
+- sources/coccinelle/parsing_c/token_annot.ml
+- sources/coccinelle/parsing_c/token_annot.mli
+- sources/coccinelle/parsing_c/token_c.ml
+- sources/coccinelle/parsing_c/token_c.mli
+- sources/coccinelle/parsing_c/token_helpers.ml
+- sources/coccinelle/parsing_c/token_helpers.mli
+- sources/coccinelle/parsing_c/token_views_c.ml
+- sources/coccinelle/parsing_c/token_views_c.mli
+- sources/coccinelle/parsing_c/type_annoter_c.ml
+- sources/coccinelle/parsing_c/type_annoter_c.mli
+- sources/coccinelle/parsing_c/type_c.ml
+- sources/coccinelle/parsing_c/type_c.mli
+- sources/coccinelle/parsing_c/unparse_c.ml
+- sources/coccinelle/parsing_c/unparse_c.mli
+- sources/coccinelle/parsing_c/unparse_cocci.ml
+- sources/coccinelle/parsing_c/unparse_cocci.mli
+- sources/coccinelle/parsing_c/unparse_hrule.ml
+- sources/coccinelle/parsing_c/unparse_hrule.mli
+- sources/coccinelle/parsing_c/visitor_c.ml
+- sources/coccinelle/parsing_c/visitor_c.mli
+
+## Child Folders

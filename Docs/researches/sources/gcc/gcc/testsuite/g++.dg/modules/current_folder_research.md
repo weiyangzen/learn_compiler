@@ -1,0 +1,127 @@
+# Folder Research: sources/gcc/gcc/testsuite/g++.dg/modules
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 116
+- recursive_file_count: 116
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/g++.dg/modules/anon-2.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/anon-4.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/auto-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/auto-2.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/auto-3.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/auto-7.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/auto-9.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/block-decl-3.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/bool-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/concept-5.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/concept-6.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/concept-8.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/concept-9.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/cpp-4.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/default-arg-3.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/deferred-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/dguide-6.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/except-2.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/except-3.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/friend-7.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/inc-xlate-3.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/inh-tmpl-ctor-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/lambda-11.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/lambda-12.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/lambda-13.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/lambda-2.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/lambda-3.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/lambda-4.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/lambda-7.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/lambda-8.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/lambda-9.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/late-ret-5.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/legacy-2.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/legacy-3.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/loc-wrapper-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/lto-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/merge-10.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/merge-11.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/merge-12.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/merge-13.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/merge-14.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/merge-15.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/merge-16.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/merge-17.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/merge-19.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/merge-20.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/merge-22.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/merge-4.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/merge-5.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/merge-6.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/merge-7.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/merge-8.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/merge-9.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/nested-constr-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/noexcept-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/noexcept-5.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/partial-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/partial-2.cc
+- sources/gcc/gcc/testsuite/g++.dg/modules/partial-2.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/partial-6.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/partial-7.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/partial-8.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/pmf-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/pmf-2.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/pr105169.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/pr106761.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/pr114630.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/pr114856.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/pr118920.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/pr98531-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/pr98531-2.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/pr98531-3.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/pr99170-2.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/pr99238.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/pr99248.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/pr99283-5.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/pr99283-6.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/pr99283-7-swap.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/pr99283-7-traits.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/pr99294.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/pr99425-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/pr99528.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/predef-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/predef-2.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/src-loc-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/stat-mem-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/sv-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/tdef-7.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/tdef-inst-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/test-depfile.py
+- sources/gcc/gcc/testsuite/g++.dg/modules/test-p1689.py
+- sources/gcc/gcc/testsuite/g++.dg/modules/tls-3.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/tmpl-part-req-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/tmpl-part-req-2.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/tpl-alias-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/tpl-ary-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/tpl-friend-15.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/tpl-friend-17.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/tpl-friend-merge-1.cc
+- sources/gcc/gcc/testsuite/g++.dg/modules/tpl-friend-merge-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/tpl-tpl-merge-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/tpl-tpl-merge-2.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/tpl-tpl-parm-2.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/tpl-tpl-parm-3.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/using-11.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/using-13.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/var-tpl-concept-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/vtt-2.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/xtreme-header-1.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/xtreme-header-2.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/xtreme-header-3.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/xtreme-header-4.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/xtreme-header-5.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/xtreme-header-6.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/xtreme-header.h
+- sources/gcc/gcc/testsuite/g++.dg/modules/xtreme-tr1.h
+
+## Child Folders

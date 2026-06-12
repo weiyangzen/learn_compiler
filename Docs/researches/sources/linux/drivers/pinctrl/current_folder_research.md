@@ -1,0 +1,120 @@
+# Folder Research: sources/linux/drivers/pinctrl
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 76
+- recursive_file_count: 633
+- direct_child_folder_count: 33
+
+## Direct Files
+- sources/linux/drivers/pinctrl/Kconfig
+- sources/linux/drivers/pinctrl/Makefile
+- sources/linux/drivers/pinctrl/core.c
+- sources/linux/drivers/pinctrl/core.h
+- sources/linux/drivers/pinctrl/devicetree.c
+- sources/linux/drivers/pinctrl/devicetree.h
+- sources/linux/drivers/pinctrl/pinconf-generic.c
+- sources/linux/drivers/pinctrl/pinconf.c
+- sources/linux/drivers/pinctrl/pinconf.h
+- sources/linux/drivers/pinctrl/pinctrl-amd.c
+- sources/linux/drivers/pinctrl/pinctrl-amd.h
+- sources/linux/drivers/pinctrl/pinctrl-amdisp.c
+- sources/linux/drivers/pinctrl/pinctrl-amdisp.h
+- sources/linux/drivers/pinctrl/pinctrl-apple-gpio.c
+- sources/linux/drivers/pinctrl/pinctrl-artpec6.c
+- sources/linux/drivers/pinctrl/pinctrl-as3722.c
+- sources/linux/drivers/pinctrl/pinctrl-at91-pio4.c
+- sources/linux/drivers/pinctrl/pinctrl-at91.c
+- sources/linux/drivers/pinctrl/pinctrl-at91.h
+- sources/linux/drivers/pinctrl/pinctrl-aw9523.c
+- sources/linux/drivers/pinctrl/pinctrl-axp209.c
+- sources/linux/drivers/pinctrl/pinctrl-bm1880.c
+- sources/linux/drivers/pinctrl/pinctrl-cy8c95x0.c
+- sources/linux/drivers/pinctrl/pinctrl-da850-pupd.c
+- sources/linux/drivers/pinctrl/pinctrl-da9062.c
+- sources/linux/drivers/pinctrl/pinctrl-digicolor.c
+- sources/linux/drivers/pinctrl/pinctrl-eic7700.c
+- sources/linux/drivers/pinctrl/pinctrl-ep93xx.c
+- sources/linux/drivers/pinctrl/pinctrl-equilibrium.c
+- sources/linux/drivers/pinctrl/pinctrl-equilibrium.h
+- sources/linux/drivers/pinctrl/pinctrl-eyeq5.c
+- sources/linux/drivers/pinctrl/pinctrl-falcon.c
+- sources/linux/drivers/pinctrl/pinctrl-gemini.c
+- sources/linux/drivers/pinctrl/pinctrl-generic.c
+- sources/linux/drivers/pinctrl/pinctrl-ingenic.c
+- sources/linux/drivers/pinctrl/pinctrl-k210.c
+- sources/linux/drivers/pinctrl/pinctrl-k230.c
+- sources/linux/drivers/pinctrl/pinctrl-keembay.c
+- sources/linux/drivers/pinctrl/pinctrl-lantiq.c
+- sources/linux/drivers/pinctrl/pinctrl-lantiq.h
+- sources/linux/drivers/pinctrl/pinctrl-loongson2.c
+- sources/linux/drivers/pinctrl/pinctrl-lpc18xx.c
+- sources/linux/drivers/pinctrl/pinctrl-max7360.c
+- sources/linux/drivers/pinctrl/pinctrl-max77620.c
+- sources/linux/drivers/pinctrl/pinctrl-mcp23s08.c
+- sources/linux/drivers/pinctrl/pinctrl-mcp23s08.h
+- sources/linux/drivers/pinctrl/pinctrl-mcp23s08_i2c.c
+- sources/linux/drivers/pinctrl/pinctrl-mcp23s08_spi.c
+- sources/linux/drivers/pinctrl/pinctrl-microchip-sgpio.c
+- sources/linux/drivers/pinctrl/pinctrl-mlxbf3.c
+- sources/linux/drivers/pinctrl/pinctrl-ocelot.c
+- sources/linux/drivers/pinctrl/pinctrl-palmas.c
+- sources/linux/drivers/pinctrl/pinctrl-pef2256.c
+- sources/linux/drivers/pinctrl/pinctrl-pic32.c
+- sources/linux/drivers/pinctrl/pinctrl-pic32.h
+- sources/linux/drivers/pinctrl/pinctrl-pistachio.c
+- sources/linux/drivers/pinctrl/pinctrl-rk805.c
+- sources/linux/drivers/pinctrl/pinctrl-rockchip.c
+- sources/linux/drivers/pinctrl/pinctrl-rockchip.h
+- sources/linux/drivers/pinctrl/pinctrl-rp1.c
+- sources/linux/drivers/pinctrl/pinctrl-scmi.c
+- sources/linux/drivers/pinctrl/pinctrl-single.c
+- sources/linux/drivers/pinctrl/pinctrl-st.c
+- sources/linux/drivers/pinctrl/pinctrl-stmfx.c
+- sources/linux/drivers/pinctrl/pinctrl-sx150x.c
+- sources/linux/drivers/pinctrl/pinctrl-tb10x.c
+- sources/linux/drivers/pinctrl/pinctrl-th1520.c
+- sources/linux/drivers/pinctrl/pinctrl-tps6594.c
+- sources/linux/drivers/pinctrl/pinctrl-upboard.c
+- sources/linux/drivers/pinctrl/pinctrl-utils.c
+- sources/linux/drivers/pinctrl/pinctrl-utils.h
+- sources/linux/drivers/pinctrl/pinctrl-xway.c
+- sources/linux/drivers/pinctrl/pinctrl-zynq.c
+- sources/linux/drivers/pinctrl/pinctrl-zynqmp.c
+- sources/linux/drivers/pinctrl/pinmux.c
+- sources/linux/drivers/pinctrl/pinmux.h
+
+## Child Folders
+- actions
+- aspeed
+- bcm
+- berlin
+- cirrus
+- cix
+- freescale
+- intel
+- mediatek
+- meson
+- microchip
+- mvebu
+- nomadik
+- nuvoton
+- nxp
+- pxa
+- qcom
+- realtek
+- renesas
+- samsung
+- sophgo
+- spacemit
+- spear
+- sprd
+- starfive
+- stm32
+- sunplus
+- sunxi
+- tegra
+- ti
+- uniphier
+- visconti
+- vt8500

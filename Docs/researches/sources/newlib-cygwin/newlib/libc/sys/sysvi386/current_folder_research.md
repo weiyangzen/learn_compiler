@@ -1,0 +1,81 @@
+# Folder Research: sources/newlib-cygwin/newlib/libc/sys/sysvi386
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 69
+- recursive_file_count: 76
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/Makefile.inc
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/_exit.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/_longjmp.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/_setjmp.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/access.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/alarm.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/brk.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/cerror.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/chdir.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/chmod.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/close.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/closedir.c
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/crt0.c
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/dup.c
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/dup2.c
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/exec.c
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/execve.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/fcntl.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/fork.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/fpathconf.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/fps.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/fpx.c
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/fstat.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/getdents.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/getegid.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/geteuid.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/getgid.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/getgroups.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/getpid.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/getuid.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/ioctl.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/isatty.c
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/kill.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/link.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/lseek.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/mkdir.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/open.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/opendir.c
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/pathconf.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/pause.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/pipe.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/read.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/readdir.c
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/rename.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/rewinddir.c
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/rmdir.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/sbrk.c
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/scandir.c
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/seekdir.c
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/setgid.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/setuid.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/sigaction.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/signal.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/sigprocmask.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/sleep.c
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/speed.c
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/stat.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/sysconf.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/tcgetattr.c
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/tcline.c
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/tcsetattr.c
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/telldir.c
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/time.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/times.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/unlink.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/utime.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/wait.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/waitpid.S
+- sources/newlib-cygwin/newlib/libc/sys/sysvi386/write.S
+
+## Child Folders
+- sys

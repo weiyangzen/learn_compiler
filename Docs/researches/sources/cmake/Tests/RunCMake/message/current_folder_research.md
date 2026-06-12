@@ -1,0 +1,85 @@
+# Folder Research: sources/cmake/Tests/RunCMake/message
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 74
+- recursive_file_count: 74
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/message/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/message/ConfigureLog-config.txt
+- sources/cmake/Tests/RunCMake/message/ConfigureLog-stdout.txt
+- sources/cmake/Tests/RunCMake/message/ConfigureLog.cmake
+- sources/cmake/Tests/RunCMake/message/ConfigureLogScript-config.txt
+- sources/cmake/Tests/RunCMake/message/ConfigureLogScript-stdout.txt
+- sources/cmake/Tests/RunCMake/message/ConfigureLogScript.cmake
+- sources/cmake/Tests/RunCMake/message/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/message/defaultmessage-result.txt
+- sources/cmake/Tests/RunCMake/message/defaultmessage-stderr.txt
+- sources/cmake/Tests/RunCMake/message/defaultmessage.cmake
+- sources/cmake/Tests/RunCMake/message/errormessage_deprecated-result.txt
+- sources/cmake/Tests/RunCMake/message/errormessage_deprecated-stderr.txt
+- sources/cmake/Tests/RunCMake/message/errormessage_deprecated.cmake
+- sources/cmake/Tests/RunCMake/message/errormessage_dev-result.txt
+- sources/cmake/Tests/RunCMake/message/errormessage_dev-stderr.txt
+- sources/cmake/Tests/RunCMake/message/errormessage_dev.cmake
+- sources/cmake/Tests/RunCMake/message/message-all-loglevels.cmake
+- sources/cmake/Tests/RunCMake/message/message-checks-stderr.txt
+- sources/cmake/Tests/RunCMake/message/message-checks-stdout.txt
+- sources/cmake/Tests/RunCMake/message/message-checks.cmake
+- sources/cmake/Tests/RunCMake/message/message-context-cache-stdout.txt
+- sources/cmake/Tests/RunCMake/message/message-context-cli-stdout.txt
+- sources/cmake/Tests/RunCMake/message/message-context-cli-wins-cache-stdout.txt
+- sources/cmake/Tests/RunCMake/message/message-context.cmake
+- sources/cmake/Tests/RunCMake/message/message-indent-multiline-stderr.txt
+- sources/cmake/Tests/RunCMake/message/message-indent-multiline-stdout.txt
+- sources/cmake/Tests/RunCMake/message/message-indent-multiline.cmake
+- sources/cmake/Tests/RunCMake/message/message-indent-stdout.txt
+- sources/cmake/Tests/RunCMake/message/message-indent.cmake
+- sources/cmake/Tests/RunCMake/message/message-internal-warning-stderr.txt
+- sources/cmake/Tests/RunCMake/message/message-internal-warning.cmake
+- sources/cmake/Tests/RunCMake/message/message-log-level-debug-stderr.txt
+- sources/cmake/Tests/RunCMake/message/message-log-level-debug-stdout.txt
+- sources/cmake/Tests/RunCMake/message/message-log-level-default-stderr.txt
+- sources/cmake/Tests/RunCMake/message/message-log-level-default-stdout.txt
+- sources/cmake/Tests/RunCMake/message/message-log-level-invalid-result.txt
+- sources/cmake/Tests/RunCMake/message/message-log-level-invalid-stderr.txt
+- sources/cmake/Tests/RunCMake/message/message-log-level-notice-stderr.txt
+- sources/cmake/Tests/RunCMake/message/message-log-level-override-stderr.txt
+- sources/cmake/Tests/RunCMake/message/message-log-level-override-stdout.txt
+- sources/cmake/Tests/RunCMake/message/message-log-level-status-stderr.txt
+- sources/cmake/Tests/RunCMake/message/message-log-level-status-stdout.txt
+- sources/cmake/Tests/RunCMake/message/message-log-level-trace-stderr.txt
+- sources/cmake/Tests/RunCMake/message/message-log-level-trace-stdout.txt
+- sources/cmake/Tests/RunCMake/message/message-log-level-verbose-stderr.txt
+- sources/cmake/Tests/RunCMake/message/message-log-level-verbose-stdout.txt
+- sources/cmake/Tests/RunCMake/message/message-log-level-warning-stderr.txt
+- sources/cmake/Tests/RunCMake/message/message-loglevel-debug-stderr.txt
+- sources/cmake/Tests/RunCMake/message/message-loglevel-debug-stdout.txt
+- sources/cmake/Tests/RunCMake/message/message-loglevel-default-stderr.txt
+- sources/cmake/Tests/RunCMake/message/message-loglevel-default-stdout.txt
+- sources/cmake/Tests/RunCMake/message/message-loglevel-invalid-result.txt
+- sources/cmake/Tests/RunCMake/message/message-loglevel-invalid-stderr.txt
+- sources/cmake/Tests/RunCMake/message/message-loglevel-notice-stderr.txt
+- sources/cmake/Tests/RunCMake/message/message-loglevel-status-stderr.txt
+- sources/cmake/Tests/RunCMake/message/message-loglevel-status-stdout.txt
+- sources/cmake/Tests/RunCMake/message/message-loglevel-trace-stderr.txt
+- sources/cmake/Tests/RunCMake/message/message-loglevel-trace-stdout.txt
+- sources/cmake/Tests/RunCMake/message/message-loglevel-verbose-stderr.txt
+- sources/cmake/Tests/RunCMake/message/message-loglevel-verbose-stdout.txt
+- sources/cmake/Tests/RunCMake/message/message-loglevel-warning-stderr.txt
+- sources/cmake/Tests/RunCMake/message/newline-script.cmake
+- sources/cmake/Tests/RunCMake/message/newline-stdout.txt
+- sources/cmake/Tests/RunCMake/message/newline.cmake
+- sources/cmake/Tests/RunCMake/message/nomessage-internal-warning-stderr.txt
+- sources/cmake/Tests/RunCMake/message/nomessage-internal-warning.cmake
+- sources/cmake/Tests/RunCMake/message/nomessage-result.txt
+- sources/cmake/Tests/RunCMake/message/nomessage.cmake
+- sources/cmake/Tests/RunCMake/message/warnmessage-result.txt
+- sources/cmake/Tests/RunCMake/message/warnmessage-rootdir-stderr.txt
+- sources/cmake/Tests/RunCMake/message/warnmessage-rootdir.cmake
+- sources/cmake/Tests/RunCMake/message/warnmessage-stderr.txt
+- sources/cmake/Tests/RunCMake/message/warnmessage.cmake
+
+## Child Folders

@@ -1,0 +1,110 @@
+# Folder Research: sources/rust/tests/ui/const-generics/mgca
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 98
+- recursive_file_count: 99
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/rust/tests/ui/const-generics/mgca/adt_expr_arg_simple.rs
+- sources/rust/tests/ui/const-generics/mgca/adt_expr_arg_tuple_expr_fail.rs
+- sources/rust/tests/ui/const-generics/mgca/adt_expr_erroneuous_inits.rs
+- sources/rust/tests/ui/const-generics/mgca/adt_expr_fields_type_check.rs
+- sources/rust/tests/ui/const-generics/mgca/adt_expr_infers_from_value.rs
+- sources/rust/tests/ui/const-generics/mgca/ambiguous-assoc-const.rs
+- sources/rust/tests/ui/const-generics/mgca/array-const-arg-type-mismatch.rs
+- sources/rust/tests/ui/const-generics/mgca/array-expr-complex.rs
+- sources/rust/tests/ui/const-generics/mgca/array-expr-empty.rs
+- sources/rust/tests/ui/const-generics/mgca/array-expr-simple.rs
+- sources/rust/tests/ui/const-generics/mgca/array-expr-type-mismatch-in-where-bound.rs
+- sources/rust/tests/ui/const-generics/mgca/array-expr-with-assoc-const.rs
+- sources/rust/tests/ui/const-generics/mgca/array-expr-with-macro.rs
+- sources/rust/tests/ui/const-generics/mgca/array-expr-with-struct.rs
+- sources/rust/tests/ui/const-generics/mgca/array-expr-with-tuple.rs
+- sources/rust/tests/ui/const-generics/mgca/array-with-wrong-tuple-type.rs
+- sources/rust/tests/ui/const-generics/mgca/array_elem_type_mismatch.rs
+- sources/rust/tests/ui/const-generics/mgca/array_expr_arg_complex.rs
+- sources/rust/tests/ui/const-generics/mgca/assoc-const-projection-in-bound.rs
+- sources/rust/tests/ui/const-generics/mgca/assoc-const-without-type_const.rs
+- sources/rust/tests/ui/const-generics/mgca/assoc-const.rs
+- sources/rust/tests/ui/const-generics/mgca/bad-const-arg-fn-154539.rs
+- sources/rust/tests/ui/const-generics/mgca/bad-type_const-syntax.rs
+- sources/rust/tests/ui/const-generics/mgca/braced-const-infer.rs
+- sources/rust/tests/ui/const-generics/mgca/concrete-expr-with-generics-in-env.rs
+- sources/rust/tests/ui/const-generics/mgca/const-arg-coherence-conflicting-methods.rs
+- sources/rust/tests/ui/const-generics/mgca/const-arg-mismatched-literal-suffix.rs
+- sources/rust/tests/ui/const-generics/mgca/const-ctor-overflow-eval.rs
+- sources/rust/tests/ui/const-generics/mgca/const-ctor-with-error.rs
+- sources/rust/tests/ui/const-generics/mgca/const-ctor.rs
+- sources/rust/tests/ui/const-generics/mgca/cyclic-type-const-151251.rs
+- sources/rust/tests/ui/const-generics/mgca/early-bound-param-lt-bad.rs
+- sources/rust/tests/ui/const-generics/mgca/explicit_anon_consts.rs
+- sources/rust/tests/ui/const-generics/mgca/explicit_anon_consts_literals_hack.rs
+- sources/rust/tests/ui/const-generics/mgca/free-const-recursive.rs
+- sources/rust/tests/ui/const-generics/mgca/generic_const_type_mismatch.rs
+- sources/rust/tests/ui/const-generics/mgca/higher-ranked-lts-bad.rs
+- sources/rust/tests/ui/const-generics/mgca/higher-ranked-lts-good.rs
+- sources/rust/tests/ui/const-generics/mgca/infer-vars-in-const-args-conflicting.rs
+- sources/rust/tests/ui/const-generics/mgca/infer-vars-in-const-args-correct.rs
+- sources/rust/tests/ui/const-generics/mgca/inherent-const-gating.rs
+- sources/rust/tests/ui/const-generics/mgca/invalid-array-in-tuple.rs
+- sources/rust/tests/ui/const-generics/mgca/late-bound-param-lt-bad.rs
+- sources/rust/tests/ui/const-generics/mgca/macro-const-arg-infer.rs
+- sources/rust/tests/ui/const-generics/mgca/missing_generic_params.rs
+- sources/rust/tests/ui/const-generics/mgca/multi_braced_direct_const_args.rs
+- sources/rust/tests/ui/const-generics/mgca/negated-literal.rs
+- sources/rust/tests/ui/const-generics/mgca/non-local-const-without-type_const.rs
+- sources/rust/tests/ui/const-generics/mgca/nonsensical-negated-literal.rs
+- sources/rust/tests/ui/const-generics/mgca/printing_valtrees_supports_non_values.rs
+- sources/rust/tests/ui/const-generics/mgca/projection-const-recursive.rs
+- sources/rust/tests/ui/const-generics/mgca/projection-error.rs
+- sources/rust/tests/ui/const-generics/mgca/resolution-with-inherent-associated-types.rs
+- sources/rust/tests/ui/const-generics/mgca/selftyalias-containing-param.rs
+- sources/rust/tests/ui/const-generics/mgca/selftyparam.rs
+- sources/rust/tests/ui/const-generics/mgca/size-of-generic-ptr-in-array-len.rs
+- sources/rust/tests/ui/const-generics/mgca/struct-ctor-in-array-len.rs
+- sources/rust/tests/ui/const-generics/mgca/struct_expr_with_macros.rs
+- sources/rust/tests/ui/const-generics/mgca/syntactic-type-mismatch.rs
+- sources/rust/tests/ui/const-generics/mgca/tuple_ctor_arg_simple.rs
+- sources/rust/tests/ui/const-generics/mgca/tuple_ctor_complex_args.rs
+- sources/rust/tests/ui/const-generics/mgca/tuple_ctor_erroneous.rs
+- sources/rust/tests/ui/const-generics/mgca/tuple_ctor_in_array_len.rs
+- sources/rust/tests/ui/const-generics/mgca/tuple_ctor_nested.rs
+- sources/rust/tests/ui/const-generics/mgca/tuple_ctor_type_relative.rs
+- sources/rust/tests/ui/const-generics/mgca/tuple_expr_arg_bad-issue-151048.rs
+- sources/rust/tests/ui/const-generics/mgca/tuple_expr_arg_complex.rs
+- sources/rust/tests/ui/const-generics/mgca/tuple_expr_arg_mismatch_type.rs
+- sources/rust/tests/ui/const-generics/mgca/tuple_expr_arg_simple.rs
+- sources/rust/tests/ui/const-generics/mgca/tuple_expr_type_mismatch.rs
+- sources/rust/tests/ui/const-generics/mgca/type-const-assoc-const-without-body.rs
+- sources/rust/tests/ui/const-generics/mgca/type-const-associated-default.rs
+- sources/rust/tests/ui/const-generics/mgca/type-const-ctor-148953.rs
+- sources/rust/tests/ui/const-generics/mgca/type-const-inherent-assoc-const-without-body.rs
+- sources/rust/tests/ui/const-generics/mgca/type-const-used-in-trait.rs
+- sources/rust/tests/ui/const-generics/mgca/type_as_const_in_array_len.rs
+- sources/rust/tests/ui/const-generics/mgca/type_const-array-return.rs
+- sources/rust/tests/ui/const-generics/mgca/type_const-generic-param-in-type.rs
+- sources/rust/tests/ui/const-generics/mgca/type_const-incemental-compile.rs
+- sources/rust/tests/ui/const-generics/mgca/type_const-inherent-const-omitted-type.rs
+- sources/rust/tests/ui/const-generics/mgca/type_const-mismatched-type-incremental.rs
+- sources/rust/tests/ui/const-generics/mgca/type_const-mismatched-types.rs
+- sources/rust/tests/ui/const-generics/mgca/type_const-not-constparamty.rs
+- sources/rust/tests/ui/const-generics/mgca/type_const-on-generic-expr.rs
+- sources/rust/tests/ui/const-generics/mgca/type_const-on-generic_expr-2.rs
+- sources/rust/tests/ui/const-generics/mgca/type_const-only-in-impl-omitted-type.rs
+- sources/rust/tests/ui/const-generics/mgca/type_const-only-in-impl.rs
+- sources/rust/tests/ui/const-generics/mgca/type_const-only-in-trait.rs
+- sources/rust/tests/ui/const-generics/mgca/type_const-pub.rs
+- sources/rust/tests/ui/const-generics/mgca/type_const-recursive.rs
+- sources/rust/tests/ui/const-generics/mgca/type_const-use.rs
+- sources/rust/tests/ui/const-generics/mgca/unbraced_const_block_const_arg_gated.rs
+- sources/rust/tests/ui/const-generics/mgca/unexpected-fn-item-in-array.rs
+- sources/rust/tests/ui/const-generics/mgca/unmarked-free-const.rs
+- sources/rust/tests/ui/const-generics/mgca/unused_speculative_def_id.rs
+- sources/rust/tests/ui/const-generics/mgca/wrapped_array_elem_type_mismatch.rs
+- sources/rust/tests/ui/const-generics/mgca/wrong_type_const_arr_diag.rs
+- sources/rust/tests/ui/const-generics/mgca/wrong_type_const_arr_diag_trait.rs
+
+## Child Folders
+- auxiliary

@@ -1,0 +1,87 @@
+# Folder Research: sources/linux/drivers/misc
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 55
+- recursive_file_count: 292
+- direct_child_folder_count: 21
+
+## Direct Files
+- sources/linux/drivers/misc/Kconfig
+- sources/linux/drivers/misc/Makefile
+- sources/linux/drivers/misc/ad525x_dpot-i2c.c
+- sources/linux/drivers/misc/ad525x_dpot-spi.c
+- sources/linux/drivers/misc/ad525x_dpot.c
+- sources/linux/drivers/misc/ad525x_dpot.h
+- sources/linux/drivers/misc/apds9802als.c
+- sources/linux/drivers/misc/apds990x.c
+- sources/linux/drivers/misc/atmel-ssc.c
+- sources/linux/drivers/misc/bh1770glc.c
+- sources/linux/drivers/misc/cs5535-mfgpt.c
+- sources/linux/drivers/misc/ds1682.c
+- sources/linux/drivers/misc/dummy-irq.c
+- sources/linux/drivers/misc/dw-xdata-pcie.c
+- sources/linux/drivers/misc/enclosure.c
+- sources/linux/drivers/misc/fastrpc.c
+- sources/linux/drivers/misc/gehc-achc.c
+- sources/linux/drivers/misc/hi6421v600-irq.c
+- sources/linux/drivers/misc/hisi_hikey_usb.c
+- sources/linux/drivers/misc/hmc6352.c
+- sources/linux/drivers/misc/hpilo.c
+- sources/linux/drivers/misc/hpilo.h
+- sources/linux/drivers/misc/ibmvmc.c
+- sources/linux/drivers/misc/ibmvmc.h
+- sources/linux/drivers/misc/ics932s401.c
+- sources/linux/drivers/misc/isl29003.c
+- sources/linux/drivers/misc/isl29020.c
+- sources/linux/drivers/misc/kgdbts.c
+- sources/linux/drivers/misc/lan966x_pci.c
+- sources/linux/drivers/misc/lattice-ecp3-config.c
+- sources/linux/drivers/misc/mrvl_cn10k_dpi.c
+- sources/linux/drivers/misc/nsm.c
+- sources/linux/drivers/misc/ntsync.c
+- sources/linux/drivers/misc/open-dice.c
+- sources/linux/drivers/misc/pch_phub.c
+- sources/linux/drivers/misc/pci_endpoint_test.c
+- sources/linux/drivers/misc/phantom.c
+- sources/linux/drivers/misc/qcom-coincell.c
+- sources/linux/drivers/misc/rpmb-core.c
+- sources/linux/drivers/misc/smpro-errmon.c
+- sources/linux/drivers/misc/smpro-misc.c
+- sources/linux/drivers/misc/sram-exec.c
+- sources/linux/drivers/misc/sram.c
+- sources/linux/drivers/misc/sram.h
+- sources/linux/drivers/misc/ti_fpc202.c
+- sources/linux/drivers/misc/tifm_7xx1.c
+- sources/linux/drivers/misc/tifm_core.c
+- sources/linux/drivers/misc/tps6594-esm.c
+- sources/linux/drivers/misc/tps6594-pfsm.c
+- sources/linux/drivers/misc/tsl2550.c
+- sources/linux/drivers/misc/vcpu_stall_detector.c
+- sources/linux/drivers/misc/vmw_balloon.c
+- sources/linux/drivers/misc/xilinx_sdfec.c
+- sources/linux/drivers/misc/xilinx_tmr_inject.c
+- sources/linux/drivers/misc/xilinx_tmr_manager.c
+
+## Child Folders
+- altera-stapl
+- amd-sbi
+- bcm-vk
+- c2port
+- cardreader
+- cb710
+- eeprom
+- genwqe
+- ibmasm
+- keba
+- lis3lv02d
+- lkdtm
+- mchp_pci1xxxx
+- mei
+- ocxl
+- pvpanic
+- rp1
+- sgi-gru
+- sgi-xp
+- uacce
+- vmw_vmci

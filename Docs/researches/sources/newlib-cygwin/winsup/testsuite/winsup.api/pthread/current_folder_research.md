@@ -1,0 +1,87 @@
+# Folder Research: sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 76
+- recursive_file_count: 76
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/cancel1.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/cancel10.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/cancel11.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/cancel12.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/cancel2.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/cancel3.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/cancel4.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/cancel5.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/cancel6.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/cancel7.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/cancel8.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/cancel9.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/cleanup2.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/cleanup3.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/condvar1.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/condvar2.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/condvar2_1.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/condvar3.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/condvar3_1.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/condvar3_2.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/condvar3_3.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/condvar4.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/condvar5.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/condvar6.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/condvar7.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/condvar8.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/condvar9.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/count1.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/cpu_relax.h
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/create1.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/create2.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/equal1.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/exit1.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/exit2.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/exit3.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/inherit1.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/join0.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/join1.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/join2.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mainthreadexits.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mutex1.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mutex1d.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mutex1e.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mutex1n.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mutex1r.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mutex2.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mutex3.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mutex4.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mutex5.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mutex6d.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mutex6e.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mutex6n.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mutex6r.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mutex7.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mutex7d.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mutex7e.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mutex7n.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mutex7r.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mutex8e.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mutex8n.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/mutex8r.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/once1.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/priority1.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/priority2.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/rwlock1.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/rwlock2.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/rwlock3.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/rwlock4.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/rwlock5.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/rwlock6.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/rwlock7.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/self1.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/self2.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/test.h
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/threadidafterfork.c
+- sources/newlib-cygwin/winsup/testsuite/winsup.api/pthread/tsd1.c
+
+## Child Folders

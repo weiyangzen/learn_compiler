@@ -1,0 +1,87 @@
+# Folder Research: sources/rust/tests/rustdoc-ui/intra-doc
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 75
+- recursive_file_count: 88
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/rust/tests/rustdoc-ui/intra-doc/alias-ice.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/ambiguity.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/anchors.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/assoc-field.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/assoc-item-not-in-scope.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/assoc-mod-inner-outer.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/bad-intra-doc.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/bad-link-to-proc-macro.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/broken-link-in-unused-doc-string.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/broken-reexport.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/circular-intra-doc-link-48414.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/crate-nonexistent.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/deny-intra-link-resolution-failure.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/deprecated-note-from-reexported.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/deprecated.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/disambiguator-endswith-named-suffix.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/disambiguator-mismatch.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/doc-link-private-reexport-issue-154383.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/double-anchor.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/email-address-localhost.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/errors.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/extern-crate-load.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/feature-gate-intra-doc-pointers.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/field-ice.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/filter-out-private-2.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/filter-out-private.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/github-flavored-admonitions.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/global-path.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/hidden-check.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/html-as-generics-intra-doc.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/ice-extern-trait-local-impl-104145.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/ice-priv-use-103463.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/import-inline-merge-module.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/import-inline-merge.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/incompatible-primitive-disambiguator.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/invalid-path-separator.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/issue-108653-associated-items-10.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/issue-108653-associated-items-2.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/issue-108653-associated-items-3.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/issue-108653-associated-items-4.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/issue-108653-associated-items-5.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/issue-108653-associated-items-6.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/issue-108653-associated-items-7.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/issue-108653-associated-items-8.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/issue-108653-associated-items-9.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/issue-108653-associated-items.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/issue-110495-suffix-with-space.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/issue-111189-resolution-ice.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/macro-rules-error.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/macro-rules.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/malformed-generics.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/malformed-paths.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/non-path-primitives.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/pointer-reexports-allowed.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/prim-conflict.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/private-check.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/private-from-crate-level.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/private.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/proc-macro-doc.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/pub-export-lint.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/pub-proc-item.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/reachable-non-exported.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/reference-link-reports-error-once.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/reference-links.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/span-ice-55723.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/through-proc-macro.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/type-alias-primitive-suggestion.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/type-alias-primitive.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/unknown-disambiguator.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/unresolved-import-recovery.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/unused-extern-crate.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/value-ctor.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/warning-crlf.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/warning.rs
+- sources/rust/tests/rustdoc-ui/intra-doc/weird-syntax.rs
+
+## Child Folders
+- auxiliary

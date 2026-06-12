@@ -1,0 +1,23 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/i386/apx-2.c
+
+## Purpose
+This file is a run-time APX feature testcase covering new x86 instruction forms, constraints, or diagnostics. It focuses on whether the backend accepts the source and lowers it in the expected target mode.
+
+## Important APIs/Data Structures
+- The file has no rich C-side API surface; the substantive interface is the embedded assembly pattern or instruction family `ror`, `or`.
+
+## Control Flow
+- The testcase uses 1 loop construct(s) to drive repeated operations or select expected/unsupported paths.
+
+## Dependencies
+- The file is mostly self-contained and depends on the DejaGnu directives plus the compiler-provided x86 target environment more than on external headers.
+- Build-time dependencies include explicit compiler mode selection via `dg-options "-mapxf" `.
+
+## Integration Points
+- The primary integration point is the GCC testsuite harness: `dg-do`, `dg-options`, `dg-require-effective-target`, and `dg-final` directives tell DejaGnu how to build and judge the file.
+
+## Risks
+- APX coverage is brittle against assembler syntax changes and evolving instruction spellings; a backend change can fail either because code generation regressed or because the expected textual mnemonic changed.
+
+## Test/Build Signals
+- Build flags: `dg-options "-mapxf" `.

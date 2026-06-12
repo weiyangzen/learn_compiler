@@ -1,0 +1,96 @@
+# Folder Research: sources/linux/drivers/pinctrl/qcom
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 85
+- recursive_file_count: 85
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/pinctrl/qcom/Kconfig
+- sources/linux/drivers/pinctrl/qcom/Kconfig.msm
+- sources/linux/drivers/pinctrl/qcom/Makefile
+- sources/linux/drivers/pinctrl/qcom/pinctrl-apq8064.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-apq8084.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-eliza.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-glymur.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-hawi.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-ipq4019.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-ipq5018.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-ipq5210.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-ipq5332.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-ipq5424.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-ipq6018.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-ipq8064.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-ipq8074.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-ipq9574.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-kaanapali.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-lpass-lpi.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-lpass-lpi.h
+- sources/linux/drivers/pinctrl/qcom/pinctrl-mdm9607.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-mdm9615.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-milos-lpass-lpi.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-milos.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-msm.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-msm.h
+- sources/linux/drivers/pinctrl/qcom/pinctrl-msm8226.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-msm8660.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-msm8909.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-msm8916.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-msm8917.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-msm8953.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-msm8960.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-msm8976.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-msm8994.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-msm8996.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-msm8998.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-msm8x74.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-qcm2290.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-qcs404.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-qcs615.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-qcs8300.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-qdf2xxx.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-qdu1000.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sa8775p.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sar2130p.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sc7180.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sc7280-lpass-lpi.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sc7280.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sc8180x.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sc8280xp-lpass-lpi.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sc8280xp.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sdm660-lpass-lpi.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sdm660.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sdm670-lpass-lpi.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sdm670.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sdm845.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sdx55.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sdx65.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sdx75.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sm4250-lpass-lpi.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sm4450.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sm6115-lpass-lpi.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sm6115.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sm6125.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sm6350.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sm6375.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sm7150.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sm8150.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sm8250-lpass-lpi.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sm8250.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sm8350.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sm8450-lpass-lpi.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sm8450.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sm8550-lpass-lpi.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sm8550.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sm8650-lpass-lpi.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sm8650.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-sm8750.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-spmi-gpio.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-spmi-mpp.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-ssbi-gpio.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-ssbi-mpp.c
+- sources/linux/drivers/pinctrl/qcom/pinctrl-x1e80100.c
+- sources/linux/drivers/pinctrl/qcom/tlmm-test.c
+
+## Child Folders

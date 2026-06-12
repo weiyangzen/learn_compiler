@@ -1,0 +1,31 @@
+# Research: sources/rust/tests/mir-opt/inline_coroutine_body.rs
+
+## Purpose
+This MIR test exercises MIR inlining behavior and call-site rewriting for `inline coroutine body` and anchors expected MIR changes through 2 emitted MIR target(s).
+The file has 28 source line(s), with about 18 non-comment/nonblank line(s), so it is a focused compiler-regression specimen rather than production library code.
+
+## Important APIs/Data Structures
+- functions `run`, `run2`, `perform`; impl blocks for `ActionPermit<'a, T> `.
+- structs `ActionPermit`.
+
+## Control Flow
+The source creates async await point, async state machine, unsafe block or unsafe item so that MIR construction and later passes expose the targeted behavior.
+Representative emitted targets: `EMIT_MIR_FOR_EACH_PANIC_STRATEGY`; `EMIT_MIR inline_coroutine_body.run2-{closure#0}.Inline.diff`.
+
+## Dependencies
+- compile flags: `compile-flags: -Zinline-mir-hint-threshold=10000 -Zinline-mir-threshold=10000 --crate-type=lib`.
+
+## Integration Points
+- Integrated with rustc compiletest `mir-opt`; `EMIT_MIR` comments select the MIR bodies and passes whose output is diffed.
+- Pass focus: `test-mir-pass: Inline`.
+
+## Risks
+- unsafe operations or unsafe function boundaries must preserve MIR semantics.
+- generic substitution and monomorphization can change MIR shape.
+- Because expectations are textual MIR checks, harmless changes in temporary naming, pass scheduling, or block layout can require coordinated baseline updates.
+
+## Test/Build Signals
+- 4 compiletest directive(s), including `skip-filecheck`, `test-mir-pass: Inline`, `edition: 2021`, `compile-flags: -Zinline-mir-hint-threshold=10000 -Zinline-mir-threshold=10000 --crate-type=lib`.
+- 2 `EMIT_MIR` target(s) define the expected compiler-output comparisons.
+- Builds as a library-style test, so exported items may exist only to make MIR bodies available.
+- A useful validation path is to run the relevant rustc compiletest suite for this file and inspect emitted MIR/pretty output diffs against the checked patterns.

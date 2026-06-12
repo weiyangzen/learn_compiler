@@ -1,0 +1,97 @@
+# Folder Research: sources/cmake/Tests/RunCMake/export
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 84
+- recursive_file_count: 91
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/export/AppendExport-result.txt
+- sources/cmake/Tests/RunCMake/export/AppendExport-stderr.txt
+- sources/cmake/Tests/RunCMake/export/AppendExport.cmake
+- sources/cmake/Tests/RunCMake/export/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/export/CustomTarget-result.txt
+- sources/cmake/Tests/RunCMake/export/CustomTarget-stderr.txt
+- sources/cmake/Tests/RunCMake/export/CustomTarget.cmake
+- sources/cmake/Tests/RunCMake/export/DependOnDifferentNamespaceExport-result.txt
+- sources/cmake/Tests/RunCMake/export/DependOnDifferentNamespaceExport-stderr.txt
+- sources/cmake/Tests/RunCMake/export/DependOnDifferentNamespaceExport.cmake
+- sources/cmake/Tests/RunCMake/export/DependOnDifferentSetExport-result.txt
+- sources/cmake/Tests/RunCMake/export/DependOnDifferentSetExport-stderr.txt
+- sources/cmake/Tests/RunCMake/export/DependOnDifferentSetExport.cmake
+- sources/cmake/Tests/RunCMake/export/DependOnDoubleExport.cmake
+- sources/cmake/Tests/RunCMake/export/DependOnNotExport-result.txt
+- sources/cmake/Tests/RunCMake/export/DependOnNotExport-stderr.txt
+- sources/cmake/Tests/RunCMake/export/DependOnNotExport.cmake
+- sources/cmake/Tests/RunCMake/export/Empty.cmake
+- sources/cmake/Tests/RunCMake/export/EmptyExport-CMP0208-NEW-result.txt
+- sources/cmake/Tests/RunCMake/export/EmptyExport-CMP0208-NEW-stderr.txt
+- sources/cmake/Tests/RunCMake/export/EmptyExport-CMP0208-NEW.cmake
+- sources/cmake/Tests/RunCMake/export/EmptyExport-CMP0208-OLD-result.txt
+- sources/cmake/Tests/RunCMake/export/EmptyExport-CMP0208-OLD-stderr.txt
+- sources/cmake/Tests/RunCMake/export/EmptyExport-CMP0208-OLD.cmake
+- sources/cmake/Tests/RunCMake/export/EmptyExportFile-CMP0208-NEW-result.txt
+- sources/cmake/Tests/RunCMake/export/EmptyExportFile-CMP0208-NEW-stderr.txt
+- sources/cmake/Tests/RunCMake/export/EmptyExportFile-CMP0208-NEW.cmake
+- sources/cmake/Tests/RunCMake/export/EmptyExportFile-CMP0208-OLD.cmake
+- sources/cmake/Tests/RunCMake/export/EmptyExportFile-CMP0208-WARN-stderr.txt
+- sources/cmake/Tests/RunCMake/export/EmptyExportFile-CMP0208-WARN.cmake
+- sources/cmake/Tests/RunCMake/export/EmptyNamespace.cmake
+- sources/cmake/Tests/RunCMake/export/ExportLinkInterfaces.cmake
+- sources/cmake/Tests/RunCMake/export/ExportPropertiesUndefined.cmake
+- sources/cmake/Tests/RunCMake/export/FindDependencyExport-check.cmake
+- sources/cmake/Tests/RunCMake/export/FindDependencyExport-stderr.txt
+- sources/cmake/Tests/RunCMake/export/FindDependencyExport.cmake
+- sources/cmake/Tests/RunCMake/export/FindDependencyExportFetchContent-check.cmake
+- sources/cmake/Tests/RunCMake/export/FindDependencyExportFetchContent-stderr.txt
+- sources/cmake/Tests/RunCMake/export/FindDependencyExportFetchContent.cmake
+- sources/cmake/Tests/RunCMake/export/FindDependencyExportGate-result.txt
+- sources/cmake/Tests/RunCMake/export/FindDependencyExportGate-stderr.txt
+- sources/cmake/Tests/RunCMake/export/FindDependencyExportGate.cmake
+- sources/cmake/Tests/RunCMake/export/FindDependencyExportShared-check.cmake
+- sources/cmake/Tests/RunCMake/export/FindDependencyExportShared-stderr.txt
+- sources/cmake/Tests/RunCMake/export/FindDependencyExportShared.cmake
+- sources/cmake/Tests/RunCMake/export/FindDependencyExportStatic-check.cmake
+- sources/cmake/Tests/RunCMake/export/FindDependencyExportStatic-stderr.txt
+- sources/cmake/Tests/RunCMake/export/FindDependencyExportStatic.cmake
+- sources/cmake/Tests/RunCMake/export/ForbiddenToExportImportedProperties-result.txt
+- sources/cmake/Tests/RunCMake/export/ForbiddenToExportImportedProperties-stderr.txt
+- sources/cmake/Tests/RunCMake/export/ForbiddenToExportImportedProperties.cmake
+- sources/cmake/Tests/RunCMake/export/ForbiddenToExportInterfaceProperties-result.txt
+- sources/cmake/Tests/RunCMake/export/ForbiddenToExportInterfaceProperties-stderr.txt
+- sources/cmake/Tests/RunCMake/export/ForbiddenToExportInterfaceProperties.cmake
+- sources/cmake/Tests/RunCMake/export/ForbiddenToExportPropertyWithGenExp-result.txt
+- sources/cmake/Tests/RunCMake/export/ForbiddenToExportPropertyWithGenExp-stderr.txt
+- sources/cmake/Tests/RunCMake/export/ForbiddenToExportPropertyWithGenExp.cmake
+- sources/cmake/Tests/RunCMake/export/NamelinkOnlyExport.cmake
+- sources/cmake/Tests/RunCMake/export/NoExportSet-result.txt
+- sources/cmake/Tests/RunCMake/export/NoExportSet-stderr.txt
+- sources/cmake/Tests/RunCMake/export/NoExportSet.cmake
+- sources/cmake/Tests/RunCMake/export/OldIface-result.txt
+- sources/cmake/Tests/RunCMake/export/OldIface-stderr.txt
+- sources/cmake/Tests/RunCMake/export/OldIface.cmake
+- sources/cmake/Tests/RunCMake/export/Repeat-CMP0103-NEW-result.txt
+- sources/cmake/Tests/RunCMake/export/Repeat-CMP0103-NEW-stderr.txt
+- sources/cmake/Tests/RunCMake/export/Repeat-CMP0103-NEW.cmake
+- sources/cmake/Tests/RunCMake/export/Repeat-CMP0103-OLD-stderr.txt
+- sources/cmake/Tests/RunCMake/export/Repeat-CMP0103-OLD.cmake
+- sources/cmake/Tests/RunCMake/export/Repeat-CMP0103-WARN-stderr.txt
+- sources/cmake/Tests/RunCMake/export/Repeat-CMP0103-WARN.cmake
+- sources/cmake/Tests/RunCMake/export/Repeat.cmake
+- sources/cmake/Tests/RunCMake/export/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/export/SeparateNamelinkExport.cmake
+- sources/cmake/Tests/RunCMake/export/SymbolicComponent-check.cmake
+- sources/cmake/Tests/RunCMake/export/SymbolicComponent.cmake
+- sources/cmake/Tests/RunCMake/export/TargetNotFound-result.txt
+- sources/cmake/Tests/RunCMake/export/TargetNotFound-stderr.txt
+- sources/cmake/Tests/RunCMake/export/TargetNotFound.cmake
+- sources/cmake/Tests/RunCMake/export/TryCompileExport.cmake
+- sources/cmake/Tests/RunCMake/export/UnknownExport-result.txt
+- sources/cmake/Tests/RunCMake/export/UnknownExport-stderr.txt
+- sources/cmake/Tests/RunCMake/export/UnknownExport.cmake
+- sources/cmake/Tests/RunCMake/export/empty.cpp
+
+## Child Folders
+- CMake
+- Repeat

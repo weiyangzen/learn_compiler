@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/s390/risbg-ll-2.c
+
+## Purpose
+This file is a GCC testsuite compile-and-scan testcase named `risbg-ll-2.c` under `sources/gcc/gcc/testsuite/gcc.target/s390`. Its DejaGNU directives make the compiled artifact or runtime result the observable contract. The source comment frames it as Test sequences that can use RISBG with a normal first operand. Its main purpose is to lock down RISBG-based rotate, shift, and mask canonicalization on S/390. The concrete callable surface in this file is `f1`, `f2`, `f3`, `f4`, `f5`, `f6`, `f7`, `f8`, `f9`, `f10`. Scenario-shaping options include `-O3 -march=z10 -mzarch -fno-asynchronous-unwind-tables`.
+
+## Important APIs/data structures
+Defined entry points include `f1`, `f2`, `f3`, `f4`, `f5`, `f6`, `f7`, `f8`, `f9`, `f10`. Supporting local macros include `i64`, `ui64`, `i32`, `ui32`.
+
+## Control flow
+The source keeps control flow shallow because the final observable result is the generated code or compiler diagnostic, not a rich runtime algorithm. Raw source flow markers include 10 `return` site(s). Named functions participating directly are `f1`, `f2`, `f3`, `f4`, `f5`, `f6`, `f7`, `f8`, `f9`, `f10`. After compilation, DejaGNU finishes the control-flow contract by scanning for artifacts such as `f1:\n\trisbg\t%r2,%r3,60,62,0`, `f2:\n\trisbg\t%r2,%r3,60,62,0`, `f2:\n\trisbg\t%r3,%r2,0,0\\\+32-1,64-0-32\n\(\t.*\n\)*\trisbg\t%r\[23\],%r5,60,62,0`, `f3:\n\trisbg\t%r2,%r3,64-4,63,\\(64-32\\)\\+4\\+20\n\tlgfr\t%r2,%r2`, `f4:\n\trisbg\t%r2,%r3,64-4,63,\\(64-64\\)\\+4\\+52`, `f4:\n\(\t.*\n\)*\trisbg\t%r5,%r5,64-4,128\\+63,\\(64-64\\)\\+52\\+4`, `f5:\n\trisbg\t%r2,%r3,32,64-10-1,10`, `f6:\n\trisbg\t%r2,%r3,0,64-10-1,10`, and 7 more.
+
+## Dependencies
+DejaGNU drives it with mode `compile target s390x-*-*`. Compiler-option dependencies include `-O3 -march=z10 -mzarch -fno-asynchronous-unwind-tables`.
+
+## Integration points
+The file integrates with the GCC testsuite through embedded DejaGNU directives, so compiler diagnostics, assembler text, tree dumps, and runtime results become the pass/fail interface. Its strongest backend integration point is artifact scanning for `f1:\n\trisbg\t%r2,%r3,60,62,0`, `f2:\n\trisbg\t%r2,%r3,60,62,0`, `f2:\n\trisbg\t%r3,%r2,0,0\\\+32-1,64-0-32\n\(\t.*\n\)*\trisbg\t%r\[23\],%r5,60,62,0`, `f3:\n\trisbg\t%r2,%r3,64-4,63,\\(64-32\\)\\+4\\+20\n\tlgfr\t%r2,%r2`, `f4:\n\trisbg\t%r2,%r3,64-4,63,\\(64-64\\)\\+4\\+52`, `f4:\n\(\t.*\n\)*\trisbg\t%r5,%r5,64-4,128\\+63,\\(64-64\\)\\+52\\+4`, `f5:\n\trisbg\t%r2,%r3,32,64-10-1,10`, `f6:\n\trisbg\t%r2,%r3,0,64-10-1,10`, and 7 more, which ties the test directly to S/390 lowering details.
+
+## Risks
+The biggest regression risk is brittleness in exact scan strings: legitimate backend cleanups can still break the test if they rename, reorder, or slightly reformatted the expected instructions. Another risk is architecture drift: many expectations are valid only for the specific `-march`, ABI, or optimization level embedded in the file.
+
+## Test/build signals
+Mode: `compile target s390x-*-*`. Compiler options: `-O3 -march=z10 -mzarch -fno-asynchronous-unwind-tables`. Final checks: `scan-assembler "f1:\n\trisbg\t%r2,%r3,60,62,0"`, `scan-assembler "f2:\n\trisbg\t%r2,%r3,60,62,0" target lp64`, `scan-assembler "f2:\n\trisbg\t%r3,%r2,0,0\\\+32-1,64-0-32\n\(\t.*\n\)*\trisbg\t%r\[23\],%r5,60,62,0" target ! lp64`, `scan-assembler "f3:\n\trisbg\t%r2,%r3,64-4,63,\\(64-32\\)\\+4\\+20\n\tlgfr\t%r2,%r2"`, `scan-assembler "f4:\n\trisbg\t%r2,%r3,64-4,63,\\(64-64\\)\\+4\\+52" target lp64`, `scan-assembler "f4:\n\(\t.*\n\)*\trisbg\t%r5,%r5,64-4,128\\+63,\\(64-64\\)\\+52\\+4" target ! lp64`, `scan-assembler "f5:\n\trisbg\t%r2,%r3,32,64-10-1,10"`, `scan-assembler "f6:\n\trisbg\t%r2,%r3,0,64-10-1,10" target lp64`, and 7 more. Assembler or dump expectations mention `f1:\n\trisbg\t%r2,%r3,60,62,0`, `f2:\n\trisbg\t%r2,%r3,60,62,0`, `f2:\n\trisbg\t%r3,%r2,0,0\\\+32-1,64-0-32\n\(\t.*\n\)*\trisbg\t%r\[23\],%r5,60,62,0`, `f3:\n\trisbg\t%r2,%r3,64-4,63,\\(64-32\\)\\+4\\+20\n\tlgfr\t%r2,%r2`, `f4:\n\trisbg\t%r2,%r3,64-4,63,\\(64-64\\)\\+4\\+52`, `f4:\n\(\t.*\n\)*\trisbg\t%r5,%r5,64-4,128\\+63,\\(64-64\\)\\+52\\+4`, `f5:\n\trisbg\t%r2,%r3,32,64-10-1,10`, `f6:\n\trisbg\t%r2,%r3,0,64-10-1,10`, `f6:\n\trisbg\t%r5,%r4,0,0\\\+32-1,64-0-32\n\(\t.*\n\)*\trisbg\t%r\[23\],%r5,0,64-10-1,10`, `f7:\n\trisbg\t%r2,%r3,32\\\+8,63,64-8`, and 5 more.

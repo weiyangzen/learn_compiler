@@ -1,0 +1,24 @@
+# Research: sources/rust/tests/run-make/used-cdylib-macos/dylib_used.rs
+
+## Purpose
+This Rust source fixture participates in the `used-cdylib-macos` run-make scenario, providing Rust items, entry points, or crate metadata that the local harness compiles, documents, links, or inspects. The source is 4 line(s), so the report treats both content and fixture placement as meaningful.
+
+## Important APIs/Data Structures
+- Named types/constants/statics include `VERY_IMPORTANT_SYMBOL`.
+- Compiler/test-facing attributes include `used`.
+
+## Control Flow
+- There is no substantial runtime flow; compilation, item discovery, or documentation output is the behavior under test.
+
+## Dependencies
+- Compiler behavior is influenced by attributes such as `used`.
+
+## Integration Points
+- This file integrates with the `used-cdylib-macos` run-make case through the local `rmake.rs` harness or through sibling crate/native references in the same listed directory.
+
+## Risks
+- Small fixture changes can alter symbol names, metadata, diagnostics, or generated documentation in ways the harness expects to remain stable.
+- The file is very small, so its filename and placement may be as important as its contents.
+
+## Test/Build Signals
+- Successful compilation, rustdoc rendering, metadata emission, or symbol inspection by the harness is the relevant signal.

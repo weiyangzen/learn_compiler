@@ -1,0 +1,120 @@
+# Folder Research: sources/linux/net/ipv4
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 108
+- recursive_file_count: 135
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/linux/net/ipv4/Kconfig
+- sources/linux/net/ipv4/Makefile
+- sources/linux/net/ipv4/af_inet.c
+- sources/linux/net/ipv4/ah4.c
+- sources/linux/net/ipv4/arp.c
+- sources/linux/net/ipv4/bpf_tcp_ca.c
+- sources/linux/net/ipv4/cipso_ipv4.c
+- sources/linux/net/ipv4/datagram.c
+- sources/linux/net/ipv4/devinet.c
+- sources/linux/net/ipv4/esp4.c
+- sources/linux/net/ipv4/esp4_offload.c
+- sources/linux/net/ipv4/fib_frontend.c
+- sources/linux/net/ipv4/fib_lookup.h
+- sources/linux/net/ipv4/fib_notifier.c
+- sources/linux/net/ipv4/fib_rules.c
+- sources/linux/net/ipv4/fib_semantics.c
+- sources/linux/net/ipv4/fib_trie.c
+- sources/linux/net/ipv4/fou_bpf.c
+- sources/linux/net/ipv4/fou_core.c
+- sources/linux/net/ipv4/fou_nl.c
+- sources/linux/net/ipv4/fou_nl.h
+- sources/linux/net/ipv4/gre_demux.c
+- sources/linux/net/ipv4/gre_offload.c
+- sources/linux/net/ipv4/icmp.c
+- sources/linux/net/ipv4/igmp.c
+- sources/linux/net/ipv4/igmp_internal.h
+- sources/linux/net/ipv4/inet_connection_sock.c
+- sources/linux/net/ipv4/inet_diag.c
+- sources/linux/net/ipv4/inet_fragment.c
+- sources/linux/net/ipv4/inet_hashtables.c
+- sources/linux/net/ipv4/inet_timewait_sock.c
+- sources/linux/net/ipv4/inetpeer.c
+- sources/linux/net/ipv4/ip_forward.c
+- sources/linux/net/ipv4/ip_fragment.c
+- sources/linux/net/ipv4/ip_gre.c
+- sources/linux/net/ipv4/ip_input.c
+- sources/linux/net/ipv4/ip_options.c
+- sources/linux/net/ipv4/ip_output.c
+- sources/linux/net/ipv4/ip_sockglue.c
+- sources/linux/net/ipv4/ip_tunnel.c
+- sources/linux/net/ipv4/ip_tunnel_core.c
+- sources/linux/net/ipv4/ip_vti.c
+- sources/linux/net/ipv4/ipcomp.c
+- sources/linux/net/ipv4/ipconfig.c
+- sources/linux/net/ipv4/ipip.c
+- sources/linux/net/ipv4/ipmr.c
+- sources/linux/net/ipv4/ipmr_base.c
+- sources/linux/net/ipv4/metrics.c
+- sources/linux/net/ipv4/netfilter.c
+- sources/linux/net/ipv4/netlink.c
+- sources/linux/net/ipv4/nexthop.c
+- sources/linux/net/ipv4/ping.c
+- sources/linux/net/ipv4/proc.c
+- sources/linux/net/ipv4/protocol.c
+- sources/linux/net/ipv4/raw.c
+- sources/linux/net/ipv4/raw_diag.c
+- sources/linux/net/ipv4/route.c
+- sources/linux/net/ipv4/syncookies.c
+- sources/linux/net/ipv4/sysctl_net_ipv4.c
+- sources/linux/net/ipv4/tcp.c
+- sources/linux/net/ipv4/tcp_ao.c
+- sources/linux/net/ipv4/tcp_bbr.c
+- sources/linux/net/ipv4/tcp_bic.c
+- sources/linux/net/ipv4/tcp_bpf.c
+- sources/linux/net/ipv4/tcp_cdg.c
+- sources/linux/net/ipv4/tcp_cong.c
+- sources/linux/net/ipv4/tcp_cubic.c
+- sources/linux/net/ipv4/tcp_dctcp.c
+- sources/linux/net/ipv4/tcp_dctcp.h
+- sources/linux/net/ipv4/tcp_diag.c
+- sources/linux/net/ipv4/tcp_fastopen.c
+- sources/linux/net/ipv4/tcp_highspeed.c
+- sources/linux/net/ipv4/tcp_htcp.c
+- sources/linux/net/ipv4/tcp_hybla.c
+- sources/linux/net/ipv4/tcp_illinois.c
+- sources/linux/net/ipv4/tcp_input.c
+- sources/linux/net/ipv4/tcp_ipv4.c
+- sources/linux/net/ipv4/tcp_lp.c
+- sources/linux/net/ipv4/tcp_metrics.c
+- sources/linux/net/ipv4/tcp_minisocks.c
+- sources/linux/net/ipv4/tcp_nv.c
+- sources/linux/net/ipv4/tcp_offload.c
+- sources/linux/net/ipv4/tcp_output.c
+- sources/linux/net/ipv4/tcp_plb.c
+- sources/linux/net/ipv4/tcp_recovery.c
+- sources/linux/net/ipv4/tcp_scalable.c
+- sources/linux/net/ipv4/tcp_sigpool.c
+- sources/linux/net/ipv4/tcp_timer.c
+- sources/linux/net/ipv4/tcp_ulp.c
+- sources/linux/net/ipv4/tcp_vegas.c
+- sources/linux/net/ipv4/tcp_vegas.h
+- sources/linux/net/ipv4/tcp_veno.c
+- sources/linux/net/ipv4/tcp_westwood.c
+- sources/linux/net/ipv4/tcp_yeah.c
+- sources/linux/net/ipv4/tunnel4.c
+- sources/linux/net/ipv4/udp.c
+- sources/linux/net/ipv4/udp_bpf.c
+- sources/linux/net/ipv4/udp_diag.c
+- sources/linux/net/ipv4/udp_offload.c
+- sources/linux/net/ipv4/udp_tunnel_core.c
+- sources/linux/net/ipv4/udp_tunnel_nic.c
+- sources/linux/net/ipv4/udp_tunnel_stub.c
+- sources/linux/net/ipv4/xfrm4_input.c
+- sources/linux/net/ipv4/xfrm4_output.c
+- sources/linux/net/ipv4/xfrm4_policy.c
+- sources/linux/net/ipv4/xfrm4_protocol.c
+- sources/linux/net/ipv4/xfrm4_state.c
+- sources/linux/net/ipv4/xfrm4_tunnel.c
+
+## Child Folders
+- netfilter

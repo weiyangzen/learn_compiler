@@ -1,0 +1,106 @@
+# Folder Research: sources/dtc/tests
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 95
+- recursive_file_count: 95
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/dtc/tests/Makefile.tests
+- sources/dtc/tests/add_subnode_with_nops.c
+- sources/dtc/tests/addr_size_cells.c
+- sources/dtc/tests/addr_size_cells2.c
+- sources/dtc/tests/appendprop1.c
+- sources/dtc/tests/appendprop2.c
+- sources/dtc/tests/appendprop_addrrange.c
+- sources/dtc/tests/asm_tree_dump.c
+- sources/dtc/tests/base01.asm
+- sources/dtc/tests/boot-cpuid.c
+- sources/dtc/tests/char_literal.c
+- sources/dtc/tests/check_full.c
+- sources/dtc/tests/check_header.c
+- sources/dtc/tests/check_path.c
+- sources/dtc/tests/data.S
+- sources/dtc/tests/del_node.c
+- sources/dtc/tests/del_property.c
+- sources/dtc/tests/dtb_reverse.c
+- sources/dtc/tests/dtbs_equal_ordered.c
+- sources/dtc/tests/dtbs_equal_unordered.c
+- sources/dtc/tests/dtc-checkfails.sh
+- sources/dtc/tests/dtc-fails.sh
+- sources/dtc/tests/dtc-fatal.sh
+- sources/dtc/tests/dumptrees.c
+- sources/dtc/tests/extra-terminating-null.c
+- sources/dtc/tests/fdtdump-runtest.sh
+- sources/dtc/tests/fdtget-runtest.sh
+- sources/dtc/tests/fdtoverlay-runtest.sh
+- sources/dtc/tests/fdtput-runtest.sh
+- sources/dtc/tests/find_property.c
+- sources/dtc/tests/fs_tree1.c
+- sources/dtc/tests/get_alias.c
+- sources/dtc/tests/get_mem_rsv.c
+- sources/dtc/tests/get_name.c
+- sources/dtc/tests/get_next_tag_invalid_prop_len.c
+- sources/dtc/tests/get_path.c
+- sources/dtc/tests/get_phandle.c
+- sources/dtc/tests/get_prop_offset.c
+- sources/dtc/tests/getprop.c
+- sources/dtc/tests/incbin.c
+- sources/dtc/tests/integer-expressions.c
+- sources/dtc/tests/lorem.txt
+- sources/dtc/tests/mangle-layout.c
+- sources/dtc/tests/meson.build
+- sources/dtc/tests/move_and_save.c
+- sources/dtc/tests/node_check_compatible.c
+- sources/dtc/tests/node_offset_by_compatible.c
+- sources/dtc/tests/node_offset_by_phandle.c
+- sources/dtc/tests/node_offset_by_prop_value.c
+- sources/dtc/tests/nop_node.c
+- sources/dtc/tests/nop_property.c
+- sources/dtc/tests/nopulate.c
+- sources/dtc/tests/notfound.c
+- sources/dtc/tests/open_pack.c
+- sources/dtc/tests/overlay.c
+- sources/dtc/tests/overlay_bad_fixup.c
+- sources/dtc/tests/parent_offset.c
+- sources/dtc/tests/path-references.c
+- sources/dtc/tests/path_offset.c
+- sources/dtc/tests/path_offset_aliases.c
+- sources/dtc/tests/phandle_format.c
+- sources/dtc/tests/property_iterate.c
+- sources/dtc/tests/propname_escapes.c
+- sources/dtc/tests/pylibfdt_tests.py
+- sources/dtc/tests/references.c
+- sources/dtc/tests/relref_merge.c
+- sources/dtc/tests/root_node.c
+- sources/dtc/tests/run_tests.sh
+- sources/dtc/tests/rw_oom.c
+- sources/dtc/tests/rw_tree1.c
+- sources/dtc/tests/set_name.c
+- sources/dtc/tests/setprop.c
+- sources/dtc/tests/setprop_inplace.c
+- sources/dtc/tests/sized_cells.c
+- sources/dtc/tests/string_escapes.c
+- sources/dtc/tests/stringlist.c
+- sources/dtc/tests/subnode_iterate.c
+- sources/dtc/tests/subnode_offset.c
+- sources/dtc/tests/supernode_atdepth_offset.c
+- sources/dtc/tests/sw_states.c
+- sources/dtc/tests/sw_tree1.c
+- sources/dtc/tests/test01.asm
+- sources/dtc/tests/test_kernel_dts
+- sources/dtc/tests/testdata.h
+- sources/dtc/tests/tests.h
+- sources/dtc/tests/testutils.c
+- sources/dtc/tests/testutils.sh
+- sources/dtc/tests/trees.S
+- sources/dtc/tests/truncated_memrsv.c
+- sources/dtc/tests/truncated_property.c
+- sources/dtc/tests/truncated_string.c
+- sources/dtc/tests/type-preservation.dt.yaml
+- sources/dtc/tests/unterminated_memrsv.c
+- sources/dtc/tests/utilfdt_test.c
+- sources/dtc/tests/value-labels.c
+
+## Child Folders

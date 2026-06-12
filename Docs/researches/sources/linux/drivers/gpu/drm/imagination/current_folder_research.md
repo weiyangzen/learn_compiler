@@ -1,0 +1,87 @@
+# Folder Research: sources/linux/drivers/gpu/drm/imagination
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 76
+- recursive_file_count: 76
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/gpu/drm/imagination/Kconfig
+- sources/linux/drivers/gpu/drm/imagination/Makefile
+- sources/linux/drivers/gpu/drm/imagination/pvr_ccb.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_ccb.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_cccb.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_cccb.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_context.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_context.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_debugfs.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_debugfs.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_device.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_device.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_device_info.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_device_info.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_drv.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_drv.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_dump.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_dump.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_free_list.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_free_list.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_fw.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_fw.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_fw_info.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_fw_meta.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_fw_meta.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_fw_mips.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_fw_mips.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_fw_riscv.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_fw_startstop.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_fw_startstop.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_fw_trace.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_fw_trace.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_fw_util.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_gem.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_gem.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_hwrt.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_hwrt.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_job.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_job.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_mmu.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_mmu.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_power.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_power.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_queue.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_queue.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_rogue_cr_defs.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_rogue_cr_defs_client.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_rogue_defs.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_rogue_fwif.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_rogue_fwif_check.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_rogue_fwif_client.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_rogue_fwif_client_check.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_rogue_fwif_common.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_rogue_fwif_dev_info.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_rogue_fwif_resetframework.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_rogue_fwif_sf.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_rogue_fwif_shared.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_rogue_fwif_shared_check.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_rogue_fwif_stream.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_rogue_heap_config.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_rogue_meta.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_rogue_mips.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_rogue_mips_check.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_rogue_mmu_defs.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_rogue_riscv.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_stream.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_stream.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_stream_defs.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_stream_defs.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_sync.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_sync.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_test.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_vm.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_vm.h
+- sources/linux/drivers/gpu/drm/imagination/pvr_vm_mips.c
+- sources/linux/drivers/gpu/drm/imagination/pvr_vm_mips.h
+
+## Child Folders

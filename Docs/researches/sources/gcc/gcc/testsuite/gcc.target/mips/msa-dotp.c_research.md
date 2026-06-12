@@ -1,0 +1,26 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/mips/msa-dotp.c
+
+## Purpose
+MIPS SIMD Architecture (MSA) code-generation test that checks how GCC lowers vector operations in msa-dotp.c under the requested ABI and ISA flags.
+
+## Important APIs/data structures
+Top-level functions: `dotp_d_msa`, `dpadd_d_msa`, `dpsub_d_msa`.
+Builtins or target intrinsics: `__builtin_msa_dotp_s_d`, `__builtin_msa_dpadd_s_d`, `__builtin_msa_dpsub_s_d`.
+Attributes that shape ABI or codegen: `vector_size(16`.
+
+## Control flow
+Top-level flow is split across 3 small function(s): `dotp_d_msa`, `dpadd_d_msa`, `dpsub_d_msa`. Builtin-driven behavior is exercised through `__builtin_msa_dotp_s_d`, `__builtin_msa_dpadd_s_d`, `__builtin_msa_dpsub_s_d`, so control flow is secondary to the required instruction mapping.
+
+## Dependencies
+Backend configuration is primarily supplied by `-mno-mips16 -mfp64 -mhard-float -mmsa`. Compiler builtins under test: `__builtin_msa_dotp_s_d`, `__builtin_msa_dpadd_s_d`, `__builtin_msa_dpsub_s_d`. Source-level attributes steering lowering: `vector_size(16`.
+
+## Integration points
+This source integrates with the GCC DejaGnu testsuite as a single-file target test under `gcc.target/mips`, so its observable contract is the compiler output rather than any reusable library interface. The main integration point is the post-compilation scanner, which matches emitted assembly or dumps against fixed patterns to confirm backend behavior.
+
+## Risks
+Pattern-based assertions are brittle: harmless scheduler, combiner, register-allocation, or assembler pretty-printing changes can break the test without a user-visible regression.
+
+## Test/build signals
+- `dg-do`: `compile`.
+- `dg-options`: `-mno-mips16 -mfp64 -mhard-float -mmsa`.
+- Post-compile validation uses `assembler` x3. Representative patterns include `dotp_s.d`, `dpadd_s.d`, `dpsub_s.d`.

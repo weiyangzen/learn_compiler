@@ -1,0 +1,83 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.target/msp430
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 71
+- recursive_file_count: 105
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.target/msp430/430x-default-isa.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/430x-insns.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/asm-register-names-lower-case.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/asm-register-names-upper-case.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/critical-interrupt.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/data-attributes-2.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/data-attributes.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/devices-main.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/emulate-slli.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/emulate-srai.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/emulate-srli.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/function-attributes-1.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/function-attributes-2.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/function-attributes-3.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/function-attributes-4.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/interrupt_fn_placement.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/isr-push-pop-isr-430.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/isr-push-pop-isr-430x.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/isr-push-pop-leaf-isr-430.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/isr-push-pop-leaf-isr-430x.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/isr-push-pop-main.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/max-inline-shift-430-no-opt.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/max-inline-shift-430.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/max-inline-shift-430x.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/mcpu-is-430.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/mcpu-is-430x.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/mcpu-is-430xv2.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/mlarge-pedwarns.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/mlarge-use-430-insn.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/msp430.h
+- sources/gcc/gcc/testsuite/gcc.target/msp430/msp430f-device-symbol.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/msp430i-device-symbol.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/msp_abi_div_funcs.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/mspabi_sllll.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/mspabi_srall.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/mspabi_srlll.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/mul_16bit.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/mul_32bit.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/mul_f5.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/mul_f5_muldef.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/mul_main.h
+- sources/gcc/gcc/testsuite/gcc.target/msp430/mul_none.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/object-attributes-430.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/object-attributes-default.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/object-attributes-mlarge-any-region.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/object-attributes-mlarge.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/operand-modifiers-bad.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/operand-modifiers.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/pr78818-auto-warn.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/pr78818-auto.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/pr78818-data-region.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/pr78818-data-sec.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/pr78818-real.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/pr78849.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/pr79242.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/pr80993.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/pr86662.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/pr87691.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/pr91865.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/region-attribute-misuse.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/region-misuse-code-data.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/region-misuse-code.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/region-misuse-data.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/rtx-cost-O3-default.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/rtx-cost-O3-f5series.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/rtx-cost-Os-default.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/rtx-cost-Os-f5series.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/size-optimized-shifts.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/special-regs.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/static-interrupts.c
+- sources/gcc/gcc/testsuite/gcc.target/msp430/tiny-printf.c
+
+## Child Folders
+- devices

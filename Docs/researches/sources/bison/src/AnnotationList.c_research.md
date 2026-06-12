@@ -1,0 +1,9 @@
+# Research: sources/bison/src/AnnotationList.c
+
+- Purpose: Implements IELR annotation construction, propagation, pruning, debugging, and dominance evaluation for inadequacies that manifest as parser conflicts.
+- Important APIs/data structures: Internal helpers `AnnotationList__alloc_on_obstack`, `AnnotationList__insertInto`, `AnnotationList__compute_shift_tokens`, `AnnotationList__compute_conflicted_tokens`, `AnnotationList__compute_lhs_contributions`, `AnnotationList__computePredecessorAnnotations`, and `AnnotationList__stateMakesContribution`; exported functions match the header.
+- Control flow: For each inconsistent state, the code computes shift and conflicted token sets, builds one annotation per conflicted token, records reduction and optional shift contributions, discards annotations whose dominant contribution is already split-stable, and recursively propagates surviving annotations to predecessor states while deduplicating sorted lists.
+- Dependencies: `ielr.h`, `lalr.h`, `AnnotationList.h`, global grammar tables such as `ritem`, `rules`, `symbols`, `ntokens`, and helper APIs from `InadequacyList` and `Sbitset`.
+- Integration points: The dominance logic is explicitly intended to mirror `conflicts.c` resolution behavior so IELR splitting tracks exactly the same winning action that conflict resolution would choose.
+- Risks: The implementation depends on reductions and kernel items being sorted by rule order, uses `goto` to escape the double-loop `SBITSET__FOR_EACH` macro, and recursively expands predecessor annotations, which can amplify memory and control-flow complexity on large automata.
+- Test/build signals: `aver` assertions enforce invariants such as sorted reductions and non-empty contribution sources; `AnnotationList__debug` provides targeted stderr dumps for manual validation; dominance pruning is an internal correctness signal because many annotations are intentionally discarded before storage.

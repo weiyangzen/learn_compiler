@@ -1,0 +1,113 @@
+# Folder Research: sources/linux/fs/xfs/libxfs
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 102
+- recursive_file_count: 102
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/fs/xfs/libxfs/xfs_ag.c
+- sources/linux/fs/xfs/libxfs/xfs_ag.h
+- sources/linux/fs/xfs/libxfs/xfs_ag_resv.c
+- sources/linux/fs/xfs/libxfs/xfs_ag_resv.h
+- sources/linux/fs/xfs/libxfs/xfs_alloc.c
+- sources/linux/fs/xfs/libxfs/xfs_alloc.h
+- sources/linux/fs/xfs/libxfs/xfs_alloc_btree.c
+- sources/linux/fs/xfs/libxfs/xfs_alloc_btree.h
+- sources/linux/fs/xfs/libxfs/xfs_attr.c
+- sources/linux/fs/xfs/libxfs/xfs_attr.h
+- sources/linux/fs/xfs/libxfs/xfs_attr_leaf.c
+- sources/linux/fs/xfs/libxfs/xfs_attr_leaf.h
+- sources/linux/fs/xfs/libxfs/xfs_attr_remote.c
+- sources/linux/fs/xfs/libxfs/xfs_attr_remote.h
+- sources/linux/fs/xfs/libxfs/xfs_attr_sf.h
+- sources/linux/fs/xfs/libxfs/xfs_bit.c
+- sources/linux/fs/xfs/libxfs/xfs_bit.h
+- sources/linux/fs/xfs/libxfs/xfs_bmap.c
+- sources/linux/fs/xfs/libxfs/xfs_bmap.h
+- sources/linux/fs/xfs/libxfs/xfs_bmap_btree.c
+- sources/linux/fs/xfs/libxfs/xfs_bmap_btree.h
+- sources/linux/fs/xfs/libxfs/xfs_btree.c
+- sources/linux/fs/xfs/libxfs/xfs_btree.h
+- sources/linux/fs/xfs/libxfs/xfs_btree_mem.c
+- sources/linux/fs/xfs/libxfs/xfs_btree_mem.h
+- sources/linux/fs/xfs/libxfs/xfs_btree_staging.c
+- sources/linux/fs/xfs/libxfs/xfs_btree_staging.h
+- sources/linux/fs/xfs/libxfs/xfs_cksum.h
+- sources/linux/fs/xfs/libxfs/xfs_da_btree.c
+- sources/linux/fs/xfs/libxfs/xfs_da_btree.h
+- sources/linux/fs/xfs/libxfs/xfs_da_format.h
+- sources/linux/fs/xfs/libxfs/xfs_defer.c
+- sources/linux/fs/xfs/libxfs/xfs_defer.h
+- sources/linux/fs/xfs/libxfs/xfs_dir2.c
+- sources/linux/fs/xfs/libxfs/xfs_dir2.h
+- sources/linux/fs/xfs/libxfs/xfs_dir2_block.c
+- sources/linux/fs/xfs/libxfs/xfs_dir2_data.c
+- sources/linux/fs/xfs/libxfs/xfs_dir2_leaf.c
+- sources/linux/fs/xfs/libxfs/xfs_dir2_node.c
+- sources/linux/fs/xfs/libxfs/xfs_dir2_priv.h
+- sources/linux/fs/xfs/libxfs/xfs_dir2_sf.c
+- sources/linux/fs/xfs/libxfs/xfs_dquot_buf.c
+- sources/linux/fs/xfs/libxfs/xfs_errortag.h
+- sources/linux/fs/xfs/libxfs/xfs_exchmaps.c
+- sources/linux/fs/xfs/libxfs/xfs_exchmaps.h
+- sources/linux/fs/xfs/libxfs/xfs_format.h
+- sources/linux/fs/xfs/libxfs/xfs_fs.h
+- sources/linux/fs/xfs/libxfs/xfs_group.c
+- sources/linux/fs/xfs/libxfs/xfs_group.h
+- sources/linux/fs/xfs/libxfs/xfs_health.h
+- sources/linux/fs/xfs/libxfs/xfs_ialloc.c
+- sources/linux/fs/xfs/libxfs/xfs_ialloc.h
+- sources/linux/fs/xfs/libxfs/xfs_ialloc_btree.c
+- sources/linux/fs/xfs/libxfs/xfs_ialloc_btree.h
+- sources/linux/fs/xfs/libxfs/xfs_iext_tree.c
+- sources/linux/fs/xfs/libxfs/xfs_inode_buf.c
+- sources/linux/fs/xfs/libxfs/xfs_inode_buf.h
+- sources/linux/fs/xfs/libxfs/xfs_inode_fork.c
+- sources/linux/fs/xfs/libxfs/xfs_inode_fork.h
+- sources/linux/fs/xfs/libxfs/xfs_inode_util.c
+- sources/linux/fs/xfs/libxfs/xfs_inode_util.h
+- sources/linux/fs/xfs/libxfs/xfs_log_format.h
+- sources/linux/fs/xfs/libxfs/xfs_log_recover.h
+- sources/linux/fs/xfs/libxfs/xfs_log_rlimit.c
+- sources/linux/fs/xfs/libxfs/xfs_metadir.c
+- sources/linux/fs/xfs/libxfs/xfs_metadir.h
+- sources/linux/fs/xfs/libxfs/xfs_metafile.c
+- sources/linux/fs/xfs/libxfs/xfs_metafile.h
+- sources/linux/fs/xfs/libxfs/xfs_ondisk.h
+- sources/linux/fs/xfs/libxfs/xfs_parent.c
+- sources/linux/fs/xfs/libxfs/xfs_parent.h
+- sources/linux/fs/xfs/libxfs/xfs_quota_defs.h
+- sources/linux/fs/xfs/libxfs/xfs_refcount.c
+- sources/linux/fs/xfs/libxfs/xfs_refcount.h
+- sources/linux/fs/xfs/libxfs/xfs_refcount_btree.c
+- sources/linux/fs/xfs/libxfs/xfs_refcount_btree.h
+- sources/linux/fs/xfs/libxfs/xfs_rmap.c
+- sources/linux/fs/xfs/libxfs/xfs_rmap.h
+- sources/linux/fs/xfs/libxfs/xfs_rmap_btree.c
+- sources/linux/fs/xfs/libxfs/xfs_rmap_btree.h
+- sources/linux/fs/xfs/libxfs/xfs_rtbitmap.c
+- sources/linux/fs/xfs/libxfs/xfs_rtbitmap.h
+- sources/linux/fs/xfs/libxfs/xfs_rtgroup.c
+- sources/linux/fs/xfs/libxfs/xfs_rtgroup.h
+- sources/linux/fs/xfs/libxfs/xfs_rtrefcount_btree.c
+- sources/linux/fs/xfs/libxfs/xfs_rtrefcount_btree.h
+- sources/linux/fs/xfs/libxfs/xfs_rtrmap_btree.c
+- sources/linux/fs/xfs/libxfs/xfs_rtrmap_btree.h
+- sources/linux/fs/xfs/libxfs/xfs_sb.c
+- sources/linux/fs/xfs/libxfs/xfs_sb.h
+- sources/linux/fs/xfs/libxfs/xfs_shared.h
+- sources/linux/fs/xfs/libxfs/xfs_symlink_remote.c
+- sources/linux/fs/xfs/libxfs/xfs_symlink_remote.h
+- sources/linux/fs/xfs/libxfs/xfs_trans_inode.c
+- sources/linux/fs/xfs/libxfs/xfs_trans_resv.c
+- sources/linux/fs/xfs/libxfs/xfs_trans_resv.h
+- sources/linux/fs/xfs/libxfs/xfs_trans_space.c
+- sources/linux/fs/xfs/libxfs/xfs_trans_space.h
+- sources/linux/fs/xfs/libxfs/xfs_types.c
+- sources/linux/fs/xfs/libxfs/xfs_types.h
+- sources/linux/fs/xfs/libxfs/xfs_zones.c
+- sources/linux/fs/xfs/libxfs/xfs_zones.h
+
+## Child Folders

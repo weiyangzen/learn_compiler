@@ -1,0 +1,117 @@
+# Folder Research: sources/linux/include/drm
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 100
+- recursive_file_count: 159
+- direct_child_folder_count: 6
+
+## Direct Files
+- sources/linux/include/drm/Makefile
+- sources/linux/include/drm/amd_asic_type.h
+- sources/linux/include/drm/drm_accel.h
+- sources/linux/include/drm/drm_atomic.h
+- sources/linux/include/drm/drm_atomic_helper.h
+- sources/linux/include/drm/drm_atomic_state_helper.h
+- sources/linux/include/drm/drm_atomic_uapi.h
+- sources/linux/include/drm/drm_audio_component.h
+- sources/linux/include/drm/drm_auth.h
+- sources/linux/include/drm/drm_blend.h
+- sources/linux/include/drm/drm_bridge.h
+- sources/linux/include/drm/drm_bridge_connector.h
+- sources/linux/include/drm/drm_bridge_helper.h
+- sources/linux/include/drm/drm_buddy.h
+- sources/linux/include/drm/drm_cache.h
+- sources/linux/include/drm/drm_client.h
+- sources/linux/include/drm/drm_client_event.h
+- sources/linux/include/drm/drm_color_mgmt.h
+- sources/linux/include/drm/drm_colorop.h
+- sources/linux/include/drm/drm_connector.h
+- sources/linux/include/drm/drm_crtc.h
+- sources/linux/include/drm/drm_crtc_helper.h
+- sources/linux/include/drm/drm_damage_helper.h
+- sources/linux/include/drm/drm_debugfs.h
+- sources/linux/include/drm/drm_debugfs_crc.h
+- sources/linux/include/drm/drm_device.h
+- sources/linux/include/drm/drm_drv.h
+- sources/linux/include/drm/drm_dumb_buffers.h
+- sources/linux/include/drm/drm_edid.h
+- sources/linux/include/drm/drm_eld.h
+- sources/linux/include/drm/drm_encoder.h
+- sources/linux/include/drm/drm_exec.h
+- sources/linux/include/drm/drm_fb_dma_helper.h
+- sources/linux/include/drm/drm_fb_helper.h
+- sources/linux/include/drm/drm_fbdev_dma.h
+- sources/linux/include/drm/drm_fbdev_shmem.h
+- sources/linux/include/drm/drm_fbdev_ttm.h
+- sources/linux/include/drm/drm_file.h
+- sources/linux/include/drm/drm_fixed.h
+- sources/linux/include/drm/drm_flip_work.h
+- sources/linux/include/drm/drm_format_helper.h
+- sources/linux/include/drm/drm_fourcc.h
+- sources/linux/include/drm/drm_framebuffer.h
+- sources/linux/include/drm/drm_gem.h
+- sources/linux/include/drm/drm_gem_atomic_helper.h
+- sources/linux/include/drm/drm_gem_dma_helper.h
+- sources/linux/include/drm/drm_gem_framebuffer_helper.h
+- sources/linux/include/drm/drm_gem_shmem_helper.h
+- sources/linux/include/drm/drm_gem_ttm_helper.h
+- sources/linux/include/drm/drm_gem_vram_helper.h
+- sources/linux/include/drm/drm_gpusvm.h
+- sources/linux/include/drm/drm_gpuvm.h
+- sources/linux/include/drm/drm_ioctl.h
+- sources/linux/include/drm/drm_kunit_helpers.h
+- sources/linux/include/drm/drm_lease.h
+- sources/linux/include/drm/drm_managed.h
+- sources/linux/include/drm/drm_mipi_dbi.h
+- sources/linux/include/drm/drm_mipi_dsi.h
+- sources/linux/include/drm/drm_mm.h
+- sources/linux/include/drm/drm_mode_config.h
+- sources/linux/include/drm/drm_mode_object.h
+- sources/linux/include/drm/drm_modes.h
+- sources/linux/include/drm/drm_modeset_helper.h
+- sources/linux/include/drm/drm_modeset_helper_vtables.h
+- sources/linux/include/drm/drm_modeset_lock.h
+- sources/linux/include/drm/drm_module.h
+- sources/linux/include/drm/drm_of.h
+- sources/linux/include/drm/drm_pagemap.h
+- sources/linux/include/drm/drm_pagemap_util.h
+- sources/linux/include/drm/drm_panel.h
+- sources/linux/include/drm/drm_panic.h
+- sources/linux/include/drm/drm_pciids.h
+- sources/linux/include/drm/drm_plane.h
+- sources/linux/include/drm/drm_plane_helper.h
+- sources/linux/include/drm/drm_prime.h
+- sources/linux/include/drm/drm_print.h
+- sources/linux/include/drm/drm_privacy_screen_consumer.h
+- sources/linux/include/drm/drm_privacy_screen_driver.h
+- sources/linux/include/drm/drm_privacy_screen_machine.h
+- sources/linux/include/drm/drm_probe_helper.h
+- sources/linux/include/drm/drm_property.h
+- sources/linux/include/drm/drm_ras.h
+- sources/linux/include/drm/drm_ras_genl_family.h
+- sources/linux/include/drm/drm_rect.h
+- sources/linux/include/drm/drm_self_refresh_helper.h
+- sources/linux/include/drm/drm_simple_kms_helper.h
+- sources/linux/include/drm/drm_suballoc.h
+- sources/linux/include/drm/drm_syncobj.h
+- sources/linux/include/drm/drm_sysfs.h
+- sources/linux/include/drm/drm_util.h
+- sources/linux/include/drm/drm_utils.h
+- sources/linux/include/drm/drm_vblank.h
+- sources/linux/include/drm/drm_vblank_helper.h
+- sources/linux/include/drm/drm_vblank_work.h
+- sources/linux/include/drm/drm_vma_manager.h
+- sources/linux/include/drm/drm_writeback.h
+- sources/linux/include/drm/gpu_scheduler.h
+- sources/linux/include/drm/gud.h
+- sources/linux/include/drm/spsc_queue.h
+- sources/linux/include/drm/task_barrier.h
+
+## Child Folders
+- amd
+- bridge
+- clients
+- display
+- intel
+- ttm

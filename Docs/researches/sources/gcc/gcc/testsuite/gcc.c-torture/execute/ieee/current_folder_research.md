@@ -1,0 +1,89 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 78
+- recursive_file_count: 78
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/20000320-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/20001122-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/20010114-2.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/20010226-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/20011123-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/20030331-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/20041213-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/920518-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/920810-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/930529-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/980619-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/acc1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/acc2.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/bfloat16-builtin-issignaling-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/builtin-issignaling-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/builtin-nan-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/cdivchkd.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/cdivchkf.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/cdivchkld.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/compare-fp-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/compare-fp-2.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/compare-fp-3.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/compare-fp-4.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/copysign1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/copysign2.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/float128-builtin-issignaling-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/float128x-builtin-issignaling-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/float16-builtin-issignaling-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/float32-builtin-issignaling-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/float32x-builtin-issignaling-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/float64-builtin-issignaling-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/float64x-builtin-issignaling-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/fp-cmp-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/fp-cmp-2.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/fp-cmp-3.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/fp-cmp-4.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/fp-cmp-4e.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/fp-cmp-4f.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/fp-cmp-4l.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/fp-cmp-5.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/fp-cmp-6.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/fp-cmp-7.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/fp-cmp-8.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/fp-cmp-8e.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/fp-cmp-8f.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/fp-cmp-8l.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/fp-cmp-9.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/fp-cmp-cond-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/hugeval.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/inf-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/inf-2.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/inf-3.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/inf-4.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/minuszero.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/mul-subnormal-single-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/mzero2.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/mzero3.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/mzero4.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/mzero5.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/mzero6.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/pr108540-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/pr108540-2.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/pr109008.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/pr109386.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/pr119002.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/pr28634.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/pr29302-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/pr30704.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/pr36332.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/pr38016.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/pr50310.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/pr67218.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/pr72824-2.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/pr72824.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/pr84235.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/rbug.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/unsafe-fp-assoc-1.c
+- sources/gcc/gcc/testsuite/gcc.c-torture/execute/ieee/unsafe-fp-assoc.c
+
+## Child Folders

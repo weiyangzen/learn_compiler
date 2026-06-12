@@ -1,0 +1,41 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/arm/mve/intrinsics/vctp16q_m.c
+
+## Purpose
+This file tests GCC's ARM MVE lowering for `vctp16q_m` under `arm_v8_1m_mve` with `"-O2"`.
+
+## Important APIs/Data Structures
+- Data types exercised: `mve_pred16_t`, `uint32_t`.
+- Intrinsic entry points: `vctp16q_m`.
+- `foo` returns `vctp16q_m (a, p)` from signature `mve_pred16_t foo(uint32_t a, mve_pred16_t p)`.
+- `foo1` returns `vctp16q_m (1, p)` from signature `mve_pred16_t foo1(mve_pred16_t p)`.
+
+## Control Flow
+- The file is straight-line testsuite code: include header, declare tiny wrappers, then let `dg-final` directives inspect the generated assembly.
+- `foo` has no local state or branches; it forwards its parameters directly into `vctp16q_m (a, p)`.
+- `foo1` has no local state or branches; it forwards its parameters directly into `vctp16q_m (1, p)`.
+- Predicated variants rely on the compiler moving the predicate into `p0`, emitting `vpst`, and then issuing the predicated MVE instruction.
+
+## Dependencies
+- Includes `arm_mve.h` for ARM MVE vector types and intrinsic declarations.
+- Uses DejaGnu effective-target gating: `dg-require-effective-target arm_v8_1m_mve_ok`.
+- Relies on target-specific testsuite flags: `dg-add-options arm_v8_1m_mve`; `dg-additional-options "-O2"`.
+- Depends on the testsuite `check-function-bodies` machinery interpreting the block comments as regexes over generated assembly.
+- Wraps declarations in `extern "C"` so the same source works in C and C++ testsuite modes without mangling differences.
+
+## Integration Points
+- This source plugs into the GCC ARM MVE intrinsic testsuite, where the function bodies serve only as code-generation probes rather than runtime tests.
+- Its main compiler integration point is the builtin mapping from `vctp16q_m` to the expected MVE instruction form.
+- The regex comment blocks integrate with final assembly scanning; representative expected lines here include `vmsr	p0, (?:ip|fp|r[0-9]+)(?:	@.*|)`, `vpst(?:	@.*|)`, `vctpt.16	(?:ip|fp|r[0-9]+)(?:	@.*|)`.
+
+## Risks
+- predication handling is central here; regressions can show up as missing `vmsr p0` / `vpst` setup or loss of inactive-lane semantics.
+- overloaded aliases and constant forms are checked alongside the typed intrinsic, so name resolution and canonicalization must stay stable.
+- the negative `__ARM_undef` scan guards against unsupported lowering paths; a target feature mismatch will fail late at assembly scan time.
+
+## Test/Build Signals
+- Target gate: `dg-require-effective-target arm_v8_1m_mve_ok`.
+- Added options: `dg-add-options arm_v8_1m_mve`.
+- Additional options: `dg-additional-options "-O2"`.
+- Primary pass condition: `dg-final { check-function-bodies ... }` must match the emitted assembly for each helper function.
+- Negative scan: assembler output must not contain `__ARM_undef`.
+- Codegen signal under test: `vmsr`, `p0`, `r`, `vpst`, `vctpt.16`, `vmrs`.

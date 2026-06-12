@@ -1,0 +1,117 @@
+# Folder Research: sources/gcc/libstdc++-v3/testsuite/25_algorithms
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 3
+- recursive_file_count: 842
+- direct_child_folder_count: 103
+
+## Direct Files
+- sources/gcc/libstdc++-v3/testsuite/25_algorithms/constexpr_macro.cc
+- sources/gcc/libstdc++-v3/testsuite/25_algorithms/cpp_lib_constexpr.cc
+- sources/gcc/libstdc++-v3/testsuite/25_algorithms/default_template_value.cc
+
+## Child Folders
+- adjacent_find
+- advance
+- all_of
+- any_of
+- binary_search
+- clamp
+- contains
+- contains_subrange
+- copy
+- copy_backward
+- copy_if
+- copy_n
+- count
+- count_if
+- ends_with
+- equal
+- equal_range
+- fill
+- fill_n
+- find
+- find_end
+- find_first_of
+- find_if
+- find_if_not
+- find_last
+- find_last_if
+- find_last_if_not
+- fold_left
+- fold_right
+- for_each
+- generate
+- generate_n
+- headers
+- heap
+- includes
+- inplace_merge
+- is_heap
+- is_heap_until
+- is_partitioned
+- is_permutation
+- is_sorted
+- is_sorted_until
+- iter_swap
+- lexicographical_compare
+- lexicographical_compare_three_way
+- lower_bound
+- make_heap
+- max
+- max_element
+- merge
+- min
+- min_element
+- minmax
+- minmax_element
+- mismatch
+- move
+- move_backward
+- next_permutation
+- none_of
+- nth_element
+- partial_sort
+- partial_sort_copy
+- partition
+- partition_copy
+- partition_point
+- pop_heap
+- prev_permutation
+- pstl
+- push_heap
+- random_shuffle
+- remove
+- remove_copy
+- remove_copy_if
+- remove_if
+- replace
+- replace_copy
+- replace_copy_if
+- replace_if
+- reverse
+- reverse_copy
+- rotate
+- rotate_copy
+- sample
+- search
+- search_n
+- set_difference
+- set_intersection
+- set_symmetric_difference
+- set_union
+- shift_left
+- shift_right
+- shuffle
+- sort
+- sort_heap
+- stable_partition
+- stable_sort
+- starts_with
+- swap
+- swap_ranges
+- transform
+- unique
+- unique_copy
+- upper_bound

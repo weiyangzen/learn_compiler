@@ -1,0 +1,126 @@
+# Folder Research: sources/distcc/src
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 115
+- recursive_file_count: 115
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/distcc/src/access.c
+- sources/distcc/src/access.h
+- sources/distcc/src/arg.c
+- sources/distcc/src/argutil.c
+- sources/distcc/src/auth.h
+- sources/distcc/src/auth_common.c
+- sources/distcc/src/auth_distcc.c
+- sources/distcc/src/auth_distccd.c
+- sources/distcc/src/backoff.c
+- sources/distcc/src/bulk.c
+- sources/distcc/src/bulk.h
+- sources/distcc/src/cleanup.c
+- sources/distcc/src/climasq.c
+- sources/distcc/src/clinet.c
+- sources/distcc/src/clinet.h
+- sources/distcc/src/clirpc.c
+- sources/distcc/src/compile.c
+- sources/distcc/src/compile.h
+- sources/distcc/src/compress.c
+- sources/distcc/src/cpp.c
+- sources/distcc/src/daemon.c
+- sources/distcc/src/daemon.h
+- sources/distcc/src/distcc.c
+- sources/distcc/src/distcc.h
+- sources/distcc/src/dopt.c
+- sources/distcc/src/dopt.h
+- sources/distcc/src/dotd.c
+- sources/distcc/src/dotd.h
+- sources/distcc/src/dparent.c
+- sources/distcc/src/dsignal.c
+- sources/distcc/src/emaillog.c
+- sources/distcc/src/emaillog.h
+- sources/distcc/src/exec.c
+- sources/distcc/src/exec.h
+- sources/distcc/src/exitcode.h
+- sources/distcc/src/filename.c
+- sources/distcc/src/fix_debug_info.c
+- sources/distcc/src/fix_debug_info.h
+- sources/distcc/src/gcc-id.c
+- sources/distcc/src/h_argvtostr.c
+- sources/distcc/src/h_compile.c
+- sources/distcc/src/h_dotd.c
+- sources/distcc/src/h_exten.c
+- sources/distcc/src/h_getline.c
+- sources/distcc/src/h_hosts.c
+- sources/distcc/src/h_issource.c
+- sources/distcc/src/h_parsemask.c
+- sources/distcc/src/h_sa2str.c
+- sources/distcc/src/h_scanargs.c
+- sources/distcc/src/h_strip.c
+- sources/distcc/src/help.c
+- sources/distcc/src/history.c
+- sources/distcc/src/hostfile.c
+- sources/distcc/src/hosts.c
+- sources/distcc/src/hosts.h
+- sources/distcc/src/implicit.c
+- sources/distcc/src/implicit.h
+- sources/distcc/src/include_server_if.c
+- sources/distcc/src/include_server_if.h
+- sources/distcc/src/io.c
+- sources/distcc/src/loadfile.c
+- sources/distcc/src/lock.c
+- sources/distcc/src/lock.h
+- sources/distcc/src/lsdistcc.c
+- sources/distcc/src/mon-gnome.c
+- sources/distcc/src/mon-notify.c
+- sources/distcc/src/mon-text.c
+- sources/distcc/src/mon.c
+- sources/distcc/src/mon.h
+- sources/distcc/src/ncpus.c
+- sources/distcc/src/netutil.c
+- sources/distcc/src/netutil.h
+- sources/distcc/src/prefork.c
+- sources/distcc/src/pump.c
+- sources/distcc/src/remote.c
+- sources/distcc/src/renderer.c
+- sources/distcc/src/renderer.h
+- sources/distcc/src/rpc.c
+- sources/distcc/src/rpc.h
+- sources/distcc/src/rslave.c
+- sources/distcc/src/rslave.h
+- sources/distcc/src/safeguard.c
+- sources/distcc/src/sendfile.c
+- sources/distcc/src/serve.c
+- sources/distcc/src/setuid.c
+- sources/distcc/src/snprintf.c
+- sources/distcc/src/snprintf.h
+- sources/distcc/src/srvnet.c
+- sources/distcc/src/srvnet.h
+- sources/distcc/src/srvrpc.c
+- sources/distcc/src/ssh.c
+- sources/distcc/src/state.c
+- sources/distcc/src/state.h
+- sources/distcc/src/stats.c
+- sources/distcc/src/stats.h
+- sources/distcc/src/stringmap.c
+- sources/distcc/src/stringmap.h
+- sources/distcc/src/strip.c
+- sources/distcc/src/tempfile.c
+- sources/distcc/src/timefile.c
+- sources/distcc/src/timefile.h
+- sources/distcc/src/timeval.c
+- sources/distcc/src/timeval.h
+- sources/distcc/src/trace.c
+- sources/distcc/src/trace.h
+- sources/distcc/src/traceenv.c
+- sources/distcc/src/types.h
+- sources/distcc/src/util.c
+- sources/distcc/src/util.h
+- sources/distcc/src/va_copy.h
+- sources/distcc/src/where.c
+- sources/distcc/src/where.h
+- sources/distcc/src/zeroconf-reg.c
+- sources/distcc/src/zeroconf.c
+- sources/distcc/src/zeroconf.h
+
+## Child Folders

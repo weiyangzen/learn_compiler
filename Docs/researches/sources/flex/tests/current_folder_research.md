@@ -1,0 +1,126 @@
+# Folder Research: sources/flex/tests
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 115
+- recursive_file_count: 115
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/flex/tests/Makefile.am
+- sources/flex/tests/alloc_extra.txt
+- sources/flex/tests/alloc_extra_c99.l
+- sources/flex/tests/alloc_extra_r.l
+- sources/flex/tests/array.txt
+- sources/flex/tests/basic.txt
+- sources/flex/tests/bison_nr.txt
+- sources/flex/tests/bison_nr_main.c
+- sources/flex/tests/bison_nr_parser.y
+- sources/flex/tests/bison_nr_scanner.l
+- sources/flex/tests/bison_yylloc.txt
+- sources/flex/tests/bison_yylloc_main.c
+- sources/flex/tests/bison_yylloc_parser.y
+- sources/flex/tests/bison_yylloc_scanner.l
+- sources/flex/tests/bison_yylval.txt
+- sources/flex/tests/bison_yylval_main.c
+- sources/flex/tests/bison_yylval_parser.y
+- sources/flex/tests/bison_yylval_scanner.l
+- sources/flex/tests/bol.txt
+- sources/flex/tests/c_cxx_nr.txt
+- sources/flex/tests/c_cxx_r.txt
+- sources/flex/tests/ccl.txt
+- sources/flex/tests/cxx_basic.ll
+- sources/flex/tests/cxx_basic.txt
+- sources/flex/tests/cxx_multiple_scanners.txt
+- sources/flex/tests/cxx_multiple_scanners_1.ll
+- sources/flex/tests/cxx_multiple_scanners_2.ll
+- sources/flex/tests/cxx_multiple_scanners_main.cc
+- sources/flex/tests/cxx_restart.ll
+- sources/flex/tests/cxx_restart.txt
+- sources/flex/tests/cxx_yywrap.ll
+- sources/flex/tests/cxx_yywrap.txt
+- sources/flex/tests/debug.txt
+- sources/flex/tests/extended.txt
+- sources/flex/tests/fixedtrailing.txt
+- sources/flex/tests/flexname.txt
+- sources/flex/tests/header_nr.txt
+- sources/flex/tests/header_nr_main.c
+- sources/flex/tests/header_nr_scanner.l
+- sources/flex/tests/header_r.txt
+- sources/flex/tests/header_r_main.c
+- sources/flex/tests/header_r_scanner.l
+- sources/flex/tests/include_by_buffer.direct.l
+- sources/flex/tests/include_by_buffer.direct.txt
+- sources/flex/tests/include_by_buffer.direct_2.txt
+- sources/flex/tests/include_by_buffer.direct_3.txt
+- sources/flex/tests/include_by_push.direct.l
+- sources/flex/tests/include_by_push.direct.txt
+- sources/flex/tests/include_by_push.direct_2.txt
+- sources/flex/tests/include_by_push.direct_3.txt
+- sources/flex/tests/include_by_reentrant.direct.l
+- sources/flex/tests/include_by_reentrant.direct.txt
+- sources/flex/tests/include_by_reentrant.direct_2.txt
+- sources/flex/tests/include_by_reentrant.direct_3.txt
+- sources/flex/tests/lexcompat.txt
+- sources/flex/tests/lineno.txt
+- sources/flex/tests/mem.txt
+- sources/flex/tests/mem_c99.l
+- sources/flex/tests/mem_nr.l
+- sources/flex/tests/mem_r.l
+- sources/flex/tests/multiple_scanners_nr_1.l
+- sources/flex/tests/multiple_scanners_nr_2.l
+- sources/flex/tests/multiple_scanners_nr_main.c
+- sources/flex/tests/multiple_scanners_r_1.l
+- sources/flex/tests/multiple_scanners_r_2.l
+- sources/flex/tests/multiple_scanners_r_main.c
+- sources/flex/tests/no_bison_stub.c
+- sources/flex/tests/options.cn
+- sources/flex/tests/posix.txt
+- sources/flex/tests/posixlycorrect.txt
+- sources/flex/tests/prefix.txt
+- sources/flex/tests/prefix_c99.l
+- sources/flex/tests/prefix_nr.l
+- sources/flex/tests/prefix_r.l
+- sources/flex/tests/preposix.txt
+- sources/flex/tests/pthread.l
+- sources/flex/tests/pthread_1.txt
+- sources/flex/tests/pthread_2.txt
+- sources/flex/tests/pthread_3.txt
+- sources/flex/tests/pthread_4.txt
+- sources/flex/tests/pthread_5.txt
+- sources/flex/tests/quoteincomment.txt
+- sources/flex/tests/quotes.l
+- sources/flex/tests/quotes.txt
+- sources/flex/tests/reject.txt
+- sources/flex/tests/rescan_nr.direct.l
+- sources/flex/tests/rescan_nr.direct.txt
+- sources/flex/tests/rescan_r.direct.l
+- sources/flex/tests/rescan_r.direct.txt
+- sources/flex/tests/ruleset.sh
+- sources/flex/tests/state_buf.direct.txt
+- sources/flex/tests/state_buf_multiple.direct.txt
+- sources/flex/tests/string_c99.l
+- sources/flex/tests/string_nr.l
+- sources/flex/tests/string_r.l
+- sources/flex/tests/tableopts.txt
+- sources/flex/tests/test-yydecl-gen.sh
+- sources/flex/tests/test-yylmax
+- sources/flex/tests/testmaker.m4
+- sources/flex/tests/testmaker.sh
+- sources/flex/tests/testwrapper-direct.sh
+- sources/flex/tests/testwrapper.sh
+- sources/flex/tests/top.l
+- sources/flex/tests/top.txt
+- sources/flex/tests/top_main.c
+- sources/flex/tests/vartrailing.txt
+- sources/flex/tests/yyextra.txt
+- sources/flex/tests/yyextra_c99.l
+- sources/flex/tests/yyextra_nr.l
+- sources/flex/tests/yyless.txt
+- sources/flex/tests/yymore.txt
+- sources/flex/tests/yymorearray.txt
+- sources/flex/tests/yymorearraybol.txt
+- sources/flex/tests/yyunput.txt
+- sources/flex/tests/yywrap_r.i3.l
+
+## Child Folders

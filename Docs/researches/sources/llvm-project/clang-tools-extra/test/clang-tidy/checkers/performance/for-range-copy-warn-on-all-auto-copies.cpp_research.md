@@ -1,0 +1,40 @@
+# Research: sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/performance/for-range-copy-warn-on-all-auto-copies.cpp
+## Purpose
+This source is a clang-tidy test asset for `performance-for-range-copy`. It exercises detection and fix-it behavior for range-for loop variables that copy elements when reference binding would avoid per-iteration work. This variant enables `WarnOnAllAutoCopies`, expanding diagnostics from expensive copies to all automatic loop-variable copies. The file has 40 source lines, 1 diagnostic expectation markers, 1 fix-it expectation markers, and 0 note expectation markers.
+
+## Important APIs/Data Structures
+- Checker IDs observed in diagnostics: `performance-for-range-copy`
+- Key classes/structs: `struct Iterator {`, `struct View {`, `struct S {`
+- Representative functions: `begin`, `end`, `NegativeLoopVariableNotAuto`, `PositiveTriggeredForAutoLoopVariable`
+Representative declarations and stubs used by the matcher include:
+- `template <typename T>`
+- `void operator++() {}`
+- `const T& operator*() {`
+- `static T* TT = new T();`
+- `bool operator!=(const Iterator &) { return false; }`
+- `void NegativeLoopVariableNotAuto() {`
+- `void PositiveTriggeredForAutoLoopVariable() {`
+
+## Control Flow
+The lit `RUN` line invokes `%check_clang_tidy`, Clang parses this file with the requested options, the checker matches the marked declarations or expressions, and FileCheck validates the expected warnings, notes, and fix-it output.
+The observable test flow is anchored by these sampled expectations:
+- `message: [[@LINE-1]]:13: warning: the loop variable's type is not a reference type; this creates a copy in each iteration; consider making this a reference [performance-for-range-copy]`
+- `fix: for (const auto& S1 : View<Iterator<S>>()) {`
+
+## Dependencies
+- Lit dependency: `%check_clang_tidy` plus FileCheck prefixes embedded in comments.
+- Semantically depends on Clang AST typing, value category, overload resolution, and clang-tidy diagnostic/fix-it plumbing.
+
+## Integration Points
+This file integrates with the clang-tidy test suite as the focused regression surface for `performance-for-range-copy`. It binds checker options, synthetic standard-library stubs or local helper types, and FileCheck expectations into a single lit test.
+
+## Risks
+The main maintenance risk is fixture drift: small edits to line-sensitive `CHECK` annotations, type spelling, overload sets, or include paths can make the test stop covering the intended matcher behavior.
+Fix-it checks are line and whitespace sensitive, so changes to formatting style or include insertion order must be reflected in `CHECK-FIXES`.
+Many assertions use relative line references; inserting or deleting nearby lines can invalidate otherwise correct behavior.
+
+## Test/Build Signals
+- Standalone lit test: yes; primary command(s): `%check_clang_tidy %s performance-for-range-copy %t -- \`; `-config="{CheckOptions: {performance-for-range-copy.WarnOnAllAutoCopies: true}}"`
+- Expected diagnostic assertions: 1 sampled/unique lines captured from `CHECK-MESSAGES`.
+- Expected fix-it assertions are present through `CHECK-FIXES`, so formatting and inserted tokens are build signals.
+- Language mode is C++ or header parsing under the driver command.

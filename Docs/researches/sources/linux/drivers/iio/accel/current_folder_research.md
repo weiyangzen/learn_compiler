@@ -1,0 +1,100 @@
+# Folder Research: sources/linux/drivers/iio/accel
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 89
+- recursive_file_count: 89
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/iio/accel/Kconfig
+- sources/linux/drivers/iio/accel/Makefile
+- sources/linux/drivers/iio/accel/adis16201.c
+- sources/linux/drivers/iio/accel/adis16209.c
+- sources/linux/drivers/iio/accel/adxl313.h
+- sources/linux/drivers/iio/accel/adxl313_core.c
+- sources/linux/drivers/iio/accel/adxl313_i2c.c
+- sources/linux/drivers/iio/accel/adxl313_spi.c
+- sources/linux/drivers/iio/accel/adxl345.h
+- sources/linux/drivers/iio/accel/adxl345_core.c
+- sources/linux/drivers/iio/accel/adxl345_i2c.c
+- sources/linux/drivers/iio/accel/adxl345_spi.c
+- sources/linux/drivers/iio/accel/adxl355.h
+- sources/linux/drivers/iio/accel/adxl355_core.c
+- sources/linux/drivers/iio/accel/adxl355_i2c.c
+- sources/linux/drivers/iio/accel/adxl355_spi.c
+- sources/linux/drivers/iio/accel/adxl367.c
+- sources/linux/drivers/iio/accel/adxl367.h
+- sources/linux/drivers/iio/accel/adxl367_i2c.c
+- sources/linux/drivers/iio/accel/adxl367_spi.c
+- sources/linux/drivers/iio/accel/adxl372.c
+- sources/linux/drivers/iio/accel/adxl372.h
+- sources/linux/drivers/iio/accel/adxl372_i2c.c
+- sources/linux/drivers/iio/accel/adxl372_spi.c
+- sources/linux/drivers/iio/accel/adxl380.c
+- sources/linux/drivers/iio/accel/adxl380.h
+- sources/linux/drivers/iio/accel/adxl380_i2c.c
+- sources/linux/drivers/iio/accel/adxl380_spi.c
+- sources/linux/drivers/iio/accel/bma180.c
+- sources/linux/drivers/iio/accel/bma220.h
+- sources/linux/drivers/iio/accel/bma220_core.c
+- sources/linux/drivers/iio/accel/bma220_i2c.c
+- sources/linux/drivers/iio/accel/bma220_spi.c
+- sources/linux/drivers/iio/accel/bma400.h
+- sources/linux/drivers/iio/accel/bma400_core.c
+- sources/linux/drivers/iio/accel/bma400_i2c.c
+- sources/linux/drivers/iio/accel/bma400_spi.c
+- sources/linux/drivers/iio/accel/bmc150-accel-core.c
+- sources/linux/drivers/iio/accel/bmc150-accel-i2c.c
+- sources/linux/drivers/iio/accel/bmc150-accel-spi.c
+- sources/linux/drivers/iio/accel/bmc150-accel.h
+- sources/linux/drivers/iio/accel/bmi088-accel-core.c
+- sources/linux/drivers/iio/accel/bmi088-accel-i2c.c
+- sources/linux/drivers/iio/accel/bmi088-accel-spi.c
+- sources/linux/drivers/iio/accel/bmi088-accel.h
+- sources/linux/drivers/iio/accel/cros_ec_accel_legacy.c
+- sources/linux/drivers/iio/accel/da280.c
+- sources/linux/drivers/iio/accel/da311.c
+- sources/linux/drivers/iio/accel/dmard06.c
+- sources/linux/drivers/iio/accel/dmard09.c
+- sources/linux/drivers/iio/accel/dmard10.c
+- sources/linux/drivers/iio/accel/fxls8962af-core.c
+- sources/linux/drivers/iio/accel/fxls8962af-i2c.c
+- sources/linux/drivers/iio/accel/fxls8962af-spi.c
+- sources/linux/drivers/iio/accel/fxls8962af.h
+- sources/linux/drivers/iio/accel/hid-sensor-accel-3d.c
+- sources/linux/drivers/iio/accel/kionix-kx022a-i2c.c
+- sources/linux/drivers/iio/accel/kionix-kx022a-spi.c
+- sources/linux/drivers/iio/accel/kionix-kx022a.c
+- sources/linux/drivers/iio/accel/kionix-kx022a.h
+- sources/linux/drivers/iio/accel/kxcjk-1013.c
+- sources/linux/drivers/iio/accel/kxsd9-i2c.c
+- sources/linux/drivers/iio/accel/kxsd9-spi.c
+- sources/linux/drivers/iio/accel/kxsd9.c
+- sources/linux/drivers/iio/accel/kxsd9.h
+- sources/linux/drivers/iio/accel/mc3230.c
+- sources/linux/drivers/iio/accel/mma7455.h
+- sources/linux/drivers/iio/accel/mma7455_core.c
+- sources/linux/drivers/iio/accel/mma7455_i2c.c
+- sources/linux/drivers/iio/accel/mma7455_spi.c
+- sources/linux/drivers/iio/accel/mma7660.c
+- sources/linux/drivers/iio/accel/mma8452.c
+- sources/linux/drivers/iio/accel/mma9551.c
+- sources/linux/drivers/iio/accel/mma9551_core.c
+- sources/linux/drivers/iio/accel/mma9551_core.h
+- sources/linux/drivers/iio/accel/mma9553.c
+- sources/linux/drivers/iio/accel/msa311.c
+- sources/linux/drivers/iio/accel/mxc4005.c
+- sources/linux/drivers/iio/accel/mxc6255.c
+- sources/linux/drivers/iio/accel/sca3000.c
+- sources/linux/drivers/iio/accel/sca3300.c
+- sources/linux/drivers/iio/accel/ssp_accel_sensor.c
+- sources/linux/drivers/iio/accel/st_accel.h
+- sources/linux/drivers/iio/accel/st_accel_buffer.c
+- sources/linux/drivers/iio/accel/st_accel_core.c
+- sources/linux/drivers/iio/accel/st_accel_i2c.c
+- sources/linux/drivers/iio/accel/st_accel_spi.c
+- sources/linux/drivers/iio/accel/stk8312.c
+- sources/linux/drivers/iio/accel/stk8ba50.c
+
+## Child Folders

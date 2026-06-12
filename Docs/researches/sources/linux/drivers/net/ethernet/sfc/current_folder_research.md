@@ -1,0 +1,100 @@
+# Folder Research: sources/linux/drivers/net/ethernet/sfc
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 87
+- recursive_file_count: 163
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/linux/drivers/net/ethernet/sfc/Kconfig
+- sources/linux/drivers/net/ethernet/sfc/Makefile
+- sources/linux/drivers/net/ethernet/sfc/bitfield.h
+- sources/linux/drivers/net/ethernet/sfc/ef10.c
+- sources/linux/drivers/net/ethernet/sfc/ef100.c
+- sources/linux/drivers/net/ethernet/sfc/ef100.h
+- sources/linux/drivers/net/ethernet/sfc/ef100_ethtool.c
+- sources/linux/drivers/net/ethernet/sfc/ef100_ethtool.h
+- sources/linux/drivers/net/ethernet/sfc/ef100_netdev.c
+- sources/linux/drivers/net/ethernet/sfc/ef100_netdev.h
+- sources/linux/drivers/net/ethernet/sfc/ef100_nic.c
+- sources/linux/drivers/net/ethernet/sfc/ef100_nic.h
+- sources/linux/drivers/net/ethernet/sfc/ef100_regs.h
+- sources/linux/drivers/net/ethernet/sfc/ef100_rep.c
+- sources/linux/drivers/net/ethernet/sfc/ef100_rep.h
+- sources/linux/drivers/net/ethernet/sfc/ef100_rx.c
+- sources/linux/drivers/net/ethernet/sfc/ef100_rx.h
+- sources/linux/drivers/net/ethernet/sfc/ef100_sriov.c
+- sources/linux/drivers/net/ethernet/sfc/ef100_sriov.h
+- sources/linux/drivers/net/ethernet/sfc/ef100_tx.c
+- sources/linux/drivers/net/ethernet/sfc/ef100_tx.h
+- sources/linux/drivers/net/ethernet/sfc/ef10_regs.h
+- sources/linux/drivers/net/ethernet/sfc/ef10_sriov.c
+- sources/linux/drivers/net/ethernet/sfc/ef10_sriov.h
+- sources/linux/drivers/net/ethernet/sfc/efx.c
+- sources/linux/drivers/net/ethernet/sfc/efx.h
+- sources/linux/drivers/net/ethernet/sfc/efx_channels.c
+- sources/linux/drivers/net/ethernet/sfc/efx_channels.h
+- sources/linux/drivers/net/ethernet/sfc/efx_common.c
+- sources/linux/drivers/net/ethernet/sfc/efx_common.h
+- sources/linux/drivers/net/ethernet/sfc/efx_devlink.c
+- sources/linux/drivers/net/ethernet/sfc/efx_devlink.h
+- sources/linux/drivers/net/ethernet/sfc/efx_reflash.c
+- sources/linux/drivers/net/ethernet/sfc/efx_reflash.h
+- sources/linux/drivers/net/ethernet/sfc/enum.h
+- sources/linux/drivers/net/ethernet/sfc/ethtool.c
+- sources/linux/drivers/net/ethernet/sfc/ethtool_common.c
+- sources/linux/drivers/net/ethernet/sfc/ethtool_common.h
+- sources/linux/drivers/net/ethernet/sfc/filter.h
+- sources/linux/drivers/net/ethernet/sfc/fw_formats.h
+- sources/linux/drivers/net/ethernet/sfc/io.h
+- sources/linux/drivers/net/ethernet/sfc/mae.c
+- sources/linux/drivers/net/ethernet/sfc/mae.h
+- sources/linux/drivers/net/ethernet/sfc/mae_counter_format.h
+- sources/linux/drivers/net/ethernet/sfc/mcdi.c
+- sources/linux/drivers/net/ethernet/sfc/mcdi.h
+- sources/linux/drivers/net/ethernet/sfc/mcdi_filters.c
+- sources/linux/drivers/net/ethernet/sfc/mcdi_filters.h
+- sources/linux/drivers/net/ethernet/sfc/mcdi_functions.c
+- sources/linux/drivers/net/ethernet/sfc/mcdi_functions.h
+- sources/linux/drivers/net/ethernet/sfc/mcdi_mon.c
+- sources/linux/drivers/net/ethernet/sfc/mcdi_pcol.h
+- sources/linux/drivers/net/ethernet/sfc/mcdi_pcol_mae.h
+- sources/linux/drivers/net/ethernet/sfc/mcdi_port.c
+- sources/linux/drivers/net/ethernet/sfc/mcdi_port.h
+- sources/linux/drivers/net/ethernet/sfc/mcdi_port_common.c
+- sources/linux/drivers/net/ethernet/sfc/mcdi_port_common.h
+- sources/linux/drivers/net/ethernet/sfc/mtd.c
+- sources/linux/drivers/net/ethernet/sfc/net_driver.h
+- sources/linux/drivers/net/ethernet/sfc/nic.c
+- sources/linux/drivers/net/ethernet/sfc/nic.h
+- sources/linux/drivers/net/ethernet/sfc/nic_common.h
+- sources/linux/drivers/net/ethernet/sfc/ptp.c
+- sources/linux/drivers/net/ethernet/sfc/ptp.h
+- sources/linux/drivers/net/ethernet/sfc/rx.c
+- sources/linux/drivers/net/ethernet/sfc/rx_common.c
+- sources/linux/drivers/net/ethernet/sfc/rx_common.h
+- sources/linux/drivers/net/ethernet/sfc/selftest.c
+- sources/linux/drivers/net/ethernet/sfc/selftest.h
+- sources/linux/drivers/net/ethernet/sfc/sriov.c
+- sources/linux/drivers/net/ethernet/sfc/sriov.h
+- sources/linux/drivers/net/ethernet/sfc/tc.c
+- sources/linux/drivers/net/ethernet/sfc/tc.h
+- sources/linux/drivers/net/ethernet/sfc/tc_bindings.c
+- sources/linux/drivers/net/ethernet/sfc/tc_bindings.h
+- sources/linux/drivers/net/ethernet/sfc/tc_conntrack.c
+- sources/linux/drivers/net/ethernet/sfc/tc_conntrack.h
+- sources/linux/drivers/net/ethernet/sfc/tc_counters.c
+- sources/linux/drivers/net/ethernet/sfc/tc_counters.h
+- sources/linux/drivers/net/ethernet/sfc/tc_encap_actions.c
+- sources/linux/drivers/net/ethernet/sfc/tc_encap_actions.h
+- sources/linux/drivers/net/ethernet/sfc/tx.c
+- sources/linux/drivers/net/ethernet/sfc/tx.h
+- sources/linux/drivers/net/ethernet/sfc/tx_common.c
+- sources/linux/drivers/net/ethernet/sfc/tx_common.h
+- sources/linux/drivers/net/ethernet/sfc/tx_tso.c
+- sources/linux/drivers/net/ethernet/sfc/workarounds.h
+
+## Child Folders
+- falcon
+- siena

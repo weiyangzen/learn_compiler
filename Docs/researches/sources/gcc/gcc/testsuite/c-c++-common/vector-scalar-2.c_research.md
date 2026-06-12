@@ -1,0 +1,25 @@
+# Research: sources/gcc/gcc/testsuite/c-c++-common/vector-scalar-2.c
+
+## Purpose
+This file contributes GCC testsuite coverage for vector extensions, vector operators, and vector diagnostics. It belongs to the `vector-scalar` testcase family and is exercised as a compile unit rather than as production library code.
+
+## Important APIs/data structures
+- Defined routines: f.
+- Declared routine surface: __attribute__.
+- Key types and data carriers: c.
+- Attributes or standard attributes exercised: vector_size (4 * sizeof (int.
+
+## Control flow
+Execution starts from f when the harness compiles, runs, or imports this file.
+
+## Dependencies
+Forward or external APIs referenced in this file: __attribute__.
+
+## Integration points
+DejaGnu action: compile. Primary harness options: -fdump-tree-gimple. The file uses 1 `dg-final` checks to integrate with dump scanning or post-run output validation. The test contract is encoded inline in `vector-scalar-2.c` through `dg-*` directives, expected diagnostics, or runtime exit behavior.
+
+## Risks
+Vector extension diagnostics depend on front-end operator rules and target vector type support, so acceptance and error locations can shift with parser work. Attribute parsing and target-specific attribute applicability can change across language modes and targets.
+
+## Test/build signals
+Build/test signals visible in the file: 13 source lines, 1 dg-do markers, 1 dg-options markers, 1 dg-final markers, 1 function bodies.

@@ -1,0 +1,31 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/powerpc/vec-stril_p-6.c
+
+## Purpose
+This family tests `vec_stril_p`, the predicate form of the Power10 left-isolate string builtin. The files verify both runtime detection of embedded zero elements and compile-time selection of endianness-biased dot-form instructions.
+
+## Important APIs/Data Structures
+- Builtins/intrinsics: `vec_stril_p`.
+- Top-level entry points: `silj_p`.
+
+## Control Flow
+The compile-only forms are either single-call wrappers around the builtin or tiny recursive `doString` helpers that combine the value and predicate builtins. They exist to force GCC to choose the correct dot-form instruction count at `-O1` versus `-O2`.
+
+## Dependencies
+- Headers included directly by this file: `altivec.h`.
+- Target/compiler options: `/* { dg-options "-mdejagnu-cpu=power10" } */`.
+
+## Integration Points
+It integrates directly with the PowerPC Altivec/VSX builtin surface declared by `altivec.h`. The DejaGNU directives embedded in comments are part of the integration contract: GCC must compile or run the file under the requested CPU/feature set, and the testsuite harness interprets the final scan directives as pass/fail conditions. At a backend level, the file is tied to instruction selection in the PowerPC port, so mnemonic changes or different combine decisions can change the expected assembly without any source-level API changes.
+
+## Risks
+The test is tightly coupled to a particular ISA level or VSX/Altivec feature gate, so running it on the wrong effective target will either skip it or produce misleading failures. Compile-only tests are brittle to backend refactoring because they usually assert exact mnemonics, instruction counts, or dump artifacts rather than semantic equivalence.
+
+## Test/Build Signals
+- `/* { dg-do compile } */`
+- `/* { dg-options "-mdejagnu-cpu=power10" } */`
+- `/* { dg-final { scan-assembler-times {\mvstrihl\.} 1 { target { be } } } } */`
+- `/* { dg-final { scan-assembler-times {\mvstrihl\M[^.]} 0 { target { be } } } } */`
+- `/* { dg-final { scan-assembler-times {\mvstrihr} 0 { target { be } } } } */`
+- `/* { dg-final { scan-assembler-times {\mvstrihr\.} 1 { target { le } } } } */`
+- `/* { dg-final { scan-assembler-times {\mvstrihr\M[^.]} 0 { target { le } } } } */`
+- `/* { dg-final { scan-assembler-times {\mvstrihl} 0 { target { le } } } } */`

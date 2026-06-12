@@ -1,0 +1,109 @@
+# Folder Research: sources/linux/drivers/net/wireless/realtek/rtw88
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 98
+- recursive_file_count: 98
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/net/wireless/realtek/rtw88/Kconfig
+- sources/linux/drivers/net/wireless/realtek/rtw88/Makefile
+- sources/linux/drivers/net/wireless/realtek/rtw88/bf.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/bf.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/coex.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/coex.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/debug.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/debug.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/efuse.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/efuse.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/fw.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/fw.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/hci.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/led.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/led.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/mac.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/mac.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/mac80211.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/main.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/main.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/pci.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/pci.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/phy.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/phy.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/ps.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/ps.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/reg.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/regd.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/regd.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8703b.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8703b.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8703b_tables.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8703b_tables.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8723cs.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8723d.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8723d.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8723d_table.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8723d_table.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8723de.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8723ds.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8723du.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8723x.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8723x.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8812a.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8812a.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8812a_table.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8812a_table.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8812au.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8814a.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8814a.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8814a_table.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8814a_table.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8814ae.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8814au.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8821a.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8821a.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8821a_table.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8821a_table.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8821au.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8821c.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8821c.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8821c_table.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8821c_table.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8821ce.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8821cs.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8821cu.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8822b.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8822b.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8822b_table.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8822b_table.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8822be.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8822bs.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8822bu.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8822c.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8822c.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8822c_table.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8822c_table.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8822ce.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8822cs.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw8822cu.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw88xxa.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rtw88xxa.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/rx.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/rx.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/sar.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/sar.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/sdio.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/sdio.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/sec.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/sec.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/tx.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/tx.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/usb.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/usb.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/util.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/util.h
+- sources/linux/drivers/net/wireless/realtek/rtw88/wow.c
+- sources/linux/drivers/net/wireless/realtek/rtw88/wow.h
+
+## Child Folders

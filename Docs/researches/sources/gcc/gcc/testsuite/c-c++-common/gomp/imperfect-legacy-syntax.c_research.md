@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/c-c++-common/gomp/imperfect-legacy-syntax.c
+
+## Purpose
+This compile-only acceptance test in GCC's `c-c++-common/gomp` suite tests GCC’s handling of imperfectly nested loops in collapse, ordered, tile, unroll, and scan contexts. It uses `imperfect-legacy-syntax.c` as a focused regression input rather than an application-level example.
+
+## Important APIs/Data Structures
+Primary OpenMP surface area: `for`. Local helper/API symbols: `s1`, `s2`.
+
+## Control Flow
+The body deliberately interleaves loops, labels, barriers, branches, or side statements between nested loops. GCC must decide whether the nest remains canonical enough for `collapse`, `ordered`, `tile`, `unroll`, or `scan`; most negative cases fail exactly at the boundary between perfectly nested and intervening code.
+
+## Dependencies
+Requires GCC front-end OpenMP parsing for C and/or C++ in `gcc/testsuite/c-c++-common/gomp`.
+
+## Integration Points
+The file integrates with the shared GCC/OpenMP regression harness through inline DejaGnu directives instead of auxiliary test drivers.
+
+## Risks
+Loop-canonicalization and nesting diagnostics are sensitive to parser changes, especially around labels, attributes, and side statements in intervening code.
+
+## Test/Build Signals
+`dg-do` directives request `compile`.

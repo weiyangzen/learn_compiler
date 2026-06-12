@@ -1,0 +1,99 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.dg/tree-prof
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 88
+- recursive_file_count: 88
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/20041218-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/20050826-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/afdo-crossmodule-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/afdo-crossmodule-1b.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/afdo-inline.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/afdo-lto_priv-basic-0.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/afdo-lto_priv-basic-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/afdo-lto_priv-header-0.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/afdo-lto_priv-header-0.h
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/afdo-lto_priv-header-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/afdo-lto_priv-header-1.h
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/afdo-vpt-earlyinline.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/bb-reorg.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/clone-merge-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/clone-test.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/cmpsf-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/cold_partition_label.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/comp-goto-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/crossmodule-indir-call-topn-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/crossmodule-indir-call-topn-1a.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/crossmodule-indir-call-topn-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/crossmodule-indircall-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/crossmodule-indircall-1a.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/ic-misattribution-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/ic-misattribution-1a.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/indir-call-prof-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/indir-call-prof-malloc.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/indir-call-prof-topn.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/indir-call-prof.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/init-array.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/inliner-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/ipa-cp-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/loop-split-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/loop-split-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/loop-split-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/loop-split-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/merge_block.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/peel-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/peel-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/pr108000.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/pr111559.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/pr34999.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/pr44777.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/pr45354.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/pr47187.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/pr49299-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/pr49299-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/pr50907.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/pr52027.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/pr52150.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/pr59003.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/pr59521-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/pr66295.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/pr77698.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/pr79587.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/pr96394.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/pr97461.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/prof-robust-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/section-attr-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/section-attr-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/section-attr-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/split-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/stringop-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/stringop-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/switch-case-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/switch-case-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/time-profiler-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/time-profiler-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/time-profiler-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/tracer-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/unroll-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/update-cunroll-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/update-loopch.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/update-tailcall.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/va-arg-pack-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/val-prof-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/val-prof-10.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/val-prof-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/val-prof-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/val-prof-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/val-prof-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/val-prof-6.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/val-prof-7-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/val-prof-7-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/val-prof-8.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/val-prof-9.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/val-profiler-threads-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/tree-prof/wcoverage-mismatch.c
+
+## Child Folders

@@ -1,0 +1,32 @@
+# Research: sources/llvm-project/compiler-rt/lib/xray/xray_trampoline_riscv32.S
+
+## Purpose
+Provides riscv32 assembly trampolines that bridge compiler-emitted XRay sleds to the runtime handler callbacks.
+
+## Important APIs/Data Structures
+- Includes/imports: "../sanitizer_common/sanitizer_asm.h", "xray_trampoline_riscv_common.S"
+- Exported __xray_* labels are the ABI surface consumed by compiler-emitted sled calls/jumps.
+- The assembly depends on sanitizer_common assembly macros and mangled __xray handler globals such as XRayPatchedFunction where present.
+
+## Control Flow
+- Control flow is defined by declarations and helper routines in this file and by callers elsewhere in compiler-rt.
+- Typical flow saves registers/return state, loads the active handler pointer, skips the call if no handler is installed, passes function id and entry type, then restores state.
+- Custom and typed event trampolines, when present, forward event arguments to the corresponding patched event handler.
+
+## Dependencies
+- Direct includes/imports: "../sanitizer_common/sanitizer_asm.h", "xray_trampoline_riscv_common.S"
+- Depends on XRay runtime globals, sanitizer_common support, target ABI conventions, and compiler-emitted sled layouts.
+- Assembly files are target-specific and integrate with builtins/sanitizer assembly macro headers where included.
+
+## Integration Points
+- Integrated into compiler-rt XRay runtime builds for supported targets.
+- Called from compiler-inserted instrumentation sleds or from XRay runtime components that manage logging, timing, or patching.
+- The exported trampoline labels are referenced by XRayTrampolines and by patching code that rewrites sleds to call or jump to them.
+
+## Risks
+- Register save/restore order, stack alignment, and ABI-specific call-clobber rules are the highest-risk areas.
+- Handler pointers may be null or patched concurrently, so trampoline loads and conditional branches must preserve runtime safety.
+- Small instruction-sequence changes can break patch-size assumptions made by compiler-emitted XRay sleds.
+
+## Test/Build Signals
+- Build signal is successful assembly for the target architecture and linkage of the exported XRay trampoline symbols.

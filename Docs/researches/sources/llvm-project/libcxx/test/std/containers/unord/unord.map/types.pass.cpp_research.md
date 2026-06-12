@@ -1,0 +1,32 @@
+# Research: sources/llvm-project/libcxx/test/std/containers/unord/unord.map/types.pass.cpp
+
+## Purpose
+This runtime pass test documents required unordered_map nested member types and iterator category properties. The leading standard-comment block ties the case to `template <class Key, class T, class Hash = hash<Key>, class Pred = equal_to<Key>, class unordered_map`.
+
+## Important APIs/Data Structures
+- Standard-facing declarations under test: `template <class Key, class T, class Hash = hash<Key>, class Pred = equal_to<Key>,`; `class Alloc = allocator<pair<const Key, T>>>`; `class unordered_map`; `typedef T                                                          mapped_type;`; `typedef Hash                                                       hasher;`; plus 6 more comment-declared signatures.
+- Exercised operations/macros: `static_assert`.
+- Local/test data structures include `min_allocator`, `Key`, `T`, `Hash`, `Pred`, `Alloc`.
+- The mapped storage is validated through `std::pair<const Key, T>`/`value_type`, matching the associative container contract.
+- The file repeats relevant coverage with `min_allocator` to check allocator minimalism paths in addition to default/test allocators.
+
+## Control Flow
+- Compile-time checks run alongside the runtime `main`, so type traits/noexcept/concepts are validated before assertions execute.
+- `main` builds one or more scoped map configurations, then checks postconditions with `assert`, `LIBCPP_ASSERT`, or libc++ test macros; detected scoped map blocks: about 2.
+
+## Dependencies
+- Includes: `<unordered_map>`, `<type_traits>`, `"test_macros.h"`, `"min_allocator.h"`.
+- The primary dependency is the libc++ `<unordered_map>` implementation under test.
+- Quoted includes are libc++ test-suite helpers; this report infers their role only from the including source and names, without opening other files.
+- `test_macros.h` supplies portability macros such as `ASSERT_NOEXCEPT`, `LIBCPP_ASSERT`, and feature guards used by these tests.
+
+## Integration Points
+- Located in the libc++ `std/containers/unord/unord.map` conformance area; its path places it in the `unord.map` API subsection.
+- The file contributes a `.pass.cpp` executable-style test to the libc++ lit suite; success requires compilation and normal process exit after assertions.
+
+## Risks
+- Allocator-aware cases can regress through propagation, equality, max-size, or construction paths even when default-allocator behavior remains correct.
+
+## Test/Build Signals
+- Source size: 74 lines; ordinary assertions: 0; `static_assert` count: 24; `LIBCPP_ASSERT` count: 0; expected diagnostic annotations: 0.
+- Primary signal is a libc++ `.pass.cpp` build and run under the enabled standard modes with all assertions active.

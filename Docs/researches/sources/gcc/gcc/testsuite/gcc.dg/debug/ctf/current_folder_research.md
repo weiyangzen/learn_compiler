@@ -1,0 +1,81 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.dg/debug/ctf
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 70
+- recursive_file_count: 70
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-anonymous-struct-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-anonymous-union-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-array-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-array-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-array-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-array-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-array-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-array-6.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-array-7.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-attr-mode-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-attr-used-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-bitfields-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-bitfields-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-bitfields-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-bitfields-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-bitfields-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-complex-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-cvr-quals-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-cvr-quals-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-cvr-quals-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-cvr-quals-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-debug-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-debug-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-decl-tag-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-enum-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-enum-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-file-scope-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-float-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-forward-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-forward-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-func-index-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-function-pointers-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-function-pointers-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-function-pointers-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-function-pointers-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-functions-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-int-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-objt-index-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-pointers-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-pointers-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-preamble-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-skip-types-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-skip-types-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-skip-types-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-skip-types-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-skip-types-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-skip-types-6.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-skip-types-7.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-skip-types-8.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-str-table-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-struct-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-struct-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-struct-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-struct-array-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-struct-array-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-struct-pointer-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-struct-pointer-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-type-tag-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-typedef-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-typedef-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-typedef-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-typedef-struct-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-typedef-struct-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-typedef-struct-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-union-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-variables-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-variables-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/debug/ctf/ctf-variables-3.c
+
+## Child Folders

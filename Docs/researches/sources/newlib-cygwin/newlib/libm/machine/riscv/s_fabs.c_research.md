@@ -1,0 +1,22 @@
+# Research: sources/newlib-cygwin/newlib/libm/machine/riscv/s_fabs.c
+
+## Purpose
+This file implements the double-precision math entry point `fabs` with a RISC-V instruction path when available. It keeps the public libm symbol compatible with the generic newlib implementation while using machine instructions for the RISC-V target cases the preprocessor accepts.
+
+## Important APIs/Data Structures
+The file defines `fabs` and includes `<math.h>`, `"riscv_math.h"`, `"../../math/s_fabs.c"`. The primary data path is scalar `double` input/output, plus integer return types for conversion or predicate functions. RISC-V class masks from `riscv_math.h` are used when the function classifies inputs.
+
+## Control Flow
+Compilation first checks the RISC-V hard-float capability, commonly requiring 64-bit RISC-V hard-float. In the optimized branch, the function moves operands through inline assembly and returns the hardware result or a mask-derived predicate. If the required capability is absent, the file includes the generic libm source selected by the preprocessor as its fallback implementation.
+
+## Dependencies
+The source depends on `<math.h>` for the public function contract and on `riscv_math.h` for feature tests and classification constants. Its machine dependency is inline assembly: clears the floating-point sign bit.
+
+## Integration Points
+This is one member of the RISC-V machine libm override set. It integrates with the common libm tree through the fallback include and with callers through the standard C math symbol `fabs`.
+
+## Risks
+Architecture guards must match the actual ABI and instruction availability. Double-precision files are especially sensitive to `__RISCV_HARD_FLOAT >= 64`; compiling an optimized path on an F-only target would be invalid, while taking the fallback path can change performance and, for edge cases, observable exception behavior. NaN, signed-zero, and rounding-mode behavior should be checked against the generic implementation.
+
+## Test/Build Signals
+Build signals include successful RISC-V hard-float and fallback compilation. Runtime signals should compare this symbol against generic libm over ordinary values, signed zero, infinities, quiet/signaling NaNs where applicable, subnormals, and rounding-sensitive conversion boundaries.

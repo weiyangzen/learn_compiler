@@ -1,0 +1,25 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/acle-asm/sumopa_za32.c
+
+## Purpose
+macro-driven ACLE assembly test for SME outer-product accumulation intrinsics, checking signed or unsigned opcode selection and ZA tile targeting.
+
+## Important APIs/Data Structures
+- Macro surface: `TEST_DUAL_ZA`.
+- Key intrinsics/builtins: `svint8_t`, `svuint8_t`, `svsumopa_za32_s8_m`, `svsumopa_za32_m`.
+
+## Control Flow
+- The file is organized as a sequence of independent micro-tests such as `sumopa_za32_s8_0_p0_p1_z0_z4`, `sumopa_za32_s8_0_p1_p0_z4_z0`, `sumopa_za32_s8_3_p0_p1_z0_z4`.
+- The expected path is largely linear, with DejaGNU comments asserting that lowering introduces instructions such as `sumopa`, `b`, `ret`.
+
+## Dependencies
+- Includes: `test_sme_acle.h`.
+- SME ACLE headers and builtin definitions are required for parsing the vector, ZA, and streaming-mode operations used in the testcase.
+
+## Integration Points
+- DejaGNU integration: `/* { dg-final { check-function-bodies "**" "" "-DCHECK_ASM" } } */`.
+
+## Risks
+- Assembler regexes are brittle by design: instruction selection, prologue shape, or register allocation changes can require testcase updates.
+
+## Test/Build Signals
+- Assembly checks: 1 DejaGNU scan or body-check directive(s) validate the generated output.

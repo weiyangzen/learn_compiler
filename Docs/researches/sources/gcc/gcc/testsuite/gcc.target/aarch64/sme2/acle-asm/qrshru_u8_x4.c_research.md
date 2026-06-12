@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/aarch64/sme2/acle-asm/qrshru_u8_x4.c
+
+## Purpose
+Checks signed-input to unsigned-output saturating rounded right-shift intrinsics with immediate shift operands.
+
+## Important APIs/Data Structures
+Test harness macros: `TEST_X4_NARROW`. ACLE APIs exercised: `svqrshru_n_u8_s32_x4`, `svqrshru_u8`. Key data types: `svint32x4_t`, `svuint8_t`. Assembly shapes under inspection: `sqrshru`, `mov`.
+
+## Control Flow
+The file is declarative: 6 macro-instantiated wrappers are emitted from `TEST_X4_NARROW` and each wrapper is paired with a regex comment that `check-function-bodies` matches against generated assembly. The wrappers vary source tuple alignment, destination register, and immediate shifts or narrowing widths so the compiler must pick the right conversion/shift opcode and insert moves for awkward tuples.
+
+## Dependencies
+Depends on `test_sme2_acle.h` for test macros, typed aliases, and the assembly-check harness used by every wrapper. The explicit runner dependency in the file body is the standard `check-function-bodies` DejaGnu post-pass embedded in the header comment.
+
+## Integration Points
+This source plugs into the GCC AArch64 testsuite as an instruction-selection oracle: `svqrshru_n_u8_s32_x4`, `svqrshru_u8` must lower to `sqrshru`, `mov` while still matching the generic overload spellings embedded beside the typed calls.
+
+## Risks
+The main failure mode is drift between ACLE intrinsic expansion and the regex patterns in the comments, which can hide backend regressions or produce brittle false failures when register allocation strategy changes. Grouped-vector tests are especially sensitive to temporary move insertion around awkward source/destination registers.
+
+## Test/Build Signals
+The file contains 6 wrapper tests; representative names include `qrshru_z0_z0_1`, `qrshru_z0_z4_32`, `qrshru_z0_z21_2`. Expected instructions seen in the regex bodies are `sqrshru`, `mov`. Successful execution signal is a clean `check-function-bodies` match after compilation or assembly.

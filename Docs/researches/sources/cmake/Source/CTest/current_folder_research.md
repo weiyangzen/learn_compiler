@@ -1,0 +1,117 @@
+# Folder Research: sources/cmake/Source/CTest
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 106
+- recursive_file_count: 106
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/cmake/Source/CTest/cmCTestBZR.cxx
+- sources/cmake/Source/CTest/cmCTestBZR.h
+- sources/cmake/Source/CTest/cmCTestBinPacker.cxx
+- sources/cmake/Source/CTest/cmCTestBinPacker.h
+- sources/cmake/Source/CTest/cmCTestBuildAndTest.cxx
+- sources/cmake/Source/CTest/cmCTestBuildAndTest.h
+- sources/cmake/Source/CTest/cmCTestBuildCommand.cxx
+- sources/cmake/Source/CTest/cmCTestBuildCommand.h
+- sources/cmake/Source/CTest/cmCTestBuildHandler.cxx
+- sources/cmake/Source/CTest/cmCTestBuildHandler.h
+- sources/cmake/Source/CTest/cmCTestCVS.cxx
+- sources/cmake/Source/CTest/cmCTestCVS.h
+- sources/cmake/Source/CTest/cmCTestCommand.cxx
+- sources/cmake/Source/CTest/cmCTestCommand.h
+- sources/cmake/Source/CTest/cmCTestConfigureCommand.cxx
+- sources/cmake/Source/CTest/cmCTestConfigureCommand.h
+- sources/cmake/Source/CTest/cmCTestCoverageCommand.cxx
+- sources/cmake/Source/CTest/cmCTestCoverageCommand.h
+- sources/cmake/Source/CTest/cmCTestCoverageHandler.cxx
+- sources/cmake/Source/CTest/cmCTestCoverageHandler.h
+- sources/cmake/Source/CTest/cmCTestCurl.cxx
+- sources/cmake/Source/CTest/cmCTestCurl.h
+- sources/cmake/Source/CTest/cmCTestDiscoverTests.cxx
+- sources/cmake/Source/CTest/cmCTestDiscoverTests.h
+- sources/cmake/Source/CTest/cmCTestEmptyBinaryDirectoryCommand.cxx
+- sources/cmake/Source/CTest/cmCTestEmptyBinaryDirectoryCommand.h
+- sources/cmake/Source/CTest/cmCTestGIT.cxx
+- sources/cmake/Source/CTest/cmCTestGIT.h
+- sources/cmake/Source/CTest/cmCTestGenericHandler.cxx
+- sources/cmake/Source/CTest/cmCTestGenericHandler.h
+- sources/cmake/Source/CTest/cmCTestGlobalVC.cxx
+- sources/cmake/Source/CTest/cmCTestGlobalVC.h
+- sources/cmake/Source/CTest/cmCTestHG.cxx
+- sources/cmake/Source/CTest/cmCTestHG.h
+- sources/cmake/Source/CTest/cmCTestHandlerCommand.cxx
+- sources/cmake/Source/CTest/cmCTestHandlerCommand.h
+- sources/cmake/Source/CTest/cmCTestLaunch.cxx
+- sources/cmake/Source/CTest/cmCTestLaunch.h
+- sources/cmake/Source/CTest/cmCTestLaunchReporter.cxx
+- sources/cmake/Source/CTest/cmCTestLaunchReporter.h
+- sources/cmake/Source/CTest/cmCTestMemCheckCommand.cxx
+- sources/cmake/Source/CTest/cmCTestMemCheckCommand.h
+- sources/cmake/Source/CTest/cmCTestMemCheckHandler.cxx
+- sources/cmake/Source/CTest/cmCTestMemCheckHandler.h
+- sources/cmake/Source/CTest/cmCTestMultiProcessHandler.cxx
+- sources/cmake/Source/CTest/cmCTestMultiProcessHandler.h
+- sources/cmake/Source/CTest/cmCTestP4.cxx
+- sources/cmake/Source/CTest/cmCTestP4.h
+- sources/cmake/Source/CTest/cmCTestReadCustomFilesCommand.cxx
+- sources/cmake/Source/CTest/cmCTestReadCustomFilesCommand.h
+- sources/cmake/Source/CTest/cmCTestResourceAllocator.cxx
+- sources/cmake/Source/CTest/cmCTestResourceAllocator.h
+- sources/cmake/Source/CTest/cmCTestResourceGroupsLexerHelper.cxx
+- sources/cmake/Source/CTest/cmCTestResourceGroupsLexerHelper.h
+- sources/cmake/Source/CTest/cmCTestResourceSpec.cxx
+- sources/cmake/Source/CTest/cmCTestResourceSpec.h
+- sources/cmake/Source/CTest/cmCTestRunScriptCommand.cxx
+- sources/cmake/Source/CTest/cmCTestRunScriptCommand.h
+- sources/cmake/Source/CTest/cmCTestRunTest.cxx
+- sources/cmake/Source/CTest/cmCTestRunTest.h
+- sources/cmake/Source/CTest/cmCTestSVN.cxx
+- sources/cmake/Source/CTest/cmCTestSVN.h
+- sources/cmake/Source/CTest/cmCTestScriptHandler.cxx
+- sources/cmake/Source/CTest/cmCTestScriptHandler.h
+- sources/cmake/Source/CTest/cmCTestSleepCommand.cxx
+- sources/cmake/Source/CTest/cmCTestSleepCommand.h
+- sources/cmake/Source/CTest/cmCTestStartCommand.cxx
+- sources/cmake/Source/CTest/cmCTestStartCommand.h
+- sources/cmake/Source/CTest/cmCTestSubmitCommand.cxx
+- sources/cmake/Source/CTest/cmCTestSubmitCommand.h
+- sources/cmake/Source/CTest/cmCTestSubmitHandler.cxx
+- sources/cmake/Source/CTest/cmCTestSubmitHandler.h
+- sources/cmake/Source/CTest/cmCTestTestCommand.cxx
+- sources/cmake/Source/CTest/cmCTestTestCommand.h
+- sources/cmake/Source/CTest/cmCTestTestHandler.cxx
+- sources/cmake/Source/CTest/cmCTestTestHandler.h
+- sources/cmake/Source/CTest/cmCTestTestMeasurementXMLParser.cxx
+- sources/cmake/Source/CTest/cmCTestTestMeasurementXMLParser.h
+- sources/cmake/Source/CTest/cmCTestTypes.cxx
+- sources/cmake/Source/CTest/cmCTestTypes.h
+- sources/cmake/Source/CTest/cmCTestUpdateCommand.cxx
+- sources/cmake/Source/CTest/cmCTestUpdateCommand.h
+- sources/cmake/Source/CTest/cmCTestUploadCommand.cxx
+- sources/cmake/Source/CTest/cmCTestUploadCommand.h
+- sources/cmake/Source/CTest/cmCTestVC.cxx
+- sources/cmake/Source/CTest/cmCTestVC.h
+- sources/cmake/Source/CTest/cmParseBlanketJSCoverage.cxx
+- sources/cmake/Source/CTest/cmParseBlanketJSCoverage.h
+- sources/cmake/Source/CTest/cmParseCacheCoverage.cxx
+- sources/cmake/Source/CTest/cmParseCacheCoverage.h
+- sources/cmake/Source/CTest/cmParseCoberturaCoverage.cxx
+- sources/cmake/Source/CTest/cmParseCoberturaCoverage.h
+- sources/cmake/Source/CTest/cmParseDelphiCoverage.cxx
+- sources/cmake/Source/CTest/cmParseDelphiCoverage.h
+- sources/cmake/Source/CTest/cmParseGTMCoverage.cxx
+- sources/cmake/Source/CTest/cmParseGTMCoverage.h
+- sources/cmake/Source/CTest/cmParseJacocoCoverage.cxx
+- sources/cmake/Source/CTest/cmParseJacocoCoverage.h
+- sources/cmake/Source/CTest/cmParseMumpsCoverage.cxx
+- sources/cmake/Source/CTest/cmParseMumpsCoverage.h
+- sources/cmake/Source/CTest/cmParsePHPCoverage.cxx
+- sources/cmake/Source/CTest/cmParsePHPCoverage.h
+- sources/cmake/Source/CTest/cmProcess.cxx
+- sources/cmake/Source/CTest/cmProcess.h
+- sources/cmake/Source/CTest/cmUVJobServerClient.cxx
+- sources/cmake/Source/CTest/cmUVJobServerClient.h
+
+## Child Folders

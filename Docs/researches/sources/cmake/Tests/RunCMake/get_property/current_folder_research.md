@@ -1,0 +1,92 @@
+# Folder Research: sources/cmake/Tests/RunCMake/get_property
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 79
+- recursive_file_count: 83
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/get_property/BadArgument-result.txt
+- sources/cmake/Tests/RunCMake/get_property/BadArgument-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/BadArgument.cmake
+- sources/cmake/Tests/RunCMake/get_property/BadDirectory-result.txt
+- sources/cmake/Tests/RunCMake/get_property/BadDirectory-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/BadDirectory.cmake
+- sources/cmake/Tests/RunCMake/get_property/BadFileSet-result.txt
+- sources/cmake/Tests/RunCMake/get_property/BadFileSet-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/BadFileSet.cmake
+- sources/cmake/Tests/RunCMake/get_property/BadFileSetTarget-result.txt
+- sources/cmake/Tests/RunCMake/get_property/BadFileSetTarget-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/BadFileSetTarget.cmake
+- sources/cmake/Tests/RunCMake/get_property/BadScope-result.txt
+- sources/cmake/Tests/RunCMake/get_property/BadScope-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/BadScope.cmake
+- sources/cmake/Tests/RunCMake/get_property/BadTarget-result.txt
+- sources/cmake/Tests/RunCMake/get_property/BadTarget-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/BadTarget.cmake
+- sources/cmake/Tests/RunCMake/get_property/BadTest-result.txt
+- sources/cmake/Tests/RunCMake/get_property/BadTest-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/BadTest.cmake
+- sources/cmake/Tests/RunCMake/get_property/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/get_property/DebugConfigurations-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/DebugConfigurations.cmake
+- sources/cmake/Tests/RunCMake/get_property/GlobalName-result.txt
+- sources/cmake/Tests/RunCMake/get_property/GlobalName-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/GlobalName.cmake
+- sources/cmake/Tests/RunCMake/get_property/IsMultiConfig-stdout.txt
+- sources/cmake/Tests/RunCMake/get_property/IsMultiConfig.cmake
+- sources/cmake/Tests/RunCMake/get_property/MissingArgument-result.txt
+- sources/cmake/Tests/RunCMake/get_property/MissingArgument-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/MissingArgument.cmake
+- sources/cmake/Tests/RunCMake/get_property/NoCache-result.txt
+- sources/cmake/Tests/RunCMake/get_property/NoCache-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/NoCache.cmake
+- sources/cmake/Tests/RunCMake/get_property/NoProperty-result.txt
+- sources/cmake/Tests/RunCMake/get_property/NoProperty-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/NoProperty.cmake
+- sources/cmake/Tests/RunCMake/get_property/NoSource-result.txt
+- sources/cmake/Tests/RunCMake/get_property/NoSource-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/NoSource.cmake
+- sources/cmake/Tests/RunCMake/get_property/NoTarget-result.txt
+- sources/cmake/Tests/RunCMake/get_property/NoTarget-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/NoTarget.cmake
+- sources/cmake/Tests/RunCMake/get_property/NoTest-result.txt
+- sources/cmake/Tests/RunCMake/get_property/NoTest-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/NoTest.cmake
+- sources/cmake/Tests/RunCMake/get_property/NotMultiConfig-stdout.txt
+- sources/cmake/Tests/RunCMake/get_property/NotMultiConfig.cmake
+- sources/cmake/Tests/RunCMake/get_property/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/get_property/VariableName-result.txt
+- sources/cmake/Tests/RunCMake/get_property/VariableName-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/VariableName.cmake
+- sources/cmake/Tests/RunCMake/get_property/cache_properties-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/cache_properties.cmake
+- sources/cmake/Tests/RunCMake/get_property/directory_properties-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/directory_properties.cmake
+- sources/cmake/Tests/RunCMake/get_property/get_directory_property_empty-result.txt
+- sources/cmake/Tests/RunCMake/get_property/get_directory_property_empty-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/get_directory_property_empty.cmake
+- sources/cmake/Tests/RunCMake/get_property/get_directory_property_missing-result.txt
+- sources/cmake/Tests/RunCMake/get_property/get_directory_property_missing-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/get_directory_property_missing.cmake
+- sources/cmake/Tests/RunCMake/get_property/get_directory_property_missingWithDir-result.txt
+- sources/cmake/Tests/RunCMake/get_property/get_directory_property_missingWithDir-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/get_directory_property_missingWithDir.cmake
+- sources/cmake/Tests/RunCMake/get_property/global_properties-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/global_properties.cmake
+- sources/cmake/Tests/RunCMake/get_property/install_properties-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/install_properties.cmake
+- sources/cmake/Tests/RunCMake/get_property/source_properties-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/source_properties.cmake
+- sources/cmake/Tests/RunCMake/get_property/source_properties_failures-result.txt
+- sources/cmake/Tests/RunCMake/get_property/source_properties_failures-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/source_properties_failures.cmake
+- sources/cmake/Tests/RunCMake/get_property/target_properties-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/target_properties.cmake
+- sources/cmake/Tests/RunCMake/get_property/test_properties-stderr.txt
+- sources/cmake/Tests/RunCMake/get_property/test_properties.cmake
+
+## Child Folders
+- directory_properties
+- test_properties

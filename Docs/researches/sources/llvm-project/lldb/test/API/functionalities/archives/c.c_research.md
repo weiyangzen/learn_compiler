@@ -1,0 +1,27 @@
+# Research: sources/llvm-project/lldb/test/API/functionalities/archives/c.c
+
+## Purpose
+`sources/llvm-project/lldb/test/API/functionalities/archives/c.c` is a native C/C++ fixture for debug info lookup for BSD archive members. It provides deterministic code locations, variables, and side effects for adjacent LLDB API tests.
+
+## Important APIs/data structures
+- Functions: c, cc.
+- Important globals/static data: static int __c_global = 3;; int result = arg + __c_global;; int result3 = arg1 - __c_global;.
+
+## Control Flow
+- Helper functions create named breakpoint/watchpoint locations or repeated call paths that the Python test can target.
+- Global or local variable writes provide watchpoint trigger points.
+
+## Dependencies
+- Uses only language/runtime basics with no explicit include dependencies in this file.
+- Compiled as C by the adjacent Makefile when listed as `C_SOURCES`.
+
+## Integration Points
+- The adjacent Python API test relies on this fixture for source line markers, symbol names, variable addresses, and process output.
+- Participates in archive-member debug-info lookup with other archive fixture translation units.
+
+## Risks
+- Renaming globals or changing storage duration can break watchpoint or expression expectations.
+
+## test/build signals
+- Build signal is successful compilation through the local Makefile or default test harness rules.
+- Runtime signal is the paired LLDB test reaching the expected function, line, variable value, stop reason, or process output.

@@ -1,0 +1,39 @@
+# Research: sources/rust-clippy/tests/ui/lossy_float_literal.rs
+
+## Purpose
+This Rust UI fixture validates Clippy `lossy_float_literal` behavior. It is intentionally shaped as a compact crate that exercises float literal precision loss diagnostics. The file contains 73 lines and uses inline UI expectation comments to bind diagnostics to specific source constructs.
+
+## Important APIs/Data Structures
+Important source items are the fixture-only APIs and data structures used to trigger or suppress the lint: f16/f32/f64/f128 literals, overflowing controls, explicit suffixes, and boundary precision cases. These are not reusable library APIs; they are semantic probes for Clippy. The most relevant declarations seen in the file are:
+- `fn main() {`
+
+
+## Control Flow
+The control flow is fixture-oriented rather than application-oriented. `main` drives many of the expression-level lint cases and keeps otherwise unused examples reachable enough for UI checking.
+
+## Dependencies
+Dependencies and harness directives include:
+- `#![feature(f128)]`
+- `#![feature(f16)]`
+
+
+## Integration Points
+The integration point is Clippy's compiletest UI suite under `sources/rust-clippy/tests/ui`. The crate-level lint attributes select the lint under test, while `//~` annotations, `//@` directives, and revision annotations express expected stderr, rustfix, feature, or platform behavior. The fixture should remain self-contained and should not depend on broader project state beyond any listed `aux-build` crates.
+
+## Risks
+Key risks: moving examples can desynchronize `//~` expectation comments from emitted diagnostics; nightly feature gates make the fixture sensitive to compiler feature stabilization or renaming.
+
+## Test/Build Signals
+Test/build signals are the Clippy UI annotations and crate attributes. Lints referenced in the file include `lossy_float_literal`. The harness should compile the fixture, compare emitted diagnostics to `.stderr` expectations where present, and honor directives such as no-rustfix, check-pass, revisions, aux-build, bitwidth ignores, and stderr normalization. A useful local validation target would be the Clippy UI test for this path rather than a standalone binary run.
+
+## Fixture Markers
+Crate and harness markers observed near the top of the file:
+- `#![warn(clippy::lossy_float_literal)]`
+- `#![allow(overflowing_literals, unused)]`
+- `#![feature(f128)]`
+- `#![feature(f16)]`
+
+Additional source patterns detected:
+- `lint expectation comments`
+- `feature gates`
+- `allow/expect attributes`

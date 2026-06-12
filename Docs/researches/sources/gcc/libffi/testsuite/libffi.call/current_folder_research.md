@@ -1,0 +1,85 @@
+# Folder Research: sources/gcc/libffi/testsuite/libffi.call
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 74
+- recursive_file_count: 74
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/libffi/testsuite/libffi.call/align_mixed.c
+- sources/gcc/libffi/testsuite/libffi.call/align_stdcall.c
+- sources/gcc/libffi/testsuite/libffi.call/bpo_38748.c
+- sources/gcc/libffi/testsuite/libffi.call/callback.c
+- sources/gcc/libffi/testsuite/libffi.call/callback2.c
+- sources/gcc/libffi/testsuite/libffi.call/callback3.c
+- sources/gcc/libffi/testsuite/libffi.call/callback4.c
+- sources/gcc/libffi/testsuite/libffi.call/err_bad_typedef.c
+- sources/gcc/libffi/testsuite/libffi.call/ffitest.h
+- sources/gcc/libffi/testsuite/libffi.call/float.c
+- sources/gcc/libffi/testsuite/libffi.call/float1.c
+- sources/gcc/libffi/testsuite/libffi.call/float2.c
+- sources/gcc/libffi/testsuite/libffi.call/float3.c
+- sources/gcc/libffi/testsuite/libffi.call/float4.c
+- sources/gcc/libffi/testsuite/libffi.call/float_va.c
+- sources/gcc/libffi/testsuite/libffi.call/longjmp.c
+- sources/gcc/libffi/testsuite/libffi.call/many.c
+- sources/gcc/libffi/testsuite/libffi.call/many2.c
+- sources/gcc/libffi/testsuite/libffi.call/many_double.c
+- sources/gcc/libffi/testsuite/libffi.call/many_mixed.c
+- sources/gcc/libffi/testsuite/libffi.call/negint.c
+- sources/gcc/libffi/testsuite/libffi.call/offsets.c
+- sources/gcc/libffi/testsuite/libffi.call/overread.c
+- sources/gcc/libffi/testsuite/libffi.call/pr1172638.c
+- sources/gcc/libffi/testsuite/libffi.call/promotion.c
+- sources/gcc/libffi/testsuite/libffi.call/pyobjc-tc.c
+- sources/gcc/libffi/testsuite/libffi.call/pyobjc_tc.c
+- sources/gcc/libffi/testsuite/libffi.call/return_dbl.c
+- sources/gcc/libffi/testsuite/libffi.call/return_dbl1.c
+- sources/gcc/libffi/testsuite/libffi.call/return_dbl2.c
+- sources/gcc/libffi/testsuite/libffi.call/return_fl.c
+- sources/gcc/libffi/testsuite/libffi.call/return_fl1.c
+- sources/gcc/libffi/testsuite/libffi.call/return_fl2.c
+- sources/gcc/libffi/testsuite/libffi.call/return_fl3.c
+- sources/gcc/libffi/testsuite/libffi.call/return_ldl.c
+- sources/gcc/libffi/testsuite/libffi.call/return_ll.c
+- sources/gcc/libffi/testsuite/libffi.call/return_ll1.c
+- sources/gcc/libffi/testsuite/libffi.call/return_sc.c
+- sources/gcc/libffi/testsuite/libffi.call/return_sl.c
+- sources/gcc/libffi/testsuite/libffi.call/return_uc.c
+- sources/gcc/libffi/testsuite/libffi.call/return_ul.c
+- sources/gcc/libffi/testsuite/libffi.call/s55.c
+- sources/gcc/libffi/testsuite/libffi.call/strlen.c
+- sources/gcc/libffi/testsuite/libffi.call/strlen2.c
+- sources/gcc/libffi/testsuite/libffi.call/strlen3.c
+- sources/gcc/libffi/testsuite/libffi.call/strlen4.c
+- sources/gcc/libffi/testsuite/libffi.call/struct1.c
+- sources/gcc/libffi/testsuite/libffi.call/struct10.c
+- sources/gcc/libffi/testsuite/libffi.call/struct2.c
+- sources/gcc/libffi/testsuite/libffi.call/struct3.c
+- sources/gcc/libffi/testsuite/libffi.call/struct4.c
+- sources/gcc/libffi/testsuite/libffi.call/struct5.c
+- sources/gcc/libffi/testsuite/libffi.call/struct6.c
+- sources/gcc/libffi/testsuite/libffi.call/struct7.c
+- sources/gcc/libffi/testsuite/libffi.call/struct8.c
+- sources/gcc/libffi/testsuite/libffi.call/struct9.c
+- sources/gcc/libffi/testsuite/libffi.call/struct_by_value_2.c
+- sources/gcc/libffi/testsuite/libffi.call/struct_by_value_3.c
+- sources/gcc/libffi/testsuite/libffi.call/struct_by_value_3f.c
+- sources/gcc/libffi/testsuite/libffi.call/struct_by_value_4.c
+- sources/gcc/libffi/testsuite/libffi.call/struct_by_value_4f.c
+- sources/gcc/libffi/testsuite/libffi.call/struct_by_value_big.c
+- sources/gcc/libffi/testsuite/libffi.call/struct_by_value_small.c
+- sources/gcc/libffi/testsuite/libffi.call/struct_int_float.c
+- sources/gcc/libffi/testsuite/libffi.call/struct_return_2H.c
+- sources/gcc/libffi/testsuite/libffi.call/struct_return_8H.c
+- sources/gcc/libffi/testsuite/libffi.call/uninitialized.c
+- sources/gcc/libffi/testsuite/libffi.call/va_1.c
+- sources/gcc/libffi/testsuite/libffi.call/va_2.c
+- sources/gcc/libffi/testsuite/libffi.call/va_3.c
+- sources/gcc/libffi/testsuite/libffi.call/va_struct1.c
+- sources/gcc/libffi/testsuite/libffi.call/va_struct2.c
+- sources/gcc/libffi/testsuite/libffi.call/va_struct3.c
+- sources/gcc/libffi/testsuite/libffi.call/x32.c
+
+## Child Folders

@@ -1,0 +1,29 @@
+# Research: sources/gcc/gcc/testsuite/gcc.dg/c99-tgmath-1.c
+
+## Purpose
+- This `c99-tgmath-1.c` entry is a GCC `gcc.dg` preprocess test focused on C99 conformance around the constructs exercised in the file. The opening comment frames it as: Test for <tgmath.h> in C99.
+- The harness fixes the language mode with `-std=iso9899:1999`, so the file is validating front-end behavior against a specific standard and pedantic diagnostic regime.
+
+## Important APIs/Data Structures
+- Headers pulled in: `<tgmath.h>`.
+
+## Control Flow
+- There is no meaningful runtime algorithm here; control stays in declaration parsing, initializer checking, macro expansion, or constant-expression folding used to provoke front-end diagnostics.
+
+## Dependencies
+- Standard and local include dependencies: `<tgmath.h>`.
+- Harness gating requires effective targets `tgmath_h` before the test is scheduled.
+- Compiler-mode dependencies are encoded via `-std=iso9899:1999`.
+
+## Integration Points
+- The file plugs directly into DejaGnu through `dg-do preprocess`, so the harness decides whether it must preprocess, compile, or execute.
+
+## Risks
+- Effective-target gating means missing target capabilities will silently skip coverage unless the harness configuration is watched.
+
+## Test/Build Signals
+- Harness action: `preprocess`.
+- Compiler options: `-std=iso9899:1999`.
+- Directive counts: `dg-do=1, dg-options=1, dg-require-effective-target=1`.
+- Required effective targets: `tgmath_h`.
+- Preprocessor self-checks: `60` `#error` guards.

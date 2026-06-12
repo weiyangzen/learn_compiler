@@ -1,0 +1,95 @@
+# Folder Research: sources/rust/tests/ui/hygiene
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 83
+- recursive_file_count: 102
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/rust/tests/ui/hygiene/arguments.rs
+- sources/rust/tests/ui/hygiene/assoc_item_ctxt.rs
+- sources/rust/tests/ui/hygiene/assoc_ty_bindings.rs
+- sources/rust/tests/ui/hygiene/cross-crate-codegen-attrs.rs
+- sources/rust/tests/ui/hygiene/cross-crate-define-and-use.rs
+- sources/rust/tests/ui/hygiene/cross-crate-fields.rs
+- sources/rust/tests/ui/hygiene/cross-crate-glob-hygiene.rs
+- sources/rust/tests/ui/hygiene/cross-crate-methods.rs
+- sources/rust/tests/ui/hygiene/cross-crate-name-collision.rs
+- sources/rust/tests/ui/hygiene/cross-crate-name-hiding-2.rs
+- sources/rust/tests/ui/hygiene/cross-crate-name-hiding.rs
+- sources/rust/tests/ui/hygiene/cross-crate-redefine.rs
+- sources/rust/tests/ui/hygiene/cross-crate-variants.rs
+- sources/rust/tests/ui/hygiene/dollar-crate-modern.rs
+- sources/rust/tests/ui/hygiene/duplicate_lifetimes.rs
+- sources/rust/tests/ui/hygiene/eager-from-opaque-2.rs
+- sources/rust/tests/ui/hygiene/eager-from-opaque.rs
+- sources/rust/tests/ui/hygiene/expansion-info-reset.rs
+- sources/rust/tests/ui/hygiene/extern-prelude-from-opaque-fail-2018.rs
+- sources/rust/tests/ui/hygiene/extern-prelude-from-opaque-fail.rs
+- sources/rust/tests/ui/hygiene/fields-definition.rs
+- sources/rust/tests/ui/hygiene/fields-move.rs
+- sources/rust/tests/ui/hygiene/fields-numeric-borrowck.rs
+- sources/rust/tests/ui/hygiene/fields.rs
+- sources/rust/tests/ui/hygiene/for-loop.rs
+- sources/rust/tests/ui/hygiene/format-args.rs
+- sources/rust/tests/ui/hygiene/generate-mod.rs
+- sources/rust/tests/ui/hygiene/generic_params.rs
+- sources/rust/tests/ui/hygiene/globs.rs
+- sources/rust/tests/ui/hygiene/hir-res-hygiene.rs
+- sources/rust/tests/ui/hygiene/hygiene-dodging-1.rs
+- sources/rust/tests/ui/hygiene/hygiene.rs
+- sources/rust/tests/ui/hygiene/hygienic-label-1.rs
+- sources/rust/tests/ui/hygiene/hygienic-label-2.rs
+- sources/rust/tests/ui/hygiene/hygienic-label-3.rs
+- sources/rust/tests/ui/hygiene/hygienic-label-4.rs
+- sources/rust/tests/ui/hygiene/hygienic-labels-in-let.rs
+- sources/rust/tests/ui/hygiene/hygienic-labels.rs
+- sources/rust/tests/ui/hygiene/impl_items-2.rs
+- sources/rust/tests/ui/hygiene/impl_items.rs
+- sources/rust/tests/ui/hygiene/intercrate.rs
+- sources/rust/tests/ui/hygiene/issue-15221.rs
+- sources/rust/tests/ui/hygiene/issue-29746.rs
+- sources/rust/tests/ui/hygiene/issue-32922.rs
+- sources/rust/tests/ui/hygiene/issue-40847.rs
+- sources/rust/tests/ui/hygiene/issue-44128.rs
+- sources/rust/tests/ui/hygiene/issue-47311.rs
+- sources/rust/tests/ui/hygiene/issue-47312.rs
+- sources/rust/tests/ui/hygiene/issue-61574-const-parameters.rs
+- sources/rust/tests/ui/hygiene/issue-77523-def-site-async-await.rs
+- sources/rust/tests/ui/hygiene/items.rs
+- sources/rust/tests/ui/hygiene/lambda-var-hygiene.rs
+- sources/rust/tests/ui/hygiene/legacy_interaction.rs
+- sources/rust/tests/ui/hygiene/lexical.rs
+- sources/rust/tests/ui/hygiene/local_inner_macros.rs
+- sources/rust/tests/ui/hygiene/macro-metavars-legacy.rs
+- sources/rust/tests/ui/hygiene/macro-metavars-transparent.rs
+- sources/rust/tests/ui/hygiene/missing-self-diag.rs
+- sources/rust/tests/ui/hygiene/nested-dollar-crate.rs
+- sources/rust/tests/ui/hygiene/nested_macro_privacy.rs
+- sources/rust/tests/ui/hygiene/no_implicit_prelude-2018.rs
+- sources/rust/tests/ui/hygiene/no_implicit_prelude-2021.rs
+- sources/rust/tests/ui/hygiene/no_implicit_prelude.rs
+- sources/rust/tests/ui/hygiene/panic-location.rs
+- sources/rust/tests/ui/hygiene/pattern-macro.rs
+- sources/rust/tests/ui/hygiene/prelude-import-hygiene.rs
+- sources/rust/tests/ui/hygiene/privacy-early.rs
+- sources/rust/tests/ui/hygiene/privacy.rs
+- sources/rust/tests/ui/hygiene/rustc-macro-transparency.rs
+- sources/rust/tests/ui/hygiene/specialization.rs
+- sources/rust/tests/ui/hygiene/stdlib-prelude-from-opaque-early.rs
+- sources/rust/tests/ui/hygiene/stdlib-prelude-from-opaque-late.rs
+- sources/rust/tests/ui/hygiene/thread-local-not-in-prelude.rs
+- sources/rust/tests/ui/hygiene/trait_items-2.rs
+- sources/rust/tests/ui/hygiene/trait_items.rs
+- sources/rust/tests/ui/hygiene/traits-in-scope.rs
+- sources/rust/tests/ui/hygiene/transparent-basic.rs
+- sources/rust/tests/ui/hygiene/unpretty-debug-lifetimes.rs
+- sources/rust/tests/ui/hygiene/unpretty-debug-metavars.rs
+- sources/rust/tests/ui/hygiene/unpretty-debug-shadow.rs
+- sources/rust/tests/ui/hygiene/unpretty-debug.rs
+- sources/rust/tests/ui/hygiene/wrap_unhygienic_example.rs
+- sources/rust/tests/ui/hygiene/xcrate.rs
+
+## Child Folders
+- auxiliary

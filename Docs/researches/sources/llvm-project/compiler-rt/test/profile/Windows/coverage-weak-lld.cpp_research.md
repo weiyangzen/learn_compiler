@@ -1,0 +1,22 @@
+# Research: sources/llvm-project/compiler-rt/test/profile/Windows/coverage-weak-lld.cpp
+
+## Purpose
+Tests source-based coverage mapping and llvm-cov output for the language, control-flow, or linkage construct encoded in the filename.
+
+## Important APIs and data structures
+Test symbols include `weak`, `foo`, `main`. Runtime/library APIs referenced include `puts`. Includes/imports visible in the file: `stdio.h`, `stdio.h`, `stdio.h`.
+
+## Control flow
+The lit script has 24 `RUN:` commands. It uses `%clang_profgen`, `%clang`, `llvm-profdata`, `FileCheck`, `env`. The opening flow is: `%clang_profgen -fcoverage-mapping -c %s -o %t0.o; %clang_profgen -fcoverage-mapping -c %s -DOBJ_1 -o %t1.o; %clang_profgen -fcoverage-mapping -c %s -DOBJ_2 -o %t2.o; %clang_profgen -fcoverage-mapping -fuse-ld=lld -Wl,-opt:noref %t0.o %t1.o -o %t1`. At runtime, `main` is the entry point and dispatches into the helper functions listed above to create profile counters, coverage regions, or expected failures. The source intentionally routes execution through exception edges so coverage counters must account for normal and exceptional exits. Profile output is steered through `LLVM_PROFILE_FILE`, often with `%m`, `%h`, `%p`, or directory patterns to exercise runtime path expansion and merging.
+
+## Dependencies
+C/C++ headers: `stdio.h`, `stdio.h`, `stdio.h`. Lit substitutions/macros include `%clang_profgen`, `%run`, `%s`, `%t`, `%t0`, `%t1`, `%t2`. Platform/tooling dependencies called out by the file include LLD, Windows runtime. Local lit annotations: `// REQUIRES: lld-available` `// REQUIRES: target={{.*windows-msvc.*}}`.
+
+## Integration points
+The file integrates with the compiler-rt profile lit suite as a standalone test or platform-specific test case. It feeds raw profiles into `llvm-profdata` for merge/show validation. `FileCheck` prefixes used as integration contracts include `CHECK1`, `CHECK2`, `PROFILE1`, `PROFILE2`, `YAXXZ`.
+
+## Risks
+Has explicit `REQUIRES` constraints; running it outside those toolchain/platform features can produce false failures. Coverage tests are sensitive to source line numbers and formatting because `llvm-cov show` output is checked directly.
+
+## Test/build signals
+Build/test signals come from the listed `RUN:` pipeline: compile or assemble the source, execute with profile environment settings, merge/show the profile, and compare output with FileCheck or shell predicates as applicable. Important check prefixes present: `CHECK1`, `CHECK2`, `PROFILE1`, `PROFILE1-NEXT`, `PROFILE2`, `PROFILE2-NEXT`, `YAXXZ`. Directive lines such as `// REQUIRES: lld-available`, `// REQUIRES: target={{.*windows-msvc.*}}` further constrain expected results.

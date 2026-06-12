@@ -1,0 +1,125 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 114
+- recursive_file_count: 114
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-ne-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-ne-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-ne-10.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-ne-11.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-ne-12.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-ne-13.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-ne-14.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-ne-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-ne-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-ne-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-ne-5.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-ne-6.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-ne-7.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-ne-8.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-ne-9.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-nez-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-nez-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-nez-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-nez-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-nez-5.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-nez-6.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-all-nez-7.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eq-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eq-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eq-10.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eq-11.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eq-12.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eq-13.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eq-14.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eq-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eq-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eq-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eq-5.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eq-6.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eq-7.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eq-8.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eq-9.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eqz-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eqz-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eqz-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eqz-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eqz-5.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eqz-6.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-any-eqz-7.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cmpne-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cmpne-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cmpne-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cmpne-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cmpne-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cmpne-5.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cmpne-6.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cmpne-8.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cmpne-9.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cmpnez-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cmpnez-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cmpnez-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cmpnez-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cmpnez-5.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cmpnez-6.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cmpnez-7.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cntlz-lsbb-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cntlz-lsbb-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cntlz-lsbb-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cntlz-lsbb-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cntlz-lsbb-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cnttz-lsbb-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cnttz-lsbb-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cnttz-lsbb-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cnttz-lsbb-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-cnttz-lsbb-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xl-len-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xl-len-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xl-len-10.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xl-len-11.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xl-len-12.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xl-len-13.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xl-len-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xl-len-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xl-len-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xl-len-5.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xl-len-6.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xl-len-7.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xl-len-8.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xl-len-9.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xlx-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xlx-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xlx-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xlx-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xlx-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xlx-5.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xlx-6.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xlx-7.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xrx-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xrx-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xrx-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xrx-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xrx-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xrx-5.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xrx-6.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xrx-7.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xst-len-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xst-len-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xst-len-10.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xst-len-11.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xst-len-12.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xst-len-13.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xst-len-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xst-len-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xst-len-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xst-len-5.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xst-len-6.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xst-len-7.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xst-len-8.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/vsu/vec-xst-len-9.c
+
+## Child Folders

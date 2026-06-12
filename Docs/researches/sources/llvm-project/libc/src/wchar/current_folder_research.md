@@ -1,0 +1,123 @@
+# Folder Research: sources/llvm-project/libc/src/wchar
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 112
+- recursive_file_count: 112
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/libc/src/wchar/CMakeLists.txt
+- sources/llvm-project/libc/src/wchar/btowc.cpp
+- sources/llvm-project/libc/src/wchar/btowc.h
+- sources/llvm-project/libc/src/wchar/fgetwc.cpp
+- sources/llvm-project/libc/src/wchar/fgetwc.h
+- sources/llvm-project/libc/src/wchar/fgetws.cpp
+- sources/llvm-project/libc/src/wchar/fgetws.h
+- sources/llvm-project/libc/src/wchar/fputwc.cpp
+- sources/llvm-project/libc/src/wchar/fputwc.h
+- sources/llvm-project/libc/src/wchar/fputws.cpp
+- sources/llvm-project/libc/src/wchar/fputws.h
+- sources/llvm-project/libc/src/wchar/fwide.cpp
+- sources/llvm-project/libc/src/wchar/fwide.h
+- sources/llvm-project/libc/src/wchar/getwc.cpp
+- sources/llvm-project/libc/src/wchar/getwc.h
+- sources/llvm-project/libc/src/wchar/getwchar.cpp
+- sources/llvm-project/libc/src/wchar/getwchar.h
+- sources/llvm-project/libc/src/wchar/mbrlen.cpp
+- sources/llvm-project/libc/src/wchar/mbrlen.h
+- sources/llvm-project/libc/src/wchar/mbrtowc.cpp
+- sources/llvm-project/libc/src/wchar/mbrtowc.h
+- sources/llvm-project/libc/src/wchar/mbsinit.cpp
+- sources/llvm-project/libc/src/wchar/mbsinit.h
+- sources/llvm-project/libc/src/wchar/mbsnrtowcs.cpp
+- sources/llvm-project/libc/src/wchar/mbsnrtowcs.h
+- sources/llvm-project/libc/src/wchar/mbsrtowcs.cpp
+- sources/llvm-project/libc/src/wchar/mbsrtowcs.h
+- sources/llvm-project/libc/src/wchar/putwc.cpp
+- sources/llvm-project/libc/src/wchar/putwc.h
+- sources/llvm-project/libc/src/wchar/putwchar.cpp
+- sources/llvm-project/libc/src/wchar/putwchar.h
+- sources/llvm-project/libc/src/wchar/ungetwc.cpp
+- sources/llvm-project/libc/src/wchar/ungetwc.h
+- sources/llvm-project/libc/src/wchar/wchar_utils.h
+- sources/llvm-project/libc/src/wchar/wcpcpy.cpp
+- sources/llvm-project/libc/src/wchar/wcpcpy.h
+- sources/llvm-project/libc/src/wchar/wcpncpy.cpp
+- sources/llvm-project/libc/src/wchar/wcpncpy.h
+- sources/llvm-project/libc/src/wchar/wcrtomb.cpp
+- sources/llvm-project/libc/src/wchar/wcrtomb.h
+- sources/llvm-project/libc/src/wchar/wcscat.cpp
+- sources/llvm-project/libc/src/wchar/wcscat.h
+- sources/llvm-project/libc/src/wchar/wcschr.cpp
+- sources/llvm-project/libc/src/wchar/wcschr.h
+- sources/llvm-project/libc/src/wchar/wcscmp.cpp
+- sources/llvm-project/libc/src/wchar/wcscmp.h
+- sources/llvm-project/libc/src/wchar/wcscoll.cpp
+- sources/llvm-project/libc/src/wchar/wcscoll.h
+- sources/llvm-project/libc/src/wchar/wcscpy.cpp
+- sources/llvm-project/libc/src/wchar/wcscpy.h
+- sources/llvm-project/libc/src/wchar/wcscspn.cpp
+- sources/llvm-project/libc/src/wchar/wcscspn.h
+- sources/llvm-project/libc/src/wchar/wcsdup.cpp
+- sources/llvm-project/libc/src/wchar/wcsdup.h
+- sources/llvm-project/libc/src/wchar/wcslcat.cpp
+- sources/llvm-project/libc/src/wchar/wcslcat.h
+- sources/llvm-project/libc/src/wchar/wcslcpy.cpp
+- sources/llvm-project/libc/src/wchar/wcslcpy.h
+- sources/llvm-project/libc/src/wchar/wcslen.cpp
+- sources/llvm-project/libc/src/wchar/wcslen.h
+- sources/llvm-project/libc/src/wchar/wcsncat.cpp
+- sources/llvm-project/libc/src/wchar/wcsncat.h
+- sources/llvm-project/libc/src/wchar/wcsncmp.cpp
+- sources/llvm-project/libc/src/wchar/wcsncmp.h
+- sources/llvm-project/libc/src/wchar/wcsncpy.cpp
+- sources/llvm-project/libc/src/wchar/wcsncpy.h
+- sources/llvm-project/libc/src/wchar/wcsnlen.cpp
+- sources/llvm-project/libc/src/wchar/wcsnlen.h
+- sources/llvm-project/libc/src/wchar/wcsnrtombs.cpp
+- sources/llvm-project/libc/src/wchar/wcsnrtombs.h
+- sources/llvm-project/libc/src/wchar/wcspbrk.cpp
+- sources/llvm-project/libc/src/wchar/wcspbrk.h
+- sources/llvm-project/libc/src/wchar/wcsrchr.cpp
+- sources/llvm-project/libc/src/wchar/wcsrchr.h
+- sources/llvm-project/libc/src/wchar/wcsrtombs.cpp
+- sources/llvm-project/libc/src/wchar/wcsrtombs.h
+- sources/llvm-project/libc/src/wchar/wcsspn.cpp
+- sources/llvm-project/libc/src/wchar/wcsspn.h
+- sources/llvm-project/libc/src/wchar/wcsstr.cpp
+- sources/llvm-project/libc/src/wchar/wcsstr.h
+- sources/llvm-project/libc/src/wchar/wcstod.cpp
+- sources/llvm-project/libc/src/wchar/wcstod.h
+- sources/llvm-project/libc/src/wchar/wcstof.cpp
+- sources/llvm-project/libc/src/wchar/wcstof.h
+- sources/llvm-project/libc/src/wchar/wcstok.cpp
+- sources/llvm-project/libc/src/wchar/wcstok.h
+- sources/llvm-project/libc/src/wchar/wcstol.cpp
+- sources/llvm-project/libc/src/wchar/wcstol.h
+- sources/llvm-project/libc/src/wchar/wcstold.cpp
+- sources/llvm-project/libc/src/wchar/wcstold.h
+- sources/llvm-project/libc/src/wchar/wcstoll.cpp
+- sources/llvm-project/libc/src/wchar/wcstoll.h
+- sources/llvm-project/libc/src/wchar/wcstoul.cpp
+- sources/llvm-project/libc/src/wchar/wcstoul.h
+- sources/llvm-project/libc/src/wchar/wcstoull.cpp
+- sources/llvm-project/libc/src/wchar/wcstoull.h
+- sources/llvm-project/libc/src/wchar/wcsxfrm.cpp
+- sources/llvm-project/libc/src/wchar/wcsxfrm.h
+- sources/llvm-project/libc/src/wchar/wctob.cpp
+- sources/llvm-project/libc/src/wchar/wctob.h
+- sources/llvm-project/libc/src/wchar/wmemchr.cpp
+- sources/llvm-project/libc/src/wchar/wmemchr.h
+- sources/llvm-project/libc/src/wchar/wmemcmp.cpp
+- sources/llvm-project/libc/src/wchar/wmemcmp.h
+- sources/llvm-project/libc/src/wchar/wmemcpy.cpp
+- sources/llvm-project/libc/src/wchar/wmemcpy.h
+- sources/llvm-project/libc/src/wchar/wmemmove.cpp
+- sources/llvm-project/libc/src/wchar/wmemmove.h
+- sources/llvm-project/libc/src/wchar/wmempcpy.cpp
+- sources/llvm-project/libc/src/wchar/wmempcpy.h
+- sources/llvm-project/libc/src/wchar/wmemset.cpp
+- sources/llvm-project/libc/src/wchar/wmemset.h
+
+## Child Folders

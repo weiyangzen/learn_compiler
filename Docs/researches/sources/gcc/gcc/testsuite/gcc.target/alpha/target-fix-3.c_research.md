@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/alpha/target-fix-3.c
+
+## Purpose
+This file checks Alpha target feature selection such as BWX, CIX, FIX, or MAX. It exists to ensure target-specific attributes or command-line settings enable the expected instruction forms without collateral codegen changes.
+
+## Important APIs/data structures
+The important surface is the reduced test function plus its DejaGnu directives.
+
+## Control flow
+The file keeps control flow minimal: almost no source-level branching. That reduction is deliberate so GCC's combine, vector, addressing, or prologue/epilogue logic is the only meaningful variable under test.
+
+## Dependencies
+The file depends on the GCC DejaGnu testsuite contract through `dg-do`, `dg-options`, skip rules, and `dg-final` result checks.
+
+## Integration points
+The file integrates target attributes or flags with Alpha feature gating. It confirms that enabling BWX, CIX, FIX, or MAX changes code generation at the intended call site rather than only at whole-file scope.
+
+## Risks
+The risk is incorrect feature gating: code that should require BWX, CIX, FIX, or MAX might be emitted unconditionally, or valid target-scoped code might stop matching the intended instruction set.
+
+## Test/build signals
+`dg-do`: compile. `dg-options`: "-mcpu=pca56 -mfix". Primary signal: compile or assemble success plus the exact `scan-assembler` or diagnostic expectations embedded in the file.

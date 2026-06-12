@@ -1,0 +1,22 @@
+# Research: sources/linux/arch/parisc/kernel/pacache.S
+
+## Purpose
+`pacache.S` is the PA-RISC kernel's low-level cache, TLB, and page-copy assembly backend. It provides the architecture-specific primitives that higher-level MM, cacheflush, and text-patching code rely on for whole-TLB flushes, instruction/data cache maintenance, page clear/copy fast paths, user-alias cache operations, and disabling space-register hashing on older CPUs.
+
+## Important APIs/Data Structures
+The file exports a large set of assembly entry points, including `flush_tlb_all_local`, `flush_instruction_cache_local`, `flush_data_cache_local`, `clear_page_asm`, `copy_page_asm`, `copy_user_page_asm`, `clear_user_page_asm`, page-oriented dcache/icache flush helpers, range-based kernel/user cache flush helpers, and `disable_sr_hashing_asm`. The key external data dependency is `cache_info`, whose fields describe TLB set geometry, cache base/stride/count/loop parameters, and therefore drive nearly every flush loop. It also depends on PA-RISC alternative-patching macros such as `ALTERNATIVE` and `ALTERNATIVE_CODE` to swap in QEMU-specific or no-cache/no-split-TLB implementations.
+
+## Control Flow
+The top-level control paths fall into five groups. `flush_tlb_all_local` temporarily switches to real mode with interrupts disabled, iterates ITLB and DTLB geometry from `cache_info`, issues `pitlbe`/`pdtlbe` loops, then restores virtual mode; a QEMU alternative can replace the whole body with a single `pdtlbe`. `flush_instruction_cache_local` and `flush_data_cache_local` use `fice`/`fdce` loops with PSW interrupt masking and optional `ALT_COND_NO_ICACHE` or `ALT_COND_NO_DCACHE` elision. The page copy and clear routines use heavily unrolled loops, with 64-bit and 32-bit variants split at compile time. The user-page variants construct temporary aliased virtual addresses in `TMPALIAS_MAP_START`, rely on TLB miss handlers to materialize translations, and then run the copy/clear loops through those aliases. The remaining page/range flush routines align addresses to cache stride boundaries, walk one line at a time with `fdc`, `pdc`, or `fic`, and finish with `sync`; `disable_sr_hashing_asm` again enters real mode, tweaks CPU-specific diagnostic bits, and returns to virtual mode.
+
+## Dependencies
+This assembly depends on PA-RISC PSW/control-register semantics, the instruction set's cache/TLB opcodes, and macros from `<asm/assembly.h>`, `<asm/cache.h>`, `<asm/alternative.h>`, and related headers. It also assumes architecture-wide constants such as `REAL_MODE_PSW`, `KERNEL_PSW`, `TMPALIAS_MAP_START`, and alias-boundary invariants described in the comments. Several paths explicitly distinguish `CONFIG_64BIT`, `CONFIG_PA20`, and SMP/non-SMP behavior.
+
+## Integration Points
+The functions here are called from the generic PA-RISC MM and cacheflush layers, from page operations such as `clear_page` and `copy_page`, and from runtime text modification code that uses `flush_kernel_dcache_range_asm` and `flush_kernel_icache_range_asm`. `parisc_ksyms.c` exports `clear_page_asm` and `copy_page_asm` for module use. The alias-based user-page helpers are tightly coupled to PA-RISC TLB miss handlers, which must recognize the temporary alias region and insert translations without normal kernel page-table installation.
+
+## Risks
+The file is highly sensitive to CPU errata, exact control-register sequencing, and cache/TLB geometry correctness. Real-mode transitions in `flush_tlb_all_local` and `disable_sr_hashing_asm` can fail catastrophically if PSW restoration, queue programming, or interrupt state handling changes. The alias-copy routines depend on hard-coded assumptions such as the maximum 4 MB alias boundary and on miss-handler knowledge of register conventions; drift in either side would create silent corruption. Alternative patching reduces overhead on some machines, but incorrect feature detection could replace safe paths with under-flushing implementations.
+
+## Test/Build Signals
+Build-time signals are mostly indirect: this file must assemble for both 32-bit and 64-bit PA-RISC, and symbol names must match C prototypes declared in cacheflush/MM headers. Runtime confidence comes from broad kernel subsystems rather than dedicated tests: boot-time TLB/cache stability, successful page copying/clearing, module text patching, and SMP cache coherency are the practical signals. The QEMU alternative and the many `CONFIG_*` splits imply that coverage across emulated and real hardware variants matters more than unit tests.

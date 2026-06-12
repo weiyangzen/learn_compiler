@@ -1,0 +1,115 @@
+# Folder Research: sources/linux/drivers/net/ethernet
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 11
+- recursive_file_count: 3396
+- direct_child_folder_count: 93
+
+## Direct Files
+- sources/linux/drivers/net/ethernet/Kconfig
+- sources/linux/drivers/net/ethernet/Makefile
+- sources/linux/drivers/net/ethernet/ec_bhf.c
+- sources/linux/drivers/net/ethernet/ethoc.c
+- sources/linux/drivers/net/ethernet/fealnx.c
+- sources/linux/drivers/net/ethernet/jme.c
+- sources/linux/drivers/net/ethernet/jme.h
+- sources/linux/drivers/net/ethernet/korina.c
+- sources/linux/drivers/net/ethernet/lantiq_etop.c
+- sources/linux/drivers/net/ethernet/lantiq_xrx200.c
+- sources/linux/drivers/net/ethernet/oa_tc6.c
+
+## Child Folders
+- 3com
+- 8390
+- actions
+- adaptec
+- adi
+- aeroflex
+- agere
+- airoha
+- alacritech
+- allwinner
+- altera
+- amazon
+- amd
+- apm
+- apple
+- aquantia
+- arc
+- asix
+- atheros
+- broadcom
+- brocade
+- cadence
+- calxeda
+- cavium
+- chelsio
+- cirrus
+- cisco
+- cortina
+- davicom
+- dec
+- dlink
+- emulex
+- engleder
+- ezchip
+- faraday
+- freescale
+- fungible
+- google
+- hisilicon
+- huawei
+- i825xx
+- ibm
+- intel
+- litex
+- marvell
+- mediatek
+- mellanox
+- meta
+- micrel
+- microchip
+- microsoft
+- moxa
+- mscc
+- mucse
+- myricom
+- natsemi
+- netronome
+- ni
+- nvidia
+- nxp
+- oki-semi
+- pasemi
+- pensando
+- qlogic
+- qualcomm
+- rdc
+- realtek
+- renesas
+- rocker
+- samsung
+- seeq
+- sfc
+- sgi
+- silan
+- sis
+- smsc
+- socionext
+- spacemit
+- stmicro
+- sun
+- sunplus
+- synopsys
+- tehuti
+- ti
+- toshiba
+- tundra
+- vertexcom
+- via
+- wangxun
+- wiznet
+- xilinx
+- xircom
+- xscale

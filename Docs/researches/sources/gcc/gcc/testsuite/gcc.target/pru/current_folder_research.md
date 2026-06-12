@@ -1,0 +1,114 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.target/pru
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 103
+- recursive_file_count: 103
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.target/pru/abi-arg-struct.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/ashiftdi-1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/ashiftrt.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/asm-op-modifier.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/bitop-di.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/builtins-1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/builtins-error.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/clearbit.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/clobber-sp.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/clz-hi-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/clz-hi.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/extzv-1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/extzv-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/extzv-3.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/halt.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/insv-1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/insv-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/insv-3.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/insv-4.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/lmbd.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/loop-asm.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/loop-dowhile.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/loop-hi-1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/loop-hi-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/loop-qi-1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/loop-qi-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/loop-short-1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/loop-short-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/loop-si-1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/loop-si-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/loop-u8_pcrel_overflow.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/loop-ubyte-1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/loop-ubyte-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/lra-framepointer-fragmentation-1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/lra-framepointer-fragmentation-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/lshiftrtdi-1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/mabi-ti-1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/mabi-ti-11.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/mabi-ti-12.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/mabi-ti-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/mabi-ti-3.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/mabi-ti-4.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/mabi-ti-5.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/mabi-ti-6.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/mabi-ti-7.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/mabi-ti-8.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/mabi-ti-9.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/minrt-1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/minrt-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/minrt-3.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/mov-0.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/mov-m1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/mov64-subreg-1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/mov64-subreg-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/noreturn-prologue-1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/noreturn-prologue-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/pr106562-1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/pr106562-10.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/pr106562-11.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/pr106562-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/pr106562-3.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/pr106562-4.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/pr106562-5.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/pr106562-6.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/pr106562-7.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/pr106562-8.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/pr106562-9.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/pr106564-1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/pr106564-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/pr106564-3.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/pr106564-4.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/pr122415-1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/pr122415-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/pr64366.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/pragma-ctable_entry-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/pragma-ctable_entry.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/pru_irq_map.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/qbbc-1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/qbbc-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/qbbc-3.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/qbbs-1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/qbbs-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/regio-as-pointer-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/regio-as-pointer.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/regio-decl-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/regio-decl-3.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/regio-decl-4.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/regio-decl.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/regio-di.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/regio-hi.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/regio-qi.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/regio.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/regio.h
+- sources/gcc/gcc/testsuite/gcc.target/pru/section-anchors-1.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/section-anchors-2.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/setbit.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/zero_extend-and-hisi.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/zero_extend-and-qihi.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/zero_extend-and-qisi.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/zero_extend-hisi.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/zero_extend-op0.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/zero_extend-qihi.c
+- sources/gcc/gcc/testsuite/gcc.target/pru/zero_extend-qisi.c
+
+## Child Folders

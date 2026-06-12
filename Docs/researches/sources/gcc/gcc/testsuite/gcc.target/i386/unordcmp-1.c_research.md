@@ -1,0 +1,27 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/i386/unordcmp-1.c
+
+## Purpose
+`sources/gcc/gcc/testsuite/gcc.target/i386/unordcmp-1.c` is a backend code-generation regression for i386/x86_64. It keeps the source small so a particular optimization or lowering choice can be verified directly through `dg-final` assembler scans.
+
+## Important APIs/Data Structures
+- Defined functions: `f1, f2, f3, f4`.
+- Target-facing builtins/intrinsics under test: `_mm_cmpunord_ss, _mm_cmpunord_ps, _mm_cmpunord_sd, _mm_cmpunord_pd`.
+
+## Control Flow
+The file is structured around one or more small helpers that isolate a single backend or optimizer corner. That narrow control flow keeps the final assembly evidence stable enough for DejaGnu matcher-based regression checking.
+
+## Dependencies
+- Direct compile options: `"-O2 -msse2"`.
+- Headers used to expose target APIs or harness helpers: `emmintrin.h`.
+
+## Integration Points
+Its integration surface is the normal GCC path from frontend IR construction through optimization into x86 backend emission, with DejaGnu scans acting as the external contract for success.
+
+## Risks
+- Assembler scans are brittle against harmless mnemonic aliases, operand-order changes in emitted text, register allocation differences, or updated pretty-printing that preserves semantics.
+
+## Test/Build Signals
+- `dg-do`: `compile`.
+- `dg-options`: `"-O2 -msse2"`.
+- `dg-final` and related checks: 8 parsed directives; 4 raw assembler scans; 0 counted assembler scans; 4 negative assembler scans; 0 raw tree-dump scans; 0 counted tree-dump scans; 0 negative tree-dump scans; 0 expected diagnostics; 0 bogus-diagnostic guards.
+- Representative matcher tokens: `cmpunordss, cmpunordps, cmpunordsd, cmpunordpd, cmpordss`.

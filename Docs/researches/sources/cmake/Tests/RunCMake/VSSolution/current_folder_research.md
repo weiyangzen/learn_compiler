@@ -1,0 +1,90 @@
+# Folder Research: sources/cmake/Tests/RunCMake/VSSolution
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 78
+- recursive_file_count: 80
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/VSSolution/AddPackageToDefault-check-sln.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/AddPackageToDefault-check-slnx.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/AddPackageToDefault-check.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/AddPackageToDefault.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/CMP0143-NEW-check-sln.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/CMP0143-NEW-check-slnx.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/CMP0143-NEW-check.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/CMP0143-NEW.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/CMP0143-OLD-check-sln.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/CMP0143-OLD-check-slnx.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/CMP0143-OLD-check.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/CMP0143-OLD-stderr.txt
+- sources/cmake/Tests/RunCMake/VSSolution/CMP0143-OLD.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/CMP0143-WARN-check-sln.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/CMP0143-WARN-check-slnx.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/CMP0143-WARN-check.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/CMP0143-WARN.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/VSSolution/DeployEnabled-check-sln.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/DeployEnabled-check-slnx.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/DeployEnabled-check.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/DeployEnabled.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/MorePost-check-sln.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/MorePost-check-slnx.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/MorePost-check.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/MorePost.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/MorePre-check-sln.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/MorePre-check-slnx.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/MorePre-check.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/MorePre.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/OnePost-check-sln.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/OnePost-check-slnx.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/OnePost-check.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/OnePost.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/OnePre-check-sln.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/OnePre-check-slnx.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/OnePre-check.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/OnePre.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/Override1-check-sln.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/Override1-check-slnx.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/Override1-check.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/Override1.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/Override2-check-sln.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/Override2-check-slnx.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/Override2-check.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/Override2.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/Override3-check-sln.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/Override3-check-slnx.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/Override3-check.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/Override3.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/PrePost-check-sln.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/PrePost-check-slnx.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/PrePost-check.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/PrePost.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/SolutionItems-check-sln.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/SolutionItems-check-slnx.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/SolutionItems-check.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/SolutionItems.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/StartupProject-check-sln.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/StartupProject-check-slnx.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/StartupProject-check.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/StartupProject.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/StartupProjectMissing-check-sln.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/StartupProjectMissing-check-slnx.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/StartupProjectMissing-check.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/StartupProjectMissing-stderr.txt
+- sources/cmake/Tests/RunCMake/VSSolution/StartupProjectMissing.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/StartupProjectUseFolders-check-sln.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/StartupProjectUseFolders-check-slnx.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/StartupProjectUseFolders-check.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/StartupProjectUseFolders.cmake
+- sources/cmake/Tests/RunCMake/VSSolution/foo.cpp
+- sources/cmake/Tests/RunCMake/VSSolution/solution-item-0-1.txt
+- sources/cmake/Tests/RunCMake/VSSolution/solution-item-1-1.txt
+- sources/cmake/Tests/RunCMake/VSSolution/solution-item-2-1.txt
+- sources/cmake/Tests/RunCMake/VSSolution/solution-item-2-2.txt
+- sources/cmake/Tests/RunCMake/VSSolution/solution_parsing.cmake
+
+## Child Folders
+- SolutionItems

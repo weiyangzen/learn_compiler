@@ -1,0 +1,103 @@
+# Folder Research: sources/valgrind/VEX/priv
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 91
+- recursive_file_count: 97
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/valgrind/VEX/priv/common_nanomips_defs.h
+- sources/valgrind/VEX/priv/guest_amd64_defs.h
+- sources/valgrind/VEX/priv/guest_amd64_helpers.c
+- sources/valgrind/VEX/priv/guest_amd64_toIR.c
+- sources/valgrind/VEX/priv/guest_arm64_defs.h
+- sources/valgrind/VEX/priv/guest_arm64_helpers.c
+- sources/valgrind/VEX/priv/guest_arm64_toIR.c
+- sources/valgrind/VEX/priv/guest_arm_defs.h
+- sources/valgrind/VEX/priv/guest_arm_helpers.c
+- sources/valgrind/VEX/priv/guest_arm_toIR.c
+- sources/valgrind/VEX/priv/guest_generic_bb_to_IR.c
+- sources/valgrind/VEX/priv/guest_generic_bb_to_IR.h
+- sources/valgrind/VEX/priv/guest_generic_helpers.h
+- sources/valgrind/VEX/priv/guest_generic_sse.h
+- sources/valgrind/VEX/priv/guest_generic_x87.c
+- sources/valgrind/VEX/priv/guest_generic_x87.h
+- sources/valgrind/VEX/priv/guest_mips_defs.h
+- sources/valgrind/VEX/priv/guest_mips_helpers.c
+- sources/valgrind/VEX/priv/guest_mips_toIR.c
+- sources/valgrind/VEX/priv/guest_mipsdsp_toIR.c
+- sources/valgrind/VEX/priv/guest_nanomips_defs.h
+- sources/valgrind/VEX/priv/guest_nanomips_helpers.c
+- sources/valgrind/VEX/priv/guest_nanomips_toIR.c
+- sources/valgrind/VEX/priv/guest_ppc_defs.h
+- sources/valgrind/VEX/priv/guest_ppc_helpers.c
+- sources/valgrind/VEX/priv/guest_ppc_toIR.c
+- sources/valgrind/VEX/priv/guest_riscv64_defs.h
+- sources/valgrind/VEX/priv/guest_riscv64_helpers.c
+- sources/valgrind/VEX/priv/guest_riscv64_toIR.c
+- sources/valgrind/VEX/priv/guest_s390_defs.h
+- sources/valgrind/VEX/priv/guest_s390_helpers.c
+- sources/valgrind/VEX/priv/guest_s390_toIR.c
+- sources/valgrind/VEX/priv/guest_x86_defs.h
+- sources/valgrind/VEX/priv/guest_x86_helpers.c
+- sources/valgrind/VEX/priv/guest_x86_toIR.c
+- sources/valgrind/VEX/priv/host_amd64_defs.c
+- sources/valgrind/VEX/priv/host_amd64_defs.h
+- sources/valgrind/VEX/priv/host_amd64_isel.c
+- sources/valgrind/VEX/priv/host_amd64_maddf.c
+- sources/valgrind/VEX/priv/host_amd64_maddf.h
+- sources/valgrind/VEX/priv/host_arm64_defs.c
+- sources/valgrind/VEX/priv/host_arm64_defs.h
+- sources/valgrind/VEX/priv/host_arm64_isel.c
+- sources/valgrind/VEX/priv/host_arm_defs.c
+- sources/valgrind/VEX/priv/host_arm_defs.h
+- sources/valgrind/VEX/priv/host_arm_isel.c
+- sources/valgrind/VEX/priv/host_generic_maddf.c
+- sources/valgrind/VEX/priv/host_generic_maddf.h
+- sources/valgrind/VEX/priv/host_generic_reg_alloc2.c
+- sources/valgrind/VEX/priv/host_generic_reg_alloc3.c
+- sources/valgrind/VEX/priv/host_generic_regs.c
+- sources/valgrind/VEX/priv/host_generic_regs.h
+- sources/valgrind/VEX/priv/host_generic_simd128.c
+- sources/valgrind/VEX/priv/host_generic_simd128.h
+- sources/valgrind/VEX/priv/host_generic_simd256.c
+- sources/valgrind/VEX/priv/host_generic_simd256.h
+- sources/valgrind/VEX/priv/host_generic_simd64.c
+- sources/valgrind/VEX/priv/host_generic_simd64.h
+- sources/valgrind/VEX/priv/host_mips_defs.c
+- sources/valgrind/VEX/priv/host_mips_defs.h
+- sources/valgrind/VEX/priv/host_mips_isel.c
+- sources/valgrind/VEX/priv/host_nanomips_defs.c
+- sources/valgrind/VEX/priv/host_nanomips_defs.h
+- sources/valgrind/VEX/priv/host_nanomips_isel.c
+- sources/valgrind/VEX/priv/host_ppc_defs.c
+- sources/valgrind/VEX/priv/host_ppc_defs.h
+- sources/valgrind/VEX/priv/host_ppc_isel.c
+- sources/valgrind/VEX/priv/host_riscv64_defs.c
+- sources/valgrind/VEX/priv/host_riscv64_defs.h
+- sources/valgrind/VEX/priv/host_riscv64_isel.c
+- sources/valgrind/VEX/priv/host_s390_defs.c
+- sources/valgrind/VEX/priv/host_s390_defs.h
+- sources/valgrind/VEX/priv/host_s390_isel.c
+- sources/valgrind/VEX/priv/host_x86_defs.c
+- sources/valgrind/VEX/priv/host_x86_defs.h
+- sources/valgrind/VEX/priv/host_x86_isel.c
+- sources/valgrind/VEX/priv/ir_defs.c
+- sources/valgrind/VEX/priv/ir_inject.c
+- sources/valgrind/VEX/priv/ir_match.c
+- sources/valgrind/VEX/priv/ir_match.h
+- sources/valgrind/VEX/priv/ir_opt.c
+- sources/valgrind/VEX/priv/ir_opt.h
+- sources/valgrind/VEX/priv/main_globals.c
+- sources/valgrind/VEX/priv/main_globals.h
+- sources/valgrind/VEX/priv/main_main.c
+- sources/valgrind/VEX/priv/main_util.c
+- sources/valgrind/VEX/priv/main_util.h
+- sources/valgrind/VEX/priv/mips_defs.h
+- sources/valgrind/VEX/priv/multiarch_main_main.c
+- sources/valgrind/VEX/priv/s390_defs.h
+- sources/valgrind/VEX/priv/s390_disasm.h
+
+## Child Folders
+- objdump

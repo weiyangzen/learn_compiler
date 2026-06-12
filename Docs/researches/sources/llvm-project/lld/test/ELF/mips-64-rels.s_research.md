@@ -1,0 +1,44 @@
+# Research: sources/llvm-project/lld/test/ELF/mips-64-rels.s
+
+## Purpose
+`mips-64-rels.s` is a lit regression test for MIPS ELF relocation, ABI, GOT, and dynamic linking behavior. The observable contract is encoded with FileCheck prefixes such as `CHECK`, `REL`.
+It uses only the embedded LLVM IR or assembly plus `RUN:` commands to drive LLD ELF and compare the resulting diagnostics, symbols, sections, relocations, or generated LTO artifacts.
+Source comments identify the intended scenario: Check handling multiple MIPS N64 ABI relocations packed; into the single relocation record.; ^-- 0x21004 - 0x37ff0 = 0xfffffffffffe9014.
+
+## Important APIs and Data Structures
+- Primary exercised mechanisms: `MIPS relocations`, `ELF assembly directives`, `FileCheck pattern contract`.
+- Test tools/APIs: `llvm-mc`, `echo`, `ld.lld`, `llvm-objdump`, `FileCheck`.
+- Notable symbols and labels: `__start`, `loc`.
+- Important assembler/directive data: `.text ALIGN(0x1000) : { *(.text) } \`, `.rodata:`, `.text`, `.section .rodata,"a",@progbits`.
+- FileCheck namespaces: `CHECK`, `REL`.
+
+## Control Flow
+- The lit flow has 5 logical `RUN:` command(s). It builds temporary bitcode/object inputs, invokes `ld.lld`, and inspects output with LLVM utilities or FileCheck.
+- Command sample: `llvm-mc -filetype=obj -triple=mips64-unknown-linux %s -o %t.o`
+- Command sample: `echo "SECTIONS { . = 0x20000; .text ALIGN(0x1000) : { *(.text) } . = 0x30000; .got : { *(.got) } }" > %t.script`
+- Command sample: `ld.lld %t.o --script %t.script -o %t.exe`
+- Command sample: `llvm-objdump -d -s -t --print-imm-hex --no-show-raw-insn %t.exe | FileCheck %s`
+- Command sample: `llvm-readobj -r %t.exe | FileCheck -check-prefix=REL %s`
+- Covered link/output modes include: `relocatable link`.
+
+## Dependencies
+- Lit constraints/directives: `REQUIRES: mips`.
+- Target/triple coverage: `mips64-unknown-linux`.
+- Depends on the LLVM test toolchain named in `RUN:` lines, especially `llvm-mc`, `echo`, `ld.lld`, `llvm-objdump`, `FileCheck`.
+- The semantic dependency is LLD ELF behavior for the feature named by the file and encoded in its checks.
+
+## Integration Points
+- Integrated through LLVM lit: `%s`, `%t`, `%p`, and temporary files provide isolated per-test inputs and outputs.
+- The test feeds LLD ELF either LLVM bitcode from `opt`/`llvm-as` or native objects from `llvm-mc`, then validates linker products with LLVM readers or disassemblers.
+- For MIPS coverage, integration points include architecture-specific relocation classification, GOT layout, ABI flags, dynamic table tags, and readelf decoding.
+
+## Risks
+- Small changes in LLD symbol visibility, archive extraction, relocation scanning, layout, or LTO internalization can invalidate this test because expected names and section data are precise.
+- FileCheck patterns are part of the contract; overly broad updates may miss regressions, while over-specific addresses/orderings can create brittle failures after legitimate layout changes.
+- Target-specific tests depend on assembler, disassembler, relocation, and ABI conventions for the listed triples; cross-target default changes can affect outputs.
+
+## Test and Build Signals
+- Required lit gating is visible through: `REQUIRES: mips`.
+- Build/test signal is successful execution of all 5 logical `RUN:` command(s) under lit, including all FileCheck validations.
+- Expected output is verified by FileCheck prefixes: `CHECK`, `REL`.
+- Inspection signal comes from LLVM binary/IR readers, so linker output and decoded metadata/symbol tables must remain stable.

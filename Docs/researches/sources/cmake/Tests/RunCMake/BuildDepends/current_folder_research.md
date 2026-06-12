@@ -1,0 +1,87 @@
+# Folder Research: sources/cmake/Tests/RunCMake/BuildDepends
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 72
+- recursive_file_count: 77
+- direct_child_folder_count: 4
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/BuildDepends/BuildUnderSource.c
+- sources/cmake/Tests/RunCMake/BuildDepends/BuildUnderSource.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/BuildUnderSource.step1.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/BuildUnderSource.step2.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/C-Exe-Manifest.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/C-Exe-Manifest.step1.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/C-Exe-Manifest.step2.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/C-Exe.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/C-Exe.step1.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/C-Exe.step2.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/BuildDepends/CompileDepends.c
+- sources/cmake/Tests/RunCMake/BuildDepends/CompileDepends.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/CompileDepends.step1.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/CompileDepends.step2.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/Custom-Always.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/Custom-Symbolic-and-Byproduct.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/CustomCommandDepends-BadArgs-result.txt
+- sources/cmake/Tests/RunCMake/BuildDepends/CustomCommandDepends-BadArgs-stderr.txt
+- sources/cmake/Tests/RunCMake/BuildDepends/CustomCommandDepends-BadArgs.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/CustomCommandDepends-compiler-deps-legacy.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/CustomCommandDepends.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/CustomCommandDepends.step1.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/CustomCommandDepends.step2.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/CustomCommandDepfile.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/CustomCommandDepfile.step1.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/CustomCommandDepfile.step2.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/CustomCommandDepfile.step3.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/CustomCommandUnityBuild.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/CustomCommandUnityBuild.step1.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/CustomCommandUnityBuild.step2.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/ExternalProjectCacheArgs-build1-stdout.txt
+- sources/cmake/Tests/RunCMake/BuildDepends/ExternalProjectCacheArgs-build2-stdout.txt
+- sources/cmake/Tests/RunCMake/BuildDepends/ExternalProjectCacheArgs.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/ExternalProjectCacheArgs.step1.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/ExternalProjectCacheArgs.step2.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/FortranInclude-build1-stderr.txt
+- sources/cmake/Tests/RunCMake/BuildDepends/FortranInclude-build2-stderr.txt
+- sources/cmake/Tests/RunCMake/BuildDepends/FortranInclude.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/FortranInclude.step1.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/FortranInclude.step2.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/GNU-AS-stdout.txt
+- sources/cmake/Tests/RunCMake/BuildDepends/GNU-AS.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/GNU-AS.step1.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/GNU-AS.step2.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/GenerateDepFile.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/LinkDepends.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/LinkDepends.step2.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/LinkDependsCheck.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/LinkDependsExe.c
+- sources/cmake/Tests/RunCMake/BuildDepends/LinkDependsExternalLibrary.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/LinkDependsExternalLibrary.step1.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/LinkDependsLib.c
+- sources/cmake/Tests/RunCMake/BuildDepends/MakeCustomIncludes.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/MakeCustomIncludes.cxx
+- sources/cmake/Tests/RunCMake/BuildDepends/MakeCustomIncludes.step1.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/MakeCustomIncludes.step2.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/MakeDependencies.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/MakeDependencies.step1.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/MakeDependencies.step2.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/MakeInProjectOnly.c
+- sources/cmake/Tests/RunCMake/BuildDepends/MakeInProjectOnly.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/MakeInProjectOnly.step1.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/MakeInProjectOnly.step2.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/RepeatCMake-Custom-Script.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/RepeatCMake-Custom.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/WriteDepfile.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/WriteDepfile2.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/check.cmake
+- sources/cmake/Tests/RunCMake/BuildDepends/gnu_as.s
+- sources/cmake/Tests/RunCMake/BuildDepends/main.c
+
+## Child Folders
+- DepfileSubdir
+- DepfileSubdirWithSpace
+- ExternalProject
+- With Space

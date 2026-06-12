@@ -1,0 +1,25 @@
+# Research: sources/cmake/Tests/RunCMake/CPackConfig/SLA.txt
+
+File profile: text fixture; 4 lines / 86 characters.
+Suite context: `CPackConfig`. RunCMake coverage for generated `CPackConfig.cmake` content, policy interactions, and value escaping.
+
+## Purpose
+This text fixture captures expected stderr/stdout, menu text, licenses, example payload content, or other inert data consumed by the surrounding RunCMake scenario.
+
+## Important APIs/Data Structures
+Important data is encoded directly in the fixture text, including tokens such as `Example`, `License`, `File`, `example`, `license`, `file`, `DMG.`.
+
+## Control Flow
+There is no internal control flow; the file is pure fixture data consumed by another script.
+
+## Dependencies
+This fixture depends on the enclosing `CPackConfig` scenario to load it at the correct step; by itself it has no executable dependency graph.
+
+## Integration Points
+The file is consumed indirectly through `CPackConfig` verification logic, usually by comparison against generated stdout/stderr or package metadata. Its path `sources/cmake/Tests/RunCMake/CPackConfig/SLA.txt` is part of the test contract.
+
+## Risks
+The main risk is fixture drift: these files encode narrow expectations that must evolve alongside the tested generator behavior.
+
+## Test/Build Signals
+The signal is indirect: the enclosing test must package, embed, or compare this text exactly where expected.

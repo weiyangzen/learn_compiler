@@ -1,0 +1,32 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/s390/vxe3/vd-2.c
+
+## Purpose
+This file is a GCC testsuite compile-and-scan testcase named `vd-2.c` under `sources/gcc/gcc/testsuite/gcc.target/s390/vxe3`. DejaGNU drives it as a `compile` case, and the embedded directives define the observable success criteria for this S/390 Vector Enhancements Facility 3 scenario. It exists to lock down S/390 Vector Enhancements Facility 3 coverage for the `vd-2` scenario. The effective testcase surface is macro-generated through vd.
+
+## Important APIs/data structures
+- Data-structure surface: typedefs int32, int64, int128.
+- Preprocessor-generated API surface: vd(int32), vd(int64), vd(int128).
+- Local macro definitions shaping the testcase: vd.
+
+## Control flow
+- Most effective control flow comes from macro expansion, keeping the wrapper small while steering the compiler into one target-specific lowering path.
+- Raw source flow-shaping constructs include 1 `for` loop(s).
+- Final validation is partly delegated to scan directives such as \tvdf\t%v[0-9]+,%v[0-9]+,%v[0-9]+,0, \tvdg\t%v[0-9]+,%v[0-9]+,%v[0-9]+,0, \tvdq\t%v[0-9]+,%v[0-9]+,%v[0-9]+,0, so DejaGNU performs the last observable check after compilation.
+
+## Dependencies
+- DejaGNU action and target gating come from `dg-do compile` with effective-target requirements int128.
+- Local macro definitions that shape the testcase: vd.
+- The backend contract being exercised is primarily in the S/390 Vector Enhancements Facility 3 pipeline, so the test depends on that target's instruction selection, builtins, or ABI rules remaining stable enough for the embedded checks.
+
+## Integration points
+- The file integrates with the GCC testsuite through embedded DejaGNU directives, so compiler diagnostics, dump scans, assembler fragments, or runtime behavior become the pass/fail interface.
+- Its strongest integration point is backend artifact checking, especially \tvdf\t%v[0-9]+,%v[0-9]+,%v[0-9]+,0, \tvdg\t%v[0-9]+,%v[0-9]+,%v[0-9]+,0, \tvdq\t%v[0-9]+,%v[0-9]+,%v[0-9]+,0, which couples the testcase to target-specific instruction selection or optimization decisions.
+
+## Risks
+- Artifact scans validate representation more than full semantics; the compiler could still emit \tvdf\t%v[0-9]+,%v[0-9]+,%v[0-9]+,0, \tvdg\t%v[0-9]+,%v[0-9]+,%v[0-9]+,0, \tvdq\t%v[0-9]+,%v[0-9]+,%v[0-9]+,0 while missing nearby correctness or profitability issues.
+- Compile-only coverage is intentionally narrow, so runtime ABI, aliasing, or data-dependent bugs can remain invisible if the emitted pattern still matches.
+
+## Test/build signals
+- Primary harness mode: `dg-do compile`.
+- Effective-target gating: int128.
+- Final scan directives recorded in comments: /* { dg-final { scan-assembler {\tvdf\t%v[0-9]+,%v[0-9]+,%v[0-9]+,0} } } */, /* { dg-final { scan-assembler {\tvdg\t%v[0-9]+,%v[0-9]+,%v[0-9]+,0} } } */, /* { dg-final { scan-assembler {\tvdq\t%v[0-9]+,%v[0-9]+,%v[0-9]+,0} } } */.

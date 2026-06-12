@@ -1,0 +1,150 @@
+# Folder Research: sources/meson/test cases/failing
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 0
+- recursive_file_count: 405
+- direct_child_folder_count: 139
+
+## Direct Files
+
+## Child Folders
+- 1 project not first
+- 10 out of bounds
+- 100 no fallback
+- 101 feature require
+- 102 feature require.bis
+- 103 no build get_external_property
+- 104 enter subdir twice
+- 105 invalid fstring
+- 106 compiler argument checking
+- 107 empty fallback
+- 108 cmake executable dependency
+- 109 allow_fallback with fallback
+- 11 object arithmetic
+- 110 nonsensical bindgen
+- 111 run_target in test
+- 112 run_target in add_install_script
+- 113 pathsep in install_symlink
+- 114 subproject version conflict
+- 115 structured source empty string
+- 116 structured_sources conflicts
+- 117 missing compiler
+- 118 cmake subproject error
+- 119 pkgconfig not relocatable outside prefix
+- 12 string arithmetic
+- 120 subproject sandbox violation
+- 121 override and add_project_dependency
+- 122 targets before add_project_dependency
+- 123 extract from unity
+- 124 generator host binary
+- 125 invalid ast
+- 126 invalid project function
+- 127 utf8 with bom
+- 128 utf8 with bom subdir
+- 129 utf8 with bom options
+- 13 array arithmetic
+- 130 module use inside project decl
+- 131 dub missing dependency
+- 132 java sources in non jar target
+- 133 rust link_language
+- 134 invalid build_subdir
+- 135 cargo toml error
+- 136 cython using implicit c explicitly
+- 137 ~ in meson.build
+- 138 ~ in meson.options
+- 139 ~ in meson.options value
+- 14 invalid option name
+- 15 kwarg before arg
+- 16 same target
+- 17 wrong plusassign
+- 18 target clash
+- 19 version
+- 2 missing file
+- 20 subver
+- 21 assert
+- 22 rel testdir
+- 23 int conversion
+- 24 badlang
+- 25 output subdir
+- 26 noprog use
+- 27 no crossprop
+- 28 nested ternary
+- 29 invalid man extension
+- 3 missing subdir
+- 30 no man extension
+- 31 exe static shared
+- 32 non-root subproject
+- 33 dependency not-required then required
+- 34 project argument after target
+- 35 pkgconfig dependency impossible conditions
+- 36 has function external dependency
+- 37 prefix absolute
+- 38 kwarg assign
+- 39 custom target plainname many inputs
+- 4 missing meson.build
+- 40 custom target outputs not matching install_dirs
+- 41 project name colon
+- 42 abs subdir
+- 43 abspath to srcdir
+- 44 pkgconfig variables reserved
+- 45 pkgconfig variables zero length
+- 46 pkgconfig variables not key value
+- 47 executable comparison
+- 48 inconsistent comparison
+- 49 slashname
+- 5 misplaced option
+- 50 reserved meson prefix
+- 51 or on new line
+- 52 link with executable
+- 53 assign custom target index
+- 54 getoption prefix
+- 55 bad option argument
+- 56 subproj filegrab
+- 57 grab subproj
+- 58 grab sibling
+- 59 string as link target
+- 6 missing incdir
+- 60 dependency not-found and required
+- 61 subproj different versions
+- 62 wrong boost module
+- 63 install_data rename bad size
+- 64 skip only subdir
+- 65 dual override
+- 66 override used
+- 67 run_command unclean exit
+- 68 int literal leading zero
+- 69 configuration immutable
+- 7 go to subproject
+- 70 link with shared module on osx
+- 71 non-ascii in ascii encoded configure file
+- 72 subproj dependency not-found and required
+- 73 unfound run
+- 74 framework dependency with version
+- 75 override exe config
+- 76 gl dependency with version
+- 77 threads dependency with version
+- 78 gtest dependency with version
+- 79 dub library
+- 8 recursive
+- 80 dub executable
+- 81 dub compiler
+- 82 subproj not-found dep
+- 83 invalid configure file
+- 84 kwarg dupe
+- 85 missing pch file
+- 86 pch source different folder
+- 87 unknown config tool
+- 88 custom target install data
+- 89 add dict non string key
+- 9 missing extra file
+- 90 add dict duplicate keys
+- 91 no host get_external_property
+- 92 no native compiler
+- 93 subdir parse error
+- 94 invalid option file
+- 95 no lang
+- 96 no glib-compile-resources
+- 97 number in combo
+- 98 bool in combo
+- 99 compiler no lang

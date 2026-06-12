@@ -1,0 +1,95 @@
+# Folder Research: sources/musl/src/unistd
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 79
+- recursive_file_count: 85
+- direct_child_folder_count: 5
+
+## Direct Files
+- sources/musl/src/unistd/_exit.c
+- sources/musl/src/unistd/access.c
+- sources/musl/src/unistd/acct.c
+- sources/musl/src/unistd/alarm.c
+- sources/musl/src/unistd/chdir.c
+- sources/musl/src/unistd/chown.c
+- sources/musl/src/unistd/close.c
+- sources/musl/src/unistd/ctermid.c
+- sources/musl/src/unistd/dup.c
+- sources/musl/src/unistd/dup2.c
+- sources/musl/src/unistd/dup3.c
+- sources/musl/src/unistd/faccessat.c
+- sources/musl/src/unistd/fchdir.c
+- sources/musl/src/unistd/fchown.c
+- sources/musl/src/unistd/fchownat.c
+- sources/musl/src/unistd/fdatasync.c
+- sources/musl/src/unistd/fsync.c
+- sources/musl/src/unistd/ftruncate.c
+- sources/musl/src/unistd/getcwd.c
+- sources/musl/src/unistd/getegid.c
+- sources/musl/src/unistd/geteuid.c
+- sources/musl/src/unistd/getgid.c
+- sources/musl/src/unistd/getgroups.c
+- sources/musl/src/unistd/gethostname.c
+- sources/musl/src/unistd/getlogin.c
+- sources/musl/src/unistd/getlogin_r.c
+- sources/musl/src/unistd/getpgid.c
+- sources/musl/src/unistd/getpgrp.c
+- sources/musl/src/unistd/getpid.c
+- sources/musl/src/unistd/getppid.c
+- sources/musl/src/unistd/getsid.c
+- sources/musl/src/unistd/getuid.c
+- sources/musl/src/unistd/isatty.c
+- sources/musl/src/unistd/lchown.c
+- sources/musl/src/unistd/link.c
+- sources/musl/src/unistd/linkat.c
+- sources/musl/src/unistd/lseek.c
+- sources/musl/src/unistd/nice.c
+- sources/musl/src/unistd/pause.c
+- sources/musl/src/unistd/pipe.c
+- sources/musl/src/unistd/pipe2.c
+- sources/musl/src/unistd/posix_close.c
+- sources/musl/src/unistd/pread.c
+- sources/musl/src/unistd/preadv.c
+- sources/musl/src/unistd/pwrite.c
+- sources/musl/src/unistd/pwritev.c
+- sources/musl/src/unistd/read.c
+- sources/musl/src/unistd/readlink.c
+- sources/musl/src/unistd/readlinkat.c
+- sources/musl/src/unistd/readv.c
+- sources/musl/src/unistd/renameat.c
+- sources/musl/src/unistd/rmdir.c
+- sources/musl/src/unistd/setegid.c
+- sources/musl/src/unistd/seteuid.c
+- sources/musl/src/unistd/setgid.c
+- sources/musl/src/unistd/setpgid.c
+- sources/musl/src/unistd/setpgrp.c
+- sources/musl/src/unistd/setregid.c
+- sources/musl/src/unistd/setresgid.c
+- sources/musl/src/unistd/setresuid.c
+- sources/musl/src/unistd/setreuid.c
+- sources/musl/src/unistd/setsid.c
+- sources/musl/src/unistd/setuid.c
+- sources/musl/src/unistd/setxid.c
+- sources/musl/src/unistd/sleep.c
+- sources/musl/src/unistd/symlink.c
+- sources/musl/src/unistd/symlinkat.c
+- sources/musl/src/unistd/sync.c
+- sources/musl/src/unistd/tcgetpgrp.c
+- sources/musl/src/unistd/tcsetpgrp.c
+- sources/musl/src/unistd/truncate.c
+- sources/musl/src/unistd/ttyname.c
+- sources/musl/src/unistd/ttyname_r.c
+- sources/musl/src/unistd/ualarm.c
+- sources/musl/src/unistd/unlink.c
+- sources/musl/src/unistd/unlinkat.c
+- sources/musl/src/unistd/usleep.c
+- sources/musl/src/unistd/write.c
+- sources/musl/src/unistd/writev.c
+
+## Child Folders
+- mips
+- mips64
+- mipsn32
+- sh
+- x32

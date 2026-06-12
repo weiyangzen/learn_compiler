@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last-7.c
+
+## Purpose
+This compile-only regression case exercises GCC’s ability to recognize a last-match reduction idiom and lower it through the RVV vectorizer. The logic typically scans a fixed number of elements, updates a `last` variable when a condition holds, and returns that final position.
+
+## Important APIs/data structures
+Macro surface: TYPE.
+
+## Control flow
+The visible control flow is a counted loop with one conditional update to the accumulator that records the last satisfying index or element. The test does not execute; instead, it relies on optimized tree dumps to show a specific extraction/folding artifact. Visible structure counts: 1 loop construct(s), 0 conditional construct(s), 0 `goto` use(s).
+
+## Dependencies
+Includes: extract_last-3.c. Reduction cases depend on the vectorizer recognizing idiomatic scalar recurrences and mapping them to RVV reduction or mask operations.
+
+## Integration points
+The key integration point is the `scan-tree-dump` directive looking for `.LEN_FOLD_EXTRACT_LAST` or related vectorizer markers after compilation with RVV-enabled options.
+
+## Risks
+The idiom is narrow: small source changes can prevent recognition, and backend changes in reduction finalization can silently return the wrong last element even when vectorization still occurs.
+
+## Test/build signals
+3 inline dg directive(s) drive harness mode, target gating, and pattern checks. The file contains explicit dump/assembler expectations for vectorization artifacts or RVV mnemonics. Visible size signals: 8 source lines, 1 loop construct(s), 0 conditional construct(s), 0 attribute marker(s).

@@ -1,0 +1,92 @@
+# Folder Research: sources/cmake/Tests/RunCMake/ctest_test
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 81
+- recursive_file_count: 81
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/ctest_test/CTestTestLoadInvalid-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_test/CTestTestLoadInvalid-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/CTestTestLoadPass-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/CTestTestLoadWait0-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/CTestTestLoadWait1-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/NotRun-result.txt
+- sources/cmake/Tests/RunCMake/ctest_test/NotRun-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_test/NotRun-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/OutputJUnit-check.cmake
+- sources/cmake/Tests/RunCMake/ctest_test/Parallel0-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/Parallel4-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/ParallelBad-result.txt
+- sources/cmake/Tests/RunCMake/ctest_test/ParallelBad-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_test/ParallelEmpty-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/ParallelEnv0-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/ParallelEnv3-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/ParallelEnvBad-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/ParallelEnvEmpty-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/ParallelOmit-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/ResourceLock-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/ctest_test/SerialOrder-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/SkipReturnCode-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestCTestTestCoverageTool-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestChangeId-check.cmake
+- sources/cmake/Tests/RunCMake/ctest_test/TestCompletionStatus-check.cmake
+- sources/cmake/Tests/RunCMake/ctest_test/TestEnvironment-check.cmake
+- sources/cmake/Tests/RunCMake/ctest_test/TestExtraLabels-check.cmake
+- sources/cmake/Tests/RunCMake/ctest_test/TestLoadInvalid-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestLoadInvalid-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestLoadOrder-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestLoadOrder-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestLoadPass-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestLoadWait0-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestLoadWait1-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestMeasurements-check.cmake
+- sources/cmake/Tests/RunCMake/ctest_test/TestOutputSize-check.cmake
+- sources/cmake/Tests/RunCMake/ctest_test/TestOutputTruncation-check.cmake
+- sources/cmake/Tests/RunCMake/ctest_test/TestOutputTruncation_bad-check.cmake
+- sources/cmake/Tests/RunCMake/ctest_test/TestOutputTruncation_bad-result.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestOutputTruncation_bad-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestOutputTruncation_head-check.cmake
+- sources/cmake/Tests/RunCMake/ctest_test/TestOutputTruncation_middle-check.cmake
+- sources/cmake/Tests/RunCMake/ctest_test/TestOutputTruncation_tail-check.cmake
+- sources/cmake/Tests/RunCMake/ctest_test/TestPresetBadFile-result.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestPresetBadFile-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestPresetBadName-result.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestPresetBadName-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestPresetExclude-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestPresetFileInclude-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestPresetInclude-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestPresetOverride-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestQuiet-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestRepeatAfterTimeout-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestRepeatAfterTimeout.cmake
+- sources/cmake/Tests/RunCMake/ctest_test/TestRepeatBad1-result.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestRepeatBad1-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestRepeatBad2-result.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestRepeatBad2-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestRepeatNotRun-result.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestRepeatNotRun-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestRepeatNotRun-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestRepeatNotRun.cmake
+- sources/cmake/Tests/RunCMake/ctest_test/TestRepeatUntilFail-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestRepeatUntilFail.cmake
+- sources/cmake/Tests/RunCMake/ctest_test/TestRepeatUntilPass-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestRepeatUntilPass.cmake
+- sources/cmake/Tests/RunCMake/ctest_test/TestsFromFile-TestList-empty.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestsFromFile-TestList.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestsFromFile-exclude-empty-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestsFromFile-exclude-missing-result.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestsFromFile-exclude-missing-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestsFromFile-exclude-missing-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestsFromFile-exclude-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestsFromFile-include-empty-result.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestsFromFile-include-empty-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestsFromFile-include-missing-result.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestsFromFile-include-missing-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestsFromFile-include-missing-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/TestsFromFile-include-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_test/stop-on-failure-stdout.txt
+
+## Child Folders

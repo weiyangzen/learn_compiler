@@ -1,0 +1,84 @@
+# Folder Research: sources/llvm-project/libcxxabi/test
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 71
+- recursive_file_count: 77
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/llvm-project/libcxxabi/test/CMakeLists.txt
+- sources/llvm-project/libcxxabi/test/DemangleTestCases.inc
+- sources/llvm-project/libcxxabi/test/backtrace_test.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_array_01.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_array_02.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_class_01.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_class_02.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_class_03.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_class_04.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_const_pointer_nullptr.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_function_01.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_function_02.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_function_03.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_in_noexcept.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_member_data_pointer_01.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_member_function_pointer_01.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_member_function_pointer_02.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_member_pointer_nullptr.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_multi_level_pointer.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_null_pointer_to_object_pr64953.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_pointer_nullptr.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_pointer_reference.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_ptr.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_ptr_02.pass.cpp
+- sources/llvm-project/libcxxabi/test/catch_reference_nullptr.pass.cpp
+- sources/llvm-project/libcxxabi/test/cxa_bad_cast.pass.cpp
+- sources/llvm-project/libcxxabi/test/cxa_bad_typeid.pass.cpp
+- sources/llvm-project/libcxxabi/test/cxa_call_terminate.pass.cpp
+- sources/llvm-project/libcxxabi/test/cxa_thread_atexit_test.pass.cpp
+- sources/llvm-project/libcxxabi/test/cxa_vec_new_overflow_PR41395.pass.cpp
+- sources/llvm-project/libcxxabi/test/dynamic_cast.pass.cpp
+- sources/llvm-project/libcxxabi/test/dynamic_cast14.pass.cpp
+- sources/llvm-project/libcxxabi/test/dynamic_cast3.pass.cpp
+- sources/llvm-project/libcxxabi/test/dynamic_cast5.pass.cpp
+- sources/llvm-project/libcxxabi/test/exception_object_alignment.2.pass.cpp
+- sources/llvm-project/libcxxabi/test/exception_object_alignment.pass.cpp
+- sources/llvm-project/libcxxabi/test/forced_unwind1.pass.cpp
+- sources/llvm-project/libcxxabi/test/forced_unwind2.pass.cpp
+- sources/llvm-project/libcxxabi/test/forced_unwind3.pass.cpp
+- sources/llvm-project/libcxxabi/test/forced_unwind4.pass.cpp
+- sources/llvm-project/libcxxabi/test/guard_test_basic.pass.cpp
+- sources/llvm-project/libcxxabi/test/guard_threaded_test.pass.cpp
+- sources/llvm-project/libcxxabi/test/incomplete_type.sh.cpp
+- sources/llvm-project/libcxxabi/test/inherited_exception.pass.cpp
+- sources/llvm-project/libcxxabi/test/lit.cfg.py
+- sources/llvm-project/libcxxabi/test/namespace.compile.pass.cpp
+- sources/llvm-project/libcxxabi/test/noexception1.pass.cpp
+- sources/llvm-project/libcxxabi/test/noexception2.pass.cpp
+- sources/llvm-project/libcxxabi/test/noexception3.pass.cpp
+- sources/llvm-project/libcxxabi/test/noexception4.pass.cpp
+- sources/llvm-project/libcxxabi/test/test_aux_runtime.pass.cpp
+- sources/llvm-project/libcxxabi/test/test_aux_runtime_op_array_new.pass.cpp
+- sources/llvm-project/libcxxabi/test/test_demangle.pass.cpp
+- sources/llvm-project/libcxxabi/test/test_exception_address_alignment.pass.cpp
+- sources/llvm-project/libcxxabi/test/test_exception_storage.pass.cpp
+- sources/llvm-project/libcxxabi/test/test_exception_storage.threads.pass.cpp
+- sources/llvm-project/libcxxabi/test/test_fallback_malloc.pass.cpp
+- sources/llvm-project/libcxxabi/test/test_guard.pass.cpp
+- sources/llvm-project/libcxxabi/test/test_vector1.pass.cpp
+- sources/llvm-project/libcxxabi/test/test_vector2.pass.cpp
+- sources/llvm-project/libcxxabi/test/test_vector3.pass.cpp
+- sources/llvm-project/libcxxabi/test/thread_local_destruction_order.pass.cpp
+- sources/llvm-project/libcxxabi/test/uncaught_exception.pass.cpp
+- sources/llvm-project/libcxxabi/test/uncaught_exceptions.pass.cpp
+- sources/llvm-project/libcxxabi/test/unittest_demangle.pass.cpp
+- sources/llvm-project/libcxxabi/test/unwind_01.pass.cpp
+- sources/llvm-project/libcxxabi/test/unwind_02.pass.cpp
+- sources/llvm-project/libcxxabi/test/unwind_03.pass.cpp
+- sources/llvm-project/libcxxabi/test/unwind_04.pass.cpp
+- sources/llvm-project/libcxxabi/test/unwind_05.pass.cpp
+- sources/llvm-project/libcxxabi/test/unwind_06.pass.cpp
+
+## Child Folders
+- native
+- support

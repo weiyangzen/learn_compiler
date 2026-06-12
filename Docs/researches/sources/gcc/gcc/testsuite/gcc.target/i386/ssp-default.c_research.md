@@ -1,0 +1,30 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/i386/ssp-default.c
+
+## Purpose
+`sources/gcc/gcc/testsuite/gcc.target/i386/ssp-default.c` is a run-time `stack protector` regression test built around `ssp-default`. It executes intrinsic-driven vector or scalar operations and aborts if the observed result diverges from the expected software model.
+
+## Important APIs/Data Structures
+- Functions present: __stack_chk_fail, main.
+
+## Control Flow
+The test follows a straight-line harness style: initialize inputs, invoke the intrinsic wrapper/helper, compare against a scalar expectation, and abort on mismatch. The source uses 1 loop construct(s) to sweep multiple vectors, lanes, or randomized inputs.
+
+## Dependencies
+- Headers included directly: <stdlib.h>.
+- `dg-options`: none.
+- `dg-require-effective-target`: fstack_protector_enabled.
+- External integration is through the GCC testsuite/DejaGnu driver rather than project-local runtime libraries.
+
+## Integration Points
+The main integration target is GCC's i386/x86 backend, especially how it lowers `stack protector` source patterns under the file's fixed options. For runtime cases, the integration boundary is the host feature gate plus intrinsic lowering into executable instructions that preserve the scalar reference model.
+
+## Risks
+- Runtime intrinsic tests can fail because of host-feature gating, alignment assumptions, or exact floating-point lane comparisons.
+- Stack/guard tests are sensitive to ABI defaults, prologue generation, and platform-specific protector configuration.
+
+## Test/Build Signals
+- `dg-do`: run { target native.
+- `dg-options`: none.
+- `dg-require-effective-target`: fstack_protector_enabled.
+- Scan directives: assembler=0, assembler-times=0, assembler-not=0, tree=0, tree-times=0, tree-not=0, rtl=0, rtl-times=0, rtl-not=0, function-bodies=0.
+- Diagnostic expectations: warnings=0, errors=0.

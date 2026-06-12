@@ -1,0 +1,107 @@
+# Folder Research: sources/linux/drivers/dma
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 77
+- recursive_file_count: 246
+- direct_child_folder_count: 19
+
+## Direct Files
+- sources/linux/drivers/dma/Kconfig
+- sources/linux/drivers/dma/Makefile
+- sources/linux/drivers/dma/acpi-dma.c
+- sources/linux/drivers/dma/altera-msgdma.c
+- sources/linux/drivers/dma/amba-pl08x.c
+- sources/linux/drivers/dma/apple-admac.c
+- sources/linux/drivers/dma/arm-dma350.c
+- sources/linux/drivers/dma/at_hdmac.c
+- sources/linux/drivers/dma/at_xdmac.c
+- sources/linux/drivers/dma/bcm-sba-raid.c
+- sources/linux/drivers/dma/bcm2835-dma.c
+- sources/linux/drivers/dma/cv1800b-dmamux.c
+- sources/linux/drivers/dma/dma-axi-dmac.c
+- sources/linux/drivers/dma/dma-jz4780.c
+- sources/linux/drivers/dma/dmaengine.c
+- sources/linux/drivers/dma/dmaengine.h
+- sources/linux/drivers/dma/dmatest.c
+- sources/linux/drivers/dma/ep93xx_dma.c
+- sources/linux/drivers/dma/fsl-edma-common.c
+- sources/linux/drivers/dma/fsl-edma-common.h
+- sources/linux/drivers/dma/fsl-edma-main.c
+- sources/linux/drivers/dma/fsl-edma-trace.c
+- sources/linux/drivers/dma/fsl-edma-trace.h
+- sources/linux/drivers/dma/fsl-qdma.c
+- sources/linux/drivers/dma/fsl_raid.c
+- sources/linux/drivers/dma/fsl_raid.h
+- sources/linux/drivers/dma/fsldma.c
+- sources/linux/drivers/dma/fsldma.h
+- sources/linux/drivers/dma/hisi_dma.c
+- sources/linux/drivers/dma/idma64.c
+- sources/linux/drivers/dma/idma64.h
+- sources/linux/drivers/dma/img-mdc-dma.c
+- sources/linux/drivers/dma/imx-dma.c
+- sources/linux/drivers/dma/imx-sdma.c
+- sources/linux/drivers/dma/k3dma.c
+- sources/linux/drivers/dma/lpc18xx-dmamux.c
+- sources/linux/drivers/dma/lpc32xx-dmamux.c
+- sources/linux/drivers/dma/mcf-edma-main.c
+- sources/linux/drivers/dma/milbeaut-hdmac.c
+- sources/linux/drivers/dma/milbeaut-xdmac.c
+- sources/linux/drivers/dma/mmp_pdma.c
+- sources/linux/drivers/dma/mmp_tdma.c
+- sources/linux/drivers/dma/moxart-dma.c
+- sources/linux/drivers/dma/mpc512x_dma.c
+- sources/linux/drivers/dma/mv_xor.c
+- sources/linux/drivers/dma/mv_xor.h
+- sources/linux/drivers/dma/mv_xor_v2.c
+- sources/linux/drivers/dma/mxs-dma.c
+- sources/linux/drivers/dma/nbpfaxi.c
+- sources/linux/drivers/dma/of-dma.c
+- sources/linux/drivers/dma/owl-dma.c
+- sources/linux/drivers/dma/pch_dma.c
+- sources/linux/drivers/dma/pl330.c
+- sources/linux/drivers/dma/plx_dma.c
+- sources/linux/drivers/dma/pxa_dma.c
+- sources/linux/drivers/dma/sa11x0-dma.c
+- sources/linux/drivers/dma/sprd-dma.c
+- sources/linux/drivers/dma/st_fdma.c
+- sources/linux/drivers/dma/st_fdma.h
+- sources/linux/drivers/dma/ste_dma40.c
+- sources/linux/drivers/dma/ste_dma40.h
+- sources/linux/drivers/dma/ste_dma40_ll.c
+- sources/linux/drivers/dma/ste_dma40_ll.h
+- sources/linux/drivers/dma/sun4i-dma.c
+- sources/linux/drivers/dma/sun6i-dma.c
+- sources/linux/drivers/dma/switchtec_dma.c
+- sources/linux/drivers/dma/tegra186-gpc-dma.c
+- sources/linux/drivers/dma/tegra20-apb-dma.c
+- sources/linux/drivers/dma/tegra210-adma.c
+- sources/linux/drivers/dma/timb_dma.c
+- sources/linux/drivers/dma/txx9dmac.c
+- sources/linux/drivers/dma/txx9dmac.h
+- sources/linux/drivers/dma/uniphier-mdmac.c
+- sources/linux/drivers/dma/uniphier-xdmac.c
+- sources/linux/drivers/dma/virt-dma.c
+- sources/linux/drivers/dma/virt-dma.h
+- sources/linux/drivers/dma/xgene-dma.c
+
+## Child Folders
+- amd
+- bestcomm
+- dw
+- dw-axi-dmac
+- dw-edma
+- fsl-dpaa2-qdma
+- hsu
+- idxd
+- ioat
+- lgm
+- loongson
+- mediatek
+- ppc4xx
+- qcom
+- sf-pdma
+- sh
+- stm32
+- ti
+- xilinx

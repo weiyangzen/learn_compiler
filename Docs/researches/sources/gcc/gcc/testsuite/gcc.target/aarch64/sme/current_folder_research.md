@@ -1,0 +1,103 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.target/aarch64/sme
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 91
+- recursive_file_count: 220
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/arm_neon_1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/arm_neon_2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/arm_neon_3.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/call_sm_switch_1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/call_sm_switch_10.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/call_sm_switch_11.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/call_sm_switch_11_nosve.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/call_sm_switch_1_nosve.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/call_sm_switch_2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/call_sm_switch_3.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/call_sm_switch_3_nosve.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/call_sm_switch_4.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/call_sm_switch_5.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/call_sm_switch_5_scp.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/call_sm_switch_6.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/call_sm_switch_7.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/call_sm_switch_8.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/call_sm_switch_9.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/clamp_1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/clamp_2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/clamp_3.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/clamp_4.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/clamp_5.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/inlining_1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/inlining_10.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/inlining_11.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/inlining_12.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/inlining_13.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/inlining_14.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/inlining_15.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/inlining_2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/inlining_3.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/inlining_4.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/inlining_5.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/inlining_6.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/inlining_7.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/inlining_8.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/inlining_9.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/keyword_macros_1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/locally_streaming_1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/locally_streaming_1_nosve.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/locally_streaming_1_scp.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/locally_streaming_1_ts.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/locally_streaming_2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/locally_streaming_3.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/locally_streaming_4.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/nonlocal_goto_1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/nonlocal_goto_2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/nonlocal_goto_3.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/nonlocal_goto_4.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/nonlocal_goto_5.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/nonlocal_goto_6.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/nonlocal_goto_7.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/pr121028.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/pr121414_1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/sibcall_1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/sibcall_2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/sibcall_3.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/sibcall_4.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/sibcall_5.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/sibcall_6.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/sibcall_6_scp.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/sibcall_7.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/sibcall_7_ts.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/sibcall_8.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/sibcall_9.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/sme-shrinkwrap.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/streaming_mode_1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/streaming_mode_2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/streaming_mode_3.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/streaming_mode_4.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/strided_1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/strided_2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/vect-dotprod-twoway.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/za_state_1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/za_state_2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/za_state_3.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/za_state_4.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/za_state_4_scp.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/za_state_5.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/za_state_5_scp.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/za_state_6.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/za_state_7.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/za_state_8.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/zt0_state_1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/zt0_state_2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/zt0_state_3.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/zt0_state_4.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/zt0_state_5.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/zt0_state_6.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/sme/zt0_state_8.c
+
+## Child Folders
+- acle-asm

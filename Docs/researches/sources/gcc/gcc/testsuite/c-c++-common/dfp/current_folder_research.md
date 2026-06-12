@@ -1,0 +1,94 @@
+# Folder Research: sources/gcc/gcc/testsuite/c-c++-common/dfp
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 83
+- recursive_file_count: 83
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/call-by-value.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/cast.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/compare-eq-const.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/compare-eq-d128.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/compare-eq-d32.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/compare-eq-d64.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/compare-eq-dfp.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/compare-eq.h
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/compare-rel-const.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/compare-rel-d128.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/compare-rel-d32.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/compare-rel-d64.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/compare-rel-dfp.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/compare-rel.h
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/compare-special-d128.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/compare-special-d32.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/compare-special-d64.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/compare-special.h
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/constants-zero.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-bfp-10.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-bfp-11.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-bfp-12.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-bfp-13.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-bfp-14.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-bfp-2.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-bfp-3.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-bfp-4.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-bfp-5.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-bfp-6.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-bfp-7.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-bfp-8.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-bfp-9.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-bfp-fold.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-bfp.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-dfp-2.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-dfp-fold-2.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-dfp-fold.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-dfp.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-int-fold.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-int-max-fold.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-int-max.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-int-saturate.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert-int.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/convert.h
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/dfp-dbg.h
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/func-array.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/func-deref.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/func-mixed.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/func-pointer.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/func-scalar.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/func-struct.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/func-vararg-alternate-d128-2.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/func-vararg-alternate-d128.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/func-vararg-alternate-d32.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/func-vararg-alternate-d64.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/func-vararg-alternate.h
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/func-vararg-dfp.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/func-vararg-mixed.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/func-vararg-size0.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/inf-1.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/loop-index.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/modes.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/nan-1.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/nan-2.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/operator-arith-fold.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/operator-assignment.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/operator-comma.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/operator-cond.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/operator-logical.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/operator-unary.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/pr31385.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/pr33466.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/pr35620.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/pr36800.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/pr39034.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/pr39035.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/pr39902.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/pr39986.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/signbit-1.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/signbit-2.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/struct-layout-1.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/usual-arith-conv-const.c
+- sources/gcc/gcc/testsuite/c-c++-common/dfp/usual-arith-conv.c
+
+## Child Folders

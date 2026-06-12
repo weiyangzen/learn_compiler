@@ -1,0 +1,37 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/aarch64/sme2/acle-asm/ldnt1_s8_x2.c
+
+## Purpose
+
+This file is a GCC AArch64 SME2 ACLE code-generation test for non-temporal tuple loads of signed 8-bit elements. It validates the typed and overloaded `svldnt1` entry points such as `svldnt1_s8_x2, svldnt1_x2, svldnt1_vnum_s8_x2, svldnt1_vnum_x2` against the `ldnt1b` instruction form for x2 tuple results.
+
+## Important APIs/Data Structures
+
+Macro entry points: `TEST_LOAD_COUNT`.
+
+ACLE intrinsics used: `svldnt1_s8_x2`, `svldnt1_x2`, `svcntb`, `svldnt1_vnum_s8_x2`, `svldnt1_vnum_x2`.
+
+Primary vector/scalar types referenced: `svint8x2_t`, `int8_t`.
+
+Representative generated test wrappers: `ldnt1_s8_base`, `ldnt1_s8_index`, `ldnt1_s8_1`, `ldnt1_s8_2`, `ldnt1_s8_14`, `ldnt1_s8_16` ...
+
+## Control Flow
+
+The file expands into 26 independent test wrappers via `TEST_LOAD_COUNT`. Each wrapper performs one `svldnt1` or `svldnt1_vnum` call and immediately returns, so there are no loops or branches. The cases sweep base addressing, register-indexed addressing, positive and negative VL-scaled offsets, register-allocation pressure on destinations like `z17`/`z22`/`z28`, and predicate aliases such as `pn0`, `pn7`, and `pn15`.
+
+## Dependencies
+
+Header dependency: `test_sme2_acle.h` provides the macro scaffolding and ACLE declarations consumed by this source.
+
+## Integration Points
+
+Integration points are the AArch64 SME2 ACLE front end, overload resolution between typed and generic `svldnt1` entry points, and the backend patterns that turn VL-scaled pointer arithmetic into `ldnt1*` addressing modes. The inline regex comments are consumed by the testsuite harness to match emitted assembly.
+
+## Risks
+
+The test is sensitive to backend address canonicalization and tuple register allocation. Small codegen changes can still be valid if they preserve the allowed regex alternatives, but a missed `incb`/`decb`/`addvl` fold, wrong VL scaling, or mismatch between typed and overloaded intrinsics would break the intended coverage.
+
+## Test/Build Signals
+
+Assembly is validated against these mnemonics or helpers: `ldnt1b`, `ret`, `incb`, `decb`, `addvl`, `mov`.
+
+The file contributes 26 wrapper test case(s): `ldnt1_s8_base`, `ldnt1_s8_index`, `ldnt1_s8_1`, `ldnt1_s8_2`, `ldnt1_s8_14`, `ldnt1_s8_16`, `ldnt1_s8_m1`, `ldnt1_s8_m2` ...

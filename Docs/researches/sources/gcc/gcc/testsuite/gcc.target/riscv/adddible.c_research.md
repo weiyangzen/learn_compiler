@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/riscv/adddible.c
+
+## Purpose
+`sources/gcc/gcc/testsuite/gcc.target/riscv/adddible.c` is a compile-only `riscv` regression that locks down target attribute handling around mode, DI. The source is intentionally minimal so DejaGNU can recognize a specific assembly or dump pattern with little ambiguity.
+
+## Important APIs/data structures
+Defined functions: adddile. Typedefs present: int_t. Attributes under test: mode, DI.
+
+## Control flow
+The file contains 1 function definition(s), 0 loop(s), 0 branch site(s), and 1 `return` statement(s). Observable success is checked externally through scan patterns such as \\s(?:bge|bgt|ble|blt)\\s, \\s(?:sgt|slt)\\s, \\s(?:seqz|snez)\\s, Conversion succeeded on pass \[0-9\]+\\., and 2 more.
+
+## Dependencies
+Primary compiler flags: -march=rv64gc -mtune=sifive-5-series -mbranch-cost=3 -mmovcc -fdump-rtl-ce1. Effective-target guards: /* { dg-require-effective-target rv64 } */. Skip conditions narrow supported environments: /* { dg-skip-if "" { *-*-* } { "-O0" "-Og" "-Os" "-Oz" } } */.
+
+## Integration points
+The main integration point is the GCC testsuite harness, where `dg-do`, option directives, and final scans define how the source is compiled and what observable behavior counts as success. GCC's attribute parser and target hooks are part of the contract because the testcase depends on stable handling of mode, DI. DejaGNU's post-compile scan stage is essential because emitted assembly or dump structure is the interface being pinned down.
+
+## Risks
+Assembler regex assertions are brittle: harmless changes in mnemonic spelling, scheduling, or register allocation can fail the test without changing semantics. Dump-based expectations depend on optimizer and RTL canonicalization details, so valid internal reshaping can trigger false regressions. Attribute-driven cases can become fragile when target defaults or attribute merging rules evolve, because both acceptance and emitted code may shift together.
+
+## Test/build signals
+`dg-do` modes: compile. Key option strings: -march=rv64gc -mtune=sifive-5-series -mbranch-cost=3 -mmovcc -fdump-rtl-ce1. `dg-final` assertions: 5 total. Representative scan patterns: Conversion succeeded on pass \[0-9\]+\\., ce1, if-conversion succeeded through, \\s(?:bge|bgt|ble|blt)\\s, \\s(?:sgt|slt)\\s, \\s(?:seqz|snez)\\s. Additional harness gates: 2 directive(s).

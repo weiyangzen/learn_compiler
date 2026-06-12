@@ -1,0 +1,89 @@
+# Folder Research: sources/llvm-project/libclc/clc/lib/generic/math
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 78
+- recursive_file_count: 78
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_acos.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_acosh.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_acospi.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_asin.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_asinh.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_asinpi.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_atan.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_atan2.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_atan2pi.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_atan_helpers.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_atanh.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_atanpi.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_cbrt.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_cos.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_cosh.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_cospi.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_div_cr.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_div_fast.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_ep.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_erf.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_erfc.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_exp.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_exp10.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_exp2.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_exp_helper.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_expm1.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_fdim.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_flush_if_daz.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_fract.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_frexp.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_frexp_builtin.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_frexp_exp.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_get_twobypi_bits.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_half_divide.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_half_recip.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_hypot.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_ilogb.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_lgamma.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_lgamma_r.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_lgamma_r_stret.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_log1p.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_log_base.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_logb.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_mad.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_maxmag.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_minmag.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_modf.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_nan.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_native_divide.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_native_exp10.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_native_powr.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_native_recip.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_native_rsqrt.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_native_tan.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_nextafter.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_nextdown.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_nextup.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_pow_base.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_recip_fast.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_remainder.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_remquo.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_remquo_stret.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_rsqrt.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_sin.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_sincos.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_sincos_helpers.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_sincos_helpers_fp16.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_sincos_helpers_fp64.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_sincospi.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_sinh.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_sinpi.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_sqrt.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_sqrt_cr.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_tan.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_tanh.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_tanpi.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_tgamma.inc
+- sources/llvm-project/libclc/clc/lib/generic/math/clc_trigpi_helpers.inc
+
+## Child Folders

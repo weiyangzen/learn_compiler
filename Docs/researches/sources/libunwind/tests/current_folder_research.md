@@ -1,0 +1,93 @@
+# Folder Research: sources/libunwind/tests
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 82
+- recursive_file_count: 82
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/libunwind/tests/Garm64-test-sve-signal.c
+- sources/libunwind/tests/Gia64-test-nat.c
+- sources/libunwind/tests/Gia64-test-rbs.c
+- sources/libunwind/tests/Gia64-test-readonly.c
+- sources/libunwind/tests/Gia64-test-stack.c
+- sources/libunwind/tests/Gperf-simple.c
+- sources/libunwind/tests/Gperf-trace.c
+- sources/libunwind/tests/Gtest-bt.c
+- sources/libunwind/tests/Gtest-concurrent.c
+- sources/libunwind/tests/Gtest-dyn1.c
+- sources/libunwind/tests/Gtest-exc.c
+- sources/libunwind/tests/Gtest-init.cxx
+- sources/libunwind/tests/Gtest-nomalloc.c
+- sources/libunwind/tests/Gtest-resume-sig-rt.c
+- sources/libunwind/tests/Gtest-resume-sig.c
+- sources/libunwind/tests/Gtest-trace.c
+- sources/libunwind/tests/Gx64-test-dwarf-expressions.c
+- sources/libunwind/tests/Larm64-test-sve-signal.c
+- sources/libunwind/tests/Lia64-test-nat.c
+- sources/libunwind/tests/Lia64-test-rbs.c
+- sources/libunwind/tests/Lia64-test-readonly.c
+- sources/libunwind/tests/Lia64-test-stack.c
+- sources/libunwind/tests/Lperf-simple.c
+- sources/libunwind/tests/Lperf-trace.c
+- sources/libunwind/tests/Lrs-race.c
+- sources/libunwind/tests/Ltest-bt.c
+- sources/libunwind/tests/Ltest-concurrent.c
+- sources/libunwind/tests/Ltest-cxx-exceptions.cxx
+- sources/libunwind/tests/Ltest-dyn1.c
+- sources/libunwind/tests/Ltest-exc.c
+- sources/libunwind/tests/Ltest-init-local-signal-lib.c
+- sources/libunwind/tests/Ltest-init-local-signal.c
+- sources/libunwind/tests/Ltest-init.cxx
+- sources/libunwind/tests/Ltest-mem-validate.c
+- sources/libunwind/tests/Ltest-nocalloc.c
+- sources/libunwind/tests/Ltest-nomalloc.c
+- sources/libunwind/tests/Ltest-resume-sig-rt.c
+- sources/libunwind/tests/Ltest-resume-sig.c
+- sources/libunwind/tests/Ltest-trace.c
+- sources/libunwind/tests/Ltest-varargs.c
+- sources/libunwind/tests/Lx64-test-dwarf-expressions.c
+- sources/libunwind/tests/Makefile.am
+- sources/libunwind/tests/crasher.c
+- sources/libunwind/tests/flush-cache.S
+- sources/libunwind/tests/flush-cache.h
+- sources/libunwind/tests/forker.c
+- sources/libunwind/tests/ia64-dyn-asm.S
+- sources/libunwind/tests/ia64-test-dyn1.c
+- sources/libunwind/tests/ia64-test-nat-asm.S
+- sources/libunwind/tests/ia64-test-rbs-asm.S
+- sources/libunwind/tests/ia64-test-rbs.h
+- sources/libunwind/tests/ia64-test-readonly-asm.S
+- sources/libunwind/tests/ia64-test-setjmp.c
+- sources/libunwind/tests/ia64-test-sig.c
+- sources/libunwind/tests/ia64-test-stack-asm.S
+- sources/libunwind/tests/ia64-test-stack.h
+- sources/libunwind/tests/ident.c
+- sources/libunwind/tests/mapper.c
+- sources/libunwind/tests/perf-startup
+- sources/libunwind/tests/ppc64-test-altivec-utils.c
+- sources/libunwind/tests/ppc64-test-altivec.c
+- sources/libunwind/tests/run-check-namespace
+- sources/libunwind/tests/run-coredump-unwind
+- sources/libunwind/tests/run-coredump-unwind-mdi
+- sources/libunwind/tests/run-ia64-test-dyn1
+- sources/libunwind/tests/run-ptrace-mapper
+- sources/libunwind/tests/run-ptrace-misc
+- sources/libunwind/tests/test-async-sig.c
+- sources/libunwind/tests/test-coredump-unwind.c
+- sources/libunwind/tests/test-flush-cache.c
+- sources/libunwind/tests/test-init-remote.c
+- sources/libunwind/tests/test-mem.c
+- sources/libunwind/tests/test-proc-info.c
+- sources/libunwind/tests/test-ptrace-misc.c
+- sources/libunwind/tests/test-ptrace.c
+- sources/libunwind/tests/test-reg-state.c
+- sources/libunwind/tests/test-setjmp.c
+- sources/libunwind/tests/test-static-link-gen.c
+- sources/libunwind/tests/test-static-link-loc.c
+- sources/libunwind/tests/test-strerror.c
+- sources/libunwind/tests/x64-test-dwarf-expressions.S
+- sources/libunwind/tests/x64-unwind-badjmp-signal-frame.c
+
+## Child Folders

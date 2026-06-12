@@ -1,0 +1,109 @@
+# Folder Research: sources/linux/drivers/acpi
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 89
+- recursive_file_count: 358
+- direct_child_folder_count: 9
+
+## Direct Files
+- sources/linux/drivers/acpi/Kconfig
+- sources/linux/drivers/acpi/Makefile
+- sources/linux/drivers/acpi/ac.c
+- sources/linux/drivers/acpi/acpi_adxl.c
+- sources/linux/drivers/acpi/acpi_apd.c
+- sources/linux/drivers/acpi/acpi_configfs.c
+- sources/linux/drivers/acpi/acpi_dbg.c
+- sources/linux/drivers/acpi/acpi_extlog.c
+- sources/linux/drivers/acpi/acpi_ffh.c
+- sources/linux/drivers/acpi/acpi_fpdt.c
+- sources/linux/drivers/acpi/acpi_ipmi.c
+- sources/linux/drivers/acpi/acpi_lpat.c
+- sources/linux/drivers/acpi/acpi_lpit.c
+- sources/linux/drivers/acpi/acpi_memhotplug.c
+- sources/linux/drivers/acpi/acpi_mrrm.c
+- sources/linux/drivers/acpi/acpi_pad.c
+- sources/linux/drivers/acpi/acpi_pcc.c
+- sources/linux/drivers/acpi/acpi_platform.c
+- sources/linux/drivers/acpi/acpi_pnp.c
+- sources/linux/drivers/acpi/acpi_processor.c
+- sources/linux/drivers/acpi/acpi_tad.c
+- sources/linux/drivers/acpi/acpi_video.c
+- sources/linux/drivers/acpi/acpi_watchdog.c
+- sources/linux/drivers/acpi/battery.c
+- sources/linux/drivers/acpi/bgrt.c
+- sources/linux/drivers/acpi/bus.c
+- sources/linux/drivers/acpi/button.c
+- sources/linux/drivers/acpi/container.c
+- sources/linux/drivers/acpi/cppc_acpi.c
+- sources/linux/drivers/acpi/debugfs.c
+- sources/linux/drivers/acpi/device_pm.c
+- sources/linux/drivers/acpi/device_sysfs.c
+- sources/linux/drivers/acpi/dock.c
+- sources/linux/drivers/acpi/ec.c
+- sources/linux/drivers/acpi/ec_sys.c
+- sources/linux/drivers/acpi/event.c
+- sources/linux/drivers/acpi/evged.c
+- sources/linux/drivers/acpi/fan.h
+- sources/linux/drivers/acpi/fan_attr.c
+- sources/linux/drivers/acpi/fan_core.c
+- sources/linux/drivers/acpi/fan_hwmon.c
+- sources/linux/drivers/acpi/glue.c
+- sources/linux/drivers/acpi/hed.c
+- sources/linux/drivers/acpi/internal.h
+- sources/linux/drivers/acpi/ioapic.c
+- sources/linux/drivers/acpi/irq.c
+- sources/linux/drivers/acpi/mipi-disco-img.c
+- sources/linux/drivers/acpi/nhlt.c
+- sources/linux/drivers/acpi/nvs.c
+- sources/linux/drivers/acpi/osi.c
+- sources/linux/drivers/acpi/osl.c
+- sources/linux/drivers/acpi/pci_irq.c
+- sources/linux/drivers/acpi/pci_link.c
+- sources/linux/drivers/acpi/pci_mcfg.c
+- sources/linux/drivers/acpi/pci_root.c
+- sources/linux/drivers/acpi/pci_slot.c
+- sources/linux/drivers/acpi/pfr_telemetry.c
+- sources/linux/drivers/acpi/pfr_update.c
+- sources/linux/drivers/acpi/platform_profile.c
+- sources/linux/drivers/acpi/power.c
+- sources/linux/drivers/acpi/pptt.c
+- sources/linux/drivers/acpi/prmt.c
+- sources/linux/drivers/acpi/proc.c
+- sources/linux/drivers/acpi/processor_core.c
+- sources/linux/drivers/acpi/processor_driver.c
+- sources/linux/drivers/acpi/processor_idle.c
+- sources/linux/drivers/acpi/processor_pdc.c
+- sources/linux/drivers/acpi/processor_perflib.c
+- sources/linux/drivers/acpi/processor_thermal.c
+- sources/linux/drivers/acpi/processor_throttling.c
+- sources/linux/drivers/acpi/property.c
+- sources/linux/drivers/acpi/reboot.c
+- sources/linux/drivers/acpi/resource.c
+- sources/linux/drivers/acpi/sbs.c
+- sources/linux/drivers/acpi/sbshc.c
+- sources/linux/drivers/acpi/sbshc.h
+- sources/linux/drivers/acpi/scan.c
+- sources/linux/drivers/acpi/sleep.c
+- sources/linux/drivers/acpi/sleep.h
+- sources/linux/drivers/acpi/spcr.c
+- sources/linux/drivers/acpi/sysfs.c
+- sources/linux/drivers/acpi/tables.c
+- sources/linux/drivers/acpi/thermal.c
+- sources/linux/drivers/acpi/thermal_lib.c
+- sources/linux/drivers/acpi/tiny-power-button.c
+- sources/linux/drivers/acpi/utils.c
+- sources/linux/drivers/acpi/video_detect.c
+- sources/linux/drivers/acpi/viot.c
+- sources/linux/drivers/acpi/wakeup.c
+
+## Child Folders
+- acpica
+- apei
+- arm64
+- dptf
+- nfit
+- numa
+- pmic
+- riscv
+- x86

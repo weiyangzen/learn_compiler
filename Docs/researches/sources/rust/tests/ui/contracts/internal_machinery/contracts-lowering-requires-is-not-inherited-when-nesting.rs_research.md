@@ -1,0 +1,28 @@
+# Research: sources/rust/tests/ui/contracts/internal_machinery/contracts-lowering-requires-is-not-inherited-when-nesting.rs
+
+## Purpose
+This UI test provides contracts feature UI coverage for contracts lowering requires is not inherited when nesting. It is structured as UI compile behavior with implicit expectation file, so its value is in preserving the compiler behavior, diagnostics, or runtime result encoded by the source and its test directives.
+
+## Important APIs/data structures
+- Declared items: `fn outer`, `fn main`, `struct Outer`.
+- Notable attributes/features: none declared in this source.
+- Test expectation surface: `UI compile behavior with implicit expectation file` with 0 inline diagnostic marker(s).
+
+## Control flow
+- Relevant execution/checking paths: `main` entry point.
+- `main` is the local entry point used by run-pass tests or as a compact context for compile-time diagnostics.
+
+## Dependencies
+- `#![feature(contracts_internals)]`
+
+## Integration points
+- Runs as an individual Rust UI test source under the compiler test suite.
+- Exercises parser, feature gating, AST/lowering, and runtime-check machinery for contract attributes.
+
+## Risks
+- Contract tests depend on experimental attribute parsing/lowering; feature gate churn can change both acceptance and diagnostics.
+
+## Test/build signals
+- Expected mode: UI compile behavior with implicit expectation file.
+- No inline `//~` diagnostic markers were detected in the source body.
+- Primary build signal is the Rust UI test harness compiling this file and comparing generated output with checked-in expectations.

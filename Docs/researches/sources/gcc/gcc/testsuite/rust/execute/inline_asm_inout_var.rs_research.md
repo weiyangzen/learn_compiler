@@ -1,0 +1,35 @@
+# Research: sources/gcc/gcc/testsuite/rust/execute/inline_asm_inout_var.rs
+
+## Purpose
+This execute test uses `inline_asm_inout_var.rs` to lock down unsafe features, intrinsics, or low-level operations. The source comment highlights the intent directly: `inout` can also move values to different places.
+
+## Important APIs/data structures
+- Callable items or macros defined here: printf, main, asm.
+- Crate or item attributes present in the file: feature, no_core, rustc_builtin_macro.
+- Feature gates enabled in this testcase: no_core, rustc_attrs.
+- Foreign-interface surface touched by the file: extern ABIs C.
+- Local bindings carrying the observable state in the test body: y, x.
+
+## Control flow
+- The compiler first parses crate attributes, item declarations, and any inline DejaGnu expectations before running the relevant frontend checks.
+- For execute tests, runtime control reaches observable results through FFI printing.
+
+## Dependencies
+- Rust feature gates enabled here: no_core, rustc_attrs.
+- Rust attributes shaping the compilation environment: feature, no_core, rustc_builtin_macro.
+- DejaGnu directives embedded in comments drive the harness contract: /* { dg-do run { target x86_64*-*-* } } */, /* { dg-output "Value is: 5\r*\n" } */.
+- The executable path depends on a C ABI `printf` declaration rather than on the Rust standard library.
+
+## Integration points
+- The file integrates into the GCC Rust testsuite as a `execute test`, so its pass/fail result feeds DejaGnu rather than Cargo.
+- Execute cases integrate frontend correctness with runtime behavior by compiling a tiny program and comparing stdout or process status against `dg-output` expectations.
+- Entry points or helper items exposed to the harness include printf, main, asm.
+
+## Risks
+- Small tests like this are brittle to diagnostic wording and span changes, so frontend improvements can require synchronized testcase updates even when semantics stay correct.
+- Feature-gated or `no_core` scaffolding can age poorly if gccrs changes bootstrap assumptions or stabilizes previously gated behavior.
+- Runtime-oriented tests can hide platform sensitivity in ABI details, stdout formatting, or inline assembly constraints.
+
+## Test/build signals
+- Harness mode signals: dg-do: run { target x86_64*-*-*.
+- Runtime output expectations: dg-output: Value is: 5\r*\n.

@@ -1,0 +1,35 @@
+# Research: sources/rust/tests/run-make/pass-linker-flags/attribute.rs
+
+## Purpose
+
+`sources/rust/tests/run-make/pass-linker-flags/attribute.rs` is a Rust executable fixture used by the `pass-linker-flags` run-make case, a run-make regression test for pass linker flags. Its job is to provide the Rust crate, executable entry point, exported symbol, or dependency edge that the local `rmake.rs` builds and validates.
+
+## Important APIs/Data Structures
+
+- Crate-level attributes: `feature(link_arg_attribute)`.
+- Functions/entry points: `main`.
+- Native link attributes: `kind = "static", name = "l1"`, `kind = "link-arg", name = "a1"`, `kind = "static", name = "l2"`, `kind = "link-arg", name = "a2"`, `kind = "dylib", name = "d1"`, `kind = "link-arg", name = "a3"`.
+
+## Control Flow
+
+Execution starts in `main`; it either performs a minimal no-op body for link/output validation or calls local/extern functions so the harness can prove the expected dependency was selected and linked.
+
+## Dependencies
+
+- Native libraries requested through `#[link]`: `kind = "static", name = "l1"`, `kind = "link-arg", name = "a1"`, `kind = "static", name = "l2"`, `kind = "link-arg", name = "a2"`, `kind = "dylib", name = "d1"`, `kind = "link-arg", name = "a3"`.
+- C ABI symbols must be provided by sibling native fixtures or by the platform linker/runtime.
+- Local same-test siblings include `empty.rs`, `rmake.rs`.
+
+## Integration Points
+
+The local `rmake.rs` compiles this fixture as part of `pass-linker-flags`. It uses the C ABI, so changes here affect crate resolution, symbol visibility, artifact naming, or runtime validation for that case.
+
+## Risks
+
+- Exported symbol names and ABI signatures must stay aligned with native fixtures and linker expectations.
+- Unstable or low-level codegen features can be target-dependent and sensitive to backend changes.
+
+## Test/Build Signals
+
+- The fixture should compile as an executable when selected by `rmake.rs`; runtime success is meaningful if the harness runs it.
+- Native symbol inspection or successful FFI linkage/execution confirms the ABI contract.

@@ -1,0 +1,26 @@
+# Research: sources/cmake/Tests/RunCMake/CXXModules/NinjaDependInfoCompileDatabase-stderr.txt
+
+## Purpose
+File facts: extension `.txt`, 5 lines, 288 characters, located under `sources/cmake/Tests/RunCMake/CXXModules`.
+- Captures expected stderr output for a RunCMake/CTest case, typically using regex-friendly text so the harness can tolerate path and line-number variation.
+
+## Important APIs/Data Structures
+- Primary data structure is an ordered text fixture with 5 lines; the first significant line is `CMake Warning \(experimental\) in CMakeLists\.txt:`.
+- Recurring semantic markers in the fixture include: warning, cmake, build.
+
+## Control Flow
+- The file itself has no executable flow; the harness reads it after running a case and performs exact or regex-oriented comparison against observed output.
+- Many lines are regex-shaped, so comparison flow intentionally abstracts over environment-specific paths, numbers, and generator details.
+
+## Dependencies
+- Coupled to sibling scenario scripts such as sources/cmake/Tests/RunCMake/CXXModules/NinjaDependInfoCompileDatabase.cmake, sources/cmake/Tests/RunCMake/CXXModules/NinjaDependInfoCompileDatabase-stderr.txt that are expected to emit this output shape.
+
+## Integration Points
+- Integrates at the assertion boundary: it does not influence execution directly, but it defines what the harness considers a pass or failure.
+
+## Risks
+- Expectation files are brittle when message wording, stack formatting, or platform-specific diagnostics change upstream.
+- Because the file encodes outward-facing behavior, unreviewed fixture updates can accidentally mask real regressions in scheduling, timeout, or generator logic.
+
+## Test/Build Signals
+- Negative-path signal is expressed here; matching stderr means the failure mode is stable and correctly diagnosed.

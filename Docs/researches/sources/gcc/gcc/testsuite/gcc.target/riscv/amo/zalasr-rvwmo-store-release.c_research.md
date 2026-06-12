@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalasr-rvwmo-store-release.c
+
+## Purpose
+`sources/gcc/gcc/testsuite/gcc.target/riscv/amo/zalasr-rvwmo-store-release.c` is a compact `riscv/amo` compile testcase covering RISC-V atomic memory-operation mapping across ISA extensions and memory models. It relies primarily on successful target-specific compilation to guard a small backend or ABI contract.
+
+## Important APIs/data structures
+Defined functions: atomic_store_long_release, atomic_store_int_release, atomic_store_short_release, atomic_store_char_release, atomic_store_bool_release. Builtins or special helper calls: __atomic_store.
+
+## Control flow
+The file contains 5 function definition(s), 0 loop(s), 0 branch site(s), and 0 `return` statement(s). The source body is intentionally shallow so the target-specific transformation remains easy to isolate.
+
+## Dependencies
+Primary compiler flags: -O3. Harness-added option groups: /* { dg-add-options riscv_zalasr } */. Harness-removed option groups: /* { dg-remove-options riscv_ztso } */. Skip conditions narrow supported environments: /* { dg-skip-if "" { *-*-* } { "-g" "-flto"} } */.
+
+## Integration points
+The main integration point is the GCC testsuite harness, where `dg-do`, option directives, and final scans define how the source is compiled and what observable behavior counts as success. Builtin expansion is another integration surface for __atomic_store.
+
+## Risks
+Builtin-focused tests can go stale if earlier optimization starts folding the source before the backend path being checked is reached.
+
+## Test/build signals
+`dg-do` modes: compile. Key option strings: -O3. `dg-final` assertions: 1 total. Representative scan patterns: **. Additional harness gates: 3 directive(s).

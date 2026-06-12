@@ -1,0 +1,30 @@
+# Research: sources/llvm-project/offload/test/ompt/veccopy.c
+
+## Purpose
+This file is a lit regression test for OMPT callback coverage for vector-copy offload, data mapping, and kernel submission.
+
+## Important APIs and Data Structures
+- Includes: `#include <omp.h>`, `#include <stdio.h>`, `#include "callbacks.h"`, `#include "register_non_emi.h"`
+- OpenMP/OMPT runtime symbols: `ompt_scope_begin`, `ompt_scope_end`, `ompt_target`, `ompt_target_data_alloc`, `ompt_target_data_delete`, `ompt_target_data_transfer_from_device`, `ompt_target_data_transfer_to_device`
+- Key directives: `target parallel for`; `target teams distribute parallel for`
+- Local functions: `int main() {`
+
+## Control Flow
+The entry point initializes small scalar or array inputs, executes the OpenMP offload/directive sequence (target parallel for, target teams distribute parallel for), then validates host-visible output through assertions, `printf` lines, or FileCheck expectations.
+
+## Dependencies
+- LLVM lit offload substitutions: `%libomptarget-compile-run-and-check-generic`.
+- Header dependencies come from `#include <omp.h>`, `#include <stdio.h>`, `#include "callbacks.h"`, `#include "register_non_emi.h"`.
+- OMPT tests depend on `omp-tools.h`, the callback-printing helper, and the selected registration header.
+- The test is gated to GPU-capable configurations.
+
+## Integration Points
+Integrates libomptarget operations with the OMPT tooling interface. Registration headers select which callback ABI is active, while test sources use target API calls or kernels to force callback delivery.
+
+## Risks
+- Callback ordering and availability can vary with EMI versus non-EMI registration and with whether device initialization is allowed.
+
+## Test/Build Signals
+- RUN pipeline: `%libomptarget-compile-run-and-check-generic`.
+- Required features: `ompt`, `gpu`.
+- FileCheck/output signals include `CHECK: Callback Init:`; `CHECK: Callback Load:`; `CHECK: Callback Target: target_id=[[TARGET_ID:[0-9]+]] kind=ompt_target endpoint=ompt_scope_begin device_num=[[DEVICE_NUM:[0-9]+]]`; `CHECK-NOT: code=(nil)`; `CHECK: code=[[CODE1:.*]]` plus 13 additional check lines.

@@ -1,0 +1,26 @@
+# Research: sources/rust/tests/rustdoc-json/structs/field_order.rs
+
+## Purpose
+This Rust source is a rustdoc JSON test for rustdoc JSON struct coverage for field order. It combines a small crate with inline JSON-path assertions that verify the shape of rustdoc JSON output.
+
+## Important APIs/Data Structures
+- Declared Rust surface: struct `Foo`.
+
+## Control Flow
+- Compiletest invokes rustdoc with JSON output enabled for this crate, then evaluates the `// @...` assertions against the produced JSON document.
+- The leading directives configure compile flags, auxiliary crates, revisions, or expected pass/fail status before assertions are checked.
+- The Rust items themselves usually have no runtime path; their type signatures and attributes are the input graph rustdoc serializes.
+
+## Dependencies
+- Compiletest directives: `//@ set 0 = '$.index[?(@.name == "ews_0")].id'`, `//@ set 1 = '$.index[?(@.name == "dik_1")].id'`, `//@ set 2 = '$.index[?(@.name == "hsk_2")].id'`, `//@ set 3 = '$.index[?(@.name == "djt_3")].id'`, `//@ set 4 = '$.index[?(@.name == "jnr_4")].id'`, `//@ set 5 = '$.index[?(@.name == "dfs_5")].id'`, `//@ set 6 = '$.index[?(@.name == "bja_6")].id'`, `//@ set 7 = '$.index[?(@.name == "lyc_7")].id'`.
+
+## Integration Points
+- Feeds the rustdoc JSON backend and compiletest JSON assertion runner; assertion comments are the contract with the generated JSON schema.
+
+## Risks
+- Because the file is a minimized rustdoc fixture, seemingly unused items, odd names, visibility, attributes, and signatures may be intentional test inputs and should not be simplified casually.
+
+## Test/Build Signals
+- File size signal: 38 lines, read directly from the listed source file.
+- Visible harness directives include `//@ set 0 = '$.index[?(@.name == "ews_0")].id'`, `//@ set 1 = '$.index[?(@.name == "dik_1")].id'`, `//@ set 2 = '$.index[?(@.name == "hsk_2")].id'`, `//@ set 3 = '$.index[?(@.name == "djt_3")].id'`, `//@ set 4 = '$.index[?(@.name == "jnr_4")].id'`, `//@ set 5 = '$.index[?(@.name == "dfs_5")].id'`.
+- A passing signal is successful rustdoc JSON generation plus all inline `// @...` JSON assertions matching the emitted document.

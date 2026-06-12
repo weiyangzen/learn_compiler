@@ -1,0 +1,96 @@
+# Folder Research: sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 63
+- recursive_file_count: 280
+- direct_child_folder_count: 22
+
+## Direct Files
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/Makefile
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/Makefile.commonarch
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/__syscall_error.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/accept.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/connect.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/creat.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/createthread.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/fork.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/fork.h
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/getpid.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/gettid.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/internaltypes.h
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/jmp-unwind.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/kernel-posix-timers.h
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/libc_multiple_threads.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/libc_pthread_init.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/lowlevellock.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/lowlevellock.h
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/lowlevelrobustlock.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/mq_notify.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/msync.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/nanosleep.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/not-cancel.h
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/pt-fcntl.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/pt-fsync.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/pt-llseek.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/pt-msgrcv.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/pt-msgsnd.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/pt-open64.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/pt-pread_pwrite.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/pt-tcdrain.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/pt-tempname.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/pt-wait.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/pt-waitpid.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/pthread_attr_getaffinity.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/pthread_attr_setaffinity.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/pthread_getaffinity.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/pthread_getcpuclockid.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/pthread_kill.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/pthread_mutex_cond_lock.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/pthread_setaffinity.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/pthread_sigqueue.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/pthread_yield.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/raise.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/recv.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/recvfrom.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/recvmsg.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/register-atfork.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/sem_post.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/sem_timedwait.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/sem_trywait.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/sem_wait.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/send.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/sendmsg.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/sendto.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/smp.h
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/timer_create.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/timer_delete.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/timer_getoverr.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/timer_gettime.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/timer_routines.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/timer_settime.c
+- sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/unregister-atfork.c
+
+## Child Folders
+- aarch64
+- alpha
+- arc
+- arm
+- bits
+- csky
+- i386
+- kvx
+- m68k
+- metag
+- microblaze
+- mips
+- nds32
+- nios2
+- or1k
+- powerpc
+- riscv32
+- riscv64
+- sh
+- sparc
+- x86_64
+- xtensa

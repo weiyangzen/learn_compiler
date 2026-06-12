@@ -1,0 +1,22 @@
+# Research: sources/gcc/libgo/go/cmd/go/testdata/script/mod_skip_write.txt
+
+## Purpose
+This script is a `cmd/go` regression fixture for `mod_skip_write`. It uses the script test harness to validate `go list` package and module reporting, module checksum lookup and `go.sum` maintenance, `go mod init` path inference and bootstrap behavior, and 3 more; the lead scenario is: Commands used to debug the module graph should not write go.mod or go.sum or report errors when those files need to be updated.
+
+## Important APIs/data structures
+The primary script-test API surface is `go list -m all`, `go mod edit -require=rsc.io/sampler@v1.2.0`, `! go list -m all`, `go mod graph`, `go mod verify`, `go mod why rsc.io/sampler`, and 1 more, which drives the `go` command under the txtar-style harness. Embedded `go.mod` files exercise `module`, `go`, `require` directives. Key inline data structures and fixtures are `go.mod` declares module `m` with `go`, `require` directives, `go.sum` carries supporting fixture text beginning with `golang.org/x/text v0.0.0-20170915032832-14c0d48ead0c h1:pvCb`, `use.go` defines package `use` and imports `rsc.io/quote`, `graph.want` carries supporting fixture text beginning with `m golang.org/x/text@v0.0.0-20170915032832-14c0d48ead0c`, and 1 more. Named entities under test include module `m`, import `rsc.io/quote`, package `use`.
+
+## Control flow
+The script drives the scenario in command order: `go list -m all`, `go mod edit -require=rsc.io/sampler@v1.2.0`, `! go list -m all`, `go mod graph`, `go mod verify`, `go mod why rsc.io/sampler`, `go mod why -m rsc.io/sampler`, `! go list -m all`, and 4 more. Between and after those commands it validates state with `cp go.mod go.mod.orig`, `cp go.mod go.mod.edit`, `stderr 'updates to go.mod needed'`, `cmp stdout graph.want`, `cmp go.mod go.mod.edit`, `stdout '^all modules verified$'`, `cmp go.mod go.mod.edit`, `cmp stdout why.want`, `cmp go.mod go.mod.edit`, `cmp stdout why.want`, and 12 more, so success depends on exact output text, selected modules, or generated file contents. Control then fans into inline fixtures loaded from `go.mod`, `go.sum`, `use.go`, `graph.want`, `why.want`, which establish the module roots, imported packages, or expected comparison files consumed by the commands above.
+
+## Dependencies
+The scenario depends on inline fixture files `go.mod`, `go.sum`, `use.go`, `graph.want`, `why.want`. Harness-side dependencies include `stdout` assertions, `stderr` assertions, `cmp` assertions, `exists` assertions.
+
+## Integration points
+The script integrates with `cmd/go`'s `go list` package and module reporting, module checksum lookup and `go.sum` maintenance, `go mod init` path inference and bootstrap behavior, and 3 more path rather than with a standalone library API. Inline modules `m` act as the upstream and downstream graph nodes that `cmd/go` resolves. Package-level integration is driven by imports such as `rsc.io/quote`, which force the loader to cross module boundaries or query versions. `go list` assertions tie the fixture into package loading, module graph exposure, and user-facing formatting.
+
+## Risks
+The checks are text-oriented, so small wording changes in diagnostics or listing output can break the fixture even when underlying behavior is still correct. Inline `go.mod` files encode semantic edge cases compactly; subtle changes in direct/indirect marking, pruning, or replacement order can flip the expected result. Regular-expression assertions can hide nearby output differences if the expression is too broad, or become brittle if the output format evolves.
+
+## Test/build signals
+Primary build/test signals come from `go list -m all`, `go mod edit -require=rsc.io/sampler@v1.2.0`, `! go list -m all`, `go mod graph`, `go mod verify`, `go mod why rsc.io/sampler`, `go mod why -m rsc.io/sampler`, `! go list -m all`, and 4 more. Pass/fail is refined by `cp go.mod go.mod.orig`, `cp go.mod go.mod.edit`, `stderr 'updates to go.mod needed'`, `cmp stdout graph.want`, `cmp go.mod go.mod.edit`, `stdout '^all modules verified$'`, `cmp go.mod go.mod.edit`, `cmp stdout why.want`, `cmp go.mod go.mod.edit`, `cmp stdout why.want`, and 12 more, which verify module listings, diagnostics, rewritten files, or existence checks. Embedded `go.mod` fixtures provide an additional signal because successful runs either preserve them exactly or rewrite them in the asserted way.

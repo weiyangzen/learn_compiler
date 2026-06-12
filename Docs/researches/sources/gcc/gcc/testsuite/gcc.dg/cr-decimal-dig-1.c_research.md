@@ -1,0 +1,24 @@
+# Research: sources/gcc/gcc/testsuite/gcc.dg/cr-decimal-dig-1.c
+
+## Purpose
+This file is a GCC `gcc.dg` testcase for decimal floating literal lexical handling around carriage-return/newline sequences. The primary harness mode is `compile`, so success is defined by translation, preprocessing, linking, or expected diagnostics under the DejaGnu harness. The leading comment states the motivating bug or scenario as `Test TS 18661-1 CR_DECIMAL_DIG.`. The testcase is mostly declaration- or macro-driven, so the important behavior happens before ordinary runtime control flow exists. DejaGnu metadata narrows the contract with dg-do: compile, dg-options: -std=c11.
+
+## Important APIs/Data Structures
+- Preprocessor helpers or probe macros: __STDC_WANT_IEC_60559_BFP_EXT__.
+
+## Control Flow
+Control flow is intentionally minimal because the testcase is driven by preprocessing, declaration parsing, or expected diagnostics. Visible control constructs include 1 `if`. For non-run harness modes, the compiler phase outcome matters more than runtime branching.
+
+## Dependencies
+- Header dependencies: <float.h>.
+- Library-facing calls visible in the source: none beyond the startup/runtime environment implied by the harness.
+- Harness dependencies from directives: dg-do: compile, dg-options: -std=c11.
+
+## Integration Points
+The file integrates with GCC's `gcc.dg` harness through inline DejaGnu metadata, with `compile` selecting the primary phase under test. The stable source path `sources/gcc/gcc/testsuite/gcc.dg/cr-decimal-dig-1.c` is itself a regression identifier used by GCC maintainers and bug references.
+
+## Risks
+The dominant risk is regression drift in a narrow compiler corner case: these files are reduced or synthetic probes whose oracle can move after small compiler changes.
+
+## Test/Build Signals
+Build/test signal summary: 14 source lines, 301 bytes, 2 directive categories, harness mode `compile`.

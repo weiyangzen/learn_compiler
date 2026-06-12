@@ -1,0 +1,85 @@
+# Folder Research: sources/rust/tests/ui/associated-type-bounds
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 72
+- recursive_file_count: 100
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/rust/tests/ui/associated-type-bounds/all-generics-lookup.rs
+- sources/rust/tests/ui/associated-type-bounds/ambiguous-associated-type.rs
+- sources/rust/tests/ui/associated-type-bounds/ambiguous-associated-type2.rs
+- sources/rust/tests/ui/associated-type-bounds/assoc-type-bound-through-where-clause.rs
+- sources/rust/tests/ui/associated-type-bounds/assoc-type-eq-with-dyn-atb-fail.rs
+- sources/rust/tests/ui/associated-type-bounds/associated-item-through-where-clause.rs
+- sources/rust/tests/ui/associated-type-bounds/bad-bounds-on-assoc-in-trait.rs
+- sources/rust/tests/ui/associated-type-bounds/bad-universal-in-dyn-in-where-clause.rs
+- sources/rust/tests/ui/associated-type-bounds/bad-universal-in-impl-sig.rs
+- sources/rust/tests/ui/associated-type-bounds/binder-on-bound.rs
+- sources/rust/tests/ui/associated-type-bounds/bounds-on-assoc-in-trait.rs
+- sources/rust/tests/ui/associated-type-bounds/cant-see-copy-bound-from-child-rigid-2.rs
+- sources/rust/tests/ui/associated-type-bounds/cant-see-copy-bound-from-child-rigid.rs
+- sources/rust/tests/ui/associated-type-bounds/consts.rs
+- sources/rust/tests/ui/associated-type-bounds/dedup-normalized-1.rs
+- sources/rust/tests/ui/associated-type-bounds/dedup-normalized-2-higher-ranked.rs
+- sources/rust/tests/ui/associated-type-bounds/do-not-look-at-parent-item-in-suggestion-for-type-param-of-current-assoc-item.rs
+- sources/rust/tests/ui/associated-type-bounds/dont-imply-atb-in-closure-inference.rs
+- sources/rust/tests/ui/associated-type-bounds/duplicate-bound-err.rs
+- sources/rust/tests/ui/associated-type-bounds/duplicate-bound.rs
+- sources/rust/tests/ui/associated-type-bounds/elision.rs
+- sources/rust/tests/ui/associated-type-bounds/entails-sized-dyn-compatibility.rs
+- sources/rust/tests/ui/associated-type-bounds/enum-bounds.rs
+- sources/rust/tests/ui/associated-type-bounds/fn-apit.rs
+- sources/rust/tests/ui/associated-type-bounds/fn-aux.rs
+- sources/rust/tests/ui/associated-type-bounds/fn-inline.rs
+- sources/rust/tests/ui/associated-type-bounds/fn-where.rs
+- sources/rust/tests/ui/associated-type-bounds/fn-wrap-apit.rs
+- sources/rust/tests/ui/associated-type-bounds/handle-predicates-that-can-define-assoc-type.rs
+- sources/rust/tests/ui/associated-type-bounds/higher-ranked.rs
+- sources/rust/tests/ui/associated-type-bounds/hrtb.rs
+- sources/rust/tests/ui/associated-type-bounds/implied-bounds-cycle.rs
+- sources/rust/tests/ui/associated-type-bounds/implied-from-self-where-clause.rs
+- sources/rust/tests/ui/associated-type-bounds/implied-in-supertrait.rs
+- sources/rust/tests/ui/associated-type-bounds/implied-predicates.rs
+- sources/rust/tests/ui/associated-type-bounds/implied-region-constraints.rs
+- sources/rust/tests/ui/associated-type-bounds/inside-adt.rs
+- sources/rust/tests/ui/associated-type-bounds/issue-102335-ty.rs
+- sources/rust/tests/ui/associated-type-bounds/issue-104916.rs
+- sources/rust/tests/ui/associated-type-bounds/issue-61752.rs
+- sources/rust/tests/ui/associated-type-bounds/issue-70292.rs
+- sources/rust/tests/ui/associated-type-bounds/issue-71443-1.rs
+- sources/rust/tests/ui/associated-type-bounds/issue-71443-2.rs
+- sources/rust/tests/ui/associated-type-bounds/issue-73818.rs
+- sources/rust/tests/ui/associated-type-bounds/issue-79949.rs
+- sources/rust/tests/ui/associated-type-bounds/issue-81193.rs
+- sources/rust/tests/ui/associated-type-bounds/issue-83017.rs
+- sources/rust/tests/ui/associated-type-bounds/missing-trait-bound-for-assoc-fails.rs
+- sources/rust/tests/ui/associated-type-bounds/name-same-as-generic-type-issue-128249.rs
+- sources/rust/tests/ui/associated-type-bounds/nested-associated-type-bound-incompleteness.rs
+- sources/rust/tests/ui/associated-type-bounds/nested-bounds-dont-eliminate-alias-bounds.rs
+- sources/rust/tests/ui/associated-type-bounds/nested-gat-projection.rs
+- sources/rust/tests/ui/associated-type-bounds/no-gat-position.rs
+- sources/rust/tests/ui/associated-type-bounds/order-dependent-bounds-issue-54121.rs
+- sources/rust/tests/ui/associated-type-bounds/overlaping-bound-suggestion.rs
+- sources/rust/tests/ui/associated-type-bounds/resolution-failure-building-vtable-representation-ice-90691.rs
+- sources/rust/tests/ui/associated-type-bounds/rpit.rs
+- sources/rust/tests/ui/associated-type-bounds/struct-bounds.rs
+- sources/rust/tests/ui/associated-type-bounds/suggest-assoc-ty-bound-on-eq-bound.rs
+- sources/rust/tests/ui/associated-type-bounds/suggest-contraining-assoc-type-because-of-assoc-const.rs
+- sources/rust/tests/ui/associated-type-bounds/suggest-removing-impl.rs
+- sources/rust/tests/ui/associated-type-bounds/supertrait-defines-ty.rs
+- sources/rust/tests/ui/associated-type-bounds/supertrait-referencing-self.rs
+- sources/rust/tests/ui/associated-type-bounds/supertrait-referencing.rs
+- sources/rust/tests/ui/associated-type-bounds/supertrait-where-referencing-self.rs
+- sources/rust/tests/ui/associated-type-bounds/trait-alias-bound-vars.rs
+- sources/rust/tests/ui/associated-type-bounds/trait-alias-impl-trait.rs
+- sources/rust/tests/ui/associated-type-bounds/trait-params.rs
+- sources/rust/tests/ui/associated-type-bounds/traits-assoc-anonymized.rs
+- sources/rust/tests/ui/associated-type-bounds/traits-assoc-type-macros.rs
+- sources/rust/tests/ui/associated-type-bounds/type-alias.rs
+- sources/rust/tests/ui/associated-type-bounds/union-bounds.rs
+
+## Child Folders
+- auxiliary
+- return-type-notation

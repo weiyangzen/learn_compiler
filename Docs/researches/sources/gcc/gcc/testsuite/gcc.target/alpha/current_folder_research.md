@@ -1,0 +1,95 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.target/alpha
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 84
+- recursive_file_count: 84
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.target/alpha/20000715-1.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/20011018-1.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/980217-1.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/asm-1.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/base-1.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/cix-1.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/max-1.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/memclr-a2-o1-c9-ptr-safe-partial.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/memclr-a2-o1-c9-ptr.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/memclr-a2-o1-c9-run.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/memcpy-di-aligned.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/memcpy-di-unaligned-dst-safe-partial-bwx.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/memcpy-di-unaligned-dst-safe-partial.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/memcpy-di-unaligned-dst.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/memcpy-di-unaligned-src.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/memcpy-di-unaligned.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/memcpy-hi-unaligned-dst.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/memcpy-nested-offset-long.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/memcpy-nested-offset-quad.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/memcpy-si-aligned.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/memcpy-si-unaligned-dst-safe-partial-bwx.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/memcpy-si-unaligned-dst-safe-partial.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/memcpy-si-unaligned-dst.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/memcpy-si-unaligned-src-bwx.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/memcpy-si-unaligned-src.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/memcpy-si-unaligned.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/pr105209.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/pr106966.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/pr115297.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/pr115526.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/pr19518.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/pr22093.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/pr24178.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/pr39740.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/pr42113.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/pr42269-1.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/pr42448-1.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/pr42448-2.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/pr42774.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/pr61586.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/pr66140.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/pr83628-1.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/pr83628-2.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/pr83628-3.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/pr86984.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/sqrt.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stb-bwa.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stb-bwx.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stb.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stba-bwa.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stba-bwx.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stba.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stlx0-safe-partial-bwx.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stlx0-safe-partial.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stlx0.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stqx0-safe-partial-bwx.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stqx0-safe-partial.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stqx0.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stw-bwa.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stw-bwx.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stw.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stwa-bwa.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stwa-bwx.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stwa.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stwx0-bwx.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stwx0-safe-partial-bwx.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stwx0-safe-partial.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/stwx0.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/target-bwx-1.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/target-bwx-2.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/target-bwx-3.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/target-bwx-4.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/target-cix-1.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/target-cix-2.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/target-cix-3.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/target-cix-4.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/target-fix-1.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/target-fix-2.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/target-fix-3.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/target-fix-4.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/target-max-1.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/target-max-2.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/target-max-3.c
+- sources/gcc/gcc/testsuite/gcc.target/alpha/target-max-4.c
+
+## Child Folders

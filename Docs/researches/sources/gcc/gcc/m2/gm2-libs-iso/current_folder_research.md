@@ -1,0 +1,93 @@
+# Folder Research: sources/gcc/gcc/m2/gm2-libs-iso
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 82
+- recursive_file_count: 82
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/m2/gm2-libs-iso/COROUTINES.def
+- sources/gcc/gcc/m2/gm2-libs-iso/ChanConsts.def
+- sources/gcc/gcc/m2/gm2-libs-iso/ChanConsts.h
+- sources/gcc/gcc/m2/gm2-libs-iso/CharClass.def
+- sources/gcc/gcc/m2/gm2-libs-iso/ClientSocket.def
+- sources/gcc/gcc/m2/gm2-libs-iso/ComplexMath.def
+- sources/gcc/gcc/m2/gm2-libs-iso/ConvStringLong.def
+- sources/gcc/gcc/m2/gm2-libs-iso/ConvStringReal.def
+- sources/gcc/gcc/m2/gm2-libs-iso/ConvStringShort.def
+- sources/gcc/gcc/m2/gm2-libs-iso/ConvTypes.def
+- sources/gcc/gcc/m2/gm2-libs-iso/EXCEPTIONS.def
+- sources/gcc/gcc/m2/gm2-libs-iso/ErrnoCategory.def
+- sources/gcc/gcc/m2/gm2-libs-iso/GeneralUserExceptions.def
+- sources/gcc/gcc/m2/gm2-libs-iso/IOChan.def
+- sources/gcc/gcc/m2/gm2-libs-iso/IOChanUtils.def
+- sources/gcc/gcc/m2/gm2-libs-iso/IOConsts.def
+- sources/gcc/gcc/m2/gm2-libs-iso/IOLink.def
+- sources/gcc/gcc/m2/gm2-libs-iso/IOResult.def
+- sources/gcc/gcc/m2/gm2-libs-iso/LongComplexMath.def
+- sources/gcc/gcc/m2/gm2-libs-iso/LongConv.def
+- sources/gcc/gcc/m2/gm2-libs-iso/LongIO.def
+- sources/gcc/gcc/m2/gm2-libs-iso/LongMath.def
+- sources/gcc/gcc/m2/gm2-libs-iso/LongStr.def
+- sources/gcc/gcc/m2/gm2-libs-iso/LongWholeIO.def
+- sources/gcc/gcc/m2/gm2-libs-iso/LowLong.def
+- sources/gcc/gcc/m2/gm2-libs-iso/LowReal.def
+- sources/gcc/gcc/m2/gm2-libs-iso/LowShort.def
+- sources/gcc/gcc/m2/gm2-libs-iso/M2EXCEPTION.def
+- sources/gcc/gcc/m2/gm2-libs-iso/M2RTS.def
+- sources/gcc/gcc/m2/gm2-libs-iso/MemStream.def
+- sources/gcc/gcc/m2/gm2-libs-iso/Preemptive.def
+- sources/gcc/gcc/m2/gm2-libs-iso/Processes.def
+- sources/gcc/gcc/m2/gm2-libs-iso/ProgramArgs.def
+- sources/gcc/gcc/m2/gm2-libs-iso/RTco.def
+- sources/gcc/gcc/m2/gm2-libs-iso/RTdata.def
+- sources/gcc/gcc/m2/gm2-libs-iso/RTentity.def
+- sources/gcc/gcc/m2/gm2-libs-iso/RTfio.def
+- sources/gcc/gcc/m2/gm2-libs-iso/RTgen.def
+- sources/gcc/gcc/m2/gm2-libs-iso/RTgenif.def
+- sources/gcc/gcc/m2/gm2-libs-iso/RTio.def
+- sources/gcc/gcc/m2/gm2-libs-iso/RandomNumber.def
+- sources/gcc/gcc/m2/gm2-libs-iso/RawIO.def
+- sources/gcc/gcc/m2/gm2-libs-iso/RealConv.def
+- sources/gcc/gcc/m2/gm2-libs-iso/RealIO.def
+- sources/gcc/gcc/m2/gm2-libs-iso/RealMath.def
+- sources/gcc/gcc/m2/gm2-libs-iso/RealStr.def
+- sources/gcc/gcc/m2/gm2-libs-iso/RndFile.def
+- sources/gcc/gcc/m2/gm2-libs-iso/SIOResult.def
+- sources/gcc/gcc/m2/gm2-libs-iso/SLongIO.def
+- sources/gcc/gcc/m2/gm2-libs-iso/SLongWholeIO.def
+- sources/gcc/gcc/m2/gm2-libs-iso/SRawIO.def
+- sources/gcc/gcc/m2/gm2-libs-iso/SRealIO.def
+- sources/gcc/gcc/m2/gm2-libs-iso/SShortIO.def
+- sources/gcc/gcc/m2/gm2-libs-iso/SShortWholeIO.def
+- sources/gcc/gcc/m2/gm2-libs-iso/STextIO.def
+- sources/gcc/gcc/m2/gm2-libs-iso/SWholeIO.def
+- sources/gcc/gcc/m2/gm2-libs-iso/SYSTEM.def
+- sources/gcc/gcc/m2/gm2-libs-iso/Semaphores.def
+- sources/gcc/gcc/m2/gm2-libs-iso/SeqFile.def
+- sources/gcc/gcc/m2/gm2-libs-iso/ShortComplexMath.def
+- sources/gcc/gcc/m2/gm2-libs-iso/ShortConv.def
+- sources/gcc/gcc/m2/gm2-libs-iso/ShortIO.def
+- sources/gcc/gcc/m2/gm2-libs-iso/ShortMath.def
+- sources/gcc/gcc/m2/gm2-libs-iso/ShortStr.def
+- sources/gcc/gcc/m2/gm2-libs-iso/ShortWholeIO.def
+- sources/gcc/gcc/m2/gm2-libs-iso/SimpleCipher.def
+- sources/gcc/gcc/m2/gm2-libs-iso/StdChans.def
+- sources/gcc/gcc/m2/gm2-libs-iso/Storage.def
+- sources/gcc/gcc/m2/gm2-libs-iso/StreamFile.def
+- sources/gcc/gcc/m2/gm2-libs-iso/StringChan.def
+- sources/gcc/gcc/m2/gm2-libs-iso/Strings.def
+- sources/gcc/gcc/m2/gm2-libs-iso/SysClock.def
+- sources/gcc/gcc/m2/gm2-libs-iso/TERMINATION.def
+- sources/gcc/gcc/m2/gm2-libs-iso/TermFile.def
+- sources/gcc/gcc/m2/gm2-libs-iso/TextIO.def
+- sources/gcc/gcc/m2/gm2-libs-iso/TextUtil.def
+- sources/gcc/gcc/m2/gm2-libs-iso/WholeConv.def
+- sources/gcc/gcc/m2/gm2-libs-iso/WholeIO.def
+- sources/gcc/gcc/m2/gm2-libs-iso/WholeStr.def
+- sources/gcc/gcc/m2/gm2-libs-iso/wrapclock.def
+- sources/gcc/gcc/m2/gm2-libs-iso/wrapsock.def
+- sources/gcc/gcc/m2/gm2-libs-iso/wraptime.def
+
+## Child Folders

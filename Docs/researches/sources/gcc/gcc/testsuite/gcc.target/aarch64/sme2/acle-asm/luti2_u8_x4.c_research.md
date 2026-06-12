@@ -1,0 +1,37 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/aarch64/sme2/acle-asm/luti2_u8_x4.c
+
+## Purpose
+
+This file is a GCC AArch64 SME2 ACLE code-generation test for `luti2` lane lookups from `zt0`. It verifies the x4 tuple intrinsic form for `u8` data and checks that the compiler preserves the immediate lane selection in the resulting `luti2` instruction.
+
+## Important APIs/Data Structures
+
+Macro entry points: `TEST_XN_SINGLE`.
+
+ACLE intrinsics used: `svluti2_lane_zt_u8_x4`.
+
+Primary vector/scalar types referenced: `svuint8x4_t`, `svuint8_t`.
+
+Representative generated test wrappers: `luti2_z1_z0_0`, `luti2_z18_z5_3`, `luti2_z24_z7_2`, `luti2_z28_z16_1`, `luti2_z24_z23_0`.
+
+## Control Flow
+
+The file expands into 5 `TEST_XN_SINGLE` wrappers. Each wrapper performs exactly one `svluti2_lane_zt_u8_x4` call and returns. The variants change destination tuple placement and the lane immediate drawn from the source index vector, which stresses both instruction selection and register allocation when the destination tuple lives in low, middle, or high `z` registers.
+
+## Dependencies
+
+Header dependency: `test_sme2_acle.h` provides the macro scaffolding and ACLE declarations consumed by this source.
+
+## Integration Points
+
+Integration points are the ACLE lane-lookup intrinsics, the SME2 tuple register model around `zt0`, and the testsuite regex comments that encode the expected instruction mnemonic and lane literal.
+
+## Risks
+
+The main failure modes are incorrect lane-immediate encoding, mishandling of tuple-sized destinations, or extra move sequences that violate the regex intent. Because the file checks exact codegen shapes, harmless allocator differences can still require regex updates if the accepted alternatives are too narrow.
+
+## Test/Build Signals
+
+Assembly is validated against these mnemonics or helpers: `luti2`, `mov`, `ret`.
+
+The file contributes 5 wrapper test case(s): `luti2_z1_z0_0`, `luti2_z18_z5_3`, `luti2_z24_z7_2`, `luti2_z28_z16_1`, `luti2_z24_z23_0`.

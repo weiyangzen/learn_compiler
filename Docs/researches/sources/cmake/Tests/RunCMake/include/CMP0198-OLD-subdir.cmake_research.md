@@ -1,0 +1,26 @@
+# Research: sources/cmake/Tests/RunCMake/include/CMP0198-OLD-subdir.cmake
+
+## Purpose
+- This script tests `include()` behavior, usually around policy changes, malformed include targets, variable propagation, or module/package lookup semantics.
+- The file is part of a matrix that distinguishes OLD, WARN, and NEW policy outcomes using tightly scoped examples.
+
+## Important APIs/Data Structures
+- Primary CMake commands or callable entry points visible here: `cmake_policy()`, `add_subdirectory()`.
+- Notable variables or symbolic tokens present in the file: `SET`, `CMP0198`, `OLD`.
+
+## Control Flow
+- The script is mostly declarative and relies on command evaluation order from top to bottom.
+
+## Dependencies
+- The file belongs to the `sources/cmake/Tests/RunCMake/include` subtree and therefore depends on the shared RunCMake testing conventions for that suite.
+- Nearby companion artifacts in the same scenario include `sources/cmake/Tests/RunCMake/include/CMP0198-NEW-root-stdout.txt`, `sources/cmake/Tests/RunCMake/include/CMP0198-NEW-subdir-stdout.txt`, `sources/cmake/Tests/RunCMake/include/CMP0198-NEW-subdir.cmake`, `sources/cmake/Tests/RunCMake/include/CMP0198-OLD-root-stdout.txt`.
+
+## Integration Points
+- The main integration point is the `RunCMake/include` harness, which executes or references this file as part of an isolated regression scenario.
+
+## Risks
+- Include-behavior tests are sensitive to policy transitions and to differences between script mode, project mode, and subdirectory evaluation contexts.
+
+## Test/Build Signals
+- This artifact contributes to `RunCMake/include` regression coverage, so its primary signal is whether the surrounding case continues to configure, build, or fail in the expected way.
+- Command usage such as `cmake_policy()`, `add_subdirectory()` indicates whether the file contributes at configure time, script time, or post-build verification time.

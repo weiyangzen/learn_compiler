@@ -1,0 +1,106 @@
+# Folder Research: sources/linux/drivers/cpufreq
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 95
+- recursive_file_count: 95
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/cpufreq/Kconfig
+- sources/linux/drivers/cpufreq/Kconfig.arm
+- sources/linux/drivers/cpufreq/Kconfig.powerpc
+- sources/linux/drivers/cpufreq/Kconfig.x86
+- sources/linux/drivers/cpufreq/Makefile
+- sources/linux/drivers/cpufreq/acpi-cpufreq.c
+- sources/linux/drivers/cpufreq/airoha-cpufreq.c
+- sources/linux/drivers/cpufreq/amd-pstate-trace.c
+- sources/linux/drivers/cpufreq/amd-pstate-trace.h
+- sources/linux/drivers/cpufreq/amd-pstate-ut.c
+- sources/linux/drivers/cpufreq/amd-pstate.c
+- sources/linux/drivers/cpufreq/amd-pstate.h
+- sources/linux/drivers/cpufreq/amd_freq_sensitivity.c
+- sources/linux/drivers/cpufreq/apple-soc-cpufreq.c
+- sources/linux/drivers/cpufreq/armada-37xx-cpufreq.c
+- sources/linux/drivers/cpufreq/armada-8k-cpufreq.c
+- sources/linux/drivers/cpufreq/bmips-cpufreq.c
+- sources/linux/drivers/cpufreq/brcmstb-avs-cpufreq.c
+- sources/linux/drivers/cpufreq/cppc_cpufreq.c
+- sources/linux/drivers/cpufreq/cpufreq-dt-platdev.c
+- sources/linux/drivers/cpufreq/cpufreq-dt.c
+- sources/linux/drivers/cpufreq/cpufreq-dt.h
+- sources/linux/drivers/cpufreq/cpufreq-nforce2.c
+- sources/linux/drivers/cpufreq/cpufreq.c
+- sources/linux/drivers/cpufreq/cpufreq_conservative.c
+- sources/linux/drivers/cpufreq/cpufreq_governor.c
+- sources/linux/drivers/cpufreq/cpufreq_governor.h
+- sources/linux/drivers/cpufreq/cpufreq_governor_attr_set.c
+- sources/linux/drivers/cpufreq/cpufreq_ondemand.c
+- sources/linux/drivers/cpufreq/cpufreq_ondemand.h
+- sources/linux/drivers/cpufreq/cpufreq_performance.c
+- sources/linux/drivers/cpufreq/cpufreq_powersave.c
+- sources/linux/drivers/cpufreq/cpufreq_stats.c
+- sources/linux/drivers/cpufreq/cpufreq_userspace.c
+- sources/linux/drivers/cpufreq/davinci-cpufreq.c
+- sources/linux/drivers/cpufreq/e_powersaver.c
+- sources/linux/drivers/cpufreq/elanfreq.c
+- sources/linux/drivers/cpufreq/freq_table.c
+- sources/linux/drivers/cpufreq/gx-suspmod.c
+- sources/linux/drivers/cpufreq/highbank-cpufreq.c
+- sources/linux/drivers/cpufreq/imx-cpufreq-dt.c
+- sources/linux/drivers/cpufreq/imx6q-cpufreq.c
+- sources/linux/drivers/cpufreq/intel_pstate.c
+- sources/linux/drivers/cpufreq/kirkwood-cpufreq.c
+- sources/linux/drivers/cpufreq/longhaul.c
+- sources/linux/drivers/cpufreq/longhaul.h
+- sources/linux/drivers/cpufreq/longrun.c
+- sources/linux/drivers/cpufreq/loongson2_cpufreq.c
+- sources/linux/drivers/cpufreq/loongson3_cpufreq.c
+- sources/linux/drivers/cpufreq/mediatek-cpufreq-hw.c
+- sources/linux/drivers/cpufreq/mediatek-cpufreq.c
+- sources/linux/drivers/cpufreq/mvebu-cpufreq.c
+- sources/linux/drivers/cpufreq/p4-clockmod.c
+- sources/linux/drivers/cpufreq/pasemi-cpufreq.c
+- sources/linux/drivers/cpufreq/pcc-cpufreq.c
+- sources/linux/drivers/cpufreq/pmac32-cpufreq.c
+- sources/linux/drivers/cpufreq/pmac64-cpufreq.c
+- sources/linux/drivers/cpufreq/powernow-k6.c
+- sources/linux/drivers/cpufreq/powernow-k7.c
+- sources/linux/drivers/cpufreq/powernow-k7.h
+- sources/linux/drivers/cpufreq/powernow-k8.c
+- sources/linux/drivers/cpufreq/powernow-k8.h
+- sources/linux/drivers/cpufreq/powernv-cpufreq.c
+- sources/linux/drivers/cpufreq/powernv-trace.h
+- sources/linux/drivers/cpufreq/pxa2xx-cpufreq.c
+- sources/linux/drivers/cpufreq/pxa3xx-cpufreq.c
+- sources/linux/drivers/cpufreq/qcom-cpufreq-hw.c
+- sources/linux/drivers/cpufreq/qcom-cpufreq-nvmem.c
+- sources/linux/drivers/cpufreq/qoriq-cpufreq.c
+- sources/linux/drivers/cpufreq/raspberrypi-cpufreq.c
+- sources/linux/drivers/cpufreq/rcpufreq_dt.rs
+- sources/linux/drivers/cpufreq/s3c64xx-cpufreq.c
+- sources/linux/drivers/cpufreq/s5pv210-cpufreq.c
+- sources/linux/drivers/cpufreq/sa1110-cpufreq.c
+- sources/linux/drivers/cpufreq/sc520_freq.c
+- sources/linux/drivers/cpufreq/scmi-cpufreq.c
+- sources/linux/drivers/cpufreq/scpi-cpufreq.c
+- sources/linux/drivers/cpufreq/sh-cpufreq.c
+- sources/linux/drivers/cpufreq/sparc-us2e-cpufreq.c
+- sources/linux/drivers/cpufreq/sparc-us3-cpufreq.c
+- sources/linux/drivers/cpufreq/spear-cpufreq.c
+- sources/linux/drivers/cpufreq/speedstep-centrino.c
+- sources/linux/drivers/cpufreq/speedstep-ich.c
+- sources/linux/drivers/cpufreq/speedstep-lib.c
+- sources/linux/drivers/cpufreq/speedstep-lib.h
+- sources/linux/drivers/cpufreq/speedstep-smi.c
+- sources/linux/drivers/cpufreq/sti-cpufreq.c
+- sources/linux/drivers/cpufreq/sun50i-cpufreq-nvmem.c
+- sources/linux/drivers/cpufreq/tegra124-cpufreq.c
+- sources/linux/drivers/cpufreq/tegra186-cpufreq.c
+- sources/linux/drivers/cpufreq/tegra194-cpufreq.c
+- sources/linux/drivers/cpufreq/tegra20-cpufreq.c
+- sources/linux/drivers/cpufreq/ti-cpufreq.c
+- sources/linux/drivers/cpufreq/vexpress-spc-cpufreq.c
+- sources/linux/drivers/cpufreq/virtual-cpufreq.c
+
+## Child Folders

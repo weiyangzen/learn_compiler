@@ -1,0 +1,87 @@
+# Folder Research: sources/rust/tests/ui/inference
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 74
+- recursive_file_count: 95
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/rust/tests/ui/inference/ambiguous-cast-suggestion-issue-41261.rs
+- sources/rust/tests/ui/inference/ambiguous-numeric-in-closure-ref.rs
+- sources/rust/tests/ui/inference/ambiguous_type_parameter.rs
+- sources/rust/tests/ui/inference/array-len-mismatch.rs
+- sources/rust/tests/ui/inference/auto-instantiate.rs
+- sources/rust/tests/ui/inference/bitwise-integer-inference-68951.rs
+- sources/rust/tests/ui/inference/cannot-infer-async.rs
+- sources/rust/tests/ui/inference/cannot-infer-closure-circular.rs
+- sources/rust/tests/ui/inference/cannot-infer-closure.rs
+- sources/rust/tests/ui/inference/cannot-infer-iterator-sum-return-type.rs
+- sources/rust/tests/ui/inference/cannot-infer-partial-try-return.rs
+- sources/rust/tests/ui/inference/char-as-str-multi.rs
+- sources/rust/tests/ui/inference/char-as-str-single.rs
+- sources/rust/tests/ui/inference/collection-type-copy-behavior-12909.rs
+- sources/rust/tests/ui/inference/deref-suggestion.rs
+- sources/rust/tests/ui/inference/dont-collect-stmts-from-parent-body.rs
+- sources/rust/tests/ui/inference/erase-type-params-in-label.rs
+- sources/rust/tests/ui/inference/fnonce-closure-call.rs
+- sources/rust/tests/ui/inference/generic-type-inference-10436.rs
+- sources/rust/tests/ui/inference/hint-closure-signature-119266.rs
+- sources/rust/tests/ui/inference/ice-cannot-relate-region-109178.rs
+- sources/rust/tests/ui/inference/ice-ifer-var-leaked-out-of-rollback-122098.rs
+- sources/rust/tests/ui/inference/infer-binary-operand-behind-reference.rs
+- sources/rust/tests/ui/inference/infer-fn-tail-expr.rs
+- sources/rust/tests/ui/inference/inference-thread-loop-closure.rs
+- sources/rust/tests/ui/inference/inference-variable-behind-raw-pointer.rs
+- sources/rust/tests/ui/inference/inference_unstable.rs
+- sources/rust/tests/ui/inference/inference_unstable_featured.rs
+- sources/rust/tests/ui/inference/inference_unstable_forced.rs
+- sources/rust/tests/ui/inference/issue-103587.rs
+- sources/rust/tests/ui/inference/issue-104649.rs
+- sources/rust/tests/ui/inference/issue-107090.rs
+- sources/rust/tests/ui/inference/issue-113354.rs
+- sources/rust/tests/ui/inference/issue-12028.rs
+- sources/rust/tests/ui/inference/issue-28935.rs
+- sources/rust/tests/ui/inference/issue-36053.rs
+- sources/rust/tests/ui/inference/issue-3743.rs
+- sources/rust/tests/ui/inference/issue-70082.rs
+- sources/rust/tests/ui/inference/issue-70703.rs
+- sources/rust/tests/ui/inference/issue-71309.rs
+- sources/rust/tests/ui/inference/issue-71584.rs
+- sources/rust/tests/ui/inference/issue-71732.rs
+- sources/rust/tests/ui/inference/issue-72616.rs
+- sources/rust/tests/ui/inference/issue-72690.rs
+- sources/rust/tests/ui/inference/issue-80409.rs
+- sources/rust/tests/ui/inference/issue-80816.rs
+- sources/rust/tests/ui/inference/issue-81522.rs
+- sources/rust/tests/ui/inference/issue-83606.rs
+- sources/rust/tests/ui/inference/issue-86094-suggest-add-return-to-coerce-ret-ty.rs
+- sources/rust/tests/ui/inference/issue-86162-1.rs
+- sources/rust/tests/ui/inference/issue-86162-2.rs
+- sources/rust/tests/ui/inference/iterator-sum-array-15673.rs
+- sources/rust/tests/ui/inference/lambda-infer-unresolved.rs
+- sources/rust/tests/ui/inference/lub-glb-with-unbound-infer-var.rs
+- sources/rust/tests/ui/inference/matcher-lifetime-inference-14919.rs
+- sources/rust/tests/ui/inference/multiple-impl-apply.rs
+- sources/rust/tests/ui/inference/newlambdas-ret-infer.rs
+- sources/rust/tests/ui/inference/newlambdas-ret-infer2.rs
+- sources/rust/tests/ui/inference/note-and-explain-ReVar-124973.rs
+- sources/rust/tests/ui/inference/order-dependent-cast-inference.rs
+- sources/rust/tests/ui/inference/question-mark-type-infer.rs
+- sources/rust/tests/ui/inference/question-mark-type-inference-in-chain.rs
+- sources/rust/tests/ui/inference/range-type-infer.rs
+- sources/rust/tests/ui/inference/really-long-type-in-let-binding-without-sufficient-type-info.rs
+- sources/rust/tests/ui/inference/return-block-type-inference-15965.rs
+- sources/rust/tests/ui/inference/simple-infer.rs
+- sources/rust/tests/ui/inference/stmts-as-exp-105431.rs
+- sources/rust/tests/ui/inference/str-as-char-butchered.rs
+- sources/rust/tests/ui/inference/str-as-char-non-lit.rs
+- sources/rust/tests/ui/inference/str-as-char.rs
+- sources/rust/tests/ui/inference/tutorial-suffix-inference-test.rs
+- sources/rust/tests/ui/inference/type-infer-generalize-ty-var.rs
+- sources/rust/tests/ui/inference/untyped-primitives.rs
+- sources/rust/tests/ui/inference/useless-turbofish-suggestion.rs
+
+## Child Folders
+- auxiliary
+- need_type_info

@@ -1,0 +1,83 @@
+# Folder Research: sources/llvm-project/compiler-rt/lib/tsan/rtl
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 72
+- recursive_file_count: 72
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/CMakeLists.txt
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_adaptive_delay.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_adaptive_delay.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_debugging.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_defs.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_dense_alloc.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_dispatch_defs.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_external.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_fd.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_fd.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_flags.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_flags.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_flags.inc
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_ignoreset.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_ignoreset.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_ilist.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_interceptors.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_interceptors_libdispatch.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_interceptors_mac.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_interceptors_mach_vm.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_interceptors_memintrinsics.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_interceptors_posix.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_interface.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_interface.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_interface.inc
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_interface_ann.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_interface_ann.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_interface_atomic.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_interface_java.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_interface_java.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_malloc_mac.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_md5.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_mman.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_mman.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_mutexset.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_mutexset.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_new_delete.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_platform.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_platform_linux.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_platform_mac.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_platform_posix.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_platform_windows.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_ppc_regs.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_preinit.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_report.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_report.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_rtl.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_rtl.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_rtl_aarch64.S
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_rtl_access.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_rtl_amd64.S
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_rtl_loongarch64.S
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_rtl_mips64.S
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_rtl_mutex.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_rtl_ppc64.S
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_rtl_proc.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_rtl_report.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_rtl_riscv64.S
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_rtl_s390x.S
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_rtl_thread.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_shadow.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_stack_trace.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_stack_trace.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_suppressions.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_suppressions.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_symbolize.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_symbolize.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_sync.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_sync.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_trace.h
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_vector_clock.cpp
+- sources/llvm-project/compiler-rt/lib/tsan/rtl/tsan_vector_clock.h
+
+## Child Folders

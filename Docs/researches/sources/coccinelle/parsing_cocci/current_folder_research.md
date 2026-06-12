@@ -1,0 +1,120 @@
+# Folder Research: sources/coccinelle/parsing_cocci
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 108
+- recursive_file_count: 109
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/coccinelle/parsing_cocci/Makefile
+- sources/coccinelle/parsing_cocci/adjacency.ml
+- sources/coccinelle/parsing_cocci/adjacency.mli
+- sources/coccinelle/parsing_cocci/adjust_pragmas.ml
+- sources/coccinelle/parsing_cocci/adjust_pragmas.mli
+- sources/coccinelle/parsing_cocci/arity.ml
+- sources/coccinelle/parsing_cocci/arity.mli
+- sources/coccinelle/parsing_cocci/ast0_cocci.ml
+- sources/coccinelle/parsing_cocci/ast0_cocci.mli
+- sources/coccinelle/parsing_cocci/ast0toast.ml
+- sources/coccinelle/parsing_cocci/ast0toast.mli
+- sources/coccinelle/parsing_cocci/ast_cocci.ml
+- sources/coccinelle/parsing_cocci/ast_cocci.mli
+- sources/coccinelle/parsing_cocci/check_meta.ml
+- sources/coccinelle/parsing_cocci/check_meta.mli
+- sources/coccinelle/parsing_cocci/cleanup_rules.ml
+- sources/coccinelle/parsing_cocci/cleanup_rules.mli
+- sources/coccinelle/parsing_cocci/cocci_args.ml
+- sources/coccinelle/parsing_cocci/cocci_args.mli
+- sources/coccinelle/parsing_cocci/cocci_grep.ml
+- sources/coccinelle/parsing_cocci/cocci_grep.mli
+- sources/coccinelle/parsing_cocci/comm_assoc.ml
+- sources/coccinelle/parsing_cocci/comm_assoc.mli
+- sources/coccinelle/parsing_cocci/command_line.ml
+- sources/coccinelle/parsing_cocci/command_line.mli
+- sources/coccinelle/parsing_cocci/commas_on_lists.ml
+- sources/coccinelle/parsing_cocci/commas_on_lists.mli
+- sources/coccinelle/parsing_cocci/compute_lines.ml
+- sources/coccinelle/parsing_cocci/compute_lines.mli
+- sources/coccinelle/parsing_cocci/context_neg.ml
+- sources/coccinelle/parsing_cocci/context_neg.mli
+- sources/coccinelle/parsing_cocci/data.ml
+- sources/coccinelle/parsing_cocci/data.mli
+- sources/coccinelle/parsing_cocci/disjdistr.ml
+- sources/coccinelle/parsing_cocci/disjdistr.mli
+- sources/coccinelle/parsing_cocci/dpll.ml
+- sources/coccinelle/parsing_cocci/dpll.mli
+- sources/coccinelle/parsing_cocci/flag_parsing_cocci.ml
+- sources/coccinelle/parsing_cocci/flag_parsing_cocci.mli
+- sources/coccinelle/parsing_cocci/free_vars.ml
+- sources/coccinelle/parsing_cocci/free_vars.mli
+- sources/coccinelle/parsing_cocci/function_prototypes.ml
+- sources/coccinelle/parsing_cocci/function_prototypes.mli
+- sources/coccinelle/parsing_cocci/get_constants.ml
+- sources/coccinelle/parsing_cocci/get_constants.mli
+- sources/coccinelle/parsing_cocci/get_constants2.ml
+- sources/coccinelle/parsing_cocci/get_constants2.mli
+- sources/coccinelle/parsing_cocci/get_metas.ml
+- sources/coccinelle/parsing_cocci/get_metas.mli
+- sources/coccinelle/parsing_cocci/git_grep.ml
+- sources/coccinelle/parsing_cocci/git_grep.mli
+- sources/coccinelle/parsing_cocci/id_utils.ml
+- sources/coccinelle/parsing_cocci/id_utils.mli
+- sources/coccinelle/parsing_cocci/index.ml
+- sources/coccinelle/parsing_cocci/index.mli
+- sources/coccinelle/parsing_cocci/insert_plus.ml
+- sources/coccinelle/parsing_cocci/insert_plus.mli
+- sources/coccinelle/parsing_cocci/iso_compile.ml
+- sources/coccinelle/parsing_cocci/iso_compile.mli
+- sources/coccinelle/parsing_cocci/iso_pattern.ml
+- sources/coccinelle/parsing_cocci/iso_pattern.mli
+- sources/coccinelle/parsing_cocci/lexer_cli.mli
+- sources/coccinelle/parsing_cocci/lexer_cocci.mli
+- sources/coccinelle/parsing_cocci/lexer_script.mli
+- sources/coccinelle/parsing_cocci/main.ml
+- sources/coccinelle/parsing_cocci/parse_aux.ml
+- sources/coccinelle/parsing_cocci/parse_aux.mli
+- sources/coccinelle/parsing_cocci/parse_cocci.ml
+- sources/coccinelle/parsing_cocci/parse_cocci.mli
+- sources/coccinelle/parsing_cocci/parse_printf.ml
+- sources/coccinelle/parsing_cocci/parse_printf.mli
+- sources/coccinelle/parsing_cocci/patch_diff.ml
+- sources/coccinelle/parsing_cocci/patch_diff.mli
+- sources/coccinelle/parsing_cocci/pretty_print_cocci.ml
+- sources/coccinelle/parsing_cocci/pretty_print_cocci.mli
+- sources/coccinelle/parsing_cocci/re_constraints.ml
+- sources/coccinelle/parsing_cocci/re_constraints.mli
+- sources/coccinelle/parsing_cocci/safe_for_multi_decls.ml
+- sources/coccinelle/parsing_cocci/safe_for_multi_decls.mli
+- sources/coccinelle/parsing_cocci/semantic_cocci.ml
+- sources/coccinelle/parsing_cocci/semantic_cocci.mli
+- sources/coccinelle/parsing_cocci/simple_assignments.ml
+- sources/coccinelle/parsing_cocci/simple_assignments.mli
+- sources/coccinelle/parsing_cocci/single_statement.ml
+- sources/coccinelle/parsing_cocci/single_statement.mli
+- sources/coccinelle/parsing_cocci/stmtlist.ml
+- sources/coccinelle/parsing_cocci/stmtlist.mli
+- sources/coccinelle/parsing_cocci/strip_ast.ml
+- sources/coccinelle/parsing_cocci/strip_ast.mli
+- sources/coccinelle/parsing_cocci/test_exps.ml
+- sources/coccinelle/parsing_cocci/test_exps.mli
+- sources/coccinelle/parsing_cocci/top_level.ml
+- sources/coccinelle/parsing_cocci/top_level.mli
+- sources/coccinelle/parsing_cocci/type_cocci.mli
+- sources/coccinelle/parsing_cocci/type_infer.ml
+- sources/coccinelle/parsing_cocci/type_infer.mli
+- sources/coccinelle/parsing_cocci/unify_ast.ml
+- sources/coccinelle/parsing_cocci/unify_ast.mli
+- sources/coccinelle/parsing_cocci/unitary_ast0.ml
+- sources/coccinelle/parsing_cocci/unitary_ast0.mli
+- sources/coccinelle/parsing_cocci/unparse_ast0.ml
+- sources/coccinelle/parsing_cocci/unparse_ast0.mli
+- sources/coccinelle/parsing_cocci/visitor_ast.ml
+- sources/coccinelle/parsing_cocci/visitor_ast.mli
+- sources/coccinelle/parsing_cocci/visitor_ast0.ml
+- sources/coccinelle/parsing_cocci/visitor_ast0.mli
+- sources/coccinelle/parsing_cocci/visitor_ast0_types.ml
+- sources/coccinelle/parsing_cocci/visitor_ast0_types.mli
+
+## Child Folders
+- tests

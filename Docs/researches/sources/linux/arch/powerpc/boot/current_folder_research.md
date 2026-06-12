@@ -1,0 +1,124 @@
+# Folder Research: sources/linux/arch/powerpc/boot
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 112
+- recursive_file_count: 114
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/linux/arch/powerpc/boot/44x.h
+- sources/linux/arch/powerpc/boot/4xx.c
+- sources/linux/arch/powerpc/boot/4xx.h
+- sources/linux/arch/powerpc/boot/Makefile
+- sources/linux/arch/powerpc/boot/addnote.c
+- sources/linux/arch/powerpc/boot/bamboo.c
+- sources/linux/arch/powerpc/boot/cpm-serial.c
+- sources/linux/arch/powerpc/boot/crt0.S
+- sources/linux/arch/powerpc/boot/crtsavres.S
+- sources/linux/arch/powerpc/boot/cuboot-52xx.c
+- sources/linux/arch/powerpc/boot/cuboot-824x.c
+- sources/linux/arch/powerpc/boot/cuboot-83xx.c
+- sources/linux/arch/powerpc/boot/cuboot-85xx-cpm2.c
+- sources/linux/arch/powerpc/boot/cuboot-85xx.c
+- sources/linux/arch/powerpc/boot/cuboot-8xx.c
+- sources/linux/arch/powerpc/boot/cuboot-amigaone.c
+- sources/linux/arch/powerpc/boot/cuboot-bamboo.c
+- sources/linux/arch/powerpc/boot/cuboot-ebony.c
+- sources/linux/arch/powerpc/boot/cuboot-katmai.c
+- sources/linux/arch/powerpc/boot/cuboot-pq2.c
+- sources/linux/arch/powerpc/boot/cuboot-rainier.c
+- sources/linux/arch/powerpc/boot/cuboot-sam440ep.c
+- sources/linux/arch/powerpc/boot/cuboot-sequoia.c
+- sources/linux/arch/powerpc/boot/cuboot-taishan.c
+- sources/linux/arch/powerpc/boot/cuboot-warp.c
+- sources/linux/arch/powerpc/boot/cuboot-yosemite.c
+- sources/linux/arch/powerpc/boot/cuboot.c
+- sources/linux/arch/powerpc/boot/cuboot.h
+- sources/linux/arch/powerpc/boot/dcr.h
+- sources/linux/arch/powerpc/boot/decompress.c
+- sources/linux/arch/powerpc/boot/devtree.c
+- sources/linux/arch/powerpc/boot/div64.S
+- sources/linux/arch/powerpc/boot/ebony.c
+- sources/linux/arch/powerpc/boot/elf.h
+- sources/linux/arch/powerpc/boot/elf_util.c
+- sources/linux/arch/powerpc/boot/ep8248e.c
+- sources/linux/arch/powerpc/boot/ep88xc.c
+- sources/linux/arch/powerpc/boot/epapr-wrapper.c
+- sources/linux/arch/powerpc/boot/epapr.c
+- sources/linux/arch/powerpc/boot/fixed-head.S
+- sources/linux/arch/powerpc/boot/fixup-headers.sed
+- sources/linux/arch/powerpc/boot/fsl-soc.c
+- sources/linux/arch/powerpc/boot/fsl-soc.h
+- sources/linux/arch/powerpc/boot/gamecube-head.S
+- sources/linux/arch/powerpc/boot/gamecube.c
+- sources/linux/arch/powerpc/boot/hack-coff.c
+- sources/linux/arch/powerpc/boot/holly.c
+- sources/linux/arch/powerpc/boot/install.sh
+- sources/linux/arch/powerpc/boot/io.h
+- sources/linux/arch/powerpc/boot/libfdt-wrapper.c
+- sources/linux/arch/powerpc/boot/libfdt_env.h
+- sources/linux/arch/powerpc/boot/main.c
+- sources/linux/arch/powerpc/boot/microwatt.c
+- sources/linux/arch/powerpc/boot/mktree.c
+- sources/linux/arch/powerpc/boot/motload-head.S
+- sources/linux/arch/powerpc/boot/mpc52xx-psc.c
+- sources/linux/arch/powerpc/boot/mpc8xx.c
+- sources/linux/arch/powerpc/boot/mpc8xx.h
+- sources/linux/arch/powerpc/boot/mvme5100.c
+- sources/linux/arch/powerpc/boot/mvme7100.c
+- sources/linux/arch/powerpc/boot/ns16550.c
+- sources/linux/arch/powerpc/boot/of.c
+- sources/linux/arch/powerpc/boot/of.h
+- sources/linux/arch/powerpc/boot/ofconsole.c
+- sources/linux/arch/powerpc/boot/oflib.c
+- sources/linux/arch/powerpc/boot/opal-calls.S
+- sources/linux/arch/powerpc/boot/opal.c
+- sources/linux/arch/powerpc/boot/ops.h
+- sources/linux/arch/powerpc/boot/page.h
+- sources/linux/arch/powerpc/boot/planetcore.c
+- sources/linux/arch/powerpc/boot/planetcore.h
+- sources/linux/arch/powerpc/boot/ppc_asm.h
+- sources/linux/arch/powerpc/boot/ppcboot.h
+- sources/linux/arch/powerpc/boot/pq2.c
+- sources/linux/arch/powerpc/boot/pq2.h
+- sources/linux/arch/powerpc/boot/ps3-head.S
+- sources/linux/arch/powerpc/boot/ps3-hvcall.S
+- sources/linux/arch/powerpc/boot/ps3.c
+- sources/linux/arch/powerpc/boot/pseries-head.S
+- sources/linux/arch/powerpc/boot/redboot-83xx.c
+- sources/linux/arch/powerpc/boot/redboot-8xx.c
+- sources/linux/arch/powerpc/boot/redboot.h
+- sources/linux/arch/powerpc/boot/reg.h
+- sources/linux/arch/powerpc/boot/rs6000.h
+- sources/linux/arch/powerpc/boot/serial.c
+- sources/linux/arch/powerpc/boot/simple_alloc.c
+- sources/linux/arch/powerpc/boot/simpleboot.c
+- sources/linux/arch/powerpc/boot/stdbool.h
+- sources/linux/arch/powerpc/boot/stdint.h
+- sources/linux/arch/powerpc/boot/stdio.c
+- sources/linux/arch/powerpc/boot/stdio.h
+- sources/linux/arch/powerpc/boot/stdlib.c
+- sources/linux/arch/powerpc/boot/stdlib.h
+- sources/linux/arch/powerpc/boot/string.S
+- sources/linux/arch/powerpc/boot/string.h
+- sources/linux/arch/powerpc/boot/swab.h
+- sources/linux/arch/powerpc/boot/treeboot-akebono.c
+- sources/linux/arch/powerpc/boot/treeboot-bamboo.c
+- sources/linux/arch/powerpc/boot/treeboot-currituck.c
+- sources/linux/arch/powerpc/boot/treeboot-ebony.c
+- sources/linux/arch/powerpc/boot/treeboot-iss4xx.c
+- sources/linux/arch/powerpc/boot/types.h
+- sources/linux/arch/powerpc/boot/ugecon.c
+- sources/linux/arch/powerpc/boot/ugecon.h
+- sources/linux/arch/powerpc/boot/util.S
+- sources/linux/arch/powerpc/boot/wii-head.S
+- sources/linux/arch/powerpc/boot/wii.c
+- sources/linux/arch/powerpc/boot/wrapper
+- sources/linux/arch/powerpc/boot/xz_config.h
+- sources/linux/arch/powerpc/boot/zImage.coff.lds.S
+- sources/linux/arch/powerpc/boot/zImage.lds.S
+- sources/linux/arch/powerpc/boot/zImage.ps3.lds.S
+
+## Child Folders
+- dts

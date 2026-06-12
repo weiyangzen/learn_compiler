@@ -1,0 +1,22 @@
+# Research: sources/rust/tests/ui/methods/dont-ice-on-object-lookup-w-error-region.rs
+
+## Purpose
+This UI test documents method lookup and call diagnostics for `dont-ice-on-object-lookup-w-error-region.rs`. The file-level comments identify the scenario as: Fix for issue: #122914. It belongs to the `methods` slice of UI coverage and should be read as a regression test for the exact compiler phase behavior implied by the source and annotations.
+
+## Important APIs/Data Structures
+Declared symbols include functions: `project`, `main`. Important syntactic data under test: 1 macro invocation(s), 1 method-call shaped expression(s).
+
+## Control Flow
+Receivers and call expressions trigger method probing, autoderef/autoref, candidate filtering, argument-count checks, and final diagnostics or successful resolution. Entry points/functions present: `project, main`.
+
+## Dependencies
+Explicit imports/extern crates: `std::future::Future`, `std::pin::Pin`. Compiler subsystems involved: method probe, autoderef/autoref, trait candidate selection, UFCS, and argument checking.
+
+## Integration Points
+Integrated through the Rust compiletest UI suite under `sources/rust/tests/ui/methods`, where annotations and companion stderr/stdout files define the expected behavior.
+
+## Risks
+Diagnostic text, labels, and span placement are brittle because the test contains explicit `ERROR`/`WARN`/`HELP` expectations. Method probe ranking and suggestion heuristics can change which candidate is reported and whether the expected help text appears.
+
+## Test/Build Signals
+Signals: 1 annotated diagnostic expectation(s). Source length is 12 line(s). Representative expected diagnostics mention: use of undeclared lifetime name `'missing`.

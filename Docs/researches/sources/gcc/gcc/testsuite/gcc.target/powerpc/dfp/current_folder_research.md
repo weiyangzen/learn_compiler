@@ -1,0 +1,91 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 80
+- recursive_file_count: 80
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-10.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-11.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-12.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-13.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-14.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-15.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-16.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-17.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-18.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-19.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-20.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-21.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-22.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-23.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-24.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-25.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-26.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-27.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-28.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-29.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-30.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-31.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-32.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-33.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-34.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-35.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-36.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-37.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-38.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-39.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-40.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-41.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-42.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-43.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-44.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-45.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-46.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-47.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-48.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-49.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-5.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-50.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-51.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-52.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-53.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-54.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-55.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-56.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-57.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-58.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-59.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-6.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-60.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-61.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-62.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-63.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-64.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-65.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-66.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-67.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-68.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-69.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-7.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-70.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-71.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-72.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-73.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-74.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-75.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-76.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-77.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-78.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-79.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-8.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/dfp/dtstsfi-9.c
+
+## Child Folders

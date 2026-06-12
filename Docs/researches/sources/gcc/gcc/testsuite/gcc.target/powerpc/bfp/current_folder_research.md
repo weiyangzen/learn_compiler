@@ -1,0 +1,124 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 113
+- recursive_file_count: 113
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-cmp-exp-eq-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-cmp-exp-eq-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-cmp-exp-eq-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-cmp-exp-eq-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-cmp-exp-eq-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-cmp-exp-gt-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-cmp-exp-gt-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-cmp-exp-gt-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-cmp-exp-gt-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-cmp-exp-gt-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-cmp-exp-lt-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-cmp-exp-lt-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-cmp-exp-lt-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-cmp-exp-lt-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-cmp-exp-lt-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-cmp-exp-unordered-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-cmp-exp-unordered-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-cmp-exp-unordered-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-cmp-exp-unordered-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-cmp-exp-unordered-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-extract-exp-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-extract-exp-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-extract-exp-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-extract-exp-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-extract-exp-5.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-extract-exp-6.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-extract-exp-7.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-extract-exp-8.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-extract-sig-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-extract-sig-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-extract-sig-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-extract-sig-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-extract-sig-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-extract-sig-5.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-extract-sig-6.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-extract-sig-7.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-extract-sig-8.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-insert-exp-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-insert-exp-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-insert-exp-10.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-insert-exp-11.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-insert-exp-12.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-insert-exp-13.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-insert-exp-14.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-insert-exp-15.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-insert-exp-16.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-insert-exp-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-insert-exp-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-insert-exp-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-insert-exp-5.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-insert-exp-6.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-insert-exp-7.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-insert-exp-8.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-insert-exp-9.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-data-class-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-data-class-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-data-class-10.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-data-class-11.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-data-class-12.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-data-class-13.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-data-class-14.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-data-class-15.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-data-class-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-data-class-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-data-class-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-data-class-5.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-data-class-6.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-data-class-7.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-data-class-8.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-data-class-9.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-neg-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-neg-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-neg-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-neg-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-neg-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-neg-5.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-neg-6.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-neg-7.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/scalar-test-neg-8.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-extract-exp-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-extract-exp-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-extract-exp-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-extract-exp-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-extract-exp-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-extract-exp-5.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-extract-sig-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-extract-sig-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-extract-sig-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-extract-sig-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-extract-sig-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-extract-sig-5.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-insert-exp-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-insert-exp-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-insert-exp-10.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-insert-exp-11.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-insert-exp-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-insert-exp-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-insert-exp-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-insert-exp-5.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-insert-exp-6.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-insert-exp-7.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-insert-exp-8.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-insert-exp-9.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-test-data-class-0.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-test-data-class-1.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-test-data-class-2.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-test-data-class-3.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-test-data-class-4.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-test-data-class-5.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-test-data-class-6.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-test-data-class-7.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-test-data-class-8.c
+- sources/gcc/gcc/testsuite/gcc.target/powerpc/bfp/vec-test-data-class-9.c
+
+## Child Folders

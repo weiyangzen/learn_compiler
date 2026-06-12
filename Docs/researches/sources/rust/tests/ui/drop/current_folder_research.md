@@ -1,0 +1,112 @@
+# Folder Research: sources/rust/tests/ui/drop
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 100
+- recursive_file_count: 105
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/rust/tests/ui/drop/box-conditional-drop-allocator.rs
+- sources/rust/tests/ui/drop/box-drop-unused-value-statement-regression.rs
+- sources/rust/tests/ui/drop/conditional-drop-10734.rs
+- sources/rust/tests/ui/drop/destructor-run-for-expression-4734.rs
+- sources/rust/tests/ui/drop/destructor-run-for-let-ignore-6892.rs
+- sources/rust/tests/ui/drop/drop-conflicting-impls.rs
+- sources/rust/tests/ui/drop/drop-count-assertion-16151.rs
+- sources/rust/tests/ui/drop/drop-foreign-fundamental.rs
+- sources/rust/tests/ui/drop/drop-if-let-binding.rs
+- sources/rust/tests/ui/drop/drop-immediate-non-box-ty-9446.rs
+- sources/rust/tests/ui/drop/drop-noncopyable-raw-pointer.rs
+- sources/rust/tests/ui/drop/drop-on-empty-block-exit.rs
+- sources/rust/tests/ui/drop/drop-on-ret.rs
+- sources/rust/tests/ui/drop/drop-once-on-move.rs
+- sources/rust/tests/ui/drop/drop-order-comparisons-let-chains.rs
+- sources/rust/tests/ui/drop/drop-order-comparisons.rs
+- sources/rust/tests/ui/drop/drop-scope-exit.rs
+- sources/rust/tests/ui/drop/drop-struct-as-object.rs
+- sources/rust/tests/ui/drop/drop-trait-enum.rs
+- sources/rust/tests/ui/drop/drop-trait-generic.rs
+- sources/rust/tests/ui/drop/drop-trait.rs
+- sources/rust/tests/ui/drop/drop-uninhabited-enum.rs
+- sources/rust/tests/ui/drop/drop-with-type-ascription-1.rs
+- sources/rust/tests/ui/drop/drop-with-type-ascription-2.rs
+- sources/rust/tests/ui/drop/drop_elaboration_with_errors.rs
+- sources/rust/tests/ui/drop/drop_elaboration_with_errors2.rs
+- sources/rust/tests/ui/drop/drop_elaboration_with_errors3.rs
+- sources/rust/tests/ui/drop/drop_order.rs
+- sources/rust/tests/ui/drop/drop_order_if_let_rescope.rs
+- sources/rust/tests/ui/drop/drop_order_let_chain.rs
+- sources/rust/tests/ui/drop/dropck-eyepatch-extern-crate.rs
+- sources/rust/tests/ui/drop/dropck-eyepatch-manuallydrop.rs
+- sources/rust/tests/ui/drop/dropck-eyepatch-reorder.rs
+- sources/rust/tests/ui/drop/dropck-eyepatch.rs
+- sources/rust/tests/ui/drop/dropck-normalize-errors.rs
+- sources/rust/tests/ui/drop/dropck_legal_cycles.rs
+- sources/rust/tests/ui/drop/dynamic-drop-async.rs
+- sources/rust/tests/ui/drop/dynamic-drop.rs
+- sources/rust/tests/ui/drop/enum-drop-impl-15063.rs
+- sources/rust/tests/ui/drop/explicit-call-to-dtor.rs
+- sources/rust/tests/ui/drop/explicit-call-to-supertrait-dtor.rs
+- sources/rust/tests/ui/drop/explicit-drop-call-error.rs
+- sources/rust/tests/ui/drop/explicit-drop-call-named-ref.rs
+- sources/rust/tests/ui/drop/field-replace-in-struct-with-drop.rs
+- sources/rust/tests/ui/drop/for-expr-temporary-drop-scope.rs
+- sources/rust/tests/ui/drop/generic-drop-trait-bound-15858.rs
+- sources/rust/tests/ui/drop/if-let-guards-2.rs
+- sources/rust/tests/ui/drop/if-let-guards.rs
+- sources/rust/tests/ui/drop/if-let-rescope-borrowck-suggestions.rs
+- sources/rust/tests/ui/drop/if-let-super-let.rs
+- sources/rust/tests/ui/drop/issue-100276.rs
+- sources/rust/tests/ui/drop/issue-10028.rs
+- sources/rust/tests/ui/drop/issue-103107.rs
+- sources/rust/tests/ui/drop/issue-110682.rs
+- sources/rust/tests/ui/drop/issue-17718-const-destructors.rs
+- sources/rust/tests/ui/drop/issue-21486.rs
+- sources/rust/tests/ui/drop/issue-23338-ensure-param-drop-order.rs
+- sources/rust/tests/ui/drop/issue-23611-enum-swap-in-drop.rs
+- sources/rust/tests/ui/drop/issue-2734.rs
+- sources/rust/tests/ui/drop/issue-2735-2.rs
+- sources/rust/tests/ui/drop/issue-2735-3.rs
+- sources/rust/tests/ui/drop/issue-2735.rs
+- sources/rust/tests/ui/drop/issue-30018-nopanic.rs
+- sources/rust/tests/ui/drop/issue-35546.rs
+- sources/rust/tests/ui/drop/issue-48962.rs
+- sources/rust/tests/ui/drop/issue-90752-raw-ptr-shenanigans.rs
+- sources/rust/tests/ui/drop/issue-90752.rs
+- sources/rust/tests/ui/drop/issue-979.rs
+- sources/rust/tests/ui/drop/lint-if-let-rescope-false-positives.rs
+- sources/rust/tests/ui/drop/lint-if-let-rescope-gated.rs
+- sources/rust/tests/ui/drop/lint-if-let-rescope-with-macro.rs
+- sources/rust/tests/ui/drop/lint-if-let-rescope.rs
+- sources/rust/tests/ui/drop/lint-tail-expr-drop-order-borrowck.rs
+- sources/rust/tests/ui/drop/lint-tail-expr-drop-order-gated.rs
+- sources/rust/tests/ui/drop/lint-tail-expr-drop-order.rs
+- sources/rust/tests/ui/drop/missing-drop-method.rs
+- sources/rust/tests/ui/drop/multiple-drop-safe-code-25549.rs
+- sources/rust/tests/ui/drop/nested-return-drop-order.rs
+- sources/rust/tests/ui/drop/no-drop-flag-size.rs
+- sources/rust/tests/ui/drop/nondrop-cycle.rs
+- sources/rust/tests/ui/drop/nonsense-drop-impl-issue-139278.rs
+- sources/rust/tests/ui/drop/norm-ice-106444.rs
+- sources/rust/tests/ui/drop/or-pattern-drop-order.rs
+- sources/rust/tests/ui/drop/panic-during-drop-14875.rs
+- sources/rust/tests/ui/drop/recursion-check-on-erroneous-impl.rs
+- sources/rust/tests/ui/drop/repeat-drop-2.rs
+- sources/rust/tests/ui/drop/repeat-drop.rs
+- sources/rust/tests/ui/drop/same-alloca-reassigned-match-binding-16151.rs
+- sources/rust/tests/ui/drop/static-issue-17302.rs
+- sources/rust/tests/ui/drop/static-variable-with-drop-trait-9243.rs
+- sources/rust/tests/ui/drop/struct-field-drop-order.rs
+- sources/rust/tests/ui/drop/super-let-tail-expr-drop-order.rs
+- sources/rust/tests/ui/drop/tail-expr-drop-order-negative.rs
+- sources/rust/tests/ui/drop/tail-expr-drop-order.rs
+- sources/rust/tests/ui/drop/tail_expr_drop_order-on-coroutine-unwind.rs
+- sources/rust/tests/ui/drop/tail_expr_drop_order-on-recursive-boxed-fut.rs
+- sources/rust/tests/ui/drop/tail_expr_drop_order-on-thread-local.rs
+- sources/rust/tests/ui/drop/terminate-in-initializer.rs
+- sources/rust/tests/ui/drop/trait-object-drop-10802.rs
+- sources/rust/tests/ui/drop/use_inline_dtor.rs
+
+## Child Folders
+- auxiliary

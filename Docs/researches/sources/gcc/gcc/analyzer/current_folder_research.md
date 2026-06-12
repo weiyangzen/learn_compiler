@@ -1,0 +1,121 @@
+# Folder Research: sources/gcc/gcc/analyzer
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 110
+- recursive_file_count: 110
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/analyzer/access-diagram.cc
+- sources/gcc/gcc/analyzer/access-diagram.h
+- sources/gcc/gcc/analyzer/ana-state-to-diagnostic-state.cc
+- sources/gcc/gcc/analyzer/ana-state-to-diagnostic-state.h
+- sources/gcc/gcc/analyzer/analysis-plan.cc
+- sources/gcc/gcc/analyzer/analysis-plan.h
+- sources/gcc/gcc/analyzer/analyzer-language.cc
+- sources/gcc/gcc/analyzer/analyzer-language.h
+- sources/gcc/gcc/analyzer/analyzer-logging.cc
+- sources/gcc/gcc/analyzer/analyzer-logging.h
+- sources/gcc/gcc/analyzer/analyzer-pass.cc
+- sources/gcc/gcc/analyzer/analyzer-selftests.cc
+- sources/gcc/gcc/analyzer/analyzer-selftests.h
+- sources/gcc/gcc/analyzer/analyzer.cc
+- sources/gcc/gcc/analyzer/bar-chart.cc
+- sources/gcc/gcc/analyzer/bar-chart.h
+- sources/gcc/gcc/analyzer/bounds-checking.cc
+- sources/gcc/gcc/analyzer/call-details.cc
+- sources/gcc/gcc/analyzer/call-details.h
+- sources/gcc/gcc/analyzer/call-info.cc
+- sources/gcc/gcc/analyzer/call-info.h
+- sources/gcc/gcc/analyzer/call-string.cc
+- sources/gcc/gcc/analyzer/call-string.h
+- sources/gcc/gcc/analyzer/call-summary.cc
+- sources/gcc/gcc/analyzer/call-summary.h
+- sources/gcc/gcc/analyzer/callsite-expr.h
+- sources/gcc/gcc/analyzer/checker-event.cc
+- sources/gcc/gcc/analyzer/checker-event.h
+- sources/gcc/gcc/analyzer/checker-path.cc
+- sources/gcc/gcc/analyzer/checker-path.h
+- sources/gcc/gcc/analyzer/common.h
+- sources/gcc/gcc/analyzer/complexity.cc
+- sources/gcc/gcc/analyzer/complexity.h
+- sources/gcc/gcc/analyzer/constraint-manager.cc
+- sources/gcc/gcc/analyzer/constraint-manager.h
+- sources/gcc/gcc/analyzer/diagnostic-manager.cc
+- sources/gcc/gcc/analyzer/diagnostic-manager.h
+- sources/gcc/gcc/analyzer/engine.cc
+- sources/gcc/gcc/analyzer/engine.h
+- sources/gcc/gcc/analyzer/event-loc-info.h
+- sources/gcc/gcc/analyzer/exploded-graph.h
+- sources/gcc/gcc/analyzer/exploded-path.cc
+- sources/gcc/gcc/analyzer/exploded-path.h
+- sources/gcc/gcc/analyzer/feasible-graph.cc
+- sources/gcc/gcc/analyzer/feasible-graph.h
+- sources/gcc/gcc/analyzer/function-set.cc
+- sources/gcc/gcc/analyzer/function-set.h
+- sources/gcc/gcc/analyzer/impl-sm-context.h
+- sources/gcc/gcc/analyzer/infinite-loop.cc
+- sources/gcc/gcc/analyzer/infinite-recursion.cc
+- sources/gcc/gcc/analyzer/inlining-iterator.h
+- sources/gcc/gcc/analyzer/kf-analyzer.cc
+- sources/gcc/gcc/analyzer/kf-lang-cp.cc
+- sources/gcc/gcc/analyzer/kf.cc
+- sources/gcc/gcc/analyzer/known-function-manager.cc
+- sources/gcc/gcc/analyzer/known-function-manager.h
+- sources/gcc/gcc/analyzer/ops.cc
+- sources/gcc/gcc/analyzer/ops.h
+- sources/gcc/gcc/analyzer/pending-diagnostic.cc
+- sources/gcc/gcc/analyzer/pending-diagnostic.h
+- sources/gcc/gcc/analyzer/poisoned-value-diagnostic.cc
+- sources/gcc/gcc/analyzer/program-point.cc
+- sources/gcc/gcc/analyzer/program-point.h
+- sources/gcc/gcc/analyzer/program-state.cc
+- sources/gcc/gcc/analyzer/program-state.h
+- sources/gcc/gcc/analyzer/ranges.cc
+- sources/gcc/gcc/analyzer/ranges.h
+- sources/gcc/gcc/analyzer/reachability.h
+- sources/gcc/gcc/analyzer/record-layout.cc
+- sources/gcc/gcc/analyzer/record-layout.h
+- sources/gcc/gcc/analyzer/region-model-asm.cc
+- sources/gcc/gcc/analyzer/region-model-manager.cc
+- sources/gcc/gcc/analyzer/region-model-manager.h
+- sources/gcc/gcc/analyzer/region-model-reachability.cc
+- sources/gcc/gcc/analyzer/region-model-reachability.h
+- sources/gcc/gcc/analyzer/region-model.cc
+- sources/gcc/gcc/analyzer/region-model.h
+- sources/gcc/gcc/analyzer/region.cc
+- sources/gcc/gcc/analyzer/region.h
+- sources/gcc/gcc/analyzer/setjmp-longjmp.cc
+- sources/gcc/gcc/analyzer/shift-diagnostics.cc
+- sources/gcc/gcc/analyzer/sm-fd.cc
+- sources/gcc/gcc/analyzer/sm-file.cc
+- sources/gcc/gcc/analyzer/sm-malloc.cc
+- sources/gcc/gcc/analyzer/sm-pattern-test.cc
+- sources/gcc/gcc/analyzer/sm-sensitive.cc
+- sources/gcc/gcc/analyzer/sm-signal.cc
+- sources/gcc/gcc/analyzer/sm-taint.cc
+- sources/gcc/gcc/analyzer/sm.cc
+- sources/gcc/gcc/analyzer/sm.h
+- sources/gcc/gcc/analyzer/state-purge.cc
+- sources/gcc/gcc/analyzer/state-purge.h
+- sources/gcc/gcc/analyzer/state-transition.cc
+- sources/gcc/gcc/analyzer/state-transition.h
+- sources/gcc/gcc/analyzer/store.cc
+- sources/gcc/gcc/analyzer/store.h
+- sources/gcc/gcc/analyzer/supergraph-fixup-locations.cc
+- sources/gcc/gcc/analyzer/supergraph-manipulation.h
+- sources/gcc/gcc/analyzer/supergraph-simplify.cc
+- sources/gcc/gcc/analyzer/supergraph-sorting.cc
+- sources/gcc/gcc/analyzer/supergraph.cc
+- sources/gcc/gcc/analyzer/supergraph.h
+- sources/gcc/gcc/analyzer/svalue.cc
+- sources/gcc/gcc/analyzer/svalue.h
+- sources/gcc/gcc/analyzer/symbol.cc
+- sources/gcc/gcc/analyzer/symbol.h
+- sources/gcc/gcc/analyzer/trimmed-graph.cc
+- sources/gcc/gcc/analyzer/trimmed-graph.h
+- sources/gcc/gcc/analyzer/varargs.cc
+- sources/gcc/gcc/analyzer/write-to-const-diagnostics.cc
+
+## Child Folders

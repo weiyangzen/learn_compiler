@@ -1,0 +1,103 @@
+# Folder Research: sources/llvm-project/offload/test/offloading
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 88
+- recursive_file_count: 126
+- direct_child_folder_count: 4
+
+## Direct Files
+- sources/llvm-project/offload/test/offloading/assert.cpp
+- sources/llvm-project/offload/test/offloading/atomic-compare-signedness.c
+- sources/llvm-project/offload/test/offloading/back2back_distribute.c
+- sources/llvm-project/offload/test/offloading/barrier_fence.c
+- sources/llvm-project/offload/test/offloading/bug47654.cpp
+- sources/llvm-project/offload/test/offloading/bug49021.cpp
+- sources/llvm-project/offload/test/offloading/bug49334.cpp
+- sources/llvm-project/offload/test/offloading/bug49779.cpp
+- sources/llvm-project/offload/test/offloading/bug50022.cpp
+- sources/llvm-project/offload/test/offloading/bug51781.c
+- sources/llvm-project/offload/test/offloading/bug51982.c
+- sources/llvm-project/offload/test/offloading/bug53727.cpp
+- sources/llvm-project/offload/test/offloading/bug64959.c
+- sources/llvm-project/offload/test/offloading/bug64959_compile_only.c
+- sources/llvm-project/offload/test/offloading/bug74582.c
+- sources/llvm-project/offload/test/offloading/complex_reduction.cpp
+- sources/llvm-project/offload/test/offloading/ctor_dtor.cpp
+- sources/llvm-project/offload/test/offloading/ctor_dtor_api.cpp
+- sources/llvm-project/offload/test/offloading/ctor_dtor_lazy.cpp
+- sources/llvm-project/offload/test/offloading/cuda_no_devices.c
+- sources/llvm-project/offload/test/offloading/d2d_memcpy.c
+- sources/llvm-project/offload/test/offloading/d2d_memcpy_sync.c
+- sources/llvm-project/offload/test/offloading/declare_target_local.cpp
+- sources/llvm-project/offload/test/offloading/default_thread_limit.c
+- sources/llvm-project/offload/test/offloading/disable_default_device.c
+- sources/llvm-project/offload/test/offloading/dyn_groupprivate.cpp
+- sources/llvm-project/offload/test/offloading/dynamic-schedule-non-spmd.cpp
+- sources/llvm-project/offload/test/offloading/dynamic-schedule.cpp
+- sources/llvm-project/offload/test/offloading/dynamic_module.c
+- sources/llvm-project/offload/test/offloading/dynamic_module_load.c
+- sources/llvm-project/offload/test/offloading/extern.c
+- sources/llvm-project/offload/test/offloading/force-usm.cpp
+- sources/llvm-project/offload/test/offloading/generic_multiple_parallel_regions.c
+- sources/llvm-project/offload/test/offloading/global_constructor.cpp
+- sources/llvm-project/offload/test/offloading/high_trip_count_block_limit.cpp
+- sources/llvm-project/offload/test/offloading/host_as_target.c
+- sources/llvm-project/offload/test/offloading/indirect_fp_mapping.c
+- sources/llvm-project/offload/test/offloading/info.c
+- sources/llvm-project/offload/test/offloading/interop-print.c
+- sources/llvm-project/offload/test/offloading/interop.c
+- sources/llvm-project/offload/test/offloading/lone_target_exit_data.c
+- sources/llvm-project/offload/test/offloading/looptripcnt.c
+- sources/llvm-project/offload/test/offloading/malloc.c
+- sources/llvm-project/offload/test/offloading/mandatory_but_no_devices.c
+- sources/llvm-project/offload/test/offloading/memory_manager.cpp
+- sources/llvm-project/offload/test/offloading/multiple_reductions.cpp
+- sources/llvm-project/offload/test/offloading/multiple_reductions_simple.c
+- sources/llvm-project/offload/test/offloading/non_contiguous_update.cpp
+- sources/llvm-project/offload/test/offloading/offloading_success.c
+- sources/llvm-project/offload/test/offloading/offloading_success.cpp
+- sources/llvm-project/offload/test/offloading/ompx_bare.c
+- sources/llvm-project/offload/test/offloading/ompx_bare_ballot_sync.c
+- sources/llvm-project/offload/test/offloading/ompx_bare_multi_dim.cpp
+- sources/llvm-project/offload/test/offloading/ompx_bare_shfl_down_sync.cpp
+- sources/llvm-project/offload/test/offloading/ompx_coords.c
+- sources/llvm-project/offload/test/offloading/ompx_saxpy_mixed.c
+- sources/llvm-project/offload/test/offloading/parallel_offloading_map.cpp
+- sources/llvm-project/offload/test/offloading/parallel_target_teams_reduction.cpp
+- sources/llvm-project/offload/test/offloading/parallel_target_teams_reduction_max.cpp
+- sources/llvm-project/offload/test/offloading/parallel_target_teams_reduction_min.cpp
+- sources/llvm-project/offload/test/offloading/requires.c
+- sources/llvm-project/offload/test/offloading/runtime_init.c
+- sources/llvm-project/offload/test/offloading/schedule.c
+- sources/llvm-project/offload/test/offloading/shared_lib_fp_mapping.c
+- sources/llvm-project/offload/test/offloading/single_threaded_for_barrier_hang_1.c
+- sources/llvm-project/offload/test/offloading/single_threaded_for_barrier_hang_2.c
+- sources/llvm-project/offload/test/offloading/small_trip_count.c
+- sources/llvm-project/offload/test/offloading/small_trip_count_thread_limit.cpp
+- sources/llvm-project/offload/test/offloading/spmdization.c
+- sources/llvm-project/offload/test/offloading/static_linking.c
+- sources/llvm-project/offload/test/offloading/std_complex_arithmetic.cpp
+- sources/llvm-project/offload/test/offloading/struct_mapping_with_pointers.cpp
+- sources/llvm-project/offload/test/offloading/target-teams-atomic.c
+- sources/llvm-project/offload/test/offloading/target-tile.c
+- sources/llvm-project/offload/test/offloading/target_constexpr_mapping.cpp
+- sources/llvm-project/offload/test/offloading/target_critical_region.cpp
+- sources/llvm-project/offload/test/offloading/target_depend_nowait.cpp
+- sources/llvm-project/offload/test/offloading/target_map_for_member_data.cpp
+- sources/llvm-project/offload/test/offloading/target_nowait_target.cpp
+- sources/llvm-project/offload/test/offloading/task_in_reduction_target.c
+- sources/llvm-project/offload/test/offloading/taskloop_offload_nowait.cpp
+- sources/llvm-project/offload/test/offloading/test_libc.cpp
+- sources/llvm-project/offload/test/offloading/thread_limit.c
+- sources/llvm-project/offload/test/offloading/thread_state_1.c
+- sources/llvm-project/offload/test/offloading/thread_state_2.c
+- sources/llvm-project/offload/test/offloading/weak.c
+- sources/llvm-project/offload/test/offloading/workshare_chunk.c
+- sources/llvm-project/offload/test/offloading/wtime.c
+
+## Child Folders
+- CUDA
+- fortran
+- gpupgo
+- strided_update

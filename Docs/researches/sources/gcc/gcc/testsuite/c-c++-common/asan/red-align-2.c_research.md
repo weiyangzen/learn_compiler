@@ -1,0 +1,30 @@
+# Research: sources/gcc/gcc/testsuite/c-c++-common/asan/red-align-2.c
+
+## Purpose
+This tests aligment propagation to structure elem and abcense of redundant & 7. The test is compile-only and encodes its verdict through diagnostics, dumps, or emitted assembly. The interesting compiler surface is attribute handling rather than ordinary program behavior.
+
+## Important APIs and Data Structures
+- Functions under test: `foo`.
+- Attribute-related surface: `__attribute__`.
+- Named types or declarations that carry the scenario: `struct st`.
+
+## Control Flow
+There is little or no user-visible runtime flow. The source arrangement exists to provoke AddressSanitizer instrumentation decisions, tree-dump output, or section registration counts during compilation.
+
+## Dependencies
+- Compiler-mode dependencies come from DejaGnu options such as `/* { dg-options "-fdump-tree-sanopt" } */`.
+- Target gating matters: `/* { dg-skip-if "" { *-*-* } { "-flto" } { "" } } */`.
+
+## Integration Points
+- Integrated into the GCC DejaGnu testsuite as `sources/gcc/gcc/testsuite/c-c++-common/asan/red-align-2.c`, so exact source spelling and line placement are part of the contract.
+- Post-compile validation inspects dumps or assembly through directives like `/* { dg-final { scan-tree-dump-times "& 7" 1 "sanopt" } } */`.
+- This case also integrates with libasan or GCC sanitizer lowering, so both compiler instrumentation and runtime reporting formats matter.
+
+## Risks
+- Target-specific skips or requirements show that behavior is architecture- or runtime-dependent and may not generalize across all configurations.
+
+## Test and Build Signals
+- Harness mode: `compile`.
+- Build options/signals: `/* { dg-options "-fdump-tree-sanopt" } */`.
+- Dump/assembly scan signals: `/* { dg-final { scan-tree-dump-times "& 7" 1 "sanopt" } } */`.
+- Target gating: `/* { dg-skip-if "" { *-*-* } { "-flto" } { "" } } */`.

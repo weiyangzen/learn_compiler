@@ -1,0 +1,88 @@
+# Folder Research: sources/rust/tests/ui/impl-trait/issues
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 77
+- recursive_file_count: 77
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/rust/tests/ui/impl-trait/issues/fuzzer-ice-issue-112201.rs
+- sources/rust/tests/ui/impl-trait/issues/infinite-impl-trait-issue-38064.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-100075-2.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-100075.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-100187.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-102605.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-103181-1.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-103181-2.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-103599.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-104815.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-105826.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-108591.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-108592.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-21659-show-relevant-trait-impls-3.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-35668.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-36792.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-42479.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-46959.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-49376.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-49556.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-49579.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-49685.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-51185.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-52128.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-53457.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-54600.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-54840.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-54895.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-54966.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-55608-captures-empty-region.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-55872-1.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-55872-2.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-55872-3.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-55872.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-56445.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-57464-unexpected-regions.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-57979-deeply-nested-impl-trait-in-assoc-proj.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-57979-impl-trait-in-path.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-57979-nested-impl-trait-in-assoc-proj.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-58504.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-58956.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-62742.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-65581.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-67830.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-68532.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-70877.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-70971.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-72911.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-74282.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-77987.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-78722-2.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-78722.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-79099.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-82139.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-83919.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-83929-impl-trait-in-generic-default.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-84073.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-84919.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-86201.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-86642.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-86719.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-86800.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-87295.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-87340.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-87450.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-88236-2.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-88236.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-89312.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-92305.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-93788.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-99073-2.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-99073.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-99348-impl-compatibility.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-99642-2.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-99642.rs
+- sources/rust/tests/ui/impl-trait/issues/issue-99914.rs
+- sources/rust/tests/ui/impl-trait/issues/type-error-post-normalization-test.rs
+
+## Child Folders

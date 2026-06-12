@@ -1,0 +1,104 @@
+# Folder Research: sources/rust/tests/ui/impl-trait/in-trait
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 92
+- recursive_file_count: 93
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/rust/tests/ui/impl-trait/in-trait/alias-bounds-when-not-wf.rs
+- sources/rust/tests/ui/impl-trait/in-trait/anonymize-binders-for-refine.rs
+- sources/rust/tests/ui/impl-trait/in-trait/assumed-wf-bounds-in-impl.rs
+- sources/rust/tests/ui/impl-trait/in-trait/async-and-ret-ref.rs
+- sources/rust/tests/ui/impl-trait/in-trait/bad-item-bound-within-rpitit-2.rs
+- sources/rust/tests/ui/impl-trait/in-trait/bad-item-bound-within-rpitit.rs
+- sources/rust/tests/ui/impl-trait/in-trait/bad-projection-from-opaque.rs
+- sources/rust/tests/ui/impl-trait/in-trait/box-coerce-span-in-default.rs
+- sources/rust/tests/ui/impl-trait/in-trait/cannot-capture-intersection.rs
+- sources/rust/tests/ui/impl-trait/in-trait/check-wf-on-non-defaulted-rpitit.rs
+- sources/rust/tests/ui/impl-trait/in-trait/cycle-effective-visibilities-during-dyn-compatibility-check.rs
+- sources/rust/tests/ui/impl-trait/in-trait/cycle-if-impl-doesnt-apply.rs
+- sources/rust/tests/ui/impl-trait/in-trait/deep-match-works.rs
+- sources/rust/tests/ui/impl-trait/in-trait/deep-match.rs
+- sources/rust/tests/ui/impl-trait/in-trait/default-body-type-err-2.rs
+- sources/rust/tests/ui/impl-trait/in-trait/default-body-type-err.rs
+- sources/rust/tests/ui/impl-trait/in-trait/default-body-with-rpit.rs
+- sources/rust/tests/ui/impl-trait/in-trait/default-body.rs
+- sources/rust/tests/ui/impl-trait/in-trait/default-method-binder-shifting.rs
+- sources/rust/tests/ui/impl-trait/in-trait/default-method-constraint.rs
+- sources/rust/tests/ui/impl-trait/in-trait/do-not-imply-from-trait-impl.rs
+- sources/rust/tests/ui/impl-trait/in-trait/doesnt-satisfy.rs
+- sources/rust/tests/ui/impl-trait/in-trait/dont-consider-unconstrained-rpitits.rs
+- sources/rust/tests/ui/impl-trait/in-trait/dont-probe-missing-item-name-2.rs
+- sources/rust/tests/ui/impl-trait/in-trait/dont-probe-missing-item-name-3.rs
+- sources/rust/tests/ui/impl-trait/in-trait/dont-probe-missing-item-name-4.rs
+- sources/rust/tests/ui/impl-trait/in-trait/dont-probe-missing-item-name.rs
+- sources/rust/tests/ui/impl-trait/in-trait/dont-project-to-rpitit-with-no-value.rs
+- sources/rust/tests/ui/impl-trait/in-trait/dump.rs
+- sources/rust/tests/ui/impl-trait/in-trait/dyn-compatibility-sized.rs
+- sources/rust/tests/ui/impl-trait/in-trait/dyn-compatibility.rs
+- sources/rust/tests/ui/impl-trait/in-trait/early.rs
+- sources/rust/tests/ui/impl-trait/in-trait/encode.rs
+- sources/rust/tests/ui/impl-trait/in-trait/ensure-rpitits-are-created-before-freezing.rs
+- sources/rust/tests/ui/impl-trait/in-trait/expeced-refree-to-map-to-reearlybound-ice-108580.rs
+- sources/rust/tests/ui/impl-trait/in-trait/false-positive-predicate-entailment-error.rs
+- sources/rust/tests/ui/impl-trait/in-trait/foreign-dyn-error.rs
+- sources/rust/tests/ui/impl-trait/in-trait/foreign.rs
+- sources/rust/tests/ui/impl-trait/in-trait/gat-outlives.rs
+- sources/rust/tests/ui/impl-trait/in-trait/generics-mismatch.rs
+- sources/rust/tests/ui/impl-trait/in-trait/issue-102140.rs
+- sources/rust/tests/ui/impl-trait/in-trait/issue-102301.rs
+- sources/rust/tests/ui/impl-trait/in-trait/issue-102571.rs
+- sources/rust/tests/ui/impl-trait/in-trait/late-bound-in-object-assocty.rs
+- sources/rust/tests/ui/impl-trait/in-trait/lifetime-in-associated-trait-bound.rs
+- sources/rust/tests/ui/impl-trait/in-trait/method-compatability-via-leakage-cycle.rs
+- sources/rust/tests/ui/impl-trait/in-trait/method-compatability-via-leakage.rs
+- sources/rust/tests/ui/impl-trait/in-trait/method-signature-matches.rs
+- sources/rust/tests/ui/impl-trait/in-trait/mismatched-where-clauses.rs
+- sources/rust/tests/ui/impl-trait/in-trait/missing-lt-outlives-in-rpitit-114274.rs
+- sources/rust/tests/ui/impl-trait/in-trait/missing-static-bound-from-impl.rs
+- sources/rust/tests/ui/impl-trait/in-trait/nested-rpitit-bounds.rs
+- sources/rust/tests/ui/impl-trait/in-trait/nested-rpitit.rs
+- sources/rust/tests/ui/impl-trait/in-trait/not-inferred-generic.rs
+- sources/rust/tests/ui/impl-trait/in-trait/opaque-and-lifetime-mismatch.rs
+- sources/rust/tests/ui/impl-trait/in-trait/opaque-in-impl-is-opaque.rs
+- sources/rust/tests/ui/impl-trait/in-trait/opaque-in-impl.rs
+- sources/rust/tests/ui/impl-trait/in-trait/opaque-variances.rs
+- sources/rust/tests/ui/impl-trait/in-trait/outlives-in-nested-rpit.rs
+- sources/rust/tests/ui/impl-trait/in-trait/placeholder-implied-bounds.rs
+- sources/rust/tests/ui/impl-trait/in-trait/refine-captures.rs
+- sources/rust/tests/ui/impl-trait/in-trait/refine-cycle.rs
+- sources/rust/tests/ui/impl-trait/in-trait/refine-err.rs
+- sources/rust/tests/ui/impl-trait/in-trait/refine-normalize.rs
+- sources/rust/tests/ui/impl-trait/in-trait/refine-resolution-errors.rs
+- sources/rust/tests/ui/impl-trait/in-trait/refine-return-type-notation.rs
+- sources/rust/tests/ui/impl-trait/in-trait/refine.rs
+- sources/rust/tests/ui/impl-trait/in-trait/return-dont-satisfy-bounds.rs
+- sources/rust/tests/ui/impl-trait/in-trait/return-type-notation.rs
+- sources/rust/tests/ui/impl-trait/in-trait/reveal.rs
+- sources/rust/tests/ui/impl-trait/in-trait/rpitit-cycle-in-generics-of.rs
+- sources/rust/tests/ui/impl-trait/in-trait/rpitit-duplicate-associated-fn-with-nested.rs
+- sources/rust/tests/ui/impl-trait/in-trait/rpitit-duplicate-associated-fn.rs
+- sources/rust/tests/ui/impl-trait/in-trait/rpitit-hidden-types-self-implied-wf-via-param.rs
+- sources/rust/tests/ui/impl-trait/in-trait/rpitit-hidden-types-self-implied-wf.rs
+- sources/rust/tests/ui/impl-trait/in-trait/rpitit-shadowed-by-missing-adt.rs
+- sources/rust/tests/ui/impl-trait/in-trait/shorthand-projection-in-rpitit-bound.rs
+- sources/rust/tests/ui/impl-trait/in-trait/sibling-function-constraint.rs
+- sources/rust/tests/ui/impl-trait/in-trait/signature-mismatch.rs
+- sources/rust/tests/ui/impl-trait/in-trait/sized-rpits-dont-need-pointer-like.rs
+- sources/rust/tests/ui/impl-trait/in-trait/span-bug-issue-121457.rs
+- sources/rust/tests/ui/impl-trait/in-trait/specialization-broken.rs
+- sources/rust/tests/ui/impl-trait/in-trait/specialization-substs-remap.rs
+- sources/rust/tests/ui/impl-trait/in-trait/success.rs
+- sources/rust/tests/ui/impl-trait/in-trait/suggest-missing-item.rs
+- sources/rust/tests/ui/impl-trait/in-trait/synthetic-hir-has-parent.rs
+- sources/rust/tests/ui/impl-trait/in-trait/trait-more-generics-than-impl.rs
+- sources/rust/tests/ui/impl-trait/in-trait/unconstrained-lt.rs
+- sources/rust/tests/ui/impl-trait/in-trait/variance.rs
+- sources/rust/tests/ui/impl-trait/in-trait/variances-of-gat.rs
+- sources/rust/tests/ui/impl-trait/in-trait/wf-bounds.rs
+- sources/rust/tests/ui/impl-trait/in-trait/where-clause.rs
+
+## Child Folders
+- auxiliary

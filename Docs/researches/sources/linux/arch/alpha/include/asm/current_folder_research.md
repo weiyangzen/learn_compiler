@@ -1,0 +1,103 @@
+# Folder Research: sources/linux/arch/alpha/include/asm
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 92
+- recursive_file_count: 92
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/arch/alpha/include/asm/Kbuild
+- sources/linux/arch/alpha/include/asm/agp_backend.h
+- sources/linux/arch/alpha/include/asm/asm-prototypes.h
+- sources/linux/arch/alpha/include/asm/atomic.h
+- sources/linux/arch/alpha/include/asm/barrier.h
+- sources/linux/arch/alpha/include/asm/bitops.h
+- sources/linux/arch/alpha/include/asm/bug.h
+- sources/linux/arch/alpha/include/asm/cache.h
+- sources/linux/arch/alpha/include/asm/cacheflush.h
+- sources/linux/arch/alpha/include/asm/checksum.h
+- sources/linux/arch/alpha/include/asm/cmpxchg.h
+- sources/linux/arch/alpha/include/asm/compiler.h
+- sources/linux/arch/alpha/include/asm/console.h
+- sources/linux/arch/alpha/include/asm/core_cia.h
+- sources/linux/arch/alpha/include/asm/core_irongate.h
+- sources/linux/arch/alpha/include/asm/core_marvel.h
+- sources/linux/arch/alpha/include/asm/core_mcpcia.h
+- sources/linux/arch/alpha/include/asm/core_polaris.h
+- sources/linux/arch/alpha/include/asm/core_t2.h
+- sources/linux/arch/alpha/include/asm/core_titan.h
+- sources/linux/arch/alpha/include/asm/core_tsunami.h
+- sources/linux/arch/alpha/include/asm/core_wildfire.h
+- sources/linux/arch/alpha/include/asm/delay.h
+- sources/linux/arch/alpha/include/asm/device.h
+- sources/linux/arch/alpha/include/asm/dma-mapping.h
+- sources/linux/arch/alpha/include/asm/dma.h
+- sources/linux/arch/alpha/include/asm/elf.h
+- sources/linux/arch/alpha/include/asm/emergency-restart.h
+- sources/linux/arch/alpha/include/asm/err_common.h
+- sources/linux/arch/alpha/include/asm/err_ev6.h
+- sources/linux/arch/alpha/include/asm/err_ev7.h
+- sources/linux/arch/alpha/include/asm/extable.h
+- sources/linux/arch/alpha/include/asm/floppy.h
+- sources/linux/arch/alpha/include/asm/fpu.h
+- sources/linux/arch/alpha/include/asm/ftrace.h
+- sources/linux/arch/alpha/include/asm/futex.h
+- sources/linux/arch/alpha/include/asm/gct.h
+- sources/linux/arch/alpha/include/asm/hardirq.h
+- sources/linux/arch/alpha/include/asm/hw_irq.h
+- sources/linux/arch/alpha/include/asm/hwrpb.h
+- sources/linux/arch/alpha/include/asm/io.h
+- sources/linux/arch/alpha/include/asm/io_trivial.h
+- sources/linux/arch/alpha/include/asm/irq.h
+- sources/linux/arch/alpha/include/asm/irqflags.h
+- sources/linux/arch/alpha/include/asm/linkage.h
+- sources/linux/arch/alpha/include/asm/local.h
+- sources/linux/arch/alpha/include/asm/machvec.h
+- sources/linux/arch/alpha/include/asm/mc146818rtc.h
+- sources/linux/arch/alpha/include/asm/mce.h
+- sources/linux/arch/alpha/include/asm/mmu.h
+- sources/linux/arch/alpha/include/asm/mmu_context.h
+- sources/linux/arch/alpha/include/asm/module.h
+- sources/linux/arch/alpha/include/asm/page.h
+- sources/linux/arch/alpha/include/asm/pal.h
+- sources/linux/arch/alpha/include/asm/parport.h
+- sources/linux/arch/alpha/include/asm/pci.h
+- sources/linux/arch/alpha/include/asm/percpu.h
+- sources/linux/arch/alpha/include/asm/perf_event.h
+- sources/linux/arch/alpha/include/asm/pgalloc.h
+- sources/linux/arch/alpha/include/asm/pgtable.h
+- sources/linux/arch/alpha/include/asm/processor.h
+- sources/linux/arch/alpha/include/asm/ptrace.h
+- sources/linux/arch/alpha/include/asm/rwonce.h
+- sources/linux/arch/alpha/include/asm/seccomp.h
+- sources/linux/arch/alpha/include/asm/serial.h
+- sources/linux/arch/alpha/include/asm/setup.h
+- sources/linux/arch/alpha/include/asm/sfp-machine.h
+- sources/linux/arch/alpha/include/asm/shmparam.h
+- sources/linux/arch/alpha/include/asm/signal.h
+- sources/linux/arch/alpha/include/asm/smp.h
+- sources/linux/arch/alpha/include/asm/socket.h
+- sources/linux/arch/alpha/include/asm/sparsemem.h
+- sources/linux/arch/alpha/include/asm/special_insns.h
+- sources/linux/arch/alpha/include/asm/spinlock.h
+- sources/linux/arch/alpha/include/asm/spinlock_types.h
+- sources/linux/arch/alpha/include/asm/string.h
+- sources/linux/arch/alpha/include/asm/switch_to.h
+- sources/linux/arch/alpha/include/asm/syscall.h
+- sources/linux/arch/alpha/include/asm/thread_info.h
+- sources/linux/arch/alpha/include/asm/timex.h
+- sources/linux/arch/alpha/include/asm/tlb.h
+- sources/linux/arch/alpha/include/asm/tlbflush.h
+- sources/linux/arch/alpha/include/asm/topology.h
+- sources/linux/arch/alpha/include/asm/types.h
+- sources/linux/arch/alpha/include/asm/uaccess.h
+- sources/linux/arch/alpha/include/asm/ucontext.h
+- sources/linux/arch/alpha/include/asm/unistd.h
+- sources/linux/arch/alpha/include/asm/user.h
+- sources/linux/arch/alpha/include/asm/vga.h
+- sources/linux/arch/alpha/include/asm/vmalloc.h
+- sources/linux/arch/alpha/include/asm/word-at-a-time.h
+- sources/linux/arch/alpha/include/asm/wrperfmon.h
+
+## Child Folders

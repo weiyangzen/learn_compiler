@@ -1,0 +1,52 @@
+# Research: sources/linux/tools/perf/pmu-events/arch/x86/amdzen5/l2-cache.json
+
+## Purpose
+
+`l2-cache.json` is the AMD Zen 5 perf PMU event table for L2 cache. It contains 44 raw event aliases covering request classes, demand and prefetch traffic, prefetch hit/miss paths, fill/victim behavior, L2 latency samples, and L2-side TLB activity.
+
+This file is declarative data rather than executable code. Its role is to let Linux `perf` expose architecture-specific hardware events by stable names instead of making users or metric authors program raw event-code and mask values directly.
+
+## Important APIs/data structures
+
+- Top-level structure: a JSON array of 44 event objects.
+- Observed keys: `BriefDescription`, `EventCode`, `EventName`, `UMask`.
+- Public aliases live in `EventName`; representative aliases are `l2_request_g1.group2`, `l2_request_g1.l2_hw_pf`, `l2_request_g1.prefetch_l2_cmd`, `l2_request_g1.cacheable_ic_read`, `l2_request_g1.ls_rd_blk_c_s`, `l2_request_g1.rd_blk_x`.
+- Hardware selectors live in `EventCode`; common code spellings are `0x64` (15), `0x60` (10), `0x165` (7), `0x70` (3), `0x71` (3), `0x72` (3), `0x61` (2), `0x63` (1).
+- PMU unit distribution: `core` (44). Missing `Unit` means the normal core PMU path in these files.
+- Description coverage is 44 `BriefDescription` entries and 0 `PublicDescription` entries.
+- Mask/package metadata coverage is 44 `UMask` entries, 0 `RdWrMask` entries, and 0 `PerPkg` entries.
+- Main event-name families include `l2_cache_req_stat` (15), `l2_request_g1` (10), `l2_fill_rsp_src` (7), `l2_pf_hit_l2` (3), `l2_pf_miss_l2_hit_l3` (3), `l2_pf_miss_l2_l3` (3), `l2_request_g2` (2), `l2_wcb_req` (1).
+
+## Control flow
+
+The file has no local branches, functions, or runtime loop. Perf supplies the effective flow: the pmu-events generator parses the array, emits compiled event metadata, and the runtime perf command indexes aliases by `EventName`.
+
+When a user selects an alias, perf resolves the entry's `EventCode`, optional `UMask`, optional `RdWrMask`, `Unit`, and package metadata, then programs the matching PMU counter. Metric JSON files can also reference the same aliases inside `MetricExpr` strings, so these event names become dependencies for higher-level formulas.
+
+## Dependencies
+
+- perf `tools/perf/pmu-events` JSON ingestion and generated event-table tooling.
+- AMD Zen 5 PMU event encoding for the L2 cache domain.
+- The perf runtime resolver that maps an alias to event code, mask fields, PMU unit, and package scope.
+- Unit-mask handling through `UMask` for subevents and aggregate aliases.
+
+## Integration points
+
+This file integrates with `tools/perf/pmu-events/arch/x86/amdzen5` as one domain table in the Zen event model. It feeds `perf list`, direct `perf stat -e <event>` collection, and any Zen metric file that names these aliases.
+
+The main integration use case is L2 locality and prefetch-effectiveness analysis. Unit metadata is the boundary between core and uncore collection paths; entries using `DFPMC`, `L3PMC`, or `UMCPMC` must be routed to those PMU units, while core entries rely on the CPU PMU.
+
+## Risks
+
+- Event names are exact user-facing and metric-facing APIs; a spelling change can break `perf stat -e` usage or derived `MetricExpr` references.
+- Aliases that share an event code depend on masks and unit metadata for their meaning, so code-only validation is insufficient.
+- Demand, prefetch, and aggregate masks intentionally overlap, so scripts can double count if they sum aliases blindly.
+- Zen 5 and Zen 6 spelling differences such as `l2_hw_pf` versus `l2_hwpf` are part of the string API.
+
+## Test/build signals
+
+- `jq length sources/linux/tools/perf/pmu-events/arch/x86/amdzen5/l2-cache.json` should report 44.
+- JSON parsing with `jq empty` should succeed.
+- Perf tools pmu-events generation should accept every object without duplicate-alias, unknown-field, or parse errors.
+- Schema review should confirm every object has `EventName` and `EventCode`; current optional metadata counts are 44 `UMask`, 0 `RdWrMask`, and 0 `PerPkg`.
+- Runtime smoke testing on matching AMD Zen 5 hardware should show representative aliases such as `l2_request_g1.group2`, `l2_request_g1.l2_hw_pf`, `l2_request_g1.prefetch_l2_cmd`, `l2_request_g1.cacheable_ic_read`, `l2_request_g1.ls_rd_blk_c_s`, `l2_request_g1.rd_blk_x` in `perf list` and resolve them through `perf stat -e <event>`.

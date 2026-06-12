@@ -1,0 +1,101 @@
+# Folder Research: sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 88
+- recursive_file_count: 129
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/allow-no-checks.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/alternative-fixes.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/basic.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/check_clang_tidy.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/clang-diagnostic-checks-only.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/clang-tidy-__clang_analyzer__macro.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/clang-tidy-diff.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/clang-tidy-enable-check-profile-one-tu.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/clang-tidy-enable-check-profile-two-tu.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/clang-tidy-mac-libcxx.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/clang-tidy-run-with-database.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/clang-tidy-store-check-profile-one-tu.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/clean-up-code.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/config-file.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/config-files.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/custom-diagnostics.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/custom-query-check-not-enable.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/custom-query-check.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/deduplication.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/default-header-filter.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/diagnostic.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/dump-config-filtering.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/dump-config-invalid.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/duplicate-conflicted-fixes-of-alias-checkers.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/duplicate-fixes-of-alias-checkers.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/duplicate-reports.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/empty-database.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/enable-alpha-checks.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/expand-modular-headers-ppcallbacks.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/explain-checks.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/export-diagnostics.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/export-relpath.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/extra-args.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/file-filter-symlinks.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/file-filter.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/fix-errors.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/fix.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/hide-progress-flag-scripts.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/invalid-command-line.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/invalid-database.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/line-filter.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/list-checks.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/macros.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/nolint.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/nolintbeginend-LIFO.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/nolintbeginend-begin-all-end-glob.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/nolintbeginend-begin-all-end-specific.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/nolintbeginend-begin-at-eof.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/nolintbeginend-begin-glob-end-all.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/nolintbeginend-begin-glob-end-specific.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/nolintbeginend-begin-multiple-end-single.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/nolintbeginend-begin-single-end-multiple.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/nolintbeginend-begin-specific-end-all.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/nolintbeginend-begin-specific-end-glob.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/nolintbeginend-begin-without-end.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/nolintbeginend-end-at-sof.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/nolintbeginend-end-without-begin.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/nolintbeginend-error-within-include.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/nolintbeginend-mismatched-check-names.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/nolintbeginend-mismatched-delims.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/nolintbeginend-multiple-TUs.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/nolintbeginend-typo-in-check-name.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/nolintbeginend.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/nolintnextline.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/overlapping.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/pr37091.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/quiet-flag.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/read-parameters-from-file-error.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/read-parameters-from-file.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/read_file_config.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/remarks.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/removed-args.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/run-clang-tidy-enable-check-profile.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/run-clang-tidy.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/select-checks.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/serialize-diagnostics.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/static-analyzer-config.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/static-analyzer.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/system-headers.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/system-macro-diagnostic.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/temporaries.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/use-color.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/validate-check-names.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/verify-config.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/vfsoverlay.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/warnings-as-errors-diagnostics.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/warnings-as-errors-plural.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/infrastructure/warnings-as-errors.cpp
+
+## Child Folders
+- Inputs
+- header-filter-from-config-file

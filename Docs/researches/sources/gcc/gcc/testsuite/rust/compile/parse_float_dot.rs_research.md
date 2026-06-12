@@ -1,0 +1,31 @@
+# Research: sources/gcc/gcc/testsuite/rust/compile/parse_float_dot.rs
+
+## Purpose
+This compile test uses `parse_float_dot.rs` to lock down parser recovery and syntax acceptance. The source comment highlights the intent directly: floating point literals can't start with a '.'.
+
+## Important APIs/data structures
+- Crate or item attributes present in the file: feature, no_core.
+- Feature gates enabled in this testcase: no_core.
+
+## Control flow
+- The compiler first parses crate attributes, item declarations, and any inline DejaGnu expectations before running the relevant frontend checks.
+- For compile-oriented files, the main control path ends when parsing, name resolution, type checking, borrow checking, attribute validation, or diagnostic emission reaches the expected state.
+- Inline `dg-error` or `dg-warning` annotations make diagnostic position and wording part of the expected control outcome.
+
+## Dependencies
+- Rust feature gates enabled here: no_core.
+- Rust attributes shaping the compilation environment: feature, no_core.
+- DejaGnu directives embedded in comments drive the harness contract: const X: f32 = .5; // { dg-error ".*" }.
+
+## Integration points
+- The file integrates into the GCC Rust testsuite as a `compile test`, so its pass/fail result feeds DejaGnu rather than Cargo.
+- Compile-only cases primarily exercise parser, resolver, type checker, privacy logic, borrow checking, or attribute validation in gccrs.
+
+## Risks
+- Small tests like this are brittle to diagnostic wording and span changes, so frontend improvements can require synchronized testcase updates even when semantics stay correct.
+- Because expected failures are encoded inline, any change to message text, line mapping, or recovery order can flip the test result.
+- Feature-gated or `no_core` scaffolding can age poorly if gccrs changes bootstrap assumptions or stabilizes previously gated behavior.
+
+## Test/build signals
+- Harness mode is effectively `compile` even when the file omits an explicit `dg-do` line.
+- Expected diagnostic failures: dg-error: .*.

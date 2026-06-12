@@ -1,0 +1,28 @@
+# Research: sources/linux/drivers/gpu/drm/amd/amdgpu/sdma_v7_0.c
+
+## Purpose
+`sdma_v7_0.c` implements the AMDGPU SDMA 7.0 IP block for GC 12.0-era hardware. It registers the IP lifecycle hooks, loads SDMA firmware, programs SDMA ring buffers, emits SDMA packets for IB execution, fences, VM PTE updates, cache/TLB synchronization, and buffer copy/fill, and handles SDMA trap, user-fence, and diagnostic interrupt/state paths.
+
+## Important APIs/data structures
+The exported objects are `sdma_v7_0_ip_funcs` and `sdma_v7_0_ip_block`; both are declared by `sdma_v7_0.h`. Important internal callback tables are `sdma_v7_0_ring_funcs`, `sdma_v7_0_vm_pte_funcs`, `sdma_v7_0_buffer_funcs`, `sdma_v7_0_trap_irq_funcs`, `sdma_v7_0_fence_irq_funcs`, and `sdma_v7_0_illegal_inst_irq_funcs`. The file operates mainly on `struct amdgpu_device`, `struct amdgpu_sdma_instance`, `struct amdgpu_ring`, `struct amdgpu_ib`, `struct v12_sdma_mqd`, `struct sdma_firmware_header_v3_0`, `struct amdgpu_irq_src`, and `struct amdgpu_iv_entry`.
+
+Register access is centralized through `sdma_v7_0_get_reg_offset()`, which maps SDMA instance-local offsets to GC register bases, including a special hyper-decode range. `sdma_reg_list_7_0[]` defines the status, queue, VM, interrupt, and debug registers captured by SDMA IP dumps. The SDMA packet stream is built with `sdma_v6_0_0_pkt_open.h` macros, plus local compression header definitions for constant fill.
+
+## Control flow
+Early initialization interprets `amdgpu_user_queue`, initializes SDMA firmware metadata, installs ring, buffer, VM PTE, IRQ, MQD, and CSA callbacks, and records `sdma_v7_0_get_csa_info()`. Software initialization registers trap and user-fence interrupt IDs, initializes one ring per `adev->sdma.num_instances`, configures doorbells and GFXHUB routing, enables per-queue reset support when allowed, allocates the IP dump buffer, and enables DMA user queues only for supported firmware versions.
+
+Hardware initialization calls `sdma_v7_0_start()`. On SR-IOV VFs, start disables context switching and engines, then only programs ring-buffer registers. On bare metal with direct firmware loading, it halts SDMA, uploads firmware into per-instance VRAM BOs, primes the instruction cache, waits for `UCODE_INIT_DONE`, enables engines/context switching, resumes gfx rings, and stubs out RLC queue resume. Each gfx ring resume programs ring size, rptr/wptr registers, writeback addresses, doorbell control, watchdog, UTCL1 policy, MCU halt/reset bits, RB/IB enables, marks the scheduler ready, and runs `amdgpu_ring_test_helper()`.
+
+Ring submission aligns indirect-buffer packets to an 8-dword boundary, emits an `SDMA_OP_INDIRECT` packet with VMID and CSA address, and writes the hardware wptr through a 64-bit doorbell or register pair. Fence emission writes a 32-bit or 64-bit sequence value and optionally emits a trap. Pipeline sync and HDP flush use `POLL_REGMEM`; VM flush delegates to `amdgpu_gmc_emit_flush_gpu_tlb()`. Reset flow supports soft reset through GRBM reset bits and per-queue reset through MES legacy queue reset plus a ring resume with restored pointers.
+
+## Dependencies
+The file includes AMDGPU core, ucode, trace, SOC15, NBIO, SDMA common, MES user queue, user-fence, V12 MQD, GC 12.0 register, HDP 6.0, and GFX 12.0 interrupt source headers. It depends on firmware blobs `amdgpu/sdma_7_0_0.bin` and `amdgpu/sdma_7_0_1.bin`, AMDGPU BO allocation for direct firmware loading, writeback memory, the ring/IB/fence scheduler, GMC TLB flush helpers, NBIO HDP flush offsets, IRQ registration, MES queue reset, and optional `userq_mes_funcs`.
+
+## Integration points
+The AMDGPU IP discovery path consumes `sdma_v7_0_ip_block` and invokes `sdma_v7_0_ip_funcs` for lifecycle management. The generic ring scheduler uses `sdma_v7_0_ring_funcs` for pointer handling, IB submission, fences, preemption, testing, and reset. The VM subsystem receives `sdma_v7_0_vm_pte_funcs`; the memory manager receives `sdma_v7_0_buffer_funcs` and uses SDMA instance 0 as the copy/fill ring. Interrupt integration routes SDMA trap IRQs to `amdgpu_fence_process()` and MES/user-fence interrupts to `amdgpu_userq_process_fence_irq()`. Diagnostic paths use `dump_ip_state` and `print_ip_state` to snapshot `sdma_reg_list_7_0[]`.
+
+## Risks
+The code is register-offset sensitive: `sdma_v7_0_get_reg_offset()` has separate normal and hyper-decode offset math, so incorrect instance mapping can write the wrong engine. Ring pointers are represented in dwords in software but bytes in hardware, making `<< 2`/`>> 2` conversions important. `sdma_v7_0_wait_for_idle()` explicitly reads instances 0 and 1, which assumes at least two SDMA instances. RLC queue stop/resume and context-switch enable are effectively empty. Firmware direct loading allocates per-instance BOs and must clean them on errors/fini. User queue support is gated by firmware version and module parameter state. The constant-fill path sets the local compression bit, and copy path programs DCC fields when compression flags are present, so packet layout mismatches are high risk.
+
+## Test/build signals
+Build signals include availability of the GC 12.0 register fields, SDMA packet macros, V12 MQD layout, firmware declarations, and linkage for the exported `sdma_v7_0_ip_funcs`/`sdma_v7_0_ip_block`. Runtime validation is built into `sdma_v7_0_ring_test_ring()`, which writes `0xDEADBEEF` through the ring to writeback memory, and `sdma_v7_0_ring_test_ib()`, which schedules an IB and waits on its fence. Additional signals are firmware header prints, `failed to init sdma ucode`, ring allocation/test errors, `IB test timed out`, `-ETIMEDOUT` from idle waits, SDMA trap debug logs, per-queue reset errors, and IP dump output.

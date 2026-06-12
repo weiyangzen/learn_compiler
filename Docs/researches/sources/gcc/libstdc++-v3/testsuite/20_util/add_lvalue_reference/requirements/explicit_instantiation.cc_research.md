@@ -1,0 +1,24 @@
+# Research: sources/gcc/libstdc++-v3/testsuite/20_util/add_lvalue_reference/requirements/explicit_instantiation.cc
+
+## Purpose
+This file is a libstdc++ testsuite case for `std::add_lvalue_reference` trait conformance. It is scoped to the listed source only and exists to catch regressions in the library surface exercised here rather than to model the whole subsystem. The file relies on successful parsing or expected diagnostics more than on a large executable body.
+
+## Important APIs/Data Structures
+- The file is minimal and depends mostly on direct use of the standard-library entities named in the source.
+
+## Control Flow
+There is no meaningful runtime flow. The compiler and testsuite driver validate declarations, template instantiations, `static_assert`s, and any expected diagnostics during the configured compile or preprocess phase.
+
+## Dependencies
+- Headers pulled in directly: `type_traits`.
+
+## Integration Points
+- dg directives tie the file into the libstdc++ harness: `dg-do compile { target c++11 `.
+
+## Risks
+- Because the file is compile or preprocess oriented, it checks interface shape and diagnostics more than deep runtime behavior.
+
+## Test/Build Signals
+- Mode: `compile { target c++11` under c++11.
+- Raw signals seen in the file: 0 `static_assert`, 0 `VERIFY`, 0 expected diagnostic markers.
+- Build surface: `type_traits`.

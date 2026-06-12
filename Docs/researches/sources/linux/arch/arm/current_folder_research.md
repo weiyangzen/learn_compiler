@@ -1,0 +1,86 @@
+# Folder Research: sources/linux/arch/arm
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 5
+- recursive_file_count: 1673
+- direct_child_folder_count: 70
+
+## Direct Files
+- sources/linux/arch/arm/Kbuild
+- sources/linux/arch/arm/Kconfig
+- sources/linux/arch/arm/Kconfig.debug
+- sources/linux/arch/arm/Kconfig.platforms
+- sources/linux/arch/arm/Makefile
+
+## Child Folders
+- boot
+- common
+- crypto
+- include
+- kernel
+- lib
+- mach-actions
+- mach-alpine
+- mach-artpec
+- mach-aspeed
+- mach-at91
+- mach-axxia
+- mach-bcm
+- mach-berlin
+- mach-clps711x
+- mach-davinci
+- mach-digicolor
+- mach-dove
+- mach-ep93xx
+- mach-exynos
+- mach-footbridge
+- mach-gemini
+- mach-highbank
+- mach-hisi
+- mach-imx
+- mach-ixp4xx
+- mach-keystone
+- mach-lpc18xx
+- mach-lpc32xx
+- mach-mediatek
+- mach-meson
+- mach-milbeaut
+- mach-mmp
+- mach-mstar
+- mach-mv78xx0
+- mach-mvebu
+- mach-mxs
+- mach-nomadik
+- mach-npcm
+- mach-omap1
+- mach-omap2
+- mach-orion5x
+- mach-pxa
+- mach-qcom
+- mach-realtek
+- mach-rockchip
+- mach-rpc
+- mach-s3c
+- mach-s5pv210
+- mach-sa1100
+- mach-shmobile
+- mach-socfpga
+- mach-spear
+- mach-sti
+- mach-stm32
+- mach-sunxi
+- mach-tegra
+- mach-ux500
+- mach-versatile
+- mach-vt8500
+- mach-zynq
+- mm
+- net
+- nwfpe
+- plat-orion
+- probes
+- tools
+- vdso
+- vfp
+- xen

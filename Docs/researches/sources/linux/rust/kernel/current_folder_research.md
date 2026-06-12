@@ -1,0 +1,111 @@
+# Folder Research: sources/linux/rust/kernel
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 80
+- recursive_file_count: 153
+- direct_child_folder_count: 20
+
+## Direct Files
+- sources/linux/rust/kernel/acpi.rs
+- sources/linux/rust/kernel/alloc.rs
+- sources/linux/rust/kernel/auxiliary.rs
+- sources/linux/rust/kernel/bitmap.rs
+- sources/linux/rust/kernel/bits.rs
+- sources/linux/rust/kernel/block.rs
+- sources/linux/rust/kernel/bug.rs
+- sources/linux/rust/kernel/build_assert.rs
+- sources/linux/rust/kernel/clk.rs
+- sources/linux/rust/kernel/configfs.rs
+- sources/linux/rust/kernel/cpu.rs
+- sources/linux/rust/kernel/cpufreq.rs
+- sources/linux/rust/kernel/cpumask.rs
+- sources/linux/rust/kernel/cred.rs
+- sources/linux/rust/kernel/debugfs.rs
+- sources/linux/rust/kernel/device.rs
+- sources/linux/rust/kernel/device_id.rs
+- sources/linux/rust/kernel/devres.rs
+- sources/linux/rust/kernel/dma.rs
+- sources/linux/rust/kernel/driver.rs
+- sources/linux/rust/kernel/error.rs
+- sources/linux/rust/kernel/faux.rs
+- sources/linux/rust/kernel/firmware.rs
+- sources/linux/rust/kernel/fmt.rs
+- sources/linux/rust/kernel/fs.rs
+- sources/linux/rust/kernel/generated_arch_reachable_asm.rs.S
+- sources/linux/rust/kernel/generated_arch_static_branch_asm.rs.S
+- sources/linux/rust/kernel/generated_arch_warn_asm.rs.S
+- sources/linux/rust/kernel/gpu.rs
+- sources/linux/rust/kernel/i2c.rs
+- sources/linux/rust/kernel/id_pool.rs
+- sources/linux/rust/kernel/impl_flags.rs
+- sources/linux/rust/kernel/init.rs
+- sources/linux/rust/kernel/interop.rs
+- sources/linux/rust/kernel/io.rs
+- sources/linux/rust/kernel/ioctl.rs
+- sources/linux/rust/kernel/iov.rs
+- sources/linux/rust/kernel/irq.rs
+- sources/linux/rust/kernel/jump_label.rs
+- sources/linux/rust/kernel/kunit.rs
+- sources/linux/rust/kernel/lib.rs
+- sources/linux/rust/kernel/list.rs
+- sources/linux/rust/kernel/maple_tree.rs
+- sources/linux/rust/kernel/miscdevice.rs
+- sources/linux/rust/kernel/mm.rs
+- sources/linux/rust/kernel/module_param.rs
+- sources/linux/rust/kernel/net.rs
+- sources/linux/rust/kernel/num.rs
+- sources/linux/rust/kernel/of.rs
+- sources/linux/rust/kernel/opp.rs
+- sources/linux/rust/kernel/page.rs
+- sources/linux/rust/kernel/pci.rs
+- sources/linux/rust/kernel/pid_namespace.rs
+- sources/linux/rust/kernel/platform.rs
+- sources/linux/rust/kernel/prelude.rs
+- sources/linux/rust/kernel/print.rs
+- sources/linux/rust/kernel/processor.rs
+- sources/linux/rust/kernel/ptr.rs
+- sources/linux/rust/kernel/pwm.rs
+- sources/linux/rust/kernel/rbtree.rs
+- sources/linux/rust/kernel/regulator.rs
+- sources/linux/rust/kernel/revocable.rs
+- sources/linux/rust/kernel/safety.rs
+- sources/linux/rust/kernel/scatterlist.rs
+- sources/linux/rust/kernel/security.rs
+- sources/linux/rust/kernel/seq_file.rs
+- sources/linux/rust/kernel/sizes.rs
+- sources/linux/rust/kernel/soc.rs
+- sources/linux/rust/kernel/std_vendor.rs
+- sources/linux/rust/kernel/str.rs
+- sources/linux/rust/kernel/sync.rs
+- sources/linux/rust/kernel/task.rs
+- sources/linux/rust/kernel/time.rs
+- sources/linux/rust/kernel/tracepoint.rs
+- sources/linux/rust/kernel/transmute.rs
+- sources/linux/rust/kernel/types.rs
+- sources/linux/rust/kernel/uaccess.rs
+- sources/linux/rust/kernel/usb.rs
+- sources/linux/rust/kernel/workqueue.rs
+- sources/linux/rust/kernel/xarray.rs
+
+## Child Folders
+- alloc
+- block
+- debugfs
+- device
+- drm
+- fs
+- gpu
+- interop
+- io
+- iommu
+- irq
+- list
+- mm
+- net
+- num
+- pci
+- ptr
+- str
+- sync
+- time

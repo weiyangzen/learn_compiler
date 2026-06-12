@@ -1,0 +1,26 @@
+# Research: sources/gcc/gcc/testsuite/gcc.dg/c99-const-expr-4.c
+
+## Purpose
+- This `c99-const-expr-4.c` entry is a GCC `gcc.dg` compile test focused on C99 conformance around the constructs exercised in the file.
+- The harness fixes the language mode with `-std=iso9899:1999 -O2`, so the file is validating front-end behavior against a specific standard and pedantic diagnostic regime.
+
+## Important APIs/Data Structures
+- Callable entry points are limited to function definitions `f`.
+- File-scope objects or declarations include `p, q, n, j`.
+
+## Control Flow
+- There is no meaningful runtime algorithm here; control stays in declaration parsing, initializer checking, macro expansion, or constant-expression folding used to provoke front-end diagnostics.
+
+## Dependencies
+- Compiler-mode dependencies are encoded via `-std=iso9899:1999 -O2`.
+
+## Integration Points
+- The file plugs directly into DejaGnu through `dg-do compile`, so the harness decides whether it must preprocess, compile, or execute.
+
+## Risks
+- The main risk is semantic drift in GCC's standards conformance rules, because these small tests usually pin one narrow interpretation of the C specification.
+
+## Test/Build Signals
+- Harness action: `compile`.
+- Compiler options: `-std=iso9899:1999 -O2`.
+- Directive counts: `dg-do=1, dg-options=1`.

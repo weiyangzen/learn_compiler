@@ -1,0 +1,29 @@
+# Research: sources/cmake/Tests/RustOnly/c.rs
+
+## Purpose
+This source file is a small compiled fixture for Rust-only target coverage. It exists primarily to give the surrounding CMake test something concrete to compile, link, run, or group inside generated build files. The file is a positive fixture that should compile, link, or run cleanly unless the test is specifically mutating the build setup around it.
+
+## Important APIs/Data Structures
+- Rust modules: the crate is flat and uses a single source file.
+- Functions: `libc_greet`.
+- Types/structs: no user-defined structs were detected in the source body.
+
+## Control Flow
+Control flow is split across a small set of helper routines: `libc_greet()`. Most of the behavior is straight-line setup around those entry points.
+
+## Dependencies
+- Local Rust module dependencies: no `mod` declarations were detected, so dependencies are likely injected by Cargo/rustc target setup.
+- Directory-level integration files from the same subset: `CMakeLists.txt`, `a.rs`, `b.rs`, `d.rs`, `e.rs`, `main.rs`.
+- The build also depends on experimental Rust support being enabled in the sibling CMake configuration.
+
+## Integration Points
+- The file integrates through the sibling `CMakeLists.txt` or `.cmake` harness that builds or validates it as part of the test suite.
+- Closest same-subset handoff points: `CMakeLists.txt`, `a.rs`, `b.rs`, `d.rs`, `e.rs`, `main.rs`.
+- At the suite level, it contributes to Rust-only target coverage.
+
+## Risks
+- These fixtures are small, so seemingly harmless edits can accidentally change the compile/link surface, invalidate a negative test, or remove the exact symbol/layout a generator-specific check expects.
+- The scenario is also gated by optional toolchains or platform SDKs, so portability is lower than for plain C/C++ tests.
+
+## Test/Build Signals
+- The expected signal is successful compilation and, where applicable, successful execution or symbol resolution under the surrounding test project.

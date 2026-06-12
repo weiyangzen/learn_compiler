@@ -1,0 +1,84 @@
+# Folder Research: sources/cmake/Tests/RunCMake/ctest_memcheck
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 73
+- recursive_file_count: 73
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyAddressLeakSanitizer-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyAddressLeakSanitizer-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyAddressSanitizer-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyAddressSanitizer-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyBC-result.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyBC-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyBC-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyBCNoLogFile-result.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyBCNoLogFile-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyBCNoLogFile-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyCudaSanitizer-result.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyCudaSanitizer-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyCudaSanitizer-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyLeakSanitizer-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyLeakSanitizer-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyLeakSanitizerPrintDefects-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyLeakSanitizerPrintDefects-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyMemorySanitizer-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyMemorySanitizer-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyPurify-result.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyPurify-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyPurifyNoLogFile-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyPurifyNoLogFile-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyQuiet-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyThreadSanitizer-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyThreadSanitizer-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyUndefinedBehaviorSanitizer-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyUndefinedBehaviorSanitizer-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrind-result.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrind-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindCustomOptions-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindCustomOptions-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindFailPost-result.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindFailPost-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindFailPost-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindFailPre-result.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindFailPre-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindFailPre-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindIgnoreMemcheck-result.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindIgnoreMemcheck-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindInvalidSupFile-result.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindInvalidSupFile-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindInvalidSupFile-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindNoDefects-result.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindNoDefects-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindNoDefects-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindNoLogFile-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindNoLogFile-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindPrePost-result.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindPrePost-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindTwoTargets-result.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/DummyValgrindTwoTargets-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/ExpectedOutputs-check.cmake
+- sources/cmake/Tests/RunCMake/ctest_memcheck/ExpectedOutputs-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/ExpectedOutputs-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/NotExist-result.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/NotExist-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/NotExist-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/ctest_memcheck/TestPresetBadFile-result.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/TestPresetBadFile-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/TestPresetFromFile-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/TestPresetInclude-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/Unknown-result.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/Unknown-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/Unknown-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_memcheck/testAddressLeakSanitizer.cmake
+- sources/cmake/Tests/RunCMake/ctest_memcheck/testAddressSanitizer.cmake
+- sources/cmake/Tests/RunCMake/ctest_memcheck/testCudaSanitizer.cmake
+- sources/cmake/Tests/RunCMake/ctest_memcheck/testLeakSanitizer.cmake
+- sources/cmake/Tests/RunCMake/ctest_memcheck/testMemorySanitizer.cmake
+- sources/cmake/Tests/RunCMake/ctest_memcheck/testThreadSanitizer.cmake
+- sources/cmake/Tests/RunCMake/ctest_memcheck/testUndefinedBehaviorSanitizer.cmake
+
+## Child Folders

@@ -1,0 +1,93 @@
+# Folder Research: sources/gcc/gcc/config/rs6000
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 82
+- recursive_file_count: 82
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/config/rs6000/476.h
+- sources/gcc/gcc/config/rs6000/aix-stdint.h
+- sources/gcc/gcc/config/rs6000/aix.h
+- sources/gcc/gcc/config/rs6000/aix71.h
+- sources/gcc/gcc/config/rs6000/aix72.h
+- sources/gcc/gcc/config/rs6000/aix73.h
+- sources/gcc/gcc/config/rs6000/altivec.h
+- sources/gcc/gcc/config/rs6000/amo.h
+- sources/gcc/gcc/config/rs6000/biarch64.h
+- sources/gcc/gcc/config/rs6000/bmi2intrin.h
+- sources/gcc/gcc/config/rs6000/bmiintrin.h
+- sources/gcc/gcc/config/rs6000/darwin.h
+- sources/gcc/gcc/config/rs6000/darwin32-biarch.h
+- sources/gcc/gcc/config/rs6000/darwin64-biarch.h
+- sources/gcc/gcc/config/rs6000/darwin7.h
+- sources/gcc/gcc/config/rs6000/default64.h
+- sources/gcc/gcc/config/rs6000/driver-rs6000.cc
+- sources/gcc/gcc/config/rs6000/eabi.h
+- sources/gcc/gcc/config/rs6000/eabialtivec.h
+- sources/gcc/gcc/config/rs6000/eabisim.h
+- sources/gcc/gcc/config/rs6000/emmintrin.h
+- sources/gcc/gcc/config/rs6000/freebsd.h
+- sources/gcc/gcc/config/rs6000/freebsd64.h
+- sources/gcc/gcc/config/rs6000/genfusion.pl
+- sources/gcc/gcc/config/rs6000/genopt.sh
+- sources/gcc/gcc/config/rs6000/host-darwin.cc
+- sources/gcc/gcc/config/rs6000/host-ppc64-darwin.cc
+- sources/gcc/gcc/config/rs6000/htmintrin.h
+- sources/gcc/gcc/config/rs6000/htmxlintrin.h
+- sources/gcc/gcc/config/rs6000/immintrin.h
+- sources/gcc/gcc/config/rs6000/linux.h
+- sources/gcc/gcc/config/rs6000/linux64.h
+- sources/gcc/gcc/config/rs6000/linuxaltivec.h
+- sources/gcc/gcc/config/rs6000/lynx.h
+- sources/gcc/gcc/config/rs6000/mm_malloc.h
+- sources/gcc/gcc/config/rs6000/mmintrin.h
+- sources/gcc/gcc/config/rs6000/netbsd.h
+- sources/gcc/gcc/config/rs6000/nmmintrin.h
+- sources/gcc/gcc/config/rs6000/option-defaults.h
+- sources/gcc/gcc/config/rs6000/pmmintrin.h
+- sources/gcc/gcc/config/rs6000/ppc-asm.h
+- sources/gcc/gcc/config/rs6000/ppc-auxv.h
+- sources/gcc/gcc/config/rs6000/ppu_intrinsics.h
+- sources/gcc/gcc/config/rs6000/rbtree.cc
+- sources/gcc/gcc/config/rs6000/rbtree.h
+- sources/gcc/gcc/config/rs6000/rs6000-builtin.cc
+- sources/gcc/gcc/config/rs6000/rs6000-builtins.def
+- sources/gcc/gcc/config/rs6000/rs6000-c.cc
+- sources/gcc/gcc/config/rs6000/rs6000-call.cc
+- sources/gcc/gcc/config/rs6000/rs6000-cpus.def
+- sources/gcc/gcc/config/rs6000/rs6000-d.cc
+- sources/gcc/gcc/config/rs6000/rs6000-d.h
+- sources/gcc/gcc/config/rs6000/rs6000-gen-builtins.cc
+- sources/gcc/gcc/config/rs6000/rs6000-internal.h
+- sources/gcc/gcc/config/rs6000/rs6000-linux.cc
+- sources/gcc/gcc/config/rs6000/rs6000-logue.cc
+- sources/gcc/gcc/config/rs6000/rs6000-modes.def
+- sources/gcc/gcc/config/rs6000/rs6000-opts.h
+- sources/gcc/gcc/config/rs6000/rs6000-overload.def
+- sources/gcc/gcc/config/rs6000/rs6000-p8swap.cc
+- sources/gcc/gcc/config/rs6000/rs6000-passes.def
+- sources/gcc/gcc/config/rs6000/rs6000-pcrel-opt.cc
+- sources/gcc/gcc/config/rs6000/rs6000-protos.h
+- sources/gcc/gcc/config/rs6000/rs6000-string.cc
+- sources/gcc/gcc/config/rs6000/rs6000.cc
+- sources/gcc/gcc/config/rs6000/rs6000.h
+- sources/gcc/gcc/config/rs6000/rtems.h
+- sources/gcc/gcc/config/rs6000/secureplt.h
+- sources/gcc/gcc/config/rs6000/si2vmx.h
+- sources/gcc/gcc/config/rs6000/smmintrin.h
+- sources/gcc/gcc/config/rs6000/spu2vmx.h
+- sources/gcc/gcc/config/rs6000/sysv4.h
+- sources/gcc/gcc/config/rs6000/sysv4le.h
+- sources/gcc/gcc/config/rs6000/tmmintrin.h
+- sources/gcc/gcc/config/rs6000/vec_types.h
+- sources/gcc/gcc/config/rs6000/vxworks.h
+- sources/gcc/gcc/config/rs6000/vxworksae.h
+- sources/gcc/gcc/config/rs6000/vxworksmils.h
+- sources/gcc/gcc/config/rs6000/x86gprintrin.h
+- sources/gcc/gcc/config/rs6000/x86intrin.h
+- sources/gcc/gcc/config/rs6000/xcoff.h
+- sources/gcc/gcc/config/rs6000/xmmintrin.h
+
+## Child Folders

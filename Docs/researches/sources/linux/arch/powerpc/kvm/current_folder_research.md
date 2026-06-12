@@ -1,0 +1,83 @@
+# Folder Research: sources/linux/arch/powerpc/kvm
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 72
+- recursive_file_count: 72
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/arch/powerpc/kvm/Kconfig
+- sources/linux/arch/powerpc/kvm/Makefile
+- sources/linux/arch/powerpc/kvm/book3s.c
+- sources/linux/arch/powerpc/kvm/book3s.h
+- sources/linux/arch/powerpc/kvm/book3s_32_mmu.c
+- sources/linux/arch/powerpc/kvm/book3s_32_mmu_host.c
+- sources/linux/arch/powerpc/kvm/book3s_32_sr.S
+- sources/linux/arch/powerpc/kvm/book3s_64_entry.S
+- sources/linux/arch/powerpc/kvm/book3s_64_mmu.c
+- sources/linux/arch/powerpc/kvm/book3s_64_mmu_host.c
+- sources/linux/arch/powerpc/kvm/book3s_64_mmu_hv.c
+- sources/linux/arch/powerpc/kvm/book3s_64_mmu_radix.c
+- sources/linux/arch/powerpc/kvm/book3s_64_slb.S
+- sources/linux/arch/powerpc/kvm/book3s_64_vio.c
+- sources/linux/arch/powerpc/kvm/book3s_emulate.c
+- sources/linux/arch/powerpc/kvm/book3s_exports.c
+- sources/linux/arch/powerpc/kvm/book3s_hv.c
+- sources/linux/arch/powerpc/kvm/book3s_hv.h
+- sources/linux/arch/powerpc/kvm/book3s_hv_builtin.c
+- sources/linux/arch/powerpc/kvm/book3s_hv_hmi.c
+- sources/linux/arch/powerpc/kvm/book3s_hv_interrupts.S
+- sources/linux/arch/powerpc/kvm/book3s_hv_nested.c
+- sources/linux/arch/powerpc/kvm/book3s_hv_nestedv2.c
+- sources/linux/arch/powerpc/kvm/book3s_hv_p9_entry.c
+- sources/linux/arch/powerpc/kvm/book3s_hv_p9_perf.c
+- sources/linux/arch/powerpc/kvm/book3s_hv_ras.c
+- sources/linux/arch/powerpc/kvm/book3s_hv_rm_mmu.c
+- sources/linux/arch/powerpc/kvm/book3s_hv_rm_xics.c
+- sources/linux/arch/powerpc/kvm/book3s_hv_rmhandlers.S
+- sources/linux/arch/powerpc/kvm/book3s_hv_tm.c
+- sources/linux/arch/powerpc/kvm/book3s_hv_tm_builtin.c
+- sources/linux/arch/powerpc/kvm/book3s_hv_uvmem.c
+- sources/linux/arch/powerpc/kvm/book3s_interrupts.S
+- sources/linux/arch/powerpc/kvm/book3s_mmu_hpte.c
+- sources/linux/arch/powerpc/kvm/book3s_paired_singles.c
+- sources/linux/arch/powerpc/kvm/book3s_pr.c
+- sources/linux/arch/powerpc/kvm/book3s_pr_papr.c
+- sources/linux/arch/powerpc/kvm/book3s_rmhandlers.S
+- sources/linux/arch/powerpc/kvm/book3s_rtas.c
+- sources/linux/arch/powerpc/kvm/book3s_segment.S
+- sources/linux/arch/powerpc/kvm/book3s_xics.c
+- sources/linux/arch/powerpc/kvm/book3s_xics.h
+- sources/linux/arch/powerpc/kvm/book3s_xive.c
+- sources/linux/arch/powerpc/kvm/book3s_xive.h
+- sources/linux/arch/powerpc/kvm/book3s_xive_native.c
+- sources/linux/arch/powerpc/kvm/booke.c
+- sources/linux/arch/powerpc/kvm/booke.h
+- sources/linux/arch/powerpc/kvm/booke_emulate.c
+- sources/linux/arch/powerpc/kvm/booke_interrupts.S
+- sources/linux/arch/powerpc/kvm/bookehv_interrupts.S
+- sources/linux/arch/powerpc/kvm/e500.c
+- sources/linux/arch/powerpc/kvm/e500.h
+- sources/linux/arch/powerpc/kvm/e500_emulate.c
+- sources/linux/arch/powerpc/kvm/e500_mmu.c
+- sources/linux/arch/powerpc/kvm/e500_mmu_host.c
+- sources/linux/arch/powerpc/kvm/e500_mmu_host.h
+- sources/linux/arch/powerpc/kvm/e500mc.c
+- sources/linux/arch/powerpc/kvm/emulate.c
+- sources/linux/arch/powerpc/kvm/emulate_loadstore.c
+- sources/linux/arch/powerpc/kvm/fpu.S
+- sources/linux/arch/powerpc/kvm/guest-state-buffer.c
+- sources/linux/arch/powerpc/kvm/mpic.c
+- sources/linux/arch/powerpc/kvm/powerpc.c
+- sources/linux/arch/powerpc/kvm/test-guest-state-buffer.c
+- sources/linux/arch/powerpc/kvm/timing.c
+- sources/linux/arch/powerpc/kvm/timing.h
+- sources/linux/arch/powerpc/kvm/tm.S
+- sources/linux/arch/powerpc/kvm/trace.h
+- sources/linux/arch/powerpc/kvm/trace_book3s.h
+- sources/linux/arch/powerpc/kvm/trace_booke.h
+- sources/linux/arch/powerpc/kvm/trace_hv.h
+- sources/linux/arch/powerpc/kvm/trace_pr.h
+
+## Child Folders

@@ -1,0 +1,126 @@
+# Folder Research: sources/llvm-project/libcxx/include/__cxx03/__type_traits
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 115
+- recursive_file_count: 115
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/add_const.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/add_cv.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/add_lvalue_reference.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/add_pointer.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/add_rvalue_reference.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/add_volatile.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/aligned_storage.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/aligned_union.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/alignment_of.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/can_extract_key.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/common_type.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/conditional.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/conjunction.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/copy_cv.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/copy_cvref.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/datasizeof.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/decay.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/dependent_type.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/desugars_to.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/disjunction.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/enable_if.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/extent.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/has_virtual_destructor.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/integral_constant.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/invoke.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_abstract.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_allocator.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_always_bitcastable.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_arithmetic.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_array.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_assignable.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_base_of.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_bounded_array.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_callable.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_char_like_type.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_class.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_compound.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_const.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_constant_evaluated.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_constructible.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_convertible.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_core_convertible.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_destructible.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_empty.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_enum.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_equality_comparable.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_execution_policy.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_final.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_floating_point.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_function.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_fundamental.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_implicitly_default_constructible.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_integral.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_literal_type.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_member_pointer.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_nothrow_assignable.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_nothrow_constructible.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_nothrow_destructible.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_null_pointer.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_object.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_pod.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_pointer.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_polymorphic.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_primary_template.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_reference.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_reference_wrapper.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_referenceable.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_same.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_scalar.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_signed.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_signed_integer.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_specialization.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_standard_layout.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_swappable.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_trivial.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_trivially_assignable.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_trivially_constructible.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_trivially_copyable.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_trivially_destructible.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_trivially_lexicographically_comparable.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_trivially_relocatable.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_unbounded_array.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_union.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_unsigned.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_unsigned_integer.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_valid_expansion.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_void.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/is_volatile.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/lazy.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/make_32_64_or_128_bit.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/make_const_lvalue_ref.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/make_signed.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/make_unsigned.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/maybe_const.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/nat.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/negation.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/noexcept_move_assign_container.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/promote.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/rank.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/remove_all_extents.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/remove_const.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/remove_const_ref.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/remove_cv.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/remove_cvref.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/remove_extent.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/remove_pointer.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/remove_reference.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/remove_volatile.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/result_of.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/strip_signature.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/type_identity.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/type_list.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/underlying_type.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/unwrap_ref.h
+- sources/llvm-project/libcxx/include/__cxx03/__type_traits/void_t.h
+
+## Child Folders

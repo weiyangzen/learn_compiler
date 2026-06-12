@@ -1,0 +1,22 @@
+# Research: sources/llvm-project/libcxx/test/std/containers/container.adaptors/flat.multimap/incomplete_type.pass.cpp
+
+## Purpose
+Checks that `std::flat_multimap` and its iterators can be instantiated with incomplete key or mapped types. It uses forward-declared local types and supplies only the comparison needed to instantiate the map.
+
+## Important APIs/Data Structures
+The researched surface is the libc++ `<flat_map>` `std::flat_multimap` test area. Source-local API comments identify this target surface: UNSUPPORTED: c++03, c++11, c++14, c++17, c++20; <flat_map>; Check that std::flat_multimap and its iterators can be instantiated with an incomplete; type.; Implement the operator< required in order to instantiate flat_multimap<A, X>. Important local entry points/helpers are `main`. The tests primarily reason about sorted flat storage, equivalent-key duplicate groups, proxy pair references, iterator categories, allocator-aware sequence containers, and comparator state.
+
+## Control Flow
+The file compiles a minimal program that declares maps/iterators before full type usage becomes relevant. For `.pass.cpp` files, `main` invokes local `test` helpers and relies on `assert`/`ASSERT_SAME_TYPE` checks; for `.compile.pass.cpp` files, the translation unit is the test and failures are compile-time constraint or type errors. It does not add a broad constexpr execution path beyond the compile/runtime checks in the file.
+
+## Dependencies
+This report is based only on the assigned source file and its directly included test support as named by the file. Dependency signals are local includes/source dependencies: `flat_map`, `vector`.
+
+## Integration Points
+The file integrates with libc++'s lit test suite for C++23-and-newer flat associative container support. It is intended to catch regressions in the public `std::flat_multimap` API while also exercising libc++ implementation choices such as proxy references, sorted-equivalent fast paths, allocator rebinding, and invariant restoration for paired flat storage.
+
+## Risks
+Risks include implementation internals requiring complete types too early, especially in iterator or proxy reference definitions. Cross-cutting risks in this area are sorted-order drift between the exposed range and `keys()`/`values()`, duplicate-entry loss, overloads participating when constraints should reject them, and constexpr/runtime behavior diverging across backing containers.
+
+## Test/Build Signals
+This is a runtime libc++ test. Lit directives/signals: `UNSUPPORTED: c++03, c++11, c++14, c++17, c++20`. The source contains approximately 0 runtime `assert` calls and 0 `static_assert` checks. A passing signal is successful compilation under the supported standard modes and, for runtime tests, normal process exit after all assertions over the selected backing-container matrix complete.

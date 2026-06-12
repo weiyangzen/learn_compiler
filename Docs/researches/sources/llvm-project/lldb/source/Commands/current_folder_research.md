@@ -1,0 +1,91 @@
+# Folder Research: sources/llvm-project/lldb/source/Commands
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 80
+- recursive_file_count: 80
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/lldb/source/Commands/CMakeLists.txt
+- sources/llvm-project/lldb/source/Commands/CommandCompletions.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectApropos.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectApropos.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectBreakpoint.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectBreakpoint.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectBreakpointCommand.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectBreakpointCommand.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectCommands.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectCommands.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectDWIMPrint.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectDWIMPrint.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectDiagnostics.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectDiagnostics.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectDisassemble.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectDisassemble.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectExpression.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectExpression.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectFrame.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectFrame.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectGUI.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectGUI.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectHelp.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectHelp.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectLanguage.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectLanguage.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectLog.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectLog.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectMemory.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectMemory.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectMemoryTag.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectMemoryTag.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectMultiword.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectPlatform.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectPlatform.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectPlugin.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectPlugin.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectProcess.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectProcess.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectProtocolServer.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectProtocolServer.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectQuit.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectQuit.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectRegexCommand.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectRegexCommand.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectRegister.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectRegister.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectScripting.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectScripting.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectSession.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectSession.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectSettings.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectSettings.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectSource.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectSource.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectStats.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectStats.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectTarget.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectTarget.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectThread.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectThread.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectThreadUtil.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectThreadUtil.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectTrace.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectTrace.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectType.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectType.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectVersion.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectVersion.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectWatchpoint.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectWatchpoint.h
+- sources/llvm-project/lldb/source/Commands/CommandObjectWatchpointCommand.cpp
+- sources/llvm-project/lldb/source/Commands/CommandObjectWatchpointCommand.h
+- sources/llvm-project/lldb/source/Commands/CommandOptionArgumentTable.cpp
+- sources/llvm-project/lldb/source/Commands/CommandOptionsProcessAttach.cpp
+- sources/llvm-project/lldb/source/Commands/CommandOptionsProcessAttach.h
+- sources/llvm-project/lldb/source/Commands/CommandOptionsProcessLaunch.cpp
+- sources/llvm-project/lldb/source/Commands/CommandOptionsProcessLaunch.h
+- sources/llvm-project/lldb/source/Commands/Options.td
+- sources/llvm-project/lldb/source/Commands/OptionsBase.td
+
+## Child Folders

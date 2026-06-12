@@ -1,0 +1,39 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/arm/mve/intrinsics/vorrq_s16.c
+
+## Purpose
+This file is a GCC Arm MVE code-generation test for vorrq_s16, vorrq. It compiles foo, foo1 against Armv8.1-M MVE integer/polynomial support and uses `check-function-bodies` patterns to confirm lowering to vorr. It also cross-checks both the fully typed intrinsic spelling and the generic overloaded alias.
+
+## Important APIs/data structures
+- Intrinsics under test: vorrq_s16, vorrq.
+- Vector/scalar types exercised: int16x8_t.
+- Wrapper entry points in the file: foo, foo1.
+- Header dependency exposed directly in the source: "arm_mve.h".
+- Expected instruction mnemonics captured in regex comments: vorr.
+
+## Control flow
+- The file starts with DejaGnu target and optimization directives, then includes `arm_mve.h`, and wraps declarations with an `extern "C"` guard for C++ builds.
+- Each wrapper is straight-line code that immediately returns the intrinsic call; there are no branches, loops, or local data structures beyond the parameter/return types.
+- The assembler comment blocks bind wrapper names to expected opcodes so the final `check-function-bodies` pass can match generated assembly for foo, foo1.
+
+## Dependencies
+- Architectural gating: arm_v8_1m_mve_ok with test options arm_v8_1m_mve.
+- Extra compiler flags from the file: -O2.
+- Functional API surface comes from `arm_mve.h`; the source itself defines no helper functions, macros, or custom structs.
+- The file depends on the GCC testsuite harness understanding `check-function-bodies` and `scan-assembler-not` final directives.
+
+## Integration points
+- This source plugs into `gcc.target/arm/mve/intrinsics`, where each file isolates one intrinsic family and lets the testsuite run it as an independent compile-only check.
+- Its primary integration contract is between the front-end intrinsic declaration in `arm_mve.h` and the Arm backend pattern that should emit vorr.
+- The generic alias wrappers exercise the C overloading macros in `arm_mve.h`, so backend coverage includes both explicit and convenience spellings.
+
+## Risks
+- The test validates opcode shape, not runtime semantics; incorrect accumulation, lane ordering, or inactive-lane behavior could still pass if assembly still matches vorr.
+- Regex-based assembly matching is intentionally permissive about concrete registers, which avoids brittle failures but can miss some scheduling or register-allocation regressions.
+- If overload resolution in `arm_mve.h` changes, the generic alias wrapper can start selecting a different builtin even when the typed spelling still compiles.
+
+## Test/build signals
+- Build gating in-source: `dg-require-effective-target arm_v8_1m_mve_ok`.
+- Auto-added target options: arm_v8_1m_mve.
+- Optimization level requested by the file: -O2.
+- Final harness checks present: check-function-bodies "**" "", scan-assembler-not "__ARM_undef".
+- The closing `scan-assembler-not "__ARM_undef"` guard ensures the intrinsic did not fall back to an undefined helper sequence.

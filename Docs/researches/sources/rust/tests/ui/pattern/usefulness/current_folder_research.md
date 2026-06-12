@@ -1,0 +1,104 @@
+# Folder Research: sources/rust/tests/ui/pattern/usefulness
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 91
+- recursive_file_count: 103
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/rust/tests/ui/pattern/usefulness/always-inhabited-union-ref.rs
+- sources/rust/tests/ui/pattern/usefulness/conflicting_bindings.rs
+- sources/rust/tests/ui/pattern/usefulness/const-partial_eq-fallback-ice.rs
+- sources/rust/tests/ui/pattern/usefulness/const-pat-ice.rs
+- sources/rust/tests/ui/pattern/usefulness/const-private-fields.rs
+- sources/rust/tests/ui/pattern/usefulness/consts-opaque.rs
+- sources/rust/tests/ui/pattern/usefulness/deny-irrefutable-let-patterns.rs
+- sources/rust/tests/ui/pattern/usefulness/doc-hidden-fields.rs
+- sources/rust/tests/ui/pattern/usefulness/doc-hidden-non-exhaustive.rs
+- sources/rust/tests/ui/pattern/usefulness/empty-match-check-notes.rs
+- sources/rust/tests/ui/pattern/usefulness/empty-match.rs
+- sources/rust/tests/ui/pattern/usefulness/empty-types.rs
+- sources/rust/tests/ui/pattern/usefulness/explain-unreachable-pats.rs
+- sources/rust/tests/ui/pattern/usefulness/floats.rs
+- sources/rust/tests/ui/pattern/usefulness/guards.rs
+- sources/rust/tests/ui/pattern/usefulness/impl-trait.rs
+- sources/rust/tests/ui/pattern/usefulness/irrefutable-let-patterns.rs
+- sources/rust/tests/ui/pattern/usefulness/irrefutable-unit.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-105479-str-non-exhaustiveness.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-118437-exponential-time-on-diagonal-match.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-119493-type-error-ice.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-119778-type-error-ice.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-12116.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-12369.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-13727.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-15129.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-2111.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-30240-b.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-30240-rpass.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-30240.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-3096-1.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-3096-2.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-31221.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-31561.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-35609.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-3601.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-39362.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-40221.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-4321.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-50900.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-53820-slice-pattern-large-array.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-56379.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-57472.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-65413-constants-and-slices-exhaustiveness.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-66501.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-71930-type-of-match-scrutinee.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-72377.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-72476-and-89393-associated-type.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-78123-non-exhaustive-reference.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-78549-ref-pat-and-str.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-80501-or-pat-and-macro.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-82772-match-box-as-struct.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-85222-types-containing-non-exhaustive-types.rs
+- sources/rust/tests/ui/pattern/usefulness/issue-88747.rs
+- sources/rust/tests/ui/pattern/usefulness/match-arm-statics-2.rs
+- sources/rust/tests/ui/pattern/usefulness/match-arm-statics.rs
+- sources/rust/tests/ui/pattern/usefulness/match-byte-array-patterns-2.rs
+- sources/rust/tests/ui/pattern/usefulness/match-byte-array-patterns.rs
+- sources/rust/tests/ui/pattern/usefulness/match-non-exhaustive.rs
+- sources/rust/tests/ui/pattern/usefulness/match-privately-empty.rs
+- sources/rust/tests/ui/pattern/usefulness/match-ref-ice.rs
+- sources/rust/tests/ui/pattern/usefulness/match-slice-patterns.rs
+- sources/rust/tests/ui/pattern/usefulness/match-vec-fixed.rs
+- sources/rust/tests/ui/pattern/usefulness/match-vec-unreachable.rs
+- sources/rust/tests/ui/pattern/usefulness/nested-exhaustive-match.rs
+- sources/rust/tests/ui/pattern/usefulness/nested-non-exhaustive-enums.rs
+- sources/rust/tests/ui/pattern/usefulness/non-exhaustive-defined-here.rs
+- sources/rust/tests/ui/pattern/usefulness/non-exhaustive-match-nested.rs
+- sources/rust/tests/ui/pattern/usefulness/non-exhaustive-match.rs
+- sources/rust/tests/ui/pattern/usefulness/non-exhaustive-pattern-witness.rs
+- sources/rust/tests/ui/pattern/usefulness/refutable-pattern-errors.rs
+- sources/rust/tests/ui/pattern/usefulness/refutable-pattern-in-fn-arg.rs
+- sources/rust/tests/ui/pattern/usefulness/rustfix-unreachable-pattern.rs
+- sources/rust/tests/ui/pattern/usefulness/slice-pattern-const-2.rs
+- sources/rust/tests/ui/pattern/usefulness/slice-pattern-const-3.rs
+- sources/rust/tests/ui/pattern/usefulness/slice-pattern-const.rs
+- sources/rust/tests/ui/pattern/usefulness/slice-patterns-exhaustiveness.rs
+- sources/rust/tests/ui/pattern/usefulness/slice-patterns-irrefutable.rs
+- sources/rust/tests/ui/pattern/usefulness/slice-patterns-reachability.rs
+- sources/rust/tests/ui/pattern/usefulness/slice_of_empty.rs
+- sources/rust/tests/ui/pattern/usefulness/stable-gated-fields.rs
+- sources/rust/tests/ui/pattern/usefulness/stable-gated-patterns.rs
+- sources/rust/tests/ui/pattern/usefulness/struct-like-enum-nonexhaustive.rs
+- sources/rust/tests/ui/pattern/usefulness/struct-pattern-match-useless.rs
+- sources/rust/tests/ui/pattern/usefulness/top-level-alternation.rs
+- sources/rust/tests/ui/pattern/usefulness/tuple-struct-nonexhaustive.rs
+- sources/rust/tests/ui/pattern/usefulness/type_polymorphic_byte_str_literals.rs
+- sources/rust/tests/ui/pattern/usefulness/uninhabited.rs
+- sources/rust/tests/ui/pattern/usefulness/unions.rs
+- sources/rust/tests/ui/pattern/usefulness/unstable-gated-fields.rs
+- sources/rust/tests/ui/pattern/usefulness/unstable-gated-patterns.rs
+
+## Child Folders
+- auxiliary
+- integer-ranges

@@ -1,0 +1,30 @@
+# Research: sources/llvm-project/lld/test/ELF/global_offset_table.s
+## Purpose
+This file checks how LLD defines and places `_GLOBAL_OFFSET_TABLE_` and related GOT contents for ELF links.
+
+## Important APIs/Data Structures
+- The important structures are `.got`, `.got.plt`, dynamic relocations, `_GLOBAL_OFFSET_TABLE_`, target GOT base conventions, and linker-script or synthetic-section address assignment.
+- Target coverage in this file is x86-64.
+- Notable symbols/labels: `_start`.
+
+## Control Flow
+- The lit flow assembles one or more objects with `llvm-mc`, then links them with `ld.lld` under the tested options.
+- Representative commands: `llvm-mc -filetype=obj -triple=x86_64-pc-linux %s -o %t`; `ld.lld %t -o /dev/null`.
+
+## Dependencies
+- requires `x86`
+- target triples `x86_64-pc-linux`
+- tools `llvm-mc`, `ld.lld`
+
+## Integration Points
+- Connects target-specific GOT synthetic sections with linker-script expression handling, relocation relaxation, dynamic section generation, and objdump/readobj checks.
+- The file serves as a small end-to-end contract between test input generation, LLD, and LLVM inspection tools.
+
+## Risks
+- GOT base semantics differ by architecture; regressions can break PIC code generation, linker-script symbol definitions, or dynamic loader expectations even when normal symbol resolution succeeds.
+- The checks are sensitive to layout, symbol ordering, and target-specific encodings; unrelated implementation changes can require careful review of whether FileCheck updates represent intended behavior.
+
+## Test/Build Signals
+- Contains 2 RUN line(s), 0 CHECK-related line(s), and 6 total source lines.
+- A successful link plus matching inspection output is the main build signal.
+- It is gated by lit requirements: `x86`.

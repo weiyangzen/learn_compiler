@@ -1,0 +1,29 @@
+# Research: sources/linux/tools/testing/selftests/powerpc/pmu/sampling_tests/check_extended_reg_test.c
+
+## Purpose
+Programs a sampled PowerPC PMU event and checks whether extended interrupt-register masks are supported for PMU sampling on the current platform by reading interrupt-register samples from a perf mmap buffer.
+
+## Important APIs/Data Structures
+- Important functions/entry points: `check_extended_reg_test()`, `main()`.
+
+## Control Flow
+`main()` is the executable entry point and returns the result of the PowerPC selftest harness or the local test routine. The test checks platform support, sets up a sampled event, mmaps the perf sample buffer, enables workload execution, collects samples, extracts interrupt registers, and compares decoded fields. Unsupported hardware, permissions, or PMU capabilities are handled through `SKIP_IF`/`SKIP_IF_MSG` guards before assertions run. Assertions use `FAIL_IF`/`FAIL_IF_EXIT`, so nonzero helper results or unexpected kernel responses become selftest failures.
+
+## Dependencies
+- Direct includes: `<stdio.h>`, `<stdlib.h>`, `"../event.h"`, `"misc.h"`, `"utils.h"`.
+- Local dependencies stay within the PowerPC selftest support layer, notably `../event.h`, `misc.h`, `utils.h`.
+
+## Integration Points
+- Integrates with the PowerPC selftest harness through `test_harness(...)`, producing standard pass/fail/skip results.
+- Integrates with `sampling_tests/misc.*` for platform checks, event-code extraction, sample-buffer parsing, and register decoding.
+- Integrates with PMU process helpers for child synchronization, CPU binding/load generation, address ranges, and perf_event_paranoid checks.
+- The file belongs to `pmu/sampling_tests`; those tests share `event.c` and `misc.c` for PMU sampling functionality.
+
+## Risks
+- Primary risk is silent drift between copied selftest helper definitions and the kernel/user ABI assumptions they model.
+
+## Test/Build Signals
+- Runtime signal is the executable returning the selftest harness or local test status from `main()`.
+- Skip conditions are explicit for unsupported hardware, missing PMU/EBB features, permissions, or platform mismatches.
+- Failure conditions are encoded as `FAIL_IF` assertions around syscalls, perf opens, reads, register values, and expected counts.
+- A useful run signal is at least one collected perf sample with decoded interrupt registers matching the expected MMCR/MMCRA field values, or an explicit unsupported-platform skip.

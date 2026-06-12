@@ -1,0 +1,29 @@
+# Research: sources/gcc/gcc/testsuite/gcc.dg/Warray-bounds-69.c
+
+## Purpose
+- This file is a GCC testsuite regression case in `gcc.dg`.
+- Verify that storing a bigger vector into smaller space is diagnosed.
+
+## Important APIs/Data Structures
+- Functions under test: nowarn_c32, warn_c32, nowarn_i16_64, warn_i16_64.
+- Attributes in play: __vector_size__ (32, __vector_size__ (64.
+- The real externally observed API is the expected diagnostic stream encoded by `dg-warning`, `dg-bogus`, `dg-message`, or `dg-error` annotations.
+
+## Control Flow
+- The test is organized as 4 small functions that each encode a single optimizer-visible pointer or array-bounds scenario.
+- The important branch outcome is the diagnostic expectation matrix encoded in the source comments (warning=4; message=4).
+- Where loops or guards appear, they exist to shape SSA ranges, object sizes, or inlining context so the warning pass sees a specific proven bound instead of a fully unknown one.
+
+## Dependencies
+- The file also depends on DejaGnu `dg-*` directives, which are the contract between the source and the GCC testsuite runner.
+
+## Integration Points
+- This source integrates with GCC warning passes that use object-size, range propagation, builtin folding, and inlining context to derive subobject bounds.
+
+## Risks
+- The result is optimization-sensitive: most scenarios rely on constant folding, VRP or ranger, or builtin expansion at the configured optimization level.
+
+## Test/Build Signals
+- Build mode: compile-only DejaGnu test (`dg-do compile`).
+- Primary compiler options: -O2 -Warray-bounds -Wno-stringop-overflow.
+- Diagnostic expectations present: warning=4, message=4.

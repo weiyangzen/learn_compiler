@@ -1,0 +1,101 @@
+# Folder Research: sources/rust/src/tools/miri/tests/fail/intrinsics
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 90
+- recursive_file_count: 90
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/rust/src/tools/miri/tests/fail/intrinsics/assume.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/copy_overflow.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/copy_overlapping.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/copy_unaligned.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/ctlz_nonzero.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/cttz_nonzero.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/disjoint_bitor.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/div-by-zero.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/exact_div1.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/exact_div2.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/exact_div3.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/exact_div4.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/fast_math_both.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/fast_math_first.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/fast_math_result.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/fast_math_second.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_32_inf1.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_32_infneg1.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_32_nan.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_32_nanneg.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_32_neg.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_32_too_big1.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_32_too_big2.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_32_too_small1.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_64_inf1.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_64_infneg1.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_64_infneg2.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_64_nan.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_64_neg.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_64_too_big1.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_64_too_big2.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_64_too_big3.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_64_too_big4.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_64_too_big5.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_64_too_big6.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_64_too_big7.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_64_too_small1.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_64_too_small2.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/float_to_int_64_too_small3.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/funnel_shl.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/funnel_shr.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/intrinsic_target_feature.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/ptr_metadata_uninit_slice_data.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/ptr_metadata_uninit_slice_len.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/ptr_metadata_uninit_thin.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/ptr_offset_from_different_allocs.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/ptr_offset_from_different_ints.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/ptr_offset_from_oob.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/ptr_offset_from_unsigned_neg.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/ptr_offset_int_plus_int.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/ptr_offset_int_plus_ptr.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/ptr_offset_out_of_bounds.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/ptr_offset_out_of_bounds_neg.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/ptr_offset_out_of_bounds_neg2.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/ptr_offset_overflow.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/ptr_offset_unsigned_overflow.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/rem-by-zero.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/simd-div-by-zero.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/simd-div-overflow.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/simd-extract.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/simd-float-to-int.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/simd-funnel_shl-too-far.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/simd-funnel_shr-too-far.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/simd-gather.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/simd-reduce-invalid-bool.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/simd-rem-by-zero.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/simd-scatter.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/simd-select-invalid-bool.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/simd-shl-too-far.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/simd-shr-too-far.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/simd_masked_load_element_misaligned.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/simd_masked_load_vector_misaligned.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/simd_masked_store_element_misaligned.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/simd_masked_store_vector_misaligned.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/typed-swap-invalid-array.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/typed-swap-invalid-scalar.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/typed-swap-overlap.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/unchecked_add1.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/unchecked_add2.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/unchecked_div1.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/unchecked_mul1.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/unchecked_mul2.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/unchecked_shl.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/unchecked_shl2.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/unchecked_shr.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/unchecked_sub1.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/unchecked_sub2.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/uninit_uninhabited_type.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/write_bytes_overflow.rs
+- sources/rust/src/tools/miri/tests/fail/intrinsics/zero_fn_ptr.rs
+
+## Child Folders

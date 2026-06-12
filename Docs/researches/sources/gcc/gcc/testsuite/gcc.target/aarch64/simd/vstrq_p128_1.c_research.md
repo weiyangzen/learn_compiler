@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/aarch64/simd/vstrq_p128_1.c
+
+## Purpose
+This file is a focused AArch64 SIMD intrinsic regression test. Primary entry points include `test`. It exercises `vstrq_p128`.
+
+## Important APIs/Data Structures
+Top-level functions: `test`. Key intrinsics/built-ins: `vstrq_p128`. Vector/scalar data types come from `arm_neon.h` and are expressed as ACLE lane, vector, or polynomial types.
+
+## Control Flow
+Control flow is wrapper-style and deliberately shallow: each test function forwards its arguments to a single intrinsic or builtin form, leaving DejaGnu assembler matching to validate the backend lowering.
+
+## Dependencies
+Headers: `arm_neon.h`. Harness integration relies on DejaGnu directives such as `dg-do`, `dg-options`, and `dg-final`.
+
+## Integration Points
+It exercises GCC's lowering for `vstrq_p128` and companion ACLE forms. Post-compilation validation is integrated directly into the testsuite via textual or regex-based inspection of emitted assembly.
+
+## Risks
+Assembler-pattern checks are brittle against benign backend changes such as register allocation, instruction selection refinements, or formatting changes in emitted mnemonics.
+
+## Test/Build Signals
+DejaGnu signals: `{ dg-do compile }`; `{ dg-options "-O" }`; `{ dg-final { scan-assembler-times {stp.*x2,.*x3,.*[x0]} 1 } }`. Notable expected diagnostics/assembly patterns: `{ dg-final { scan-assembler-times {stp.*x2,.*x3,.*[x0]} 1 } }`. The main build signal is successful compile/assemble plus the directive-driven postconditions.

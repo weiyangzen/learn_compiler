@@ -1,0 +1,99 @@
+# Folder Research: sources/linux/fs/smb/client
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 87
+- recursive_file_count: 89
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/linux/fs/smb/client/Kconfig
+- sources/linux/fs/smb/client/Makefile
+- sources/linux/fs/smb/client/asn1.c
+- sources/linux/fs/smb/client/cached_dir.c
+- sources/linux/fs/smb/client/cached_dir.h
+- sources/linux/fs/smb/client/cifs_debug.c
+- sources/linux/fs/smb/client/cifs_debug.h
+- sources/linux/fs/smb/client/cifs_fs_sb.h
+- sources/linux/fs/smb/client/cifs_ioctl.h
+- sources/linux/fs/smb/client/cifs_spnego.c
+- sources/linux/fs/smb/client/cifs_spnego.h
+- sources/linux/fs/smb/client/cifs_swn.c
+- sources/linux/fs/smb/client/cifs_swn.h
+- sources/linux/fs/smb/client/cifs_unicode.c
+- sources/linux/fs/smb/client/cifs_unicode.h
+- sources/linux/fs/smb/client/cifsacl.c
+- sources/linux/fs/smb/client/cifsacl.h
+- sources/linux/fs/smb/client/cifsencrypt.c
+- sources/linux/fs/smb/client/cifsfs.c
+- sources/linux/fs/smb/client/cifsfs.h
+- sources/linux/fs/smb/client/cifsglob.h
+- sources/linux/fs/smb/client/cifspdu.h
+- sources/linux/fs/smb/client/cifsproto.h
+- sources/linux/fs/smb/client/cifsroot.c
+- sources/linux/fs/smb/client/cifssmb.c
+- sources/linux/fs/smb/client/compress.c
+- sources/linux/fs/smb/client/compress.h
+- sources/linux/fs/smb/client/connect.c
+- sources/linux/fs/smb/client/dfs.c
+- sources/linux/fs/smb/client/dfs.h
+- sources/linux/fs/smb/client/dfs_cache.c
+- sources/linux/fs/smb/client/dfs_cache.h
+- sources/linux/fs/smb/client/dir.c
+- sources/linux/fs/smb/client/dns_resolve.c
+- sources/linux/fs/smb/client/dns_resolve.h
+- sources/linux/fs/smb/client/export.c
+- sources/linux/fs/smb/client/file.c
+- sources/linux/fs/smb/client/fs_context.c
+- sources/linux/fs/smb/client/fs_context.h
+- sources/linux/fs/smb/client/fscache.c
+- sources/linux/fs/smb/client/fscache.h
+- sources/linux/fs/smb/client/inode.c
+- sources/linux/fs/smb/client/ioctl.c
+- sources/linux/fs/smb/client/link.c
+- sources/linux/fs/smb/client/misc.c
+- sources/linux/fs/smb/client/namespace.c
+- sources/linux/fs/smb/client/netlink.c
+- sources/linux/fs/smb/client/netlink.h
+- sources/linux/fs/smb/client/netmisc.c
+- sources/linux/fs/smb/client/nterr.h
+- sources/linux/fs/smb/client/ntlmssp.h
+- sources/linux/fs/smb/client/readdir.c
+- sources/linux/fs/smb/client/reparse.c
+- sources/linux/fs/smb/client/reparse.h
+- sources/linux/fs/smb/client/rfc1002pdu.h
+- sources/linux/fs/smb/client/sess.c
+- sources/linux/fs/smb/client/smb1debug.c
+- sources/linux/fs/smb/client/smb1encrypt.c
+- sources/linux/fs/smb/client/smb1maperror.c
+- sources/linux/fs/smb/client/smb1maperror_test.c
+- sources/linux/fs/smb/client/smb1misc.c
+- sources/linux/fs/smb/client/smb1ops.c
+- sources/linux/fs/smb/client/smb1pdu.h
+- sources/linux/fs/smb/client/smb1proto.h
+- sources/linux/fs/smb/client/smb1session.c
+- sources/linux/fs/smb/client/smb1transport.c
+- sources/linux/fs/smb/client/smb2file.c
+- sources/linux/fs/smb/client/smb2glob.h
+- sources/linux/fs/smb/client/smb2inode.c
+- sources/linux/fs/smb/client/smb2maperror.c
+- sources/linux/fs/smb/client/smb2maperror_test.c
+- sources/linux/fs/smb/client/smb2misc.c
+- sources/linux/fs/smb/client/smb2ops.c
+- sources/linux/fs/smb/client/smb2pdu.c
+- sources/linux/fs/smb/client/smb2pdu.h
+- sources/linux/fs/smb/client/smb2proto.h
+- sources/linux/fs/smb/client/smb2transport.c
+- sources/linux/fs/smb/client/smbdirect.c
+- sources/linux/fs/smb/client/smbdirect.h
+- sources/linux/fs/smb/client/smbencrypt.c
+- sources/linux/fs/smb/client/smberr.h
+- sources/linux/fs/smb/client/trace.c
+- sources/linux/fs/smb/client/trace.h
+- sources/linux/fs/smb/client/transport.c
+- sources/linux/fs/smb/client/unc.c
+- sources/linux/fs/smb/client/winucase.c
+- sources/linux/fs/smb/client/xattr.c
+
+## Child Folders
+- compress

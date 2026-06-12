@@ -1,0 +1,30 @@
+# Research: sources/gcc/libstdc++-v3/testsuite/experimental/propagate_const/cons/move.cc
+
+## Purpose
+Checks the experimental propagate_const wrapper constructors, including copy/move formation and deleted or ill-formed cases. The file is concise (23 non-comment lines) and is structured as a narrowly scoped regression/conformance probe rather than a reusable library implementation unit.
+
+## Important APIs/Data Structures
+- Primary headers: `experimental/propagate_const`, `testsuite_hooks.h`, `utility`, `memory`.
+- Key routines: `main`.
+- Wrapper contract centers on `std::experimental::propagate_const` and the pointer-like operations it forwards or intentionally restricts.
+
+## Control Flow
+- Execution is anchored by `main`, which either runs helper test functions or consists entirely of compile-time assertions evaluated during translation.
+- Runtime validation uses `VERIFY` from the testsuite hooks, which aborts the dg run when a postcondition or invariant is violated.
+
+## Dependencies
+- Direct header dependencies are `experimental/propagate_const`, `testsuite_hooks.h`, `utility`, `memory`.
+- `testsuite_hooks.h` supplies the `VERIFY` macro and the conventional libstdc++ dg runtime assertion behavior.
+- The file also depends on dejagnu dg directives for mode selection and target gating: `{ dg-do run { target c++14 } }`.
+
+## Integration Points
+- This file integrates into the libstdc++ testsuite by living under `testsuite/experimental/...`, so its result contributes to conformance/regression coverage for the Library Fundamentals TS implementation.
+- Its primary library integration point is the experimental header interface: `experimental/propagate_const`.
+- Within its component directory, it complements neighboring tests by covering one contract slice such as constructors, observers, typedefs, or negative compilation rules.
+
+## Risks
+- Runtime checks are typically narrow examples, so a passing result does not guarantee exhaustive coverage across all value categories, allocators, or target ABIs.
+
+## Test/Build Signals
+- Dejagnu directives declare how the file is expected to participate: `{ dg-do run { target c++14 } }`.
+- Pass/fail signals come from `VERIFY`.

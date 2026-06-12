@@ -1,0 +1,25 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/base/tuple-10.c
+
+## Purpose
+Verifies tuple load/store lowering for RVV tuple typedefs such as vint16m2x2_t, vuint16m2x2_t, vint16m2x3_t, vuint16m2x3_t. The file focuses on 2-register whole-register tuple transfers (`vl2re*`/`vs2r`) and the address arithmetic needed for that tuple shape and LMUL.
+
+## Important APIs/Data Structures
+- Tuple/vector typedefs: vint16m2x2_t, vuint16m2x2_t, vint16m2x3_t, vuint16m2x3_t, vint16m2x4_t, vuint16m2x4_t
+
+## Control Flow
+The file is a flat collection of helper functions (6 total) with no branches or loops. Each helper performs one tuple load through a pointer cast, one tuple store through a pointer cast, and then relies on optimization plus DejaGnu assembly scans to confirm the chosen load/store scheme for the tuple type family.
+
+## Dependencies
+- Headers: riscv_vector.h
+- DejaGnu mode: compile }
+- Primary compile options: -O3 -march=rv32gcv -mabi=ilp32d
+
+## Integration Points
+- Touches GCC handling of RVV tuple typedefs, tuple register groups, and tuple memory layout decisions.
+- Integrates with the GCC testsuite DejaGnu harness through `check-function-bodies` or `scan-assembler*` directives, so success depends on stable code generation rather than runtime output.
+
+## Risks
+- Tuple layout or LMUL grouping regressions could silently change whether the backend uses scalarized loads/stores or whole-register transfers.
+
+## Test/Build Signals
+Compile mode: compile }. Target/options: -O3 -march=rv32gcv -mabi=ilp32d. Assembler/body signals: scan-assembler-not {srai; scan-assembler {slli; scan-assembler-times {vl2re16\.v\tv[0-9]+,0\([a-x0-9]+\); scan-assembler-times {vs2r\.v\tv[0-9]+,0\([a-x0-9]+\).

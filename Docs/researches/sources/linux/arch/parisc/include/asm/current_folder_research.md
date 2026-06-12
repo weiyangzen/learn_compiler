@@ -1,0 +1,109 @@
+# Folder Research: sources/linux/arch/parisc/include/asm
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 98
+- recursive_file_count: 98
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/arch/parisc/include/asm/Kbuild
+- sources/linux/arch/parisc/include/asm/alternative.h
+- sources/linux/arch/parisc/include/asm/asm-offsets.h
+- sources/linux/arch/parisc/include/asm/asmregs.h
+- sources/linux/arch/parisc/include/asm/assembly.h
+- sources/linux/arch/parisc/include/asm/atomic.h
+- sources/linux/arch/parisc/include/asm/barrier.h
+- sources/linux/arch/parisc/include/asm/bitops.h
+- sources/linux/arch/parisc/include/asm/bug.h
+- sources/linux/arch/parisc/include/asm/cache.h
+- sources/linux/arch/parisc/include/asm/cacheflush.h
+- sources/linux/arch/parisc/include/asm/cachetype.h
+- sources/linux/arch/parisc/include/asm/checksum.h
+- sources/linux/arch/parisc/include/asm/cmpxchg.h
+- sources/linux/arch/parisc/include/asm/compat.h
+- sources/linux/arch/parisc/include/asm/compat_ucontext.h
+- sources/linux/arch/parisc/include/asm/current.h
+- sources/linux/arch/parisc/include/asm/delay.h
+- sources/linux/arch/parisc/include/asm/dma-mapping.h
+- sources/linux/arch/parisc/include/asm/dma.h
+- sources/linux/arch/parisc/include/asm/dwarf.h
+- sources/linux/arch/parisc/include/asm/eisa_bus.h
+- sources/linux/arch/parisc/include/asm/eisa_eeprom.h
+- sources/linux/arch/parisc/include/asm/elf.h
+- sources/linux/arch/parisc/include/asm/extable.h
+- sources/linux/arch/parisc/include/asm/fixmap.h
+- sources/linux/arch/parisc/include/asm/floppy.h
+- sources/linux/arch/parisc/include/asm/ftrace.h
+- sources/linux/arch/parisc/include/asm/futex.h
+- sources/linux/arch/parisc/include/asm/grfioctl.h
+- sources/linux/arch/parisc/include/asm/hardirq.h
+- sources/linux/arch/parisc/include/asm/hardware.h
+- sources/linux/arch/parisc/include/asm/hash.h
+- sources/linux/arch/parisc/include/asm/hugetlb.h
+- sources/linux/arch/parisc/include/asm/io.h
+- sources/linux/arch/parisc/include/asm/irq.h
+- sources/linux/arch/parisc/include/asm/irqflags.h
+- sources/linux/arch/parisc/include/asm/jump_label.h
+- sources/linux/arch/parisc/include/asm/kbdleds.h
+- sources/linux/arch/parisc/include/asm/kexec.h
+- sources/linux/arch/parisc/include/asm/kfence.h
+- sources/linux/arch/parisc/include/asm/kgdb.h
+- sources/linux/arch/parisc/include/asm/kprobes.h
+- sources/linux/arch/parisc/include/asm/ldcw.h
+- sources/linux/arch/parisc/include/asm/led.h
+- sources/linux/arch/parisc/include/asm/linkage.h
+- sources/linux/arch/parisc/include/asm/mman.h
+- sources/linux/arch/parisc/include/asm/mmu.h
+- sources/linux/arch/parisc/include/asm/mmu_context.h
+- sources/linux/arch/parisc/include/asm/mmzone.h
+- sources/linux/arch/parisc/include/asm/module.h
+- sources/linux/arch/parisc/include/asm/page.h
+- sources/linux/arch/parisc/include/asm/parisc-device.h
+- sources/linux/arch/parisc/include/asm/parport.h
+- sources/linux/arch/parisc/include/asm/pci.h
+- sources/linux/arch/parisc/include/asm/pdc.h
+- sources/linux/arch/parisc/include/asm/pdc_chassis.h
+- sources/linux/arch/parisc/include/asm/pdcpat.h
+- sources/linux/arch/parisc/include/asm/perf.h
+- sources/linux/arch/parisc/include/asm/perf_event.h
+- sources/linux/arch/parisc/include/asm/pgalloc.h
+- sources/linux/arch/parisc/include/asm/pgtable.h
+- sources/linux/arch/parisc/include/asm/prefetch.h
+- sources/linux/arch/parisc/include/asm/processor.h
+- sources/linux/arch/parisc/include/asm/psw.h
+- sources/linux/arch/parisc/include/asm/ptrace.h
+- sources/linux/arch/parisc/include/asm/ropes.h
+- sources/linux/arch/parisc/include/asm/rt_sigframe.h
+- sources/linux/arch/parisc/include/asm/runway.h
+- sources/linux/arch/parisc/include/asm/seccomp.h
+- sources/linux/arch/parisc/include/asm/sections.h
+- sources/linux/arch/parisc/include/asm/serial.h
+- sources/linux/arch/parisc/include/asm/shmparam.h
+- sources/linux/arch/parisc/include/asm/signal.h
+- sources/linux/arch/parisc/include/asm/smp.h
+- sources/linux/arch/parisc/include/asm/socket.h
+- sources/linux/arch/parisc/include/asm/sparsemem.h
+- sources/linux/arch/parisc/include/asm/special_insns.h
+- sources/linux/arch/parisc/include/asm/spinlock.h
+- sources/linux/arch/parisc/include/asm/spinlock_types.h
+- sources/linux/arch/parisc/include/asm/string.h
+- sources/linux/arch/parisc/include/asm/superio.h
+- sources/linux/arch/parisc/include/asm/switch_to.h
+- sources/linux/arch/parisc/include/asm/syscall.h
+- sources/linux/arch/parisc/include/asm/text-patching.h
+- sources/linux/arch/parisc/include/asm/thread_info.h
+- sources/linux/arch/parisc/include/asm/timex.h
+- sources/linux/arch/parisc/include/asm/tlb.h
+- sources/linux/arch/parisc/include/asm/tlbflush.h
+- sources/linux/arch/parisc/include/asm/topology.h
+- sources/linux/arch/parisc/include/asm/traps.h
+- sources/linux/arch/parisc/include/asm/uaccess.h
+- sources/linux/arch/parisc/include/asm/ucontext.h
+- sources/linux/arch/parisc/include/asm/unistd.h
+- sources/linux/arch/parisc/include/asm/unwind.h
+- sources/linux/arch/parisc/include/asm/vdso.h
+- sources/linux/arch/parisc/include/asm/video.h
+- sources/linux/arch/parisc/include/asm/vmalloc.h
+
+## Child Folders

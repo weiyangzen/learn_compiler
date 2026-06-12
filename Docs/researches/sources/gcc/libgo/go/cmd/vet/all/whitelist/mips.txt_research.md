@@ -1,0 +1,22 @@
+# Research: sources/gcc/libgo/go/cmd/vet/all/whitelist/mips.txt
+
+## Purpose
+Platform or scope-specific allowlist for expected `go vet` diagnostics under `mips-specific (big endian) vet whitelist. See readme.txt for details.`.
+
+## Important APIs/Data Structures
+The file is an unordered line-based baseline with 4 diagnostic entries. Categories visible here are frame/offset diagnostics. Representative entries include runtime/sys_linux_mipsx.s: [mips] walltime: invalid offset sec_lo+0(FP); expected sec_lo+4(FP), runtime/sys_linux_mipsx.s: [mips] walltime: invalid offset sec_hi+4(FP); expected sec_hi+0(FP), runtime/sys_linux_mipsx.s: [mips] nanotime: invalid offset ret_lo+0(FP); expected ret_lo+4(FP).
+
+## Control Flow
+There is no executable flow inside the file. Matching is declarative: the vet test runner produces diagnostics, strips line numbers, and compares the multiset of resulting lines against this whitelist.
+
+## Dependencies
+The whitelist depends on vet output text, target-specific assembly/runtime sources, and placeholder tokens such as `[GOARCH]` or concrete architecture tags staying consistent.
+
+## Integration Points
+It integrates with `cmd/vet/all` regression tests, especially the checks that intentionally tolerate known assembly false positives, ABI-specific frame complaints, or compatibility-preserved API signatures.
+
+## Risks
+stale entries can hide real regressions if upstream code is fixed but the whitelist is not cleaned up; textual diagnostics are brittle to wording changes in vet analyzers.
+
+## Test/Build Signals
+Notable test/build signals are the 4 preserved diagnostics, dominant categories `frame/offset diagnostics=4`, and concrete file references such as runtime/sys_linux_mipsx.s: [mips] walltime: invalid offset sec_lo+0(FP); expected sec_lo+4(FP), runtime/sys_linux_mipsx.s: [mips] walltime: invalid offset sec_hi+4(FP); expected sec_hi+0(FP), runtime/sys_linux_mipsx.s: [mips] nanotime: invalid offset ret_lo+0(FP); expected ret_lo+4(FP).

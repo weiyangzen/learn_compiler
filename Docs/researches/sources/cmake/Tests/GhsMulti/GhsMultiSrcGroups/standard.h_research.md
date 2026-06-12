@@ -1,0 +1,25 @@
+# Research: sources/cmake/Tests/GhsMulti/GhsMultiSrcGroups/standard.h
+
+File profile: C or C++ header fixture; 1 lines / 18 characters.
+Suite context: `GhsMulti`. Generator coverage for Green Hills MULTI project emission and target graph handling.
+
+## Purpose
+This header supports the `GhsMulti` test fixture and defines compile-time interfaces. It exists so dependent translation units can model a specific include, interface, or linkage scenario.
+
+## Important APIs/Data Structures
+Compile-time definitions: `something`
+
+## Control Flow
+The header contributes declarations and compile-time structure; execution order is determined by the translation units that include it.
+
+## Dependencies
+The file has almost no code-level dependencies; it relies mainly on the enclosing CMake target definition to supply compile and link context.
+
+## Integration Points
+`sources/cmake/Tests/GhsMulti/GhsMultiSrcGroups/standard.h` integrates as a fixture source within the `GhsMulti` test tree, giving the surrounding `CMakeLists.txt` files concrete compilation, linkage, or runtime inputs.
+
+## Risks
+These tests are tightly coupled to Green Hills project-file formats and can break on generator formatting changes without functional regressions.
+
+## Test/Build Signals
+The file primarily contributes fixture data, so its signal is whether the enclosing `GhsMulti` test consumes it successfully.

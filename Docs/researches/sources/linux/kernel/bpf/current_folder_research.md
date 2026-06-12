@@ -1,0 +1,86 @@
+# Folder Research: sources/linux/kernel/bpf
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 74
+- recursive_file_count: 82
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/linux/kernel/bpf/Kconfig
+- sources/linux/kernel/bpf/Makefile
+- sources/linux/kernel/bpf/arena.c
+- sources/linux/kernel/bpf/arraymap.c
+- sources/linux/kernel/bpf/backtrack.c
+- sources/linux/kernel/bpf/bloom_filter.c
+- sources/linux/kernel/bpf/bpf_cgrp_storage.c
+- sources/linux/kernel/bpf/bpf_inode_storage.c
+- sources/linux/kernel/bpf/bpf_insn_array.c
+- sources/linux/kernel/bpf/bpf_iter.c
+- sources/linux/kernel/bpf/bpf_local_storage.c
+- sources/linux/kernel/bpf/bpf_lru_list.c
+- sources/linux/kernel/bpf/bpf_lru_list.h
+- sources/linux/kernel/bpf/bpf_lsm.c
+- sources/linux/kernel/bpf/bpf_lsm_proto.c
+- sources/linux/kernel/bpf/bpf_struct_ops.c
+- sources/linux/kernel/bpf/bpf_task_storage.c
+- sources/linux/kernel/bpf/btf.c
+- sources/linux/kernel/bpf/btf_iter.c
+- sources/linux/kernel/bpf/btf_relocate.c
+- sources/linux/kernel/bpf/cfg.c
+- sources/linux/kernel/bpf/cgroup.c
+- sources/linux/kernel/bpf/cgroup_iter.c
+- sources/linux/kernel/bpf/check_btf.c
+- sources/linux/kernel/bpf/const_fold.c
+- sources/linux/kernel/bpf/core.c
+- sources/linux/kernel/bpf/cpumap.c
+- sources/linux/kernel/bpf/cpumask.c
+- sources/linux/kernel/bpf/crypto.c
+- sources/linux/kernel/bpf/devmap.c
+- sources/linux/kernel/bpf/disasm.c
+- sources/linux/kernel/bpf/disasm.h
+- sources/linux/kernel/bpf/dispatcher.c
+- sources/linux/kernel/bpf/dmabuf_iter.c
+- sources/linux/kernel/bpf/fixups.c
+- sources/linux/kernel/bpf/hashtab.c
+- sources/linux/kernel/bpf/helpers.c
+- sources/linux/kernel/bpf/inode.c
+- sources/linux/kernel/bpf/kmem_cache_iter.c
+- sources/linux/kernel/bpf/link_iter.c
+- sources/linux/kernel/bpf/liveness.c
+- sources/linux/kernel/bpf/local_storage.c
+- sources/linux/kernel/bpf/log.c
+- sources/linux/kernel/bpf/lpm_trie.c
+- sources/linux/kernel/bpf/map_in_map.c
+- sources/linux/kernel/bpf/map_in_map.h
+- sources/linux/kernel/bpf/map_iter.c
+- sources/linux/kernel/bpf/memalloc.c
+- sources/linux/kernel/bpf/mmap_unlock_work.h
+- sources/linux/kernel/bpf/mprog.c
+- sources/linux/kernel/bpf/net_namespace.c
+- sources/linux/kernel/bpf/offload.c
+- sources/linux/kernel/bpf/percpu_freelist.c
+- sources/linux/kernel/bpf/percpu_freelist.h
+- sources/linux/kernel/bpf/prog_iter.c
+- sources/linux/kernel/bpf/queue_stack_maps.c
+- sources/linux/kernel/bpf/range_tree.c
+- sources/linux/kernel/bpf/range_tree.h
+- sources/linux/kernel/bpf/relo_core.c
+- sources/linux/kernel/bpf/reuseport_array.c
+- sources/linux/kernel/bpf/ringbuf.c
+- sources/linux/kernel/bpf/rqspinlock.c
+- sources/linux/kernel/bpf/rqspinlock.h
+- sources/linux/kernel/bpf/stackmap.c
+- sources/linux/kernel/bpf/states.c
+- sources/linux/kernel/bpf/stream.c
+- sources/linux/kernel/bpf/syscall.c
+- sources/linux/kernel/bpf/sysfs_btf.c
+- sources/linux/kernel/bpf/task_iter.c
+- sources/linux/kernel/bpf/tcx.c
+- sources/linux/kernel/bpf/tnum.c
+- sources/linux/kernel/bpf/token.c
+- sources/linux/kernel/bpf/trampoline.c
+- sources/linux/kernel/bpf/verifier.c
+
+## Child Folders
+- preload

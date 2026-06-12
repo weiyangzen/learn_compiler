@@ -1,0 +1,82 @@
+# Folder Research: sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 71
+- recursive_file_count: 71
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/access.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/arc4random.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/bsearch.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/create_thread_fail.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/create_thread_loop.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/create_thread_loop2.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/dedup_token_length_test.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/devname.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/devname_r.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/dump_instruction_bytes.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/dump_registers.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/feof_fileno_ferror.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/fgetc_ungetc_getc.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/fgetln.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/fgets.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/fork_threaded.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/fpe.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/fputc_putc_putchar.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/fputs_puts.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/fseek.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/fts.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/funopen.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/getc_unlocked.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/getcpuclockid.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/getfsent.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/getmntinfo.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/getpass.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/getpw_getgr.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/getrandom.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/getusershell.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/huge_malloc.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/illegal_read_test.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/illegal_write_test.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/lit.local.cfg.py
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/lstat.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/lstat64.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/mmap_test.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/mmap_write_exec.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/nl_langinfo.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/popen.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/posix_memalign-alignment.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/posix_spawn.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/print-module-map.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/putc_putchar_unlocked.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/qsort.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/readlink.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/readlinkat.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/realpath.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/recursion-in-qsort.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/regex.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/regex_startend.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/replace_sigaction.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/sanitizer_set_death_callback_test.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/sanitizer_set_report_fd_test.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/sanitizer_set_report_path_fail.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/sanitizer_set_report_path_test.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/sem_open.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/setvbuf.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/signal.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/sl_add.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/strlcat.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/strlcpy.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/strtonum.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/strxfrm.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/sysctl.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/uname.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/variadic-open.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/vis.cpp
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/wcsdup.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/wcsxfrm.c
+- sources/llvm-project/compiler-rt/test/sanitizer_common/TestCases/Posix/weak_hook_test.cpp
+
+## Child Folders

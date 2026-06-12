@@ -1,0 +1,102 @@
+# Folder Research: sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 91
+- recursive_file_count: 91
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/add_custom_command-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/add_custom_command-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/add_custom_command.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/add_custom_target-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/add_custom_target-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/add_custom_target.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/add_link_options-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/add_link_options-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/add_link_options.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/bad-feature1-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/bad-feature1-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/bad-feature1.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/bad-feature2-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/bad-feature2-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/bad-feature2.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/bad-feature3-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/bad-feature3-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/bad-feature3.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/bad-feature4-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/bad-feature4-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/bad-feature4.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/bad-feature5-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/bad-feature5-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/bad-feature5.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/circular-dependencies1-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/circular-dependencies1-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/circular-dependencies1.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/circular-dependencies2-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/circular-dependencies2-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/circular-dependencies2.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/compatible-features1.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/compatible-features2.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/compatible-features3.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/empty-arguments-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/empty-arguments-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/empty-arguments.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/empty.c
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/feature-not-supported-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/feature-not-supported-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/feature-not-supported.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/forbidden-arguments-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/forbidden-arguments-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/forbidden-arguments.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/incompatible-features1-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/incompatible-features1-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/incompatible-features1.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/incompatible-library-features1-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/incompatible-library-features1-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/incompatible-library-features1.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/incompatible-library-features2-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/incompatible-library-features2-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/incompatible-library-features2.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/invalid-feature-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/invalid-feature-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/invalid-feature.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/invalid-property-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/invalid-property-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/invalid-property.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/library-ignored-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/library-ignored.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/link_directories-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/link_directories-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/link_directories.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/multiple-definitions-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/multiple-definitions-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/multiple-definitions.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/nested-incompatible-features1-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/nested-incompatible-features1-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/nested-incompatible-features1.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/nested-incompatible-features2-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/nested-incompatible-features2-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/nested-incompatible-features2.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/nested-incompatible-genex-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/nested-incompatible-genex-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/nested-incompatible-genex.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/no-arguments-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/no-arguments-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/no-arguments.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/only-targets-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/only-targets-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/only-targets.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/override-library-features1.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/override-library-features2.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/target_link_directories-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/target_link_directories-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/target_link_directories.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/target_link_options-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/target_link_options-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_GROUP/target_link_options.cmake
+
+## Child Folders

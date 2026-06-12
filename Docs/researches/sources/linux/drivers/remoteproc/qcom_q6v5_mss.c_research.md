@@ -1,0 +1,22 @@
+# Research: sources/linux/drivers/remoteproc/qcom_q6v5_mss.c
+
+## Purpose
+`qcom_q6v5_mss.c` is the self-authenticating Qualcomm modem subsystem remoteproc driver. It boots the modem in two stages: first MBA firmware, then MPSS firmware segments, while coordinating power, clocks, resets, memory ownership, authentication handshakes, coredumps, and Qualcomm communication subdevices.
+
+## Important APIs/Data Structures
+`struct rproc_hexagon_res` is the SoC resource descriptor, including MBA image name, regulator/clock/power-domain arrays, version flags, memory protection requirements, reset variants, MBA log support, qaccept/ext/spare register availability, and VQ6 support. `struct q6v5` is the runtime state with mapped QDSP6/RMB registers, halt/qaccept/connection regmaps and offsets, resets, embedded `struct qcom_q6v5`, clock/regulator/power-domain collections, MBA/MPSS/metadata memory ranges, memory permission masks, subdevices, and modem firmware names. Remoteproc operations are `q6v5_start`, `q6v5_stop`, `qcom_q6v5_register_dump_segments`, `q6v5_load`, and `q6v5_panic`.
+
+## Control Flow
+`q6v5_probe()` selects descriptor data, defers if protected memory needs SCM, reads firmware names, allocates remoteproc, maps hardware registers, resolves reserved MBA/MPSS/metadata memory, initializes clocks/regulators/power domains/resets, initializes common Q6v5 handling, registers GLINK/SMD/PDM/SSR/sysmon subdevices, adds the remoteproc, and optionally creates a BAM-DMUX child. `q6v5_load()` copies MBA firmware into the MBA carveout and optionally appends debug policy firmware. `q6v5_start()` calls `q6v5_mba_load()`, then `q6v5_mpss_load()`, waits for ready, and reclaims MBA memory. `q6v5_mba_load()` enables proxy resources, reset resources, active resources, qaccept bridges, transfers memory ownership, writes RMB registers, resets QDSP6, and waits for MBA status. `q6v5_mpss_load()` authenticates metadata, loads ELF program segments from monolithic or split `.bXX` files, updates RMB load length, transfers MPSS memory to the modem, and waits for authentication complete. `q6v5_stop()` requests Q6v5/sysmon shutdown and reclaims MBA/resources through `q6v5_mba_reclaim()`.
+
+## Dependencies
+The file depends on Qualcomm SCM memory assignment/PAS memory setup, MDT metadata helpers, SMEM, Q6v5 common helper, Qualcomm common subdevices, PIL info, ELF definitions, remoteproc coredump helpers, regmap/syscon, clocks, regulators, resets, runtime PM power domains, reserved memory, and optional child platform devices. Device tree must provide named `qdsp6` and `rmb` resources, halt/qaccept/ext/spare syscon properties as required by the descriptor, memory-region entries or child memory nodes, clocks, supplies, resets, and IRQs consumed by the common Q6v5 helper.
+
+## Integration Points
+The driver is a heavy integration hub for modem remoteproc. It reports PIL info for MBA and modem memory, registers custom coredump segments for MPSS ELF program headers, and reloads MBA during coredump to unlock protected memory if needed. It uses `qcom_q6v5` for IRQs, stop, panic, load state, and proxy-resource handover. It adds GLINK, SMD, PDM, SSR, sysmon, and BAM-DMUX integration around the remoteproc lifecycle.
+
+## Risks
+The snapshot shows source-level structural hazards around the version enum and `q6v5_remove()` area as read, where declarations appear malformed or missing closing structure in the excerpted source; this is a build signal to verify before compilation. Runtime risk is high because memory ownership transitions can leave the system unstable if MBA or MPSS memory is not reclaimed. Segment loading validates bounds and file sizes, but split firmware naming and relocatable-image handling are sensitive. Error paths must balance many resource classes, and reset variants differ by SoC. Timeout or unexpected RMB statuses during MBA/MPSS authentication can require MBA log capture for diagnosis.
+
+## Test/Build Signals
+Build coverage should verify all compatible descriptors compile, especially arrays sized for clock/regulator storage and the enum/remove syntax in this snapshot. Runtime signals include MBA status `RMB_MBA_XPU_UNLOCKED`, MPSS metadata authentication success, final `RMB_MBA_AUTH_COMPLETE`, ready IRQ completion, successful SCM memory assignment/reclaim, clean qaccept/halt behavior, and coredump segment registration. Boot tests should include protected-memory and non-protected SoCs, split and monolithic firmware images, and stop/restart/coredump cycles.

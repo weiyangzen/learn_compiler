@@ -1,0 +1,91 @@
+# Folder Research: sources/newlib-cygwin/winsup/cygwin/local_includes
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 79
+- recursive_file_count: 80
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/newlib-cygwin/winsup/cygwin/local_includes/child_info.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/clock.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/collate.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/cpuid.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/create_posix_thread.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/cygerrno.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/cygheap.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/cygheap_malloc.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/cygmalloc.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/cygserver.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/cygserver_ipc.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/cygserver_msg.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/cygserver_pwdgrp.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/cygserver_sem.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/cygserver_setpwd.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/cygserver_shm.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/cygthread.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/cygtls.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/cygwait.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/cygwin-cxx.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/cygwin_version.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/cygxdr.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/debug.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/devices.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/dirent.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/dll_init.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/dtable.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/environ.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/errmap.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/exception.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/fhandler.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/fhandler_virtual.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/gcc_seh.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/gmon.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/heap.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/lc_collelem.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/lc_def_codesets.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/lc_era.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/lc_msg.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/ldap.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/loadavg.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/math.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/memory_layout.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/miscfuncs.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/mmap_alloc.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/mount.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/mqueue_types.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/mtinfo.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/nfs.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/ntdll.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/path.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/pathfinder.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/perprocess.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/pinfo.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/posix_timer.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/profil.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/pwdgrp.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/register.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/registry.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/sec_posixacl.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/security.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/select.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/shared_info.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/sigproc.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/spinlock.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/string.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/sync.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/thread.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/timerfd.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/tls_pbuf.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/tty.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/userinfo.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/vstrlist.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/wchar.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/wincap.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/winf.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/wininfo.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/winlean.h
+- sources/newlib-cygwin/winsup/cygwin/local_includes/winsup.h
+
+## Child Folders
+- machine

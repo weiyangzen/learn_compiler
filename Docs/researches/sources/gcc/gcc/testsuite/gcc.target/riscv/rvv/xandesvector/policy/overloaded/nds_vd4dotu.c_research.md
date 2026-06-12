@@ -1,0 +1,23 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/xandesvector/policy/overloaded/nds_vd4dotu.c
+
+## Purpose
+This file validates overloaded Andes dot-product intrinsics that should lower to `nds.vd4dotu`. The source enumerates policy variants and vector type combinations so GCC can prove the overloaded wrapper still resolves to the correct vendor instruction and policy encoding.
+
+## Important APIs/Data Structures
+Important APIs are the Andes vector intrinsics declared by `andes_vector.h`, especially __riscv_nds_vd4dotu_mu, __riscv_nds_vd4dotu_tu, __riscv_nds_vd4dotu_tum, __riscv_nds_vd4dotu_tumu. The file uses overloaded API form, where shorter intrinsic names rely on type-based overload resolution. Local data structures are just RVV vector and mask typedefs such as `vfloat16m*`, `vbfloat16m*`, `vint8m*`, `vuint8m*`, and `vbool*` that encode the LMUL/mask pairing under test.
+
+## Control Flow
+The control flow is deliberately trivial: each test function forwards its arguments directly to one Andes intrinsic and returns the result when applicable. Coverage comes from breadth rather than branching, with 36 intrinsic call sites spanning policy suffixes like `tu`, `tum`, `tumu`, `mu`, and explicit `_rm_` forms where present.
+
+## Dependencies
+The source depends on `andes_vector.h` for intrinsic declarations and on DejaGNU target options to select the needed Andes extension in `-march`. It also depends on GCC RVV type support so the chosen vector/mask typedef pairs resolve correctly for both RV32 and RV64 options when those variants are present.
+
+## Integration Points
+Its integration point is the RISC-V backend code generator: the file verifies that front-end intrinsic calls, policy suffix handling, and vector type selection all converge on the intended vendor opcode plus a correctly parameterized `vsetvli`/`vsetivli` sequence. Because this is an overloaded form, it also exercises the header-level overload resolution layer before the backend is reached.
+
+## Risks
+The main regression risks are policy-bit mismatches, wrong overloaded resolution, and accidental fallback to a generic RVV instruction or helper sequence instead of the vendor opcode. These files are compile-only, so they cannot detect runtime semantic bugs if the assembler pattern still matches.
+
+## Test/Build Signals
+The file is a `dg-do compile` test. Build signals come from target-specific `-march`/`-mabi` options and from a final assembler scan that counts the expected mnemonic exactly once per wrapper family expansion. Relevant directives: /* { dg-options "-march=rv32gv_xandesvdot -O3 -mabi=ilp32" { target { rv32 } } } */; /* { dg-options "-march=rv64gv_xandesvdot -O3 -mabi=lp64d" { target { rv64 } } } */; /* { dg-final { scan-assembler-times {vseti?vli\s+[a-z0-9]+,\s*[a-z0-9]+,\s*e[0-9]+,\s*mf?[1248],\s*t[au],\s*m[au]\s+nds\.vd4dotu[ivxfswum.]*\s+} 36 } } */.
+

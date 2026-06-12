@@ -1,0 +1,107 @@
+# Folder Research: sources/gcc/gcc/testsuite/gfortran.dg
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 91
+- recursive_file_count: 170
+- direct_child_folder_count: 5
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gfortran.dg/ISO_Fortran_binding_1.c
+- sources/gcc/gcc/testsuite/gfortran.dg/ISO_Fortran_binding_10.c
+- sources/gcc/gcc/testsuite/gfortran.dg/ISO_Fortran_binding_11.c
+- sources/gcc/gcc/testsuite/gfortran.dg/ISO_Fortran_binding_12.c
+- sources/gcc/gcc/testsuite/gfortran.dg/ISO_Fortran_binding_13.c
+- sources/gcc/gcc/testsuite/gfortran.dg/ISO_Fortran_binding_15.c
+- sources/gcc/gcc/testsuite/gfortran.dg/ISO_Fortran_binding_16.c
+- sources/gcc/gcc/testsuite/gfortran.dg/ISO_Fortran_binding_17.c
+- sources/gcc/gcc/testsuite/gfortran.dg/ISO_Fortran_binding_18.c
+- sources/gcc/gcc/testsuite/gfortran.dg/ISO_Fortran_binding_3.c
+- sources/gcc/gcc/testsuite/gfortran.dg/ISO_Fortran_binding_5.c
+- sources/gcc/gcc/testsuite/gfortran.dg/ISO_Fortran_binding_6.c
+- sources/gcc/gcc/testsuite/gfortran.dg/ISO_Fortran_binding_7.c
+- sources/gcc/gcc/testsuite/gfortran.dg/ISO_Fortran_binding_8.c
+- sources/gcc/gcc/testsuite/gfortran.dg/ISO_Fortran_binding_9.c
+- sources/gcc/gcc/testsuite/gfortran.dg/PR100906.c
+- sources/gcc/gcc/testsuite/gfortran.dg/PR100911.c
+- sources/gcc/gcc/testsuite/gfortran.dg/PR100914.c
+- sources/gcc/gcc/testsuite/gfortran.dg/PR100915.c
+- sources/gcc/gcc/testsuite/gfortran.dg/PR94327.c
+- sources/gcc/gcc/testsuite/gfortran.dg/PR94331.c
+- sources/gcc/gcc/testsuite/gfortran.dg/assumed_rank_1_c.c
+- sources/gcc/gcc/testsuite/gfortran.dg/assumed_rank_22_aux.c
+- sources/gcc/gcc/testsuite/gfortran.dg/assumed_rank_8_c.c
+- sources/gcc/gcc/testsuite/gfortran.dg/assumed_type_13.c
+- sources/gcc/gcc/testsuite/gfortran.dg/bind-c-contiguous-1.c
+- sources/gcc/gcc/testsuite/gfortran.dg/bind-c-contiguous-3.c
+- sources/gcc/gcc/testsuite/gfortran.dg/bind-c-contiguous-4.c
+- sources/gcc/gcc/testsuite/gfortran.dg/bind-c-contiguous-5.c
+- sources/gcc/gcc/testsuite/gfortran.dg/bind_c_array_params_3_aux.c
+- sources/gcc/gcc/testsuite/gfortran.dg/bind_c_coms_driver.c
+- sources/gcc/gcc/testsuite/gfortran.dg/bind_c_dts_2_driver.c
+- sources/gcc/gcc/testsuite/gfortran.dg/bind_c_dts_driver.c
+- sources/gcc/gcc/testsuite/gfortran.dg/bind_c_usage_10_c.c
+- sources/gcc/gcc/testsuite/gfortran.dg/bind_c_usage_16_c.c
+- sources/gcc/gcc/testsuite/gfortran.dg/bind_c_usage_17_c.c
+- sources/gcc/gcc/testsuite/gfortran.dg/bind_c_usage_24_c.c
+- sources/gcc/gcc/testsuite/gfortran.dg/bind_c_usage_33_c.c
+- sources/gcc/gcc/testsuite/gfortran.dg/bind_c_vars_driver.c
+- sources/gcc/gcc/testsuite/gfortran.dg/bom_include.inc
+- sources/gcc/gcc/testsuite/gfortran.dg/c_by_val.c
+- sources/gcc/gcc/testsuite/gfortran.dg/c_char_driver.c
+- sources/gcc/gcc/testsuite/gfortran.dg/c_char_tests_3_c.c
+- sources/gcc/gcc/testsuite/gfortran.dg/c_f_pointer_complex_driver.c
+- sources/gcc/gcc/testsuite/gfortran.dg/c_f_pointer_logical_driver.c
+- sources/gcc/gcc/testsuite/gfortran.dg/c_f_pointer_shape_tests_driver.c
+- sources/gcc/gcc/testsuite/gfortran.dg/c_f_tests_driver.c
+- sources/gcc/gcc/testsuite/gfortran.dg/c_funloc_tests_3_funcs.c
+- sources/gcc/gcc/testsuite/gfortran.dg/c_funloc_tests_4_driver.c
+- sources/gcc/gcc/testsuite/gfortran.dg/c_kinds.c
+- sources/gcc/gcc/testsuite/gfortran.dg/c_loc_driver.c
+- sources/gcc/gcc/testsuite/gfortran.dg/c_loc_tests_2_funcs.c
+- sources/gcc/gcc/testsuite/gfortran.dg/c_ptr_tests_7_driver.c
+- sources/gcc/gcc/testsuite/gfortran.dg/c_ptr_tests_8_funcs.c
+- sources/gcc/gcc/testsuite/gfortran.dg/c_ptr_tests_driver.c
+- sources/gcc/gcc/testsuite/gfortran.dg/c_size_t_driver.c
+- sources/gcc/gcc/testsuite/gfortran.dg/default_format_1.inc
+- sources/gcc/gcc/testsuite/gfortran.dg/default_format_2.inc
+- sources/gcc/gcc/testsuite/gfortran.dg/diagnostic-format-sarif-1.py
+- sources/gcc/gcc/testsuite/gfortran.dg/enum_10.c
+- sources/gcc/gcc/testsuite/gfortran.dg/f2c_4.c
+- sources/gcc/gcc/testsuite/gfortran.dg/f2c_5.c
+- sources/gcc/gcc/testsuite/gfortran.dg/global_vars_c_init_driver.c
+- sources/gcc/gcc/testsuite/gfortran.dg/global_vars_f90_init_driver.c
+- sources/gcc/gcc/testsuite/gfortran.dg/implicit_pure_5.c
+- sources/gcc/gcc/testsuite/gfortran.dg/include_1.inc
+- sources/gcc/gcc/testsuite/gfortran.dg/include_10.inc
+- sources/gcc/gcc/testsuite/gfortran.dg/include_4.inc
+- sources/gcc/gcc/testsuite/gfortran.dg/iso_c_binding_rename_1_driver.c
+- sources/gcc/gcc/testsuite/gfortran.dg/iso_c_binding_rename_2_driver.c
+- sources/gcc/gcc/testsuite/gfortran.dg/iso_fortran_binding_uint8_array_driver.c
+- sources/gcc/gcc/testsuite/gfortran.dg/literal_character_constant_1.inc
+- sources/gcc/gcc/testsuite/gfortran.dg/lrshift_1.c
+- sources/gcc/gcc/testsuite/gfortran.dg/mixed_io_1.c
+- sources/gcc/gcc/testsuite/gfortran.dg/only_clause_main.c
+- sources/gcc/gcc/testsuite/gfortran.dg/pr32627_driver.c
+- sources/gcc/gcc/testsuite/gfortran.dg/pr93524.c
+- sources/gcc/gcc/testsuite/gfortran.dg/proc_ptr_7.c
+- sources/gcc/gcc/testsuite/gfortran.dg/proc_ptr_8.c
+- sources/gcc/gcc/testsuite/gfortran.dg/read_dir-aux.c
+- sources/gcc/gcc/testsuite/gfortran.dg/set_vm_limit.c
+- sources/gcc/gcc/testsuite/gfortran.dg/simd-builtins-1.h
+- sources/gcc/gcc/testsuite/gfortran.dg/simd-builtins-3.h
+- sources/gcc/gcc/testsuite/gfortran.dg/simd-builtins-4.h
+- sources/gcc/gcc/testsuite/gfortran.dg/simd-builtins-7.h
+- sources/gcc/gcc/testsuite/gfortran.dg/simd-builtins-8.h
+- sources/gcc/gcc/testsuite/gfortran.dg/simd-builtins-9.h
+- sources/gcc/gcc/testsuite/gfortran.dg/static_linking_1.c
+- sources/gcc/gcc/testsuite/gfortran.dg/test_c_assoc.c
+- sources/gcc/gcc/testsuite/gfortran.dg/use_only_3.inc
+- sources/gcc/gcc/testsuite/gfortran.dg/value_4.c
+
+## Child Folders
+- c-interop
+- g77
+- gomp
+- ieee
+- lto

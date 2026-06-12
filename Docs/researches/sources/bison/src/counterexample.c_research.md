@@ -1,0 +1,9 @@
+# Research: sources/bison/src/counterexample.c
+
+- Purpose: Generates concrete counterexamples for parser conflicts, preferring unifying examples when search succeeds and falling back to non-unifying examples derived from shortest lookahead-sensitive paths.
+- Important APIs/data structures: `counterexample` records two derivations plus metadata; BFS helper `si_bfs_node`; search structure `search_state`; priority-bundling structure `search_state_bundle`; globals `time_limit`, `cumulative_time`, `ssb_queue`, `visited`, `scp_set`, and `rpp_set`; public `counterexample_init`, `counterexample_free`, `counterexample_report_state`.
+- Control flow: The module first computes shortest conflict-sensitive paths and builds non-unifying derivations from them; for richer unifying examples it runs a bounded best-first search over paired parser simulations, exploring productions, shifts, reductions, and reverse-prepend steps until it either unifies the derivations, times out, or falls back to a compact divergent example.
+- Dependencies: `closure.h`, `complain.h`, `derivation.h`, `getargs.h`, `gram.h`, `lalr.h`, `lssi.h`, `muscle-tab.h`, `nullable.h`, `parse-simulation.h`, gnulib list/hash containers, timing helpers, and text-width/styling support.
+- Integration points: Consumes state-item graphs and parse-simulation APIs, reads `%define cex.timeout`, emits derivation trees through `derivation_print*`, and is triggered from `conflicts.c`.
+- Risks: The search is intentionally heuristic and bounded by time; it uses multiple layers of global mutable state and reference-counted parse/derivation objects, so lifecycle bugs are possible; some FIXME markers note unused parameters and incomplete design cleanup.
+- Test/build signals: `trace_cex` prints intermediate search states and paths, timeout warnings surface long-running searches, and the final examples are the primary observable artifact for conflict-debug regressions.

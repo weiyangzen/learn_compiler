@@ -1,0 +1,22 @@
+# Research: sources/cmake/Tests/RunCMake/find_library/PrefixInPATH.cmake
+
+## Purpose
+This CMake script defines or exercises the `PrefixInPATH` scenario in the `find_library` test area. It uses commands such as `list, set, find_library, foreach, unset` to probe one narrow behavior contract.
+
+## Important APIs/Data Structures
+Primary CMake commands: `list, set, find_library, foreach, unset, message, endforeach`. Key variables referenced: `CMAKE_CURRENT_SOURCE_DIR, path, PrefixInPATH_LIBRARY, ENV_PATH`.
+
+## Control Flow
+Execution is declarative and top-to-bottom. The main flow enters through `list` and continues through `set, find_library, foreach, unset, message` as conditions, loops, and helpers permit.
+
+## Dependencies
+It also depends on the shared RunCMake helpers, active generator/toolchain behavior, and any test artifacts prepared by sibling scripts.
+
+## Integration Points
+It integrates with sibling `*-stderr.txt`, `*-stdout.txt`, `*-result.txt`, source fixtures, and the local `RunCMakeTest.cmake` driver in `find_library`.
+
+## Risks
+Small command, policy, or generator changes can silently shift expected behavior contracts. Branching or helper reuse increases the chance of generator-specific edge cases being missed.
+
+## Test/Build Signals
+Build/test activity is implied through commands `list, set, find_library, foreach, unset, message`. File snapshot: list(APPEND CMAKE_FIND_LIBRARY_PREFIXES lib) list(APPEND CMAKE_FIND_LIBRARY_SUFFIXES .a) set(ENV_PATH "$ENV{PATH}") set(CMAKE_FIND_DEBUG_MODE 1)

@@ -1,0 +1,94 @@
+# Folder Research: sources/rust/tests/ui/array-slice-vec
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 83
+- recursive_file_count: 83
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/rust/tests/ui/array-slice-vec/array-not-vector.rs
+- sources/rust/tests/ui/array-slice-vec/array_const_index-0.rs
+- sources/rust/tests/ui/array-slice-vec/array_const_index-1.rs
+- sources/rust/tests/ui/array-slice-vec/array_const_index-2.rs
+- sources/rust/tests/ui/array-slice-vec/bounds-check-no-overflow.rs
+- sources/rust/tests/ui/array-slice-vec/box-of-array-of-drop-1.rs
+- sources/rust/tests/ui/array-slice-vec/box-of-array-of-drop-2.rs
+- sources/rust/tests/ui/array-slice-vec/byte-literals.rs
+- sources/rust/tests/ui/array-slice-vec/cast-in-array-size.rs
+- sources/rust/tests/ui/array-slice-vec/check-static-slice.rs
+- sources/rust/tests/ui/array-slice-vec/closure-in-array-len.rs
+- sources/rust/tests/ui/array-slice-vec/copy-out-of-array-1.rs
+- sources/rust/tests/ui/array-slice-vec/destructure-array-1.rs
+- sources/rust/tests/ui/array-slice-vec/driftsort-off-by-one-issue-136103.rs
+- sources/rust/tests/ui/array-slice-vec/dst-raw-slice.rs
+- sources/rust/tests/ui/array-slice-vec/empty-mutable-vec.rs
+- sources/rust/tests/ui/array-slice-vec/estr-slice.rs
+- sources/rust/tests/ui/array-slice-vec/evec-slice.rs
+- sources/rust/tests/ui/array-slice-vec/fixed-length-vector-pattern-matching-7784.rs
+- sources/rust/tests/ui/array-slice-vec/fixed-size-arrays-zero-size-types-8898.rs
+- sources/rust/tests/ui/array-slice-vec/fixed_length_copy.rs
+- sources/rust/tests/ui/array-slice-vec/huge-largest-array.rs
+- sources/rust/tests/ui/array-slice-vec/infer_array_len.rs
+- sources/rust/tests/ui/array-slice-vec/issue-15730.rs
+- sources/rust/tests/ui/array-slice-vec/issue-18425.rs
+- sources/rust/tests/ui/array-slice-vec/issue-69103-extra-binding-subslice.rs
+- sources/rust/tests/ui/array-slice-vec/ivec-pass-by-value.rs
+- sources/rust/tests/ui/array-slice-vec/large-zst-array-compilation-time-68010.rs
+- sources/rust/tests/ui/array-slice-vec/match_arr_unknown_len.rs
+- sources/rust/tests/ui/array-slice-vec/mut-vstore-expr.rs
+- sources/rust/tests/ui/array-slice-vec/mutability-inherits-through-fixed-length-vec.rs
+- sources/rust/tests/ui/array-slice-vec/mutable-alias-vec.rs
+- sources/rust/tests/ui/array-slice-vec/nested-vec-1.rs
+- sources/rust/tests/ui/array-slice-vec/nested-vec-2.rs
+- sources/rust/tests/ui/array-slice-vec/nested-vec-3.rs
+- sources/rust/tests/ui/array-slice-vec/new-style-fixed-length-vec.rs
+- sources/rust/tests/ui/array-slice-vec/rcvr-borrowed-to-slice.rs
+- sources/rust/tests/ui/array-slice-vec/repeat_empty_ok.rs
+- sources/rust/tests/ui/array-slice-vec/repeated-vector-syntax.rs
+- sources/rust/tests/ui/array-slice-vec/return-in-array-len.rs
+- sources/rust/tests/ui/array-slice-vec/show-boxed-slice.rs
+- sources/rust/tests/ui/array-slice-vec/slice-2.rs
+- sources/rust/tests/ui/array-slice-vec/slice-mut-2.rs
+- sources/rust/tests/ui/array-slice-vec/slice-mut.rs
+- sources/rust/tests/ui/array-slice-vec/slice-of-multi-ref.rs
+- sources/rust/tests/ui/array-slice-vec/slice-of-zero-size-elements.rs
+- sources/rust/tests/ui/array-slice-vec/slice-panic-1.rs
+- sources/rust/tests/ui/array-slice-vec/slice-panic-2.rs
+- sources/rust/tests/ui/array-slice-vec/slice-pat-type-mismatches.rs
+- sources/rust/tests/ui/array-slice-vec/slice-subslice-ref-lifetime.rs
+- sources/rust/tests/ui/array-slice-vec/slice-to-vec-comparison.rs
+- sources/rust/tests/ui/array-slice-vec/slice.rs
+- sources/rust/tests/ui/array-slice-vec/slice_binary_search.rs
+- sources/rust/tests/ui/array-slice-vec/slice_is_sorted_by_borrow.rs
+- sources/rust/tests/ui/array-slice-vec/subslice-only-once-semantic-restriction.rs
+- sources/rust/tests/ui/array-slice-vec/subslice-patterns-const-eval-match.rs
+- sources/rust/tests/ui/array-slice-vec/subslice-patterns-const-eval.rs
+- sources/rust/tests/ui/array-slice-vec/subslice-range-return-ref.rs
+- sources/rust/tests/ui/array-slice-vec/suggest-array-length.rs
+- sources/rust/tests/ui/array-slice-vec/variance-vec-covariant.rs
+- sources/rust/tests/ui/array-slice-vec/vec-dst.rs
+- sources/rust/tests/ui/array-slice-vec/vec-fixed-length.rs
+- sources/rust/tests/ui/array-slice-vec/vec-index-bounds-check-overflow.rs
+- sources/rust/tests/ui/array-slice-vec/vec-late-init.rs
+- sources/rust/tests/ui/array-slice-vec/vec-macro-no-std.rs
+- sources/rust/tests/ui/array-slice-vec/vec-macro-rvalue-scope.rs
+- sources/rust/tests/ui/array-slice-vec/vec-macro-with-brackets.rs
+- sources/rust/tests/ui/array-slice-vec/vec-macro-with-comma-only.rs
+- sources/rust/tests/ui/array-slice-vec/vec-macro-with-trailing-comma.rs
+- sources/rust/tests/ui/array-slice-vec/vec-matching-autoslice.rs
+- sources/rust/tests/ui/array-slice-vec/vec-matching-fixed.rs
+- sources/rust/tests/ui/array-slice-vec/vec-matching-fold.rs
+- sources/rust/tests/ui/array-slice-vec/vec-matching-legal-tail-element-borrow.rs
+- sources/rust/tests/ui/array-slice-vec/vec-matching.rs
+- sources/rust/tests/ui/array-slice-vec/vec-mut-iter-borrow.rs
+- sources/rust/tests/ui/array-slice-vec/vec-overrun.rs
+- sources/rust/tests/ui/array-slice-vec/vec-repeat-with-cast.rs
+- sources/rust/tests/ui/array-slice-vec/vec-res-add.rs
+- sources/rust/tests/ui/array-slice-vec/vec-tail-matching.rs
+- sources/rust/tests/ui/array-slice-vec/vector-cast-weirdness.rs
+- sources/rust/tests/ui/array-slice-vec/vector-no-ann-2.rs
+- sources/rust/tests/ui/array-slice-vec/vector-no-ann.rs
+- sources/rust/tests/ui/array-slice-vec/vector-slice-matching-8498.rs
+
+## Child Folders

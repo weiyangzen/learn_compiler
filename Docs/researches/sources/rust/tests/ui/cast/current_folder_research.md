@@ -1,0 +1,92 @@
+# Folder Research: sources/rust/tests/ui/cast
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 81
+- recursive_file_count: 81
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/rust/tests/ui/cast/ambiguous-raw-pointer-cast-errors.rs
+- sources/rust/tests/ui/cast/array-field-ptr-cast-14845.rs
+- sources/rust/tests/ui/cast/as-cast-unifies-raw-pointer-and-fn-type.rs
+- sources/rust/tests/ui/cast/associated-type-bounds-cast-54094.rs
+- sources/rust/tests/ui/cast/cast-alias-of-array-to-element.rs
+- sources/rust/tests/ui/cast/cast-array-issue-138836.rs
+- sources/rust/tests/ui/cast/cast-as-bool.rs
+- sources/rust/tests/ui/cast/cast-char.rs
+- sources/rust/tests/ui/cast/cast-does-fallback.rs
+- sources/rust/tests/ui/cast/cast-enum-const.rs
+- sources/rust/tests/ui/cast/cast-enum-to-int-issue-151116.rs
+- sources/rust/tests/ui/cast/cast-enum-to-primitive-error.rs
+- sources/rust/tests/ui/cast/cast-errors-issue-43825.rs
+- sources/rust/tests/ui/cast/cast-from-nil.rs
+- sources/rust/tests/ui/cast/cast-int-to-char.rs
+- sources/rust/tests/ui/cast/cast-macro-lhs.rs
+- sources/rust/tests/ui/cast/cast-not-treated-as-lvalue.rs
+- sources/rust/tests/ui/cast/cast-pointee-projection.rs
+- sources/rust/tests/ui/cast/cast-ptr-to-fat-ptr.rs
+- sources/rust/tests/ui/cast/cast-region-to-uint.rs
+- sources/rust/tests/ui/cast/cast-rfc0401-fail.rs
+- sources/rust/tests/ui/cast/cast-rfc0401-vtable-kinds.rs
+- sources/rust/tests/ui/cast/cast-rfc0401.rs
+- sources/rust/tests/ui/cast/cast-to-bare-fn.rs
+- sources/rust/tests/ui/cast/cast-to-box-arr.rs
+- sources/rust/tests/ui/cast/cast-to-char-compare.rs
+- sources/rust/tests/ui/cast/cast-to-dyn-any.rs
+- sources/rust/tests/ui/cast/cast-to-infer-ty.rs
+- sources/rust/tests/ui/cast/cast-to-nil.rs
+- sources/rust/tests/ui/cast/cast-to-slice.rs
+- sources/rust/tests/ui/cast/cast-to-unsized-trait-object-suggestion.rs
+- sources/rust/tests/ui/cast/cast-to-unsized-type.rs
+- sources/rust/tests/ui/cast/cast.rs
+- sources/rust/tests/ui/cast/cast_lit_suffix-issue-138392.rs
+- sources/rust/tests/ui/cast/casts-differing-anon.rs
+- sources/rust/tests/ui/cast/casts-issue-46365.rs
+- sources/rust/tests/ui/cast/codegen-object-shim.rs
+- sources/rust/tests/ui/cast/coercion-as-explicit-cast.rs
+- sources/rust/tests/ui/cast/constant-expression-cast-9942.rs
+- sources/rust/tests/ui/cast/dyn-tails-need-normalization.rs
+- sources/rust/tests/ui/cast/enum-to-numeric-cast.rs
+- sources/rust/tests/ui/cast/fat-ptr-cast-rpass.rs
+- sources/rust/tests/ui/cast/fat-ptr-cast.rs
+- sources/rust/tests/ui/cast/func-pointer-issue-140491.rs
+- sources/rust/tests/ui/cast/generic-trait-object-call.rs
+- sources/rust/tests/ui/cast/ice-cast-type-with-error-124848.rs
+- sources/rust/tests/ui/cast/invalid-thin-to-fat-pointer-cast.rs
+- sources/rust/tests/ui/cast/issue-106883-is-empty.rs
+- sources/rust/tests/ui/cast/issue-10991.rs
+- sources/rust/tests/ui/cast/issue-17444.rs
+- sources/rust/tests/ui/cast/issue-84213.rs
+- sources/rust/tests/ui/cast/issue-85586.rs
+- sources/rust/tests/ui/cast/issue-88621.rs
+- sources/rust/tests/ui/cast/issue-89497.rs
+- sources/rust/tests/ui/cast/negative-integer-cast-to-pointer.rs
+- sources/rust/tests/ui/cast/non-primitive-cast-self-to-dyn-index.rs
+- sources/rust/tests/ui/cast/non-primitive-cast-suggestion.rs
+- sources/rust/tests/ui/cast/non-primitive-isize-ref-cast.rs
+- sources/rust/tests/ui/cast/owned-struct-to-trait-cast-6318.rs
+- sources/rust/tests/ui/cast/ptr-ptr-to-ptr-ptr-different-regions.rs
+- sources/rust/tests/ui/cast/ptr-to-ptr-different-regions.rs
+- sources/rust/tests/ui/cast/ptr-to-ptr-indirect-different-regions.rs
+- sources/rust/tests/ui/cast/ptr-to-ptr-principalless.rs
+- sources/rust/tests/ui/cast/ptr-to-ptr-unsized-adt-tail-with-static-region.rs
+- sources/rust/tests/ui/cast/ptr-to-trait-obj-add-auto.rs
+- sources/rust/tests/ui/cast/ptr-to-trait-obj-add-super-auto.rs
+- sources/rust/tests/ui/cast/ptr-to-trait-obj-different-args.rs
+- sources/rust/tests/ui/cast/ptr-to-trait-obj-different-regions-id-trait.rs
+- sources/rust/tests/ui/cast/ptr-to-trait-obj-different-regions-lt-ext.rs
+- sources/rust/tests/ui/cast/ptr-to-trait-obj-different-regions-misc.rs
+- sources/rust/tests/ui/cast/ptr-to-trait-obj-drop-principal.rs
+- sources/rust/tests/ui/cast/ptr-to-trait-obj-ok.rs
+- sources/rust/tests/ui/cast/ptr-to-trait-obj-wrap-upcast.rs
+- sources/rust/tests/ui/cast/raw-pointer-from-str-comparison.rs
+- sources/rust/tests/ui/cast/supported-cast.rs
+- sources/rust/tests/ui/cast/trait-object-cast-segfault-4333.rs
+- sources/rust/tests/ui/cast/trait-object-size-error-14366.rs
+- sources/rust/tests/ui/cast/u8-to-char-cast-9918.rs
+- sources/rust/tests/ui/cast/unsized-struct-cast.rs
+- sources/rust/tests/ui/cast/unsized-union-ice.rs
+- sources/rust/tests/ui/cast/unsupported-cast.rs
+
+## Child Folders

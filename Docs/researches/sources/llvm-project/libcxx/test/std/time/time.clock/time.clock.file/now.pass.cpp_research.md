@@ -1,0 +1,22 @@
+# Research: sources/llvm-project/libcxx/test/std/time/time.clock/time.clock.file/now.pass.cpp
+
+## Purpose
+This libc++ conformance test validates `std::chrono::file_clock` now conformance against the C++ chrono specification.
+
+## Important APIs/Data Structures
+Primary APIs/data structures are `file_clock`. Local aliases/helpers are no local aliases beyond direct standard-library names.
+
+## Control Flow
+`main` obtains two clock readings or one reading, then asserts the values are within representable bounds and, where checked, monotonic enough for a short test run.
+
+## Dependencies
+Direct includes are `<chrono>`, `<cassert>`, `"test_macros.h"`. Libc++ test support dependencies are `test_macros.h`.
+
+## Integration Points
+Integrated through `std/time/time.clock/time.clock.file`; it connects `file_clock`, `file_time`, filesystem-aware availability, system-clock conversions, and stream formatting.
+
+## Risks
+Clock `now()` tests must avoid brittle timing assumptions; regressions can appear as wrong clock epochs, non-representable results, or non-monotonic behavior where monotonicity is required.
+
+## Test/Build Signals
+lit directives: `UNSUPPORTED: c++03, c++11, c++14, c++17`; expected result is successful compile and execution; 0 `static_assert` checks; 4 runtime/test-macro assertions; 33 source lines.

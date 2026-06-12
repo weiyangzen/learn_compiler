@@ -1,0 +1,87 @@
+# Folder Research: sources/rust/tests/ui/codegen
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 73
+- recursive_file_count: 99
+- direct_child_folder_count: 3
+
+## Direct Files
+- sources/rust/tests/ui/codegen/StackColoring-not-blowup-stack-issue-40883.rs
+- sources/rust/tests/ui/codegen/alias-uninit-value.rs
+- sources/rust/tests/ui/codegen/arm-collect-into-vec-codegen-regression.rs
+- sources/rust/tests/ui/codegen/assign-expr-unit-type.rs
+- sources/rust/tests/ui/codegen/bool-negation-with-debug-info.rs
+- sources/rust/tests/ui/codegen/box-str-drop-glue.rs
+- sources/rust/tests/ui/codegen/cfguard-run.rs
+- sources/rust/tests/ui/codegen/codegen-binder-not-ignored-in-generic-fn.rs
+- sources/rust/tests/ui/codegen/const-bool-bitcast.rs
+- sources/rust/tests/ui/codegen/correctly-monomorphize-generic-drop-impl.rs
+- sources/rust/tests/ui/codegen/deprecated-llvm-intrinsic.rs
+- sources/rust/tests/ui/codegen/dont-roundup-dst-prefix-size-to-alignment.rs
+- sources/rust/tests/ui/codegen/duplicated-path-in-error.rs
+- sources/rust/tests/ui/codegen/dynamic-size-of-prefix-correctly-36278.rs
+- sources/rust/tests/ui/codegen/empty-static-libs-issue-108825.rs
+- sources/rust/tests/ui/codegen/emscripten-llvm-crash-regression-66308.rs
+- sources/rust/tests/ui/codegen/freeze-on-polymorphic-projection.rs
+- sources/rust/tests/ui/codegen/huge-stacks.rs
+- sources/rust/tests/ui/codegen/i128-shift-overflow-check-76042.rs
+- sources/rust/tests/ui/codegen/incorrect-arch-intrinsic.rs
+- sources/rust/tests/ui/codegen/incorrect-llvm-intrinsic-signature.rs
+- sources/rust/tests/ui/codegen/indirect-nocapture.rs
+- sources/rust/tests/ui/codegen/init-large-type.rs
+- sources/rust/tests/ui/codegen/issue-101585-128bit-repeat.rs
+- sources/rust/tests/ui/codegen/issue-16602-1.rs
+- sources/rust/tests/ui/codegen/issue-16602-2.rs
+- sources/rust/tests/ui/codegen/issue-16602-3.rs
+- sources/rust/tests/ui/codegen/issue-27859.rs
+- sources/rust/tests/ui/codegen/issue-28950.rs
+- sources/rust/tests/ui/codegen/issue-55976.rs
+- sources/rust/tests/ui/codegen/issue-63787.rs
+- sources/rust/tests/ui/codegen/issue-64401.rs
+- sources/rust/tests/ui/codegen/issue-79865-llvm-miscompile.rs
+- sources/rust/tests/ui/codegen/issue-82833-slice-miscompile.rs
+- sources/rust/tests/ui/codegen/issue-82859-slice-miscompile.rs
+- sources/rust/tests/ui/codegen/issue-88043-bb-does-not-have-terminator.rs
+- sources/rust/tests/ui/codegen/issue-97708.rs
+- sources/rust/tests/ui/codegen/issue-99551.rs
+- sources/rust/tests/ui/codegen/llvm-args-invalid-flag.rs
+- sources/rust/tests/ui/codegen/llvm-miscompile-metadata-invalidation-36023.rs
+- sources/rust/tests/ui/codegen/llvm-pr32379.rs
+- sources/rust/tests/ui/codegen/matrix-row-swap-54462.rs
+- sources/rust/tests/ui/codegen/maximal-hir-to-mir-coverage-flag.rs
+- sources/rust/tests/ui/codegen/mismatched-data-layout.json
+- sources/rust/tests/ui/codegen/mismatched-data-layouts.rs
+- sources/rust/tests/ui/codegen/mono-impossible-2.rs
+- sources/rust/tests/ui/codegen/mono-impossible-drop.rs
+- sources/rust/tests/ui/codegen/mono-impossible.rs
+- sources/rust/tests/ui/codegen/mono-item-collector-default-impl-58375.rs
+- sources/rust/tests/ui/codegen/mono-respects-abi-alignment.rs
+- sources/rust/tests/ui/codegen/msvc-opt-level-z-no-corruption.rs
+- sources/rust/tests/ui/codegen/nested-enum-match-optimization-15793.rs
+- sources/rust/tests/ui/codegen/no-codegen-blowup-in-deeply-nested-struct.rs
+- sources/rust/tests/ui/codegen/no-divide-by-zero-in-llvm-type.rs
+- sources/rust/tests/ui/codegen/no-mangle-on-internal-lang-items.rs
+- sources/rust/tests/ui/codegen/no-mangle-on-panic-handler.rs
+- sources/rust/tests/ui/codegen/no-segfault-with-multiple-codegen-units.rs
+- sources/rust/tests/ui/codegen/output-slot-init-vs-noninit.rs
+- sources/rust/tests/ui/codegen/overflow-during-mono.rs
+- sources/rust/tests/ui/codegen/ref-dyn-trait-in-structs-and-enums.rs
+- sources/rust/tests/ui/codegen/remark-flag-functionality.rs
+- sources/rust/tests/ui/codegen/rvalue-mut-ref-box-drop.rs
+- sources/rust/tests/ui/codegen/shift-right-operand-mutation.rs
+- sources/rust/tests/ui/codegen/sret-aliasing-rules.rs
+- sources/rust/tests/ui/codegen/static-array-comparison-7012.rs
+- sources/rust/tests/ui/codegen/sub-principals-in-codegen.rs
+- sources/rust/tests/ui/codegen/subtyping-enforces-type-equality.rs
+- sources/rust/tests/ui/codegen/subtyping-impacts-selection-1.rs
+- sources/rust/tests/ui/codegen/subtyping-impacts-selection-2.rs
+- sources/rust/tests/ui/codegen/target-cpus.rs
+- sources/rust/tests/ui/codegen/unknown-llvm-intrinsic.rs
+- sources/rust/tests/ui/codegen/unsupported-static-initializer-in-const-array.rs
+- sources/rust/tests/ui/codegen/virtual-function-elimination.rs
+
+## Child Folders
+- auxiliary
+- equal-pointers-unequal
+- normalization-overflow

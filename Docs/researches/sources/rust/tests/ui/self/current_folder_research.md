@@ -1,0 +1,113 @@
+# Folder Research: sources/rust/tests/ui/self
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 100
+- recursive_file_count: 139
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/rust/tests/ui/self/arbitrary-self-from-method-substs-ice.rs
+- sources/rust/tests/ui/self/arbitrary-self-from-method-substs-with-receiver.rs
+- sources/rust/tests/ui/self/arbitrary-self-from-method-substs.rs
+- sources/rust/tests/ui/self/arbitrary-self-opaque.rs
+- sources/rust/tests/ui/self/arbitrary-self-types-dyn-incompatible.rs
+- sources/rust/tests/ui/self/arbitrary-self-types-dyn-receiver.rs
+- sources/rust/tests/ui/self/arbitrary_self_type_infinite_recursion.rs
+- sources/rust/tests/ui/self/arbitrary_self_type_mut_difference.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_by_value_reborrow.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_dispatch_to_vtable.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_generic_over_receiver.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_generic_receiver.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_lifetime_elision.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_needing_box_or_arc_wrapping.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_needing_mut_pin.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_nested.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_niche_deshadowing.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_no_generics.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_nonnull.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_not_allow_call_with_no_deref.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_pin_getref.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_pin_lifetime-async.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_pin_lifetime.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_pin_lifetime_impl_trait-async.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_pin_lifetime_impl_trait.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_pin_lifetime_mismatch-async.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_pin_lifetime_mismatch.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_pin_needing_borrow.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_pointers_and_wrappers.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_raw_pointer_struct.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_raw_pointer_trait.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_recursive_receiver.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_shadowing_val_constptr.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_silly.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_stdlib_pointers.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_struct.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_struct_receiver_trait.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_trait.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_trait_receiver_trait.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_unshadowing.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_unshadowing_ptrs.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_unsized_struct.rs
+- sources/rust/tests/ui/self/arbitrary_self_types_weak.rs
+- sources/rust/tests/ui/self/builtin-superkinds-self-type.rs
+- sources/rust/tests/ui/self/by-value-self-in-mut-slot.rs
+- sources/rust/tests/ui/self/class-missing-self.rs
+- sources/rust/tests/ui/self/conflicting_inner.rs
+- sources/rust/tests/ui/self/conflicting_inner2.rs
+- sources/rust/tests/ui/self/dispatch-dyn-incompatible-that-does-not-deref.rs
+- sources/rust/tests/ui/self/dispatch-from-dyn-layout-2.rs
+- sources/rust/tests/ui/self/dispatch-from-dyn-layout-3.rs
+- sources/rust/tests/ui/self/dispatch-from-dyn-layout.rs
+- sources/rust/tests/ui/self/dispatch-from-dyn-zst-transmute-zst-nonzst.rs
+- sources/rust/tests/ui/self/dispatch-from-dyn-zst-transmute.rs
+- sources/rust/tests/ui/self/dispatch_from_dyn_zst.rs
+- sources/rust/tests/ui/self/dyn-compatibility-sized-self-by-value-self.rs
+- sources/rust/tests/ui/self/dyn-compatibility-sized-self-generic-method.rs
+- sources/rust/tests/ui/self/dyn-compatibility-sized-self-return-Self.rs
+- sources/rust/tests/ui/self/dyn-dispatch-do-not-mix-normalized-and-unnormalized.rs
+- sources/rust/tests/ui/self/dyn-dispatch-requires-supertrait-norm.rs
+- sources/rust/tests/ui/self/dyn-dispatch-requires-supertrait.rs
+- sources/rust/tests/ui/self/explicit-self-closures.rs
+- sources/rust/tests/ui/self/explicit-self-generic.rs
+- sources/rust/tests/ui/self/explicit-self-objects-uniq.rs
+- sources/rust/tests/ui/self/explicit-self.rs
+- sources/rust/tests/ui/self/explicit_self_xcrate_exe.rs
+- sources/rust/tests/ui/self/invalid-self-argument.rs
+- sources/rust/tests/ui/self/invalid-self-dyn-receiver.rs
+- sources/rust/tests/ui/self/issue-61882-2.rs
+- sources/rust/tests/ui/self/issue-61882.rs
+- sources/rust/tests/ui/self/lot-of-references-self.rs
+- sources/rust/tests/ui/self/move-self.rs
+- sources/rust/tests/ui/self/objects-owned-object-owned-method.rs
+- sources/rust/tests/ui/self/phantomdata-in-coerce-and-dispatch-impls.rs
+- sources/rust/tests/ui/self/point-at-arbitrary-self-type-method.rs
+- sources/rust/tests/ui/self/point-at-arbitrary-self-type-trait-method.rs
+- sources/rust/tests/ui/self/self-ctor-nongeneric.rs
+- sources/rust/tests/ui/self/self-ctor.rs
+- sources/rust/tests/ui/self/self-impl-2.rs
+- sources/rust/tests/ui/self/self-impl.rs
+- sources/rust/tests/ui/self/self-in-method-body-resolves.rs
+- sources/rust/tests/ui/self/self-in-mut-slot-default-method.rs
+- sources/rust/tests/ui/self/self-in-mut-slot-immediate-value.rs
+- sources/rust/tests/ui/self/self-in-typedefs.rs
+- sources/rust/tests/ui/self/self-infer.rs
+- sources/rust/tests/ui/self/self-re-assign.rs
+- sources/rust/tests/ui/self/self-shadowing-import.rs
+- sources/rust/tests/ui/self/self-type-param.rs
+- sources/rust/tests/ui/self/self-vs-path-ambiguity.rs
+- sources/rust/tests/ui/self/self_lifetime-async.rs
+- sources/rust/tests/ui/self/self_lifetime.rs
+- sources/rust/tests/ui/self/self_type_keyword-2.rs
+- sources/rust/tests/ui/self/self_type_keyword.rs
+- sources/rust/tests/ui/self/self_type_macro_name.rs
+- sources/rust/tests/ui/self/string-self-append.rs
+- sources/rust/tests/ui/self/suggest-self-2.rs
+- sources/rust/tests/ui/self/suggest-self.rs
+- sources/rust/tests/ui/self/ufcs-explicit-self.rs
+- sources/rust/tests/ui/self/uniq-self-in-mut-slot.rs
+- sources/rust/tests/ui/self/where-for-self.rs
+
+## Child Folders
+- auxiliary
+- elision

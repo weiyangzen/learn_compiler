@@ -1,0 +1,89 @@
+# Folder Research: sources/linux/tools/perf/tests
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 76
+- recursive_file_count: 207
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/linux/tools/perf/tests/api-io.c
+- sources/linux/tools/perf/tests/backward-ring-buffer.c
+- sources/linux/tools/perf/tests/bitmap.c
+- sources/linux/tools/perf/tests/bp_account.c
+- sources/linux/tools/perf/tests/bp_signal.c
+- sources/linux/tools/perf/tests/bp_signal_overflow.c
+- sources/linux/tools/perf/tests/builtin-test.c
+- sources/linux/tools/perf/tests/code-reading.c
+- sources/linux/tools/perf/tests/cpumap.c
+- sources/linux/tools/perf/tests/demangle-java-test.c
+- sources/linux/tools/perf/tests/demangle-ocaml-test.c
+- sources/linux/tools/perf/tests/demangle-rust-v0-test.c
+- sources/linux/tools/perf/tests/dlfilter-test.c
+- sources/linux/tools/perf/tests/dso-data.c
+- sources/linux/tools/perf/tests/dwarf-unwind.c
+- sources/linux/tools/perf/tests/event-times.c
+- sources/linux/tools/perf/tests/event_groups.c
+- sources/linux/tools/perf/tests/event_update.c
+- sources/linux/tools/perf/tests/evsel-roundtrip-name.c
+- sources/linux/tools/perf/tests/evsel-tp-sched.c
+- sources/linux/tools/perf/tests/expand-cgroup.c
+- sources/linux/tools/perf/tests/expr.c
+- sources/linux/tools/perf/tests/fdarray.c
+- sources/linux/tools/perf/tests/genelf.c
+- sources/linux/tools/perf/tests/hists_common.c
+- sources/linux/tools/perf/tests/hists_common.h
+- sources/linux/tools/perf/tests/hists_cumulate.c
+- sources/linux/tools/perf/tests/hists_filter.c
+- sources/linux/tools/perf/tests/hists_link.c
+- sources/linux/tools/perf/tests/hists_output.c
+- sources/linux/tools/perf/tests/hwmon_pmu.c
+- sources/linux/tools/perf/tests/is_printable_array.c
+- sources/linux/tools/perf/tests/kallsyms-split.c
+- sources/linux/tools/perf/tests/keep-tracking.c
+- sources/linux/tools/perf/tests/kmod-path.c
+- sources/linux/tools/perf/tests/maps.c
+- sources/linux/tools/perf/tests/mem.c
+- sources/linux/tools/perf/tests/mem2node.c
+- sources/linux/tools/perf/tests/mmap-basic.c
+- sources/linux/tools/perf/tests/mmap-thread-lookup.c
+- sources/linux/tools/perf/tests/openat-syscall-all-cpus.c
+- sources/linux/tools/perf/tests/openat-syscall-tp-fields.c
+- sources/linux/tools/perf/tests/openat-syscall.c
+- sources/linux/tools/perf/tests/parse-events.c
+- sources/linux/tools/perf/tests/parse-metric.c
+- sources/linux/tools/perf/tests/parse-no-sample-id-all.c
+- sources/linux/tools/perf/tests/pe-file-parsing.c
+- sources/linux/tools/perf/tests/pe-file.c
+- sources/linux/tools/perf/tests/perf-hooks.c
+- sources/linux/tools/perf/tests/perf-record.c
+- sources/linux/tools/perf/tests/perf-targz-src-pkg
+- sources/linux/tools/perf/tests/perf-time-to-tsc.c
+- sources/linux/tools/perf/tests/pfm.c
+- sources/linux/tools/perf/tests/pmu-events.c
+- sources/linux/tools/perf/tests/pmu.c
+- sources/linux/tools/perf/tests/sample-parsing.c
+- sources/linux/tools/perf/tests/sdt.c
+- sources/linux/tools/perf/tests/sigtrap.c
+- sources/linux/tools/perf/tests/stat.c
+- sources/linux/tools/perf/tests/subcmd-help.c
+- sources/linux/tools/perf/tests/sw-clock.c
+- sources/linux/tools/perf/tests/switch-tracking.c
+- sources/linux/tools/perf/tests/symbols.c
+- sources/linux/tools/perf/tests/task-exit.c
+- sources/linux/tools/perf/tests/tests-scripts.c
+- sources/linux/tools/perf/tests/tests-scripts.h
+- sources/linux/tools/perf/tests/tests.h
+- sources/linux/tools/perf/tests/thread-map.c
+- sources/linux/tools/perf/tests/thread-maps-share.c
+- sources/linux/tools/perf/tests/time-utils-test.c
+- sources/linux/tools/perf/tests/tool_pmu.c
+- sources/linux/tools/perf/tests/topology.c
+- sources/linux/tools/perf/tests/unit_number__scnprintf.c
+- sources/linux/tools/perf/tests/util.c
+- sources/linux/tools/perf/tests/vmlinux-kallsyms.c
+- sources/linux/tools/perf/tests/wp.c
+
+## Child Folders
+- shell
+- workloads

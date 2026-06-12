@@ -1,0 +1,25 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/base/riscv_rvv_vector_bits-15.c
+
+## Purpose
+Exercises fixed-length RVV vector-bit handling in `riscv_rvv_vector_bits-15.c`, especially the interaction between `-mrvv-vector-bits`/`riscv_rvv_vector_bits` typing and the generated code.
+
+## Important APIs/Data Structures
+- Key RVV intrinsics used here include `__riscv_v_fixed_vlen`.
+- Named functions defined or exposed by the file are `test`.
+- The central data structures are the RVV vector typedefs and scalar parameters named in the file; they encode element width, LMUL, and signedness directly in the type system.
+
+## Control Flow
+Control flow is intentionally flat: one or more small helper functions perform a single RVV intrinsic sequence and then return or store the result, leaving pass/fail to compile acceptance or DejaGnu post-processing.
+
+## Dependencies
+- The file is mostly self-contained apart from the GCC testsuite harness and the RVV intrinsic headers it includes.
+
+## Integration Points
+- Integrates with the GCC RISC-V RVV testsuite as a single translation unit whose success is determined by compile acceptance.
+
+## Risks
+- The test is tightly coupled to RVV extension gating rules and may need updates when GCC changes how `-march`, `target` attributes, or `-mrvv-vector-bits` interact.
+
+## Test/Build Signals
+- Uses directive `dg-do compile `.
+- Uses directive `dg-options "-march=rv64gcv_zvl512b -mabi=lp64d -O3 -mrvv-vector-bits=zvl" `.

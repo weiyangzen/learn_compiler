@@ -1,0 +1,34 @@
+# Research: sources/linux/fs/ceph/file.c
+
+## Purpose
+This file implements CephFS regular-file behavior and shared open/release handling used by files and directories. It covers open, cap renewal, atomic open and async create, release, synchronous and direct reads/writes, buffered read/write wrappers, splice reads, llseek, fallocate hole punching, remote object copy acceleration for `copy_file_range`, metric updates, subvolume I/O accounting, and the final `ceph_file_fops` table.
+
+## Important APIs/Data Structures
+Externally visible APIs include `ceph_renew_caps()`, `ceph_open()`, `ceph_atomic_open()`, `ceph_release()`, `__ceph_sync_read()`, and `ceph_file_fops`. Important local helpers include `ceph_flags_sys2wire()`, `prepare_open_request()`, `ceph_init_file_info()`, `ceph_init_file()`, `try_prep_async_create()`, `ceph_async_create_cb()`, `ceph_finish_async_create()`, `ceph_direct_read_write()`, `ceph_sync_read()`, `ceph_sync_write()`, `ceph_read_iter()`, `ceph_write_iter()`, `ceph_splice_read()`, `ceph_llseek()`, `ceph_fallocate()`, and `ceph_copy_file_range()`.
+
+Important structures are `struct ceph_file_info`, `struct ceph_dir_file_info`, `struct ceph_inode_info`, `struct ceph_mds_request`, `struct ceph_file_layout`, `struct ceph_aio_request`, `struct ceph_aio_work`, `struct ceph_snap_context`, `struct ceph_cap_flush`, `struct ceph_osd_request`, and `struct bio_vec`. The file also relies on Ceph capability bits such as `CEPH_CAP_FILE_RD`, `CEPH_CAP_FILE_WR`, `CEPH_CAP_FILE_CACHE`, `CEPH_CAP_FILE_BUFFER`, and `CEPH_CAP_FILE_LAZYIO`.
+
+## Control Flow
+Open processing translates Linux open flags into wire flags, initializes per-file private data, and either uses existing caps or sends an MDS open/create request. `ceph_open()` does fscrypt checks for regular files, access checks through an alias path when possible, read-only snap validation, and local open when caps are already sufficient. `ceph_atomic_open()` combines lookup/create/open, can create a new inode locally when async dirops, delegated inode numbers, cached layout, and parent caps permit it, and otherwise submits a synchronous MDS request before calling `finish_open()` or `finish_no_open()`.
+
+Async create submits an MDS request with `CEPH_MDS_R_ASYNC`, hashes the delegated inode before RPC, fills a synthetic inode reply locally, splices the dentry, marks `FMODE_CREATED`, and wakes waiters in the callback. The callback validates final MDS status, maps errors into parent/target mappings, clears directory completeness on failure, and releases held directory caps.
+
+Read paths first acquire appropriate I/O serialization and cap references. If cache or lazy caps are available, buffered reads use `generic_file_read_iter()` with a Ceph read/write context. Otherwise reads use direct OSD requests or synchronous sparse reads, including EOF/hole retries and inline-data fallback through a getattr. Direct I/O builds bvec-backed OSD requests and may queue asynchronous completions through `ceph_aio_request`.
+
+Write paths check shutdown, snapshots, append size, generic write constraints, max file size, quota, OSD/pool full flags, privilege stripping, timestamps, and version updates. Buffered writes use `generic_perform_write()` when file buffer caps are held and sync mode is not required. Synchronous/direct writes use OSD write requests with snap contexts, page-cache invalidation, fscache invalidation, encrypted read-modify-write for partial crypto blocks, dirty cap marking, `EOLDSNAPC` retry, and sync-on-nearfull behavior.
+
+Hole punching supports only `FALLOC_FL_KEEP_SIZE | FALLOC_FL_PUNCH_HOLE` on unencrypted regular head inodes. It zeros pagecache ranges, issues object zero/truncate/delete operations over stripe/object boundaries, and marks file write caps dirty. `copy_file_range` attempts full-object OSD copy-from offload only for compatible non-striped, non-encrypted layouts in the same cluster with copy-from2 support; it falls back to splice copy for unsupported cases or cross-superblock same-cluster limitations.
+
+## Dependencies
+The file depends on Linux VFS file operations, generic file read/write helpers, direct I/O accounting, page cache and folios, fscache, fscrypt, writeback, fallocate, splice, inode versioning, MDS request APIs, OSD client request APIs, Ceph layouts/striping, caps and snap contexts, quota checks, locks/flock/ioctl/fsync/mmap helpers declared elsewhere, and metric/subvolume metric helpers. It includes `super.h`, `mds_client.h`, `cache.h`, `io.h`, `metric.h`, and `subvolume_metrics.h`.
+
+## Integration Points
+`ceph_file_fops` registers open, release, llseek, read_iter, write_iter, mmap_prepare, fsync, lock, flock, splice, ioctl, fallocate, and copy_file_range for regular files. Directory code calls `ceph_open()`, `ceph_release()`, and `ceph_atomic_open()`. The MDS client supplies caps, sessions, delegated inode numbers, open/create requests, and async callbacks. The OSD client performs actual file data I/O and object copy/zero operations. Metrics flow to `debugfs.c` through `fsc->mdsc->metric`, and subvolume I/O events flow to `subvolume_metrics.c`.
+
+## Risks
+Correctness depends on matching the chosen I/O path to current capabilities. Releasing caps too early can let the MDS revoke cache or write authority mid-operation; holding them too long can block other clients. Direct and synchronous paths must coordinate with buffered page cache and fscache invalidation to prevent stale reads or lost writes. Encrypted partial-block writes are complex because they require sparse reads, decryption, user copy, encryption, version assertions or exclusive creates, and retry on object version races.
+
+Async create locally exposes an inode before the MDS reply, so callback error handling, delegated inode restoration, dentry flags, and waiter wakeups are critical. Direct AIO completion must manage bvec page references, dirtying read pages when needed, DIO begin/end, cap refs, and retry on old snap contexts. Remote copy offload must reject unsupported layouts, encryption, stale sizes, quota excess, and unsupported OSD features or it can copy the wrong object ranges.
+
+## Test/Build Signals
+Build signals include successful compilation against current VFS operation names such as `.mmap_prepare`, `.read_iter`, `.write_iter`, `.copy_file_range`, and Ceph OSD/MDS helper APIs. Runtime signals include local open without MDS when caps are sufficient, synchronous open when caps or access checks require it, async create success and `-EJUKEBOX` fallback, correct release of file and directory private data, buffered and direct reads returning holes/EOF correctly, inline-data reads after getattr, writes updating size and dirty caps, `EOLDSNAPC` retries, snapshot writes failing with `-EROFS`, hole punching zeroing OSD objects and page cache, copy offload only for aligned full objects, and debugfs metrics reflecting read/write/copyfrom latency and size activity.

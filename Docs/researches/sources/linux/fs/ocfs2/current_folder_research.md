@@ -1,0 +1,92 @@
+# Folder Research: sources/linux/fs/ocfs2
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 78
+- recursive_file_count: 114
+- direct_child_folder_count: 3
+
+## Direct Files
+- sources/linux/fs/ocfs2/Kconfig
+- sources/linux/fs/ocfs2/Makefile
+- sources/linux/fs/ocfs2/acl.c
+- sources/linux/fs/ocfs2/acl.h
+- sources/linux/fs/ocfs2/alloc.c
+- sources/linux/fs/ocfs2/alloc.h
+- sources/linux/fs/ocfs2/aops.c
+- sources/linux/fs/ocfs2/aops.h
+- sources/linux/fs/ocfs2/blockcheck.c
+- sources/linux/fs/ocfs2/blockcheck.h
+- sources/linux/fs/ocfs2/buffer_head_io.c
+- sources/linux/fs/ocfs2/buffer_head_io.h
+- sources/linux/fs/ocfs2/dcache.c
+- sources/linux/fs/ocfs2/dcache.h
+- sources/linux/fs/ocfs2/dir.c
+- sources/linux/fs/ocfs2/dir.h
+- sources/linux/fs/ocfs2/dlmglue.c
+- sources/linux/fs/ocfs2/dlmglue.h
+- sources/linux/fs/ocfs2/export.c
+- sources/linux/fs/ocfs2/export.h
+- sources/linux/fs/ocfs2/extent_map.c
+- sources/linux/fs/ocfs2/extent_map.h
+- sources/linux/fs/ocfs2/file.c
+- sources/linux/fs/ocfs2/file.h
+- sources/linux/fs/ocfs2/filecheck.c
+- sources/linux/fs/ocfs2/filecheck.h
+- sources/linux/fs/ocfs2/heartbeat.c
+- sources/linux/fs/ocfs2/heartbeat.h
+- sources/linux/fs/ocfs2/inode.c
+- sources/linux/fs/ocfs2/inode.h
+- sources/linux/fs/ocfs2/ioctl.c
+- sources/linux/fs/ocfs2/ioctl.h
+- sources/linux/fs/ocfs2/journal.c
+- sources/linux/fs/ocfs2/journal.h
+- sources/linux/fs/ocfs2/localalloc.c
+- sources/linux/fs/ocfs2/localalloc.h
+- sources/linux/fs/ocfs2/locks.c
+- sources/linux/fs/ocfs2/locks.h
+- sources/linux/fs/ocfs2/mmap.c
+- sources/linux/fs/ocfs2/mmap.h
+- sources/linux/fs/ocfs2/move_extents.c
+- sources/linux/fs/ocfs2/move_extents.h
+- sources/linux/fs/ocfs2/namei.c
+- sources/linux/fs/ocfs2/namei.h
+- sources/linux/fs/ocfs2/ocfs1_fs_compat.h
+- sources/linux/fs/ocfs2/ocfs2.h
+- sources/linux/fs/ocfs2/ocfs2_fs.h
+- sources/linux/fs/ocfs2/ocfs2_ioctl.h
+- sources/linux/fs/ocfs2/ocfs2_lockid.h
+- sources/linux/fs/ocfs2/ocfs2_lockingver.h
+- sources/linux/fs/ocfs2/ocfs2_trace.h
+- sources/linux/fs/ocfs2/quota.h
+- sources/linux/fs/ocfs2/quota_global.c
+- sources/linux/fs/ocfs2/quota_local.c
+- sources/linux/fs/ocfs2/refcounttree.c
+- sources/linux/fs/ocfs2/refcounttree.h
+- sources/linux/fs/ocfs2/reservations.c
+- sources/linux/fs/ocfs2/reservations.h
+- sources/linux/fs/ocfs2/resize.c
+- sources/linux/fs/ocfs2/resize.h
+- sources/linux/fs/ocfs2/slot_map.c
+- sources/linux/fs/ocfs2/slot_map.h
+- sources/linux/fs/ocfs2/stack_o2cb.c
+- sources/linux/fs/ocfs2/stack_user.c
+- sources/linux/fs/ocfs2/stackglue.c
+- sources/linux/fs/ocfs2/stackglue.h
+- sources/linux/fs/ocfs2/suballoc.c
+- sources/linux/fs/ocfs2/suballoc.h
+- sources/linux/fs/ocfs2/super.c
+- sources/linux/fs/ocfs2/super.h
+- sources/linux/fs/ocfs2/symlink.c
+- sources/linux/fs/ocfs2/symlink.h
+- sources/linux/fs/ocfs2/sysfile.c
+- sources/linux/fs/ocfs2/sysfile.h
+- sources/linux/fs/ocfs2/uptodate.c
+- sources/linux/fs/ocfs2/uptodate.h
+- sources/linux/fs/ocfs2/xattr.c
+- sources/linux/fs/ocfs2/xattr.h
+
+## Child Folders
+- cluster
+- dlm
+- dlmfs

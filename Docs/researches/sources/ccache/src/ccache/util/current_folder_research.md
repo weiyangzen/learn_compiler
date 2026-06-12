@@ -1,0 +1,85 @@
+# Folder Research: sources/ccache/src/ccache/util
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 74
+- recursive_file_count: 74
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/ccache/src/ccache/util/CMakeLists.txt
+- sources/ccache/src/ccache/util/args.cpp
+- sources/ccache/src/ccache/util/args.hpp
+- sources/ccache/src/ccache/util/assertions.cpp
+- sources/ccache/src/ccache/util/assertions.hpp
+- sources/ccache/src/ccache/util/bitset.hpp
+- sources/ccache/src/ccache/util/bufferedipcchannelclient.hpp
+- sources/ccache/src/ccache/util/bytes.cpp
+- sources/ccache/src/ccache/util/bytes.hpp
+- sources/ccache/src/ccache/util/configreader.cpp
+- sources/ccache/src/ccache/util/configreader.hpp
+- sources/ccache/src/ccache/util/conversion.hpp
+- sources/ccache/src/ccache/util/cpu.cpp
+- sources/ccache/src/ccache/util/cpu.hpp
+- sources/ccache/src/ccache/util/defer.hpp
+- sources/ccache/src/ccache/util/direntry.cpp
+- sources/ccache/src/ccache/util/direntry.hpp
+- sources/ccache/src/ccache/util/environment.cpp
+- sources/ccache/src/ccache/util/environment.hpp
+- sources/ccache/src/ccache/util/error.cpp
+- sources/ccache/src/ccache/util/error.hpp
+- sources/ccache/src/ccache/util/exec.cpp
+- sources/ccache/src/ccache/util/exec.hpp
+- sources/ccache/src/ccache/util/expected.hpp
+- sources/ccache/src/ccache/util/fd.hpp
+- sources/ccache/src/ccache/util/file.cpp
+- sources/ccache/src/ccache/util/file.hpp
+- sources/ccache/src/ccache/util/filelock.cpp
+- sources/ccache/src/ccache/util/filelock.hpp
+- sources/ccache/src/ccache/util/filestream.hpp
+- sources/ccache/src/ccache/util/filesystem.cpp
+- sources/ccache/src/ccache/util/filesystem.hpp
+- sources/ccache/src/ccache/util/format.hpp
+- sources/ccache/src/ccache/util/ipcchannelclient.hpp
+- sources/ccache/src/ccache/util/lockfile.cpp
+- sources/ccache/src/ccache/util/lockfile.hpp
+- sources/ccache/src/ccache/util/logging.cpp
+- sources/ccache/src/ccache/util/logging.hpp
+- sources/ccache/src/ccache/util/longlivedlockfilemanager.cpp
+- sources/ccache/src/ccache/util/longlivedlockfilemanager.hpp
+- sources/ccache/src/ccache/util/macro.hpp
+- sources/ccache/src/ccache/util/memorymap.cpp
+- sources/ccache/src/ccache/util/memorymap.hpp
+- sources/ccache/src/ccache/util/noncopyable.hpp
+- sources/ccache/src/ccache/util/path.cpp
+- sources/ccache/src/ccache/util/path.hpp
+- sources/ccache/src/ccache/util/pathstring.hpp
+- sources/ccache/src/ccache/util/process.cpp
+- sources/ccache/src/ccache/util/process.hpp
+- sources/ccache/src/ccache/util/string.cpp
+- sources/ccache/src/ccache/util/string.hpp
+- sources/ccache/src/ccache/util/temporaryfile.cpp
+- sources/ccache/src/ccache/util/temporaryfile.hpp
+- sources/ccache/src/ccache/util/texttable.cpp
+- sources/ccache/src/ccache/util/texttable.hpp
+- sources/ccache/src/ccache/util/threadpool.cpp
+- sources/ccache/src/ccache/util/threadpool.hpp
+- sources/ccache/src/ccache/util/time.cpp
+- sources/ccache/src/ccache/util/time.hpp
+- sources/ccache/src/ccache/util/timer.hpp
+- sources/ccache/src/ccache/util/tokenizer.cpp
+- sources/ccache/src/ccache/util/tokenizer.hpp
+- sources/ccache/src/ccache/util/types.hpp
+- sources/ccache/src/ccache/util/umaskscope.cpp
+- sources/ccache/src/ccache/util/umaskscope.hpp
+- sources/ccache/src/ccache/util/unixsocketclient.cpp
+- sources/ccache/src/ccache/util/unixsocketclient.hpp
+- sources/ccache/src/ccache/util/wincompat.hpp
+- sources/ccache/src/ccache/util/winnamedpipeclient.cpp
+- sources/ccache/src/ccache/util/winnamedpipeclient.hpp
+- sources/ccache/src/ccache/util/xxh3_128.hpp
+- sources/ccache/src/ccache/util/xxh3_64.hpp
+- sources/ccache/src/ccache/util/zstd.cpp
+- sources/ccache/src/ccache/util/zstd.hpp
+
+## Child Folders

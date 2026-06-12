@@ -1,0 +1,33 @@
+# Research: sources/valgrind/memcheck/tests/linux/lsframe2.c
+
+## Purpose
+- Memcheck stack-frame reporting regression source for `lsframe2`.
+- File type: C test source; approximate size: 34 lines.
+
+## Important APIs/Data Structures
+- Headers: `stdio.h`.
+- Functions/entry points: `rec`, `main`.
+- Macros/constants: `N_MBYTES`, `N_INTS_PER_MBYTE`.
+- Data structures: none visible in the source.
+- External APIs exercised: none visible in the source.
+
+## Control Flow
+- `main` drives the test setup, invokes the target libc/kernel operation, checks return values or diagnostics, and exits with testsuite-visible status.
+- Notable flow features: iterates over cases or buffers; branches on syscall return values.
+
+## Dependencies
+- system/local headers: `stdio.h`.
+- Linux libc/kernel ABI and Linux-only test runner.
+
+## Integration Points
+- Linux-specific Memcheck regression directory.
+- Integrated as a small executable whose behavior is observed under Memcheck by the testsuite harness.
+
+## Risks
+- host/kernel sensitivity because the tested interfaces are Linux-specific.
+
+## Test/Build Signals
+- compiled as a standalone Memcheck regression executable by the testsuite.
+- emits stderr diagnostics that the harness may compare or filter.
+- emits stdout that may be compared against expected output.
+- expected-output and `.vgtest` files are intentionally not analyzed for this work item.

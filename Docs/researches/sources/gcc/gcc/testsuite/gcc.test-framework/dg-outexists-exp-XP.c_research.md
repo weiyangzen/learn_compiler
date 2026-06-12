@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.test-framework/dg-outexists-exp-XP.c
+
+## Purpose
+This file is a GCC test-framework self-test for the `output-exists` final check. The `expected XPASS` suffix in `dg-outexists-exp-XP.c` tells the surrounding harness what outcome the directive combination should produce.
+
+## Important APIs/Data Structures
+The important API surface is the embedded directive set: do, final. Code-level behavior is carried by tiny helpers such as `main`, usually only to trigger or avoid one diagnostic or runtime outcome.
+
+## Control Flow
+Compilation or assembly is the real action, and the trailing `dg-final` commands inspect side effects such as emitted files or generated output streams.
+
+## Dependencies
+These tests depend on the GCC DejaGNU directive parser, target-selector evaluation, and the harness naming convention consumed by `test-framework.awk`. Some files also rely on `abort`, `printf`, or preprocessed assembly handling.
+
+## Integration Points
+Each source file is paired with the `gcc.test-framework` driver and AWK summary checker. Together they validate that directive semantics, selector expressions, xfail handling, artifact probes, and stdout matching behave exactly as GCC expects.
+
+## Risks
+The files intentionally encode harness edge cases, so even benign changes to diagnostic wording, output file naming, or selector evaluation can flip the expected result. Because the program bodies are tiny, most failures point to the harness rather than to frontend code generation.
+
+## Test/Build Signals
+Test/build signals come from `expected XPASS` plus directives such as /* { dg-final { output-exists { xfail *-*-* } } } */. The surrounding AWK summary script treats the filename suffix as the oracle.

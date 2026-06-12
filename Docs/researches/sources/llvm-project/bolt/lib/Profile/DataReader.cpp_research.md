@@ -1,0 +1,22 @@
+# Research: sources/llvm-project/bolt/lib/Profile/DataReader.cpp
+
+## Purpose
+`DataReader.cpp` implements the reader for perf2bolt text profile data and applies it to BOLT `BinaryFunction` objects. It parses branch, basic-sample, and memory profile records, stores them in per-function containers, matches records back to binary functions, and annotates CFG edges, basic blocks, call sites, function execution counts, and memory accesses for later optimization passes.
+
+## Important APIs/Data Structures
+Important profile containers include `Location`, `BranchInfo`, `BasicSampleInfo`, `MemInfo`, `FuncBranchData`, `FuncBasicSampleData`, and `FuncMemData`. `FuncBranchData` stores intra-function branches in `Data`, entry branches in `EntryData`, and index maps used by `bumpBranchCount`, `bumpCallCount`, and `bumpEntryCount`; it also derives function execution counts in `setEntryCounts`. `FuncBasicSampleData` keeps sample records and an offset index. `FuncMemData` records memory PC/address pairs and counts. The main `DataReader` entry points are `preprocessProfile`, `readProfilePreCFG`, `readProfile`, `parseInput`, `readProfile(BinaryFunction &)`, `matchProfileData`, `recordBranch`, and the low-level field parsers.
+
+## Control Flow
+`preprocessProfile` calls `parseInput`, optionally dumps parsed data, attaches initially name-matched branch and memory data to functions, sets entry counts, builds LTO name maps, and attempts regex-style memory profile matching. `readProfilePreCFG` runs before CFG profile assignment and converts memory records into `MemoryAccessProfile` instruction annotations. `readProfile(BinaryContext &)` iterates functions, calls `readProfile(BinaryFunction &)`, and records the number of unused profiled objects. Per-function reading first sets entry counts, handles basic-sample-only profiles through `readBasicSampleData`, or for LBR profiles calls `matchProfileData`, accounts secondary entry points, records internal branches through `recordBranch`, then converts call and indirect-branch data into instruction annotations. Parsing is line-oriented: `parse`, `parseInNoLBRMode`, `parseBranchInfo`, `parseMemInfo`, and `parseSampleInfo` consume escaped fields, decimal counts, hexadecimal offsets, and location tags.
+
+## Dependencies
+The file depends on BOLT core CFG and instruction models through `BinaryContext`, `BinaryFunction`, `BinaryBasicBlock`, `MCPlusBuilder`, and annotations such as `IndirectCallSiteProfile` and `MemoryAccessProfile`. It uses `MCF` profile support, BOLT name utilities such as `getLTOCommonName` and `getEscapedName`, LLVM command-line options, `MemoryBuffer`, `Error`, `ErrorOr`, sorting helpers, and diagnostics streams.
+
+## Integration Points
+This reader is one of the profile ingestion paths used before binary rewrite passes. It feeds `BinaryFunction::ProfileFlags`, `ExecutionCount`, `ExternEntryCount`, `RawSampleCount`, basic block counts, branch counts, misprediction counts, call-site annotations, indirect-call target profiles, and memory-access annotations. It also exposes matching helpers for function names, symbols, LTO common names, and profile presence so the broader profile pipeline can decide whether a function may have data.
+
+## Risks
+Profile matching is sensitive to symbol names, LTO suffixes, stale offsets, and whether data was collected from an already-BOLTed binary. `recordBranch` contains many tolerance paths for old `.fdata`, nops, passthrough blocks, recursive calls, and translated bolted offsets; changes can silently alter edge counts. Basic-sample normalization depends on event names and can skew counts by instruction or call count. Parser error recovery warns about invalid data but still builds maps after parsing, so malformed fields and escaping behavior require care. Duplicate annotations and shared profile data are guarded by warnings and `Used` flags but can still affect profile quality.
+
+## Test/Build Signals
+Useful validation signals are successful parsing of representative `.fdata` files, BOLT warnings about branch match ratios, duplicate annotations, ignored profiles, and unused profiled objects. Regression tests should cover LBR profile assignment, no-LBR sample normalization, memory profile annotations, bolted-binary translated offsets, secondary entry point merging, LTO common-name matching, malformed field diagnostics, and `-dump-data` output. Build coverage comes from compiling the BOLT profile library that includes this translation unit.

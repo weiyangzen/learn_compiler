@@ -1,0 +1,94 @@
+# Folder Research: sources/linux/net/sched
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 83
+- recursive_file_count: 83
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/net/sched/Kconfig
+- sources/linux/net/sched/Makefile
+- sources/linux/net/sched/act_api.c
+- sources/linux/net/sched/act_bpf.c
+- sources/linux/net/sched/act_connmark.c
+- sources/linux/net/sched/act_csum.c
+- sources/linux/net/sched/act_ct.c
+- sources/linux/net/sched/act_ctinfo.c
+- sources/linux/net/sched/act_gact.c
+- sources/linux/net/sched/act_gate.c
+- sources/linux/net/sched/act_ife.c
+- sources/linux/net/sched/act_meta_mark.c
+- sources/linux/net/sched/act_meta_skbprio.c
+- sources/linux/net/sched/act_meta_skbtcindex.c
+- sources/linux/net/sched/act_mirred.c
+- sources/linux/net/sched/act_mpls.c
+- sources/linux/net/sched/act_nat.c
+- sources/linux/net/sched/act_pedit.c
+- sources/linux/net/sched/act_police.c
+- sources/linux/net/sched/act_sample.c
+- sources/linux/net/sched/act_simple.c
+- sources/linux/net/sched/act_skbedit.c
+- sources/linux/net/sched/act_skbmod.c
+- sources/linux/net/sched/act_tunnel_key.c
+- sources/linux/net/sched/act_vlan.c
+- sources/linux/net/sched/bpf_qdisc.c
+- sources/linux/net/sched/cls_api.c
+- sources/linux/net/sched/cls_basic.c
+- sources/linux/net/sched/cls_bpf.c
+- sources/linux/net/sched/cls_cgroup.c
+- sources/linux/net/sched/cls_flow.c
+- sources/linux/net/sched/cls_flower.c
+- sources/linux/net/sched/cls_fw.c
+- sources/linux/net/sched/cls_matchall.c
+- sources/linux/net/sched/cls_route.c
+- sources/linux/net/sched/cls_u32.c
+- sources/linux/net/sched/em_canid.c
+- sources/linux/net/sched/em_cmp.c
+- sources/linux/net/sched/em_ipset.c
+- sources/linux/net/sched/em_ipt.c
+- sources/linux/net/sched/em_meta.c
+- sources/linux/net/sched/em_nbyte.c
+- sources/linux/net/sched/em_text.c
+- sources/linux/net/sched/em_u32.c
+- sources/linux/net/sched/ematch.c
+- sources/linux/net/sched/sch_api.c
+- sources/linux/net/sched/sch_blackhole.c
+- sources/linux/net/sched/sch_cake.c
+- sources/linux/net/sched/sch_cbs.c
+- sources/linux/net/sched/sch_choke.c
+- sources/linux/net/sched/sch_codel.c
+- sources/linux/net/sched/sch_drr.c
+- sources/linux/net/sched/sch_dualpi2.c
+- sources/linux/net/sched/sch_etf.c
+- sources/linux/net/sched/sch_ets.c
+- sources/linux/net/sched/sch_fifo.c
+- sources/linux/net/sched/sch_fq.c
+- sources/linux/net/sched/sch_fq_codel.c
+- sources/linux/net/sched/sch_fq_pie.c
+- sources/linux/net/sched/sch_frag.c
+- sources/linux/net/sched/sch_generic.c
+- sources/linux/net/sched/sch_gred.c
+- sources/linux/net/sched/sch_hfsc.c
+- sources/linux/net/sched/sch_hhf.c
+- sources/linux/net/sched/sch_htb.c
+- sources/linux/net/sched/sch_ingress.c
+- sources/linux/net/sched/sch_mq.c
+- sources/linux/net/sched/sch_mqprio.c
+- sources/linux/net/sched/sch_mqprio_lib.c
+- sources/linux/net/sched/sch_mqprio_lib.h
+- sources/linux/net/sched/sch_multiq.c
+- sources/linux/net/sched/sch_netem.c
+- sources/linux/net/sched/sch_pie.c
+- sources/linux/net/sched/sch_plug.c
+- sources/linux/net/sched/sch_prio.c
+- sources/linux/net/sched/sch_qfq.c
+- sources/linux/net/sched/sch_red.c
+- sources/linux/net/sched/sch_sfb.c
+- sources/linux/net/sched/sch_sfq.c
+- sources/linux/net/sched/sch_skbprio.c
+- sources/linux/net/sched/sch_taprio.c
+- sources/linux/net/sched/sch_tbf.c
+- sources/linux/net/sched/sch_teql.c
+
+## Child Folders

@@ -1,0 +1,22 @@
+# Research: sources/gcc/libstdc++-v3/testsuite/20_util/polymorphic_allocator/construct_pair.cc
+
+## Purpose
+This testsuite file is a runtime-backed conformance or regression check for uses-allocator pair construction with PMR allocators. It compiles a small driver against libstdc++ and uses runtime assertions to confirm that the library implementation matches the standard-facing contract encoded by the testcase.
+
+## Important APIs/Data Structures
+The central type is `std::pmr::polymorphic_allocator`, often paired with `std::pmr::memory_resource`, `std::pair`, `std::tuple`, and allocator-aware element types to test uses-allocator construction and resource propagation. Locally declared helper types drive the edge cases: `do_not_copy`, `X`, `Y`. The file organizes checks through helpers such as `test01`, `test02`, `test03`, `test04`, `main`. Key headers shaping the testcase are `memory_resource`, `utility`, `tuple`.
+
+## Control Flow
+Control flows through small `test*` helpers that construct representative objects, trigger the targeted library operation, and then check the observed state with `VERIFY`. Harness control is encoded with directives such as `// { dg-do run { target c++17 } }`.
+
+## Dependencies
+Direct header dependencies include `memory_resource`, `utility`, `tuple`. PMR tests additionally depend on `<memory_resource>` and the allocator-aware construction machinery inside libstdc++.
+
+## Integration Points
+PMR tests integrate the allocator facade with libstdc++’s `uses_allocator` machinery, pair/tuple forwarding, container emplacement, and memory-resource identity, which are all critical when polymorphic allocation is threaded through higher-level containers.
+
+## Risks
+The file is guarding against subtle ABI- and semantics-level regressions where type traits still compile but value category handling, aliasing, allocator propagation, or ordering/equality rules become observably wrong. Allocator-aware construction is risk-prone because the wrong constructor path can silently copy instead of move, drop the resource pointer, or recurse incorrectly through nested pairs.
+
+## Test/Build Signals
+The primary signal is that the file builds in its requested mode and all runtime assertions pass (`VERIFY` count: 0). Relevant harness directives include `// { dg-do run { target c++17 } }`.

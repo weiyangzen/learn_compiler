@@ -1,0 +1,106 @@
+# Folder Research: sources/valgrind/drd/tests
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 95
+- recursive_file_count: 95
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/valgrind/drd/tests/.dir-locals.el
+- sources/valgrind/drd/tests/Makefile.am
+- sources/valgrind/drd/tests/annotate_barrier.c
+- sources/valgrind/drd/tests/annotate_hb_err.c
+- sources/valgrind/drd/tests/annotate_hb_race.c
+- sources/valgrind/drd/tests/annotate_ignore_rw.c
+- sources/valgrind/drd/tests/annotate_ignore_write.c
+- sources/valgrind/drd/tests/annotate_publish_hg.c
+- sources/valgrind/drd/tests/annotate_rwlock.c
+- sources/valgrind/drd/tests/annotate_sem.c
+- sources/valgrind/drd/tests/annotate_smart_pointer.cpp
+- sources/valgrind/drd/tests/annotate_static.cpp
+- sources/valgrind/drd/tests/annotate_trace_memory.c
+- sources/valgrind/drd/tests/atomic_var.c
+- sources/valgrind/drd/tests/boost_thread.cpp
+- sources/valgrind/drd/tests/bug-235681.c
+- sources/valgrind/drd/tests/bug322621.cpp
+- sources/valgrind/drd/tests/circular_buffer.c
+- sources/valgrind/drd/tests/compare_error_count_with
+- sources/valgrind/drd/tests/concurrent_close.cpp
+- sources/valgrind/drd/tests/condvar.cpp
+- sources/valgrind/drd/tests/condvar2.cpp
+- sources/valgrind/drd/tests/custom_alloc.c
+- sources/valgrind/drd/tests/dlopen_lib.c
+- sources/valgrind/drd/tests/dlopen_lib.h
+- sources/valgrind/drd/tests/dlopen_main.c
+- sources/valgrind/drd/tests/filter_annotate_barrier_xml
+- sources/valgrind/drd/tests/filter_lambda
+- sources/valgrind/drd/tests/filter_stderr_and_thread_no
+- sources/valgrind/drd/tests/filter_stderr_solaris
+- sources/valgrind/drd/tests/filter_thread_name_xml
+- sources/valgrind/drd/tests/fork.c
+- sources/valgrind/drd/tests/fp_race.c
+- sources/valgrind/drd/tests/free_is_write.c
+- sources/valgrind/drd/tests/hold_lock.c
+- sources/valgrind/drd/tests/linuxthreads_det.c
+- sources/valgrind/drd/tests/local_static.cpp
+- sources/valgrind/drd/tests/matinv.c
+- sources/valgrind/drd/tests/memory_allocation.c
+- sources/valgrind/drd/tests/monitor_example.cpp
+- sources/valgrind/drd/tests/new_delete.cpp
+- sources/valgrind/drd/tests/omp_matinv.c
+- sources/valgrind/drd/tests/omp_prime.c
+- sources/valgrind/drd/tests/omp_printf.c
+- sources/valgrind/drd/tests/pth_barrier.c
+- sources/valgrind/drd/tests/pth_barrier_race.c
+- sources/valgrind/drd/tests/pth_barrier_reinit.c
+- sources/valgrind/drd/tests/pth_barrier_thr_cr.c
+- sources/valgrind/drd/tests/pth_broadcast.c
+- sources/valgrind/drd/tests/pth_cancel_locked.c
+- sources/valgrind/drd/tests/pth_cleanup_handler.c
+- sources/valgrind/drd/tests/pth_cond_destroy_busy.c
+- sources/valgrind/drd/tests/pth_cond_race.c
+- sources/valgrind/drd/tests/pth_create_chain.c
+- sources/valgrind/drd/tests/pth_create_glibc_2_0.c
+- sources/valgrind/drd/tests/pth_detached.c
+- sources/valgrind/drd/tests/pth_detached3.c
+- sources/valgrind/drd/tests/pth_detached_sem.c
+- sources/valgrind/drd/tests/pth_inconsistent_cond_wait.c
+- sources/valgrind/drd/tests/pth_mutex_reinit.c
+- sources/valgrind/drd/tests/pth_mutex_signal.c
+- sources/valgrind/drd/tests/pth_process_shared_mutex.c
+- sources/valgrind/drd/tests/pth_spinlock.c
+- sources/valgrind/drd/tests/pth_uninitialized_cond.c
+- sources/valgrind/drd/tests/recursive_mutex.c
+- sources/valgrind/drd/tests/run_openmp_test
+- sources/valgrind/drd/tests/rwlock_race.c
+- sources/valgrind/drd/tests/rwlock_test.c
+- sources/valgrind/drd/tests/rwlock_type_checking.c
+- sources/valgrind/drd/tests/sem_as_mutex.c
+- sources/valgrind/drd/tests/sem_open.c
+- sources/valgrind/drd/tests/sem_wait.cpp
+- sources/valgrind/drd/tests/shared_timed_mutex.cpp
+- sources/valgrind/drd/tests/sigalrm.c
+- sources/valgrind/drd/tests/std_atomic.cpp
+- sources/valgrind/drd/tests/std_list.cpp
+- sources/valgrind/drd/tests/std_mutex.cpp
+- sources/valgrind/drd/tests/std_string.cpp
+- sources/valgrind/drd/tests/std_thread.cpp
+- sources/valgrind/drd/tests/std_thread2.cpp
+- sources/valgrind/drd/tests/supported_libpthread
+- sources/valgrind/drd/tests/supported_sem_init
+- sources/valgrind/drd/tests/swapcontext.c
+- sources/valgrind/drd/tests/thrd_create.c
+- sources/valgrind/drd/tests/thread_name.c
+- sources/valgrind/drd/tests/thread_name_freebsd.c
+- sources/valgrind/drd/tests/threaded-fork.c
+- sources/valgrind/drd/tests/timed_mutex.cpp
+- sources/valgrind/drd/tests/trylock.c
+- sources/valgrind/drd/tests/tsan_thread_wrappers_pthread.h
+- sources/valgrind/drd/tests/tsan_unittest.cpp
+- sources/valgrind/drd/tests/unified_annotations.h
+- sources/valgrind/drd/tests/unit_bitmap.c
+- sources/valgrind/drd/tests/unit_vc.c
+- sources/valgrind/drd/tests/verify-xml-output
+
+## Child Folders

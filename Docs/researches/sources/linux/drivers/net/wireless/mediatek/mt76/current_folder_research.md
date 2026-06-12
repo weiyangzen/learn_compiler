@@ -1,0 +1,89 @@
+# Folder Research: sources/linux/drivers/net/wireless/mediatek/mt76
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 70
+- recursive_file_count: 231
+- direct_child_folder_count: 8
+
+## Direct Files
+- sources/linux/drivers/net/wireless/mediatek/mt76/Kconfig
+- sources/linux/drivers/net/wireless/mediatek/mt76/Makefile
+- sources/linux/drivers/net/wireless/mediatek/mt76/agg-rx.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/channel.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/debugfs.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/dma.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/dma.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/eeprom.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mac80211.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mcu.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mmio.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76_connac.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76_connac2_mac.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76_connac3_mac.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76_connac3_mac.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76_connac_mac.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76_connac_mcu.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76_connac_mcu.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_beacon.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_debugfs.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_dfs.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_dfs.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_dma.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_eeprom.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_eeprom.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_mac.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_mac.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_mcu.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_mcu.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_mmio.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_phy.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_phy.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_regs.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_trace.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_trace.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_txrx.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_usb.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_usb_core.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_usb_mcu.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt76x02_util.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt792x.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt792x_acpi_sar.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt792x_acpi_sar.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt792x_core.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt792x_debugfs.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt792x_dma.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt792x_mac.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt792x_regs.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt792x_trace.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt792x_trace.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/mt792x_usb.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/npu.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/pci.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/scan.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/sdio.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/sdio.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/sdio_txrx.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/testmode.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/testmode.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/trace.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/trace.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/tx.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/usb.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/usb_trace.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/usb_trace.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/util.c
+- sources/linux/drivers/net/wireless/mediatek/mt76/util.h
+- sources/linux/drivers/net/wireless/mediatek/mt76/wed.c
+
+## Child Folders
+- mt7603
+- mt7615
+- mt76x0
+- mt76x2
+- mt7915
+- mt7921
+- mt7925
+- mt7996

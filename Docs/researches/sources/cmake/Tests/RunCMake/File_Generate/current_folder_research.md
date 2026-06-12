@@ -1,0 +1,104 @@
+# Folder Research: sources/cmake/Tests/RunCMake/File_Generate
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 90
+- recursive_file_count: 93
+- direct_child_folder_count: 3
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/File_Generate/AdjacentInOut.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/BadCondition-result.txt
+- sources/cmake/Tests/RunCMake/File_Generate/BadCondition-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Generate/BadCondition.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/CMP0070-NEW-check.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/CMP0070-NEW.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/CMP0070-OLD-check.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/CMP0070-OLD-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Generate/CMP0070-OLD.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/CMP0070-WARN-check.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/CMP0070-WARN-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Generate/CMP0070-WARN.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/File_Generate/COMPILE_LANGUAGE-genex.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/CarryPermissions.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/CommandConflict-result.txt
+- sources/cmake/Tests/RunCMake/File_Generate/CommandConflict-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Generate/CommandConflict.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/CustomFilePermissions.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/CustomFilePermissionsVerify.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/DebugEvaluate.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/EmptyCondition1-result.txt
+- sources/cmake/Tests/RunCMake/File_Generate/EmptyCondition1-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Generate/EmptyCondition1.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/EmptyCondition2-result.txt
+- sources/cmake/Tests/RunCMake/File_Generate/EmptyCondition2-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Generate/EmptyCondition2.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/GenerateSource.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/InputAndContent-check.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/InputAndContent-input.txt
+- sources/cmake/Tests/RunCMake/File_Generate/InputAndContent.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/NewLineStyle-Default.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/NewLineStyle-InvalidArg-result.txt
+- sources/cmake/Tests/RunCMake/File_Generate/NewLineStyle-InvalidArg-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Generate/NewLineStyle-InvalidArg.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/NewLineStyle-NoArg-result.txt
+- sources/cmake/Tests/RunCMake/File_Generate/NewLineStyle-NoArg-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Generate/NewLineStyle-NoArg.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/NewLineStyle-Unix.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/NewLineStyle-Win32.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/NoSourcePermissions.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/NoSourcePermissionsVerify.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/OutOfOrderArgs-result.txt
+- sources/cmake/Tests/RunCMake/File_Generate/OutOfOrderArgs-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Generate/OutOfOrderArgs.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/OutputConflict-result.txt
+- sources/cmake/Tests/RunCMake/File_Generate/OutputConflict-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Generate/OutputConflict.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/OutputNameMatchesObjects-result.txt
+- sources/cmake/Tests/RunCMake/File_Generate/OutputNameMatchesObjects-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Generate/OutputNameMatchesObjects.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/OutputNameMatchesOtherSources.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/OutputNameMatchesSources-result.txt
+- sources/cmake/Tests/RunCMake/File_Generate/OutputNameMatchesSources-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Generate/OutputNameMatchesSources.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/ReRunCMake.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/SourcePermissions1-result.txt
+- sources/cmake/Tests/RunCMake/File_Generate/SourcePermissions1-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Generate/SourcePermissions1.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/SourcePermissions2-result.txt
+- sources/cmake/Tests/RunCMake/File_Generate/SourcePermissions2-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Generate/SourcePermissions2.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/SourcePermissions3-result.txt
+- sources/cmake/Tests/RunCMake/File_Generate/SourcePermissions3-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Generate/SourcePermissions3.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/SourcePermissions4-result.txt
+- sources/cmake/Tests/RunCMake/File_Generate/SourcePermissions4-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Generate/SourcePermissions4.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/SourcePermissions5-result.txt
+- sources/cmake/Tests/RunCMake/File_Generate/SourcePermissions5-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Generate/SourcePermissions5.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/SourceProperty-CMP0070-NEW-result.txt
+- sources/cmake/Tests/RunCMake/File_Generate/SourceProperty-CMP0070-NEW-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Generate/SourceProperty-CMP0070-NEW.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/SourceProperty-CMP0070-OLD-result.txt
+- sources/cmake/Tests/RunCMake/File_Generate/SourceProperty-CMP0070-OLD-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Generate/SourceProperty-CMP0070-OLD.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/SourceProperty-stderr.txt
+- sources/cmake/Tests/RunCMake/File_Generate/SourceProperty.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/Target.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/UseSourcePermissions.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/UseSourcePermissionsVerify.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/VerifyContent.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/WriteIfDifferent.cmake
+- sources/cmake/Tests/RunCMake/File_Generate/empty.c
+- sources/cmake/Tests/RunCMake/File_Generate/empty.cpp
+- sources/cmake/Tests/RunCMake/File_Generate/input.txt
+- sources/cmake/Tests/RunCMake/File_Generate/input_script.sh
+- sources/cmake/Tests/RunCMake/File_Generate/relative-input-NEW.txt
+
+## Child Folders
+- GenerateSource
+- sub1
+- sub2

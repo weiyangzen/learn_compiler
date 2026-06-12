@@ -1,0 +1,27 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/i386/testround-2.c
+
+## Purpose
+`sources/gcc/gcc/testsuite/gcc.target/i386/testround-2.c` is a frontend and builtin-diagnostics regression that feeds intentionally invalid immediates or operand forms into x86 intrinsics so GCC emits the required compile-time errors instead of silently accepting out-of-range constants.
+
+## Important APIs/Data Structures
+- Defined functions: `test_round_64, test_round_sae_64, test_sae_only_64`.
+- Target-facing builtins/intrinsics under test: `_mm_cvt_roundu64_sd, _mm_cvt_roundi64_sd, _mm_cvt_roundu64_ss, _mm_cvt_roundi64_ss, _mm_cvt_roundss_u64, _mm_cvt_roundss_i64, _mm_cvt_roundsd_u64, _mm_cvt_roundsd_i64, _mm_cvtt_roundss_u64, _mm_cvtt_roundss_i64, _mm_cvtt_roundsd_u64, _mm_cvtt_roundsd_i64`.
+- File-scope state or operands under test: `l, ul, m128d, m128`.
+
+## Control Flow
+The control flow is intentionally trivial because the real contract is semantic checking during parsing and builtin expansion. Each helper function makes one or more intrinsic calls with illegal immediates so the compiler must reject them at compile time with the expected diagnostic text.
+
+## Dependencies
+- Direct compile options: `"-O0 -mavx512f"`.
+- Headers used to expose target APIs or harness helpers: `x86intrin.h`.
+
+## Integration Points
+The integration point is between x86 intrinsic headers, builtin argument validation, and diagnostic emission. The backend should never see a valid expansion path for the out-of-range immediates; the frontend or builtin layer must stop compilation with the exact targeted error.
+
+## Risks
+- Diagnostic tests are sensitive to wording changes. A valid improvement to error text can still require coordinated updates to the matcher strings.
+
+## Test/Build Signals
+- `dg-do`: `compile { target { ! ia32 } }`.
+- `dg-options`: `"-O0 -mavx512f"`.
+- `dg-final` and related checks: 0 parsed directives; 0 raw assembler scans; 0 counted assembler scans; 0 negative assembler scans; 0 raw tree-dump scans; 0 counted tree-dump scans; 0 negative tree-dump scans; 24 expected diagnostics; 0 bogus-diagnostic guards.

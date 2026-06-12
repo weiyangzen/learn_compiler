@@ -1,0 +1,84 @@
+# Folder Research: sources/linux/arch/arm/mach-s3c
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 73
+- recursive_file_count: 73
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/arch/arm/mach-s3c/Kconfig
+- sources/linux/arch/arm/mach-s3c/Kconfig.s3c64xx
+- sources/linux/arch/arm/mach-s3c/Makefile
+- sources/linux/arch/arm/mach-s3c/Makefile.s3c64xx
+- sources/linux/arch/arm/mach-s3c/cpu.c
+- sources/linux/arch/arm/mach-s3c/cpu.h
+- sources/linux/arch/arm/mach-s3c/cpuidle-s3c64xx.c
+- sources/linux/arch/arm/mach-s3c/crag6410.h
+- sources/linux/arch/arm/mach-s3c/dev-audio-s3c64xx.c
+- sources/linux/arch/arm/mach-s3c/dev-uart-s3c64xx.c
+- sources/linux/arch/arm/mach-s3c/dev-uart.c
+- sources/linux/arch/arm/mach-s3c/devs.c
+- sources/linux/arch/arm/mach-s3c/devs.h
+- sources/linux/arch/arm/mach-s3c/fb.h
+- sources/linux/arch/arm/mach-s3c/gpio-cfg-helpers.h
+- sources/linux/arch/arm/mach-s3c/gpio-cfg.h
+- sources/linux/arch/arm/mach-s3c/gpio-core.h
+- sources/linux/arch/arm/mach-s3c/gpio-samsung-s3c64xx.h
+- sources/linux/arch/arm/mach-s3c/gpio-samsung.c
+- sources/linux/arch/arm/mach-s3c/gpio-samsung.h
+- sources/linux/arch/arm/mach-s3c/iic-core.h
+- sources/linux/arch/arm/mach-s3c/init.c
+- sources/linux/arch/arm/mach-s3c/irq-pm-s3c64xx.c
+- sources/linux/arch/arm/mach-s3c/irq-uart-s3c64xx.h
+- sources/linux/arch/arm/mach-s3c/irqs-s3c64xx.h
+- sources/linux/arch/arm/mach-s3c/irqs.h
+- sources/linux/arch/arm/mach-s3c/keypad.h
+- sources/linux/arch/arm/mach-s3c/mach-crag6410-module.c
+- sources/linux/arch/arm/mach-s3c/mach-crag6410.c
+- sources/linux/arch/arm/mach-s3c/mach-s3c64xx-dt.c
+- sources/linux/arch/arm/mach-s3c/map-base.h
+- sources/linux/arch/arm/mach-s3c/map-s3c.h
+- sources/linux/arch/arm/mach-s3c/map-s3c64xx.h
+- sources/linux/arch/arm/mach-s3c/map-s5p.h
+- sources/linux/arch/arm/mach-s3c/map.h
+- sources/linux/arch/arm/mach-s3c/pl080.c
+- sources/linux/arch/arm/mach-s3c/platformdata.c
+- sources/linux/arch/arm/mach-s3c/pm-common.c
+- sources/linux/arch/arm/mach-s3c/pm-common.h
+- sources/linux/arch/arm/mach-s3c/pm-core-s3c64xx.h
+- sources/linux/arch/arm/mach-s3c/pm-core.h
+- sources/linux/arch/arm/mach-s3c/pm-gpio.c
+- sources/linux/arch/arm/mach-s3c/pm-s3c64xx.c
+- sources/linux/arch/arm/mach-s3c/pm.c
+- sources/linux/arch/arm/mach-s3c/pm.h
+- sources/linux/arch/arm/mach-s3c/pwm-core.h
+- sources/linux/arch/arm/mach-s3c/regs-clock-s3c64xx.h
+- sources/linux/arch/arm/mach-s3c/regs-clock.h
+- sources/linux/arch/arm/mach-s3c/regs-gpio-memport-s3c64xx.h
+- sources/linux/arch/arm/mach-s3c/regs-gpio-s3c64xx.h
+- sources/linux/arch/arm/mach-s3c/regs-gpio.h
+- sources/linux/arch/arm/mach-s3c/regs-irq-s3c64xx.h
+- sources/linux/arch/arm/mach-s3c/regs-irq.h
+- sources/linux/arch/arm/mach-s3c/regs-irqtype.h
+- sources/linux/arch/arm/mach-s3c/regs-modem-s3c64xx.h
+- sources/linux/arch/arm/mach-s3c/regs-sys-s3c64xx.h
+- sources/linux/arch/arm/mach-s3c/regs-syscon-power-s3c64xx.h
+- sources/linux/arch/arm/mach-s3c/regs-usb-hsotg-phy-s3c64xx.h
+- sources/linux/arch/arm/mach-s3c/s3c6410.c
+- sources/linux/arch/arm/mach-s3c/s3c64xx.c
+- sources/linux/arch/arm/mach-s3c/s3c64xx.h
+- sources/linux/arch/arm/mach-s3c/sdhci.h
+- sources/linux/arch/arm/mach-s3c/setup-fb-24bpp-s3c64xx.c
+- sources/linux/arch/arm/mach-s3c/setup-i2c0-s3c64xx.c
+- sources/linux/arch/arm/mach-s3c/setup-i2c1-s3c64xx.c
+- sources/linux/arch/arm/mach-s3c/setup-keypad-s3c64xx.c
+- sources/linux/arch/arm/mach-s3c/setup-sdhci-gpio-s3c64xx.c
+- sources/linux/arch/arm/mach-s3c/setup-spi-s3c64xx.c
+- sources/linux/arch/arm/mach-s3c/setup-usb-phy-s3c64xx.c
+- sources/linux/arch/arm/mach-s3c/sleep-s3c64xx.S
+- sources/linux/arch/arm/mach-s3c/usb-phy.h
+- sources/linux/arch/arm/mach-s3c/wakeup-mask.c
+- sources/linux/arch/arm/mach-s3c/wakeup-mask.h
+
+## Child Folders

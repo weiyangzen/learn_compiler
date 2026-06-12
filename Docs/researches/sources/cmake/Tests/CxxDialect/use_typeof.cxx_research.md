@@ -1,0 +1,22 @@
+# Research: sources/cmake/Tests/CxxDialect/use_typeof.cxx
+
+## Purpose
+Acts as an executable-side probe for `CxxDialect`, with `main` exercising the build configuration or linked APIs expected by this test case.
+
+## Important APIs/Data Structures
+- function `main()`
+
+## Control Flow
+Execution starts in `main()`.
+
+## Dependencies
+- No explicit dependencies are declared inside this file; most coupling is imposed by the surrounding test harness.
+
+## Integration Points
+- Referenced by `sources/cmake/Tests/CxxDialect/CMakeLists.txt`
+
+## Risks
+- Relies on compiler extensions or dialect-sensitive syntax, so behavior changes when C++ extensions are disabled.
+
+## Test/Build Signals
+- Contains `main()`, so successful compilation and link of the resulting executable is a direct signal.

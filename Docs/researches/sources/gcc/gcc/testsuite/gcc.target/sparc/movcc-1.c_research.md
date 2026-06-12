@@ -1,0 +1,28 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/sparc/movcc-1.c
+
+## Purpose
+SPARC target regression test. The file is primarily a code-generation regression check keyed off final scan directives. DejaGnu runs it as `compile`.
+
+## Important APIs/Data Structures
+- Defined functions: `foo1`, `foo2`, `foo3`.
+- Important data structures are limited to scalar parameters, locals, and target-visible ABI types in the helper signatures.
+
+## Control Flow
+- Control enters through `foo1`, `foo2`, `foo3` and proceeds through small helpers that isolate one addressing mode, builtin, ABI edge case, or optimizer pattern at a time.
+- Observable control-flow signals: `if` branches.
+
+## Dependencies
+- Primary DejaGnu action: `compile`.
+- Target/build options in this file: `dg-options "-O2 -mcpu=v9"`.
+
+## Integration Points
+- The main integration point is the SPARC backend itself: the source is intentionally small so that instruction selection, prologue generation, calling convention handling, or relaxation behavior is directly visible.
+- DejaGnu post-processing checks `scan-assembler` against patterns such as `move %`, `movpos %`, `movneg %`.
+
+## Risks
+- Compile-only coverage cannot catch semantic regressions that still emit the expected instruction text.
+- Pure assembler regex checks are brittle with respect to mnemonic aliases, scheduling, register allocation, and formatting changes in the backend printer.
+
+## Test/Build Signals
+- Directive signals: `dg-do compile`; `dg-options "-O2 -mcpu=v9"`.
+- Final validation signals: `scan-assembler` on `move %`; `scan-assembler` on `movpos %`; `scan-assembler` on `movneg %`.

@@ -1,0 +1,119 @@
+# Folder Research: sources/cmake/Tests/RunCMake/CTestResourceAllocation
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 108
+- recursive_file_count: 108
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/checkfree1-ctest-s-res-cache-check.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/checkfree1-ctest-s-res-check.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/checkfree1-ctest-s-res-cmdline-check.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/checkfree1-ctest-s-res-variable-check.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/checkfree1.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/checkfree2-ctest-s-res-check.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/checkfree2.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/combine.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-verify-baddealloc-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-verify-badtest1-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-verify-badtest2-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-verify-badtest3-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-verify-badtest4-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-verify-badtest5-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-verify-leak-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-verify-nobegin-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-verify-noend-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-verify-noid-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-verify-nolog-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-verify-nores-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-verify-notenough-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-write-noproc-count-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-write-proc-badcount-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-write-proc-badres-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-write-proc-badwidgets1-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-write-proc-badwidgets2-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-write-proc-badwidgets3-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-write-proc-badwidgets4-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-write-proc-badwidgets5-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-write-proc-badwidgets6-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-write-proc-badwidgets7-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-write-proc-good1-check.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-write-proc-good2-check.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-write-proc-nocount-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-write-proc-nores-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc-write-proc-nowidgets-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ctresalloc.cxx
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-circular-ctest-s-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-circular-ctest-s-stderr.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-circular-no-required-fixtures-ctest-s-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-circular-no-required-fixtures-ctest-s-stderr.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-circular-no-required-fixtures.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-circular.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-conflicting-spec-ctest-s-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-conflicting-spec-ctest-s-stderr.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-conflicting-spec.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-ctest-s-stdout.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-multiple-generators-ctest-s-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-multiple-generators-ctest-s-stderr.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-multiple-generators.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-multiple-setup-fixtures-ctest-s-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-multiple-setup-fixtures-ctest-s-stderr.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-multiple-setup-fixtures.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-no-required-fixture-ctest-s-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-no-required-fixture-ctest-s-stderr.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-no-required-fixture.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-no-setup-fixture-ctest-s-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-no-setup-fixture-ctest-s-stderr.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-no-setup-fixture.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-nofile-ctest-s-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-nofile-ctest-s-stderr.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-nofile-ctest-s-stdout.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-nofile.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-notenough-ctest-s-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-notenough-ctest-s-stderr.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-notenough-ctest-s-stdout.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-notenough.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-relative-path-ctest-s-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-relative-path-ctest-s-stderr.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource-relative-path.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resource.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/dynamic-resspec.json
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ensure_parallel-ctest-s-res-check.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/ensure_parallel.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/invalid-nofile-ctest-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/invalid-nofile-ctest-stderr.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/invalid-not-json-ctest-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/invalid-not-json-ctest-stderr.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/invalid.json
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/lotsoftests-ctest-s-res-check.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/lotsoftests.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/notenough1-ctest-s-res-cache-check.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/notenough1-ctest-s-res-cache-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/notenough1-ctest-s-res-cache-stderr.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/notenough1-ctest-s-res-check.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/notenough1-ctest-s-res-cmdline-check.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/notenough1-ctest-s-res-cmdline-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/notenough1-ctest-s-res-cmdline-stderr.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/notenough1-ctest-s-res-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/notenough1-ctest-s-res-stderr.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/notenough1-ctest-s-res-variable-check.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/notenough1-ctest-s-res-variable-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/notenough1-ctest-s-res-variable-stderr.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/notenough1.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/notenough2-ctest-s-res-check.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/notenough2-ctest-s-res-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/notenough2-ctest-s-res-stderr.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/notenough2.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/notenough3-ctest-s-res-check.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/notenough3-ctest-s-res-result.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/notenough3-ctest-s-res-stderr.txt
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/notenough3.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/process_count-ctest-s-nores-check.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/process_count-ctest-s-res-check.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/process_count.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/resource-common.cmake
+- sources/cmake/Tests/RunCMake/CTestResourceAllocation/resspec.json
+
+## Child Folders

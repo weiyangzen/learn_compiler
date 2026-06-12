@@ -1,0 +1,107 @@
+# Folder Research: sources/newlib-cygwin/newlib/libm/mathfp
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 96
+- recursive_file_count: 96
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/newlib-cygwin/newlib/libm/mathfp/Makefile.inc
+- sources/newlib-cygwin/newlib/libm/mathfp/e_acosh.c
+- sources/newlib-cygwin/newlib/libm/mathfp/e_atanh.c
+- sources/newlib-cygwin/newlib/libm/mathfp/e_hypot.c
+- sources/newlib-cygwin/newlib/libm/mathfp/e_j0.c
+- sources/newlib-cygwin/newlib/libm/mathfp/e_j1.c
+- sources/newlib-cygwin/newlib/libm/mathfp/e_remainder.c
+- sources/newlib-cygwin/newlib/libm/mathfp/e_scalb.c
+- sources/newlib-cygwin/newlib/libm/mathfp/ef_acosh.c
+- sources/newlib-cygwin/newlib/libm/mathfp/ef_atanh.c
+- sources/newlib-cygwin/newlib/libm/mathfp/ef_hypot.c
+- sources/newlib-cygwin/newlib/libm/mathfp/ef_j0.c
+- sources/newlib-cygwin/newlib/libm/mathfp/ef_j1.c
+- sources/newlib-cygwin/newlib/libm/mathfp/ef_remainder.c
+- sources/newlib-cygwin/newlib/libm/mathfp/ef_scalb.c
+- sources/newlib-cygwin/newlib/libm/mathfp/er_gamma.c
+- sources/newlib-cygwin/newlib/libm/mathfp/er_lgamma.c
+- sources/newlib-cygwin/newlib/libm/mathfp/erf_gamma.c
+- sources/newlib-cygwin/newlib/libm/mathfp/erf_lgamma.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_acos.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_asin.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_asine.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_asinh.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_atan.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_atan2.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_atangent.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_ceil.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_cos.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_cosh.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_erf.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_exp.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_exp2.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_fabs.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_floor.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_fmod.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_frexp.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_ispos.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_ldexp.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_log.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_log10.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_logarithm.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_mathcnst.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_numtest.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_pow.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_signif.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_sin.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_sincos.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_sine.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_sineh.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_sinf.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_sinh.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_sqrt.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_tan.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_tanh.c
+- sources/newlib-cygwin/newlib/libm/mathfp/s_tgamma.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_acos.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_asin.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_asine.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_asinh.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_atan.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_atan2.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_atangent.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_ceil.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_cos.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_cosh.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_erf.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_exp.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_exp2.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_fabs.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_floor.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_fmod.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_frexp.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_ispos.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_ldexp.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_log.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_log10.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_logarithm.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_numtest.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_pow.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_signif.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_sin.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_sincos.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_sine.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_sineh.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_sinh.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_sqrt.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_tan.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_tanh.c
+- sources/newlib-cygwin/newlib/libm/mathfp/sf_tgamma.c
+- sources/newlib-cygwin/newlib/libm/mathfp/w_cabs.c
+- sources/newlib-cygwin/newlib/libm/mathfp/w_drem.c
+- sources/newlib-cygwin/newlib/libm/mathfp/w_jn.c
+- sources/newlib-cygwin/newlib/libm/mathfp/wf_cabs.c
+- sources/newlib-cygwin/newlib/libm/mathfp/wf_drem.c
+- sources/newlib-cygwin/newlib/libm/mathfp/wf_jn.c
+- sources/newlib-cygwin/newlib/libm/mathfp/zmath.h
+
+## Child Folders

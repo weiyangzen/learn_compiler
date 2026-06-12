@@ -1,0 +1,109 @@
+# Folder Research: sources/newlib-cygwin/libgloss/bfin/include
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 97
+- recursive_file_count: 104
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/newlib-cygwin/libgloss/bfin/include/blackfin.h
+- sources/newlib-cygwin/libgloss/bfin/include/builtins.h
+- sources/newlib-cygwin/libgloss/bfin/include/ccblkfn.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF504.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF504F.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF506F.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF50x_base.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF512.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF514.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF516.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF518.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF51x_base.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF522.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF523.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF524.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF525.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF526.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF527.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF52x_base.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF531.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF532.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF533.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF534.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF535.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF536.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF537.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF538.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF539.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF53x.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF542.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF542M.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF544.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF544M.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF547.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF547M.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF548.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF548M.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF549.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF549M.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF54x_base.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF561.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF592-A.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF59x_base.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF606.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF607.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF608.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefBF609.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdef_LPBlackfin.h
+- sources/newlib-cygwin/libgloss/bfin/include/cdefblackfin.h
+- sources/newlib-cygwin/libgloss/bfin/include/cplb.h
+- sources/newlib-cygwin/libgloss/bfin/include/cplbtab.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF504.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF504F.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF506F.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF50x_base.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF512.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF514.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF516.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF518.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF51x_base.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF522.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF523.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF524.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF525.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF526.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF527.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF52x_base.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF531.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF532.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF533.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF534.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF535.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF536.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF537.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF538.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF539.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF542.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF542M.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF544.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF544M.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF547.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF547M.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF548.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF548M.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF549.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF549M.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF54x_base.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF561.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF592-A.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF59x_base.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF606.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF607.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF608.h
+- sources/newlib-cygwin/libgloss/bfin/include/defBF609.h
+- sources/newlib-cygwin/libgloss/bfin/include/def_LPBlackfin.h
+- sources/newlib-cygwin/libgloss/bfin/include/defblackfin.h
+- sources/newlib-cygwin/libgloss/bfin/include/sysreg.h
+
+## Child Folders
+- sys

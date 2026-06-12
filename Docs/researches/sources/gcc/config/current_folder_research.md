@@ -1,0 +1,98 @@
+# Folder Research: sources/gcc/config
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 87
+- recursive_file_count: 87
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/config/acinclude.m4
+- sources/gcc/config/acx.m4
+- sources/gcc/config/asmcfi.m4
+- sources/gcc/config/ax_check_define.m4
+- sources/gcc/config/ax_count_cpus.m4
+- sources/gcc/config/ax_cxx_compile_stdcxx.m4
+- sources/gcc/config/ax_lib_socket_nsl.m4
+- sources/gcc/config/ax_pthread.m4
+- sources/gcc/config/bitfields.m4
+- sources/gcc/config/bootstrap-O1.mk
+- sources/gcc/config/bootstrap-O3.mk
+- sources/gcc/config/bootstrap-Og.mk
+- sources/gcc/config/bootstrap-asan.mk
+- sources/gcc/config/bootstrap-cet.mk
+- sources/gcc/config/bootstrap-debug-big.mk
+- sources/gcc/config/bootstrap-debug-ckovw.mk
+- sources/gcc/config/bootstrap-debug-lean.mk
+- sources/gcc/config/bootstrap-debug-lib.mk
+- sources/gcc/config/bootstrap-debug.mk
+- sources/gcc/config/bootstrap-hwasan.mk
+- sources/gcc/config/bootstrap-lto-lean.mk
+- sources/gcc/config/bootstrap-lto-locality-cpp-template.mk
+- sources/gcc/config/bootstrap-lto-locality.mk
+- sources/gcc/config/bootstrap-lto-noplugin.mk
+- sources/gcc/config/bootstrap-lto.mk
+- sources/gcc/config/bootstrap-native.mk
+- sources/gcc/config/bootstrap-time.mk
+- sources/gcc/config/bootstrap-ubsan.mk
+- sources/gcc/config/cet.m4
+- sources/gcc/config/clang-plugin.m4
+- sources/gcc/config/codeset.m4
+- sources/gcc/config/depstand.m4
+- sources/gcc/config/dfp.m4
+- sources/gcc/config/elf.m4
+- sources/gcc/config/enable.m4
+- sources/gcc/config/extensions.m4
+- sources/gcc/config/futex.m4
+- sources/gcc/config/gc++filt.m4
+- sources/gcc/config/gcc-plugin.m4
+- sources/gcc/config/gettext-sister.m4
+- sources/gcc/config/gettext.m4
+- sources/gcc/config/glibc21.m4
+- sources/gcc/config/gthr.m4
+- sources/gcc/config/gxx-include-dir.m4
+- sources/gcc/config/hwcaps.m4
+- sources/gcc/config/iconv.m4
+- sources/gcc/config/intdiv0.m4
+- sources/gcc/config/intlmacosx.m4
+- sources/gcc/config/inttypes-pri.m4
+- sources/gcc/config/inttypes.m4
+- sources/gcc/config/inttypes_h.m4
+- sources/gcc/config/isl.m4
+- sources/gcc/config/largefile.m4
+- sources/gcc/config/lcmessage.m4
+- sources/gcc/config/ld-symbolic.m4
+- sources/gcc/config/lead-dot.m4
+- sources/gcc/config/lib-ld.m4
+- sources/gcc/config/lib-link.m4
+- sources/gcc/config/lib-prefix.m4
+- sources/gcc/config/libstdc++-raw-cxx.m4
+- sources/gcc/config/lthostflags.m4
+- sources/gcc/config/math.m4
+- sources/gcc/config/mmap.m4
+- sources/gcc/config/multi.m4
+- sources/gcc/config/nls.m4
+- sources/gcc/config/no-executables.m4
+- sources/gcc/config/override.m4
+- sources/gcc/config/picflag.m4
+- sources/gcc/config/pkg.m4
+- sources/gcc/config/plugins.m4
+- sources/gcc/config/po.m4
+- sources/gcc/config/proginstall.m4
+- sources/gcc/config/progtest.m4
+- sources/gcc/config/sjlj.m4
+- sources/gcc/config/stdint.m4
+- sources/gcc/config/stdint_h.m4
+- sources/gcc/config/tcl.m4
+- sources/gcc/config/tls.m4
+- sources/gcc/config/toolexeclibdir.m4
+- sources/gcc/config/uintmax_t.m4
+- sources/gcc/config/ulonglong.m4
+- sources/gcc/config/unwind_ipinfo.m4
+- sources/gcc/config/visibility.m4
+- sources/gcc/config/warnings.m4
+- sources/gcc/config/weakref.m4
+- sources/gcc/config/zlib.m4
+- sources/gcc/config/zstd.m4
+
+## Child Folders

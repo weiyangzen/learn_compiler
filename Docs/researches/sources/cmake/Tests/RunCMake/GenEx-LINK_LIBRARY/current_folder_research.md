@@ -1,0 +1,119 @@
+# Folder Research: sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 108
+- recursive_file_count: 108
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/add_custom_command-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/add_custom_command-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/add_custom_command.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/add_custom_target-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/add_custom_target-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/add_custom_target.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/add_link_options-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/add_link_options-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/add_link_options.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature-attributes1-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature-attributes1-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature-attributes1.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature-attributes2-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature-attributes2-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature-attributes2.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature-attributes3-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature-attributes3-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature-attributes3.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature-attributes4-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature-attributes4-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature-attributes4.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature-attributes5-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature-attributes5-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature-attributes5.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature1-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature1-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature1.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature2-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature2-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature2.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature3-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature3-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature3.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature4-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature4-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature4.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature5-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature5-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature5.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature6-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature6-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature6.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature7-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature7-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/bad-feature7.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/compatible-features.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/cyclic-override-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/cyclic-override-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/cyclic-override.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/empty-arguments-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/empty-arguments-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/empty-arguments.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/empty.c
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/feature-not-supported-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/feature-not-supported-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/feature-not-supported.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/forbidden-arguments-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/forbidden-arguments-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/forbidden-arguments.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/incompatible-features1-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/incompatible-features1-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/incompatible-features1.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/incompatible-features2-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/incompatible-features2-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/incompatible-features2.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/incompatible-features3-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/incompatible-features3-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/incompatible-features3.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/invalid-feature-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/invalid-feature-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/invalid-feature.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/invalid-property-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/invalid-property-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/invalid-property.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/library-ignored-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/library-ignored.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/link_directories-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/link_directories-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/link_directories.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/multiple-definitions-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/multiple-definitions-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/multiple-definitions.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/multiple-override.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/nested-compatible-features.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/nested-incompatible-features-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/nested-incompatible-features-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/nested-incompatible-features.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/no-arguments-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/no-arguments-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/no-arguments.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/only-targets-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/only-targets-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/only-targets.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/override-features1.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/override-features2.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/override-features3.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/override-features4.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/override-features5.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/target_link_directories-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/target_link_directories-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/target_link_directories.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/target_link_options-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/target_link_options-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/target_link_options.cmake
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/unsupported-library_type-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-LINK_LIBRARY/unsupported-library_type.cmake
+
+## Child Folders

@@ -1,0 +1,23 @@
+# Research: sources/cmake/Tests/Framework/space.c
+
+## Purpose
+This file provides compiled test-side implementation code for this CMake regression case; is compiled or consumed by targets such as space, use_space.
+
+## Important APIs/Data Structures
+- Key functions or entry points: __declspec.
+
+## Control Flow
+- Control flow is straightforward and file-local, with behavior driven by the surrounding test harness rather than internal abstraction layers.
+
+## Dependencies
+- Nearby companion files in the same test fixture include: CMakeLists.txt, bar.cxx, foo.cxx, foo.h, foo2.h, fooBoth.h, fooDeepPublic.h, fooNeither.h.
+- Build integration is described by `sources/cmake/Tests/Framework/CMakeLists.txt`.
+
+## Integration Points
+- The file is wired into CMake targets: space, use_space.
+
+## Risks
+- The main risk is fixture brittleness: small API, ABI, or toolchain changes can break the test even when the broader feature still works.
+
+## Test/Build Signals
+- Compilation signal comes from targets space, use_space.

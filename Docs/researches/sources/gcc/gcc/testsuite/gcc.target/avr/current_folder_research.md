@@ -1,0 +1,91 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.target/avr
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 78
+- recursive_file_count: 252
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.target/avr/attribute-io.h
+- sources/gcc/gcc/testsuite/gcc.target/avr/cmpdi-1.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/dev-specific-rmw.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/dtofx.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/exit-abort.h
+- sources/gcc/gcc/testsuite/gcc.target/avr/fminfmax-1.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/fxtod.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/isr-test.h
+- sources/gcc/gcc/testsuite/gcc.target/avr/lra-cpymem_qi.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/lra-elim.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr105523.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr109907.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr110086.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr112830.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr112952-0.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr112952-1.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr112952-2.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr112952-3.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr114132-1.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr114975-parity.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr114975-popcount.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr114981-powif.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr114981-powil.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr115830-add-c.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr115830-add-i.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr115830-add.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr115830-and.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr115830-asl.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr115830-asl32.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr115830-asr.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr115830-ior.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr115830-lsr.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr115830-sub-ext.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr115830-sub.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr121198.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr122220.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr122222-sitod.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr123583.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr46779-1.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr46779-2.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr50739.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr52472.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr53372-1.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr53372-2.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr60040-1.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr60040-2.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr60991.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr65210.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr67839.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr71103.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr71151-1.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr71151-2.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr71151-3.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr71151-4.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr71151-5.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr71151-6.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr71151-7.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr71151-8.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr71151-common.h
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr71627.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr71676-1.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr71676-2.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr71676-3.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr71676.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr71678.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr71873.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr82931.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr86869.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr88253.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr89270.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/pr90706.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/progmem-error-1.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/progmem-error-1.cpp
+- sources/gcc/gcc/testsuite/gcc.target/avr/progmem-warning-1.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/progmem.h
+- sources/gcc/gcc/testsuite/gcc.target/avr/sincos-1.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/trivial.c
+- sources/gcc/gcc/testsuite/gcc.target/avr/uint8-single-reg.c
+
+## Child Folders
+- mmcu
+- torture

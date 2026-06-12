@@ -1,0 +1,22 @@
+# Research: sources/cmake/Tests/RunCMake/find_package-CPS/ConfigDefault.cmake
+
+## Purpose
+This CMake script defines or exercises the `ConfigDefault` scenario in the `find_package-CPS` test area. It uses commands such as `include, find_package, add_library, target_compile_definitions, target_link_libraries` to probe one narrow behavior contract.
+
+## Important APIs/Data Structures
+Primary CMake commands: `include, find_package, add_library, target_compile_definitions, target_link_libraries`.
+
+## Control Flow
+Execution is declarative and top-to-bottom. The main flow enters through `include` and continues through `find_package, add_library, target_compile_definitions, target_link_libraries` as conditions, loops, and helpers permit.
+
+## Dependencies
+Included CMake modules: `Setup.cmake`. Referenced companion files: `Setup.cmake, config_test.c`. It also depends on the shared RunCMake helpers, active generator/toolchain behavior, and any test artifacts prepared by sibling scripts.
+
+## Integration Points
+It integrates with sibling `*-stderr.txt`, `*-stdout.txt`, `*-result.txt`, source fixtures, and the local `RunCMakeTest.cmake` driver in `find_package-CPS`.
+
+## Risks
+Small command, policy, or generator changes can silently shift expected behavior contracts.
+
+## Test/Build Signals
+Build/test activity is implied through commands `include, find_package, add_library, target_compile_definitions, target_link_libraries`. File snapshot: include(Setup.cmake) # Verify that CMake respects the preferred configurations as specified by a # CPS package find_package(ConfigDefault REQUIRED)

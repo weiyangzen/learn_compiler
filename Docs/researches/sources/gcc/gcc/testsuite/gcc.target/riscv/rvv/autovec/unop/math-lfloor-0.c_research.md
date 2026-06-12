@@ -1,0 +1,31 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/unop/math-lfloor-0.c
+
+## Purpose
+- This is a compile-only lowering test for `__builtin_lfloor`. Its role is to confirm that GCC vectorizes the unary operation and emits the expected RVV instruction pattern for the selected ABI, element type, and destination width.
+
+## Important APIs/Data Structures
+- The central API under test is `__builtin_lfloor`.
+- `TEST_UNARY_CALL_CVT` is the primary test harness macro; from call sites it is clear that it generates a vectorized wrapper converting from a floating input array into an integral output array.
+
+## Control Flow
+- There is no executable `main`; the file’s observable behavior is entirely through DejaGnu directives and the macro-expanded function body emitted during compilation.
+- The embedded `check-function-bodies` comment defines the expected lowering sequence, including: `frrm\s+[atx][0-9]+`; `...`; `fsrmi\s+2`; `...`; `vfcvt\.x\.f\.v\s+v[0-9]+,\s*v[0-9]+`; `...`; `fsrm\s+[atx][0-9]+`; `ret`.
+- Compilation success is not the only signal: `dg-final` directives scan the resulting assembly or vectorizer dumps to confirm the intended lowering decision.
+
+## Dependencies
+- Direct include dependencies: `test-math.h`.
+- The file depends on DejaGnu `dg-options` to select the exact RVV ISA, ABI, and optimization configuration: `-march=rv64gcv -mabi=lp64d -O3 -ftree-vectorize -fno-vect-cost-model -ffast-math -fno-schedule-insns -fno-schedule-insns2`.
+- Most executable structure comes from `test-math.h`; from call sites alone it clearly supplies the generated vector wrappers, initialization helpers, assertions, and rounding-mode helpers used here.
+
+## Integration Points
+- This file integrates with the testsuite as a `dg-do compile` case. The macro expansion in `test-math.h` creates the function body, and DejaGnu regexes tie that generated body to specific RVV instructions and mode-management sequences.
+- Its integration point is architecture-specific: the file is targeted at RV64 semantics, so wide integer destinations or widening conversions are part of the contract.
+
+## Risks
+- The pervasive `-ffast-math` flag means the test is specifically about fast-math vector lowering; it does not guarantee the same instruction selection or edge-case behavior under strict IEEE modes.
+- The assembly oracle explicitly checks floating-point rounding-mode save, override, and restore around the vectorized sequence.
+
+## Test/Build Signals
+- The primary build signal is `dg-do compile`.
+- Compiler configuration is pinned by: `-march=rv64gcv -mabi=lp64d -O3 -ftree-vectorize -fno-vect-cost-model -ffast-math -fno-schedule-insns -fno-schedule-insns2`.
+- Post-build validation relies on: `check-function-bodies "**" ""`.

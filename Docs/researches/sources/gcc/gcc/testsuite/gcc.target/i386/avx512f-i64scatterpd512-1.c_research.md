@@ -1,0 +1,32 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/i386/avx512f-i64scatterpd512-1.c
+
+## Purpose
+This file is a compile-only AVX-512 testsuite case for `avx512f i64scatterpd512 1`. It exists to make GCC emit a specific pattern and to validate that output with DejaGNU assembler checks.
+
+## Important APIs/Data Structures
+- Primary functions or entrypoints: `avx512f_test`.
+- Key intrinsics or builtins: `_mm512_i64scatter_pd`, `_mm512_mask_i64scatter_pd`.
+
+## Control Flow
+- DejaGNU compiles the file with the requested `dg-options`, but does not execute it.
+- The C body centers on `avx512f_test`, which force a specific lowering path through GCC.
+- `dg-final` checks then scan the generated assembler or dumps for expected instructions, counts, or the absence of fallback sequences.
+
+## Dependencies
+- Direct includes: `<immintrin.h>`.
+- Compiler configuration depends on: `"-mavx512f -O2"`.
+- Execution mode is declared through `compile`.
+
+## Integration Points
+- The file integrates with the GCC testsuite through DejaGNU directives, target feature selection, and either the shared AVX-512 runtime harness or assembler-scan checks.
+- The backend integration point is explicit: success is determined by matching GCC’s emitted assembler or dump text against the `dg-final` expectations in this file.
+
+## Risks
+- Assembler and dump regexes are brittle: harmless mnemonic, register-allocation, or formatting changes can fail the test without a real semantic regression.
+- Mask-width assumptions are encoded directly in the testcase, so a mismatch between lane count, mask type, and helper constants can invalidate the expected results.
+- Indexed-memory tests depend on alias-free setup and stable addressing expressions; overly aggressive optimization could change the access shape that the test is trying to validate.
+
+## Test/Build Signals
+- DejaGNU mode: `compile`.
+- Key compile flags: `"-mavx512f -O2"`.
+- `dg-final` validation hooks present: `{ scan-assembler-times "vscatterqpd\[ \\t\]+\[^\{\n\]*zmm\[0-9\]\[^\n\]*zmm\[0-9\]\[^\n\]*{%k\[1-7\]}(?:\n|\[ \\t\]+#)" 2`.

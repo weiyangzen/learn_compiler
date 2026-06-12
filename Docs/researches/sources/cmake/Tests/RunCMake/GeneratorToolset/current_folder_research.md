@@ -1,0 +1,115 @@
+# Folder Research: sources/cmake/Tests/RunCMake/GeneratorToolset
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 104
+- recursive_file_count: 104
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolset-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolset-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolset-toolchain.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolset.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetCustomFlagTableDir-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetCustomFlagTableDir-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetCustomFlagTableDir.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetFormat-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetFormat-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetFormat.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetFortran-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetFortran-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetFortran.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetHostArch-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetHostArch-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetHostArch.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetHostArchTwice-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetHostArchTwice-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetHostArchTwice.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetHostArchXcode-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetHostArchXcode-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetHostArchXcode.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetToolchain-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetToolchain-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetToolchain.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetVersion-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetVersion-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetVersion.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetVersionTwice-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetVersionTwice-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetVersionTwice.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetXcodeBuildSystem-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetXcodeBuildSystem-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetXcodeBuildSystem.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetXcodeBuildSystem1-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetXcodeBuildSystem1-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetXcodeBuildSystem1.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetXcodeBuildSystem12-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetXcodeBuildSystem12-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/BadToolsetXcodeBuildSystem12.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/NoToolset-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/NoToolset-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/NoToolset.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolset-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolset-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolset-toolchain.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolset.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetCudaBoth-stdout.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetCudaBoth.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetCudaPathOnly-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetCudaPathOnly-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetCudaPathOnly.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetCudaPathOnlyOldLayout-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetCudaPathOnlyOldLayout-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetCudaPathOnlyOldLayout.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetCudaVersionOnly-stdout.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetCudaVersionOnly.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetCustomFlagTableDir-check.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetCustomFlagTableDir.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetFortranIFORT-stdout.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetFortranIFORT.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetFortranIFX-stdout.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetFortranIFX.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetHostArchBoth-stdout.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetHostArchBoth.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetHostArchNone-stdout.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetHostArchNone.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetHostArchOnly_x64-stdout.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetHostArchOnly_x64.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetHostArchOnly_x86-stdout.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetHostArchOnly_x86.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetToolchain-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetToolchain-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetToolchain.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetVCTargetsPathOnly-stdout.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetVCTargetsPathOnly.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetVersionBoth-stdout.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetVersionBoth.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetVersionOnly-stdout.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetVersionOnly.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetXcodeBuildSystem1-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetXcodeBuildSystem1-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetXcodeBuildSystem1-stdout.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetXcodeBuildSystem1.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetXcodeBuildSystem12-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetXcodeBuildSystem12-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetXcodeBuildSystem12-stdout.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetXcodeBuildSystem12.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetXcodeBuildSystemDefault1-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetXcodeBuildSystemDefault1-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetXcodeBuildSystemDefault1-stdout.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetXcodeBuildSystemDefault1.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetXcodeBuildSystemDefault12-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetXcodeBuildSystemDefault12-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetXcodeBuildSystemDefault12-stdout.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TestToolsetXcodeBuildSystemDefault12.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TwoToolsets-result.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TwoToolsets-stderr.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/TwoToolsets.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/VsNormal-stdout.txt
+- sources/cmake/Tests/RunCMake/GeneratorToolset/VsNormal.cmake
+- sources/cmake/Tests/RunCMake/GeneratorToolset/main.c
+
+## Child Folders

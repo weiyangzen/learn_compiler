@@ -1,0 +1,109 @@
+# Folder Research: sources/rust/tests/ui/generics
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 97
+- recursive_file_count: 100
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/rust/tests/ui/generics/autobind.rs
+- sources/rust/tests/ui/generics/bad-mid-path-type-params.rs
+- sources/rust/tests/ui/generics/box-missing-generics-14092.rs
+- sources/rust/tests/ui/generics/default-type-params-well-formedness.rs
+- sources/rust/tests/ui/generics/empty-generic-brackets-equiv.rs
+- sources/rust/tests/ui/generics/enum-definition-with-outer-generic-parameter-5997.rs
+- sources/rust/tests/ui/generics/export-name-on-generics.rs
+- sources/rust/tests/ui/generics/foreign-generic-mismatch.rs
+- sources/rust/tests/ui/generics/generic-alias-unique.rs
+- sources/rust/tests/ui/generics/generic-arg-mismatch-recover.rs
+- sources/rust/tests/ui/generics/generic-associated-type-deref-target-56237.rs
+- sources/rust/tests/ui/generics/generic-default-type-params-cross-crate.rs
+- sources/rust/tests/ui/generics/generic-default-type-params.rs
+- sources/rust/tests/ui/generics/generic-derived-type.rs
+- sources/rust/tests/ui/generics/generic-enum-errors.rs
+- sources/rust/tests/ui/generics/generic-exterior-unique.rs
+- sources/rust/tests/ui/generics/generic-extern-lifetime.rs
+- sources/rust/tests/ui/generics/generic-extern-mangle.rs
+- sources/rust/tests/ui/generics/generic-extern.rs
+- sources/rust/tests/ui/generics/generic-fn-infer.rs
+- sources/rust/tests/ui/generics/generic-fn-twice.rs
+- sources/rust/tests/ui/generics/generic-fn-unique.rs
+- sources/rust/tests/ui/generics/generic-fn.rs
+- sources/rust/tests/ui/generics/generic-function-item-where-type.rs
+- sources/rust/tests/ui/generics/generic-higher-ranked-lifetime-issue-122714.rs
+- sources/rust/tests/ui/generics/generic-impl-less-params-with-defaults.rs
+- sources/rust/tests/ui/generics/generic-impl-method-match-autoderef-18514.rs
+- sources/rust/tests/ui/generics/generic-impl-method-params-2311.rs
+- sources/rust/tests/ui/generics/generic-impl-more-params-with-defaults.rs
+- sources/rust/tests/ui/generics/generic-ivec-leak.rs
+- sources/rust/tests/ui/generics/generic-lifetime-trait-impl.rs
+- sources/rust/tests/ui/generics/generic-newtype-struct.rs
+- sources/rust/tests/ui/generics/generic-no-mangle.rs
+- sources/rust/tests/ui/generics/generic-non-trailing-defaults.rs
+- sources/rust/tests/ui/generics/generic-object.rs
+- sources/rust/tests/ui/generics/generic-param-attrs.rs
+- sources/rust/tests/ui/generics/generic-params-nested-fn-scope-error.rs
+- sources/rust/tests/ui/generics/generic-recursive-tag.rs
+- sources/rust/tests/ui/generics/generic-static-methods.rs
+- sources/rust/tests/ui/generics/generic-struct-self-unconstrained-inference-vars-69306.rs
+- sources/rust/tests/ui/generics/generic-tag-corruption.rs
+- sources/rust/tests/ui/generics/generic-tag-local.rs
+- sources/rust/tests/ui/generics/generic-tag-match.rs
+- sources/rust/tests/ui/generics/generic-tag-values.rs
+- sources/rust/tests/ui/generics/generic-tag.rs
+- sources/rust/tests/ui/generics/generic-temporary.rs
+- sources/rust/tests/ui/generics/generic-trait-method-params-2311.rs
+- sources/rust/tests/ui/generics/generic-tup.rs
+- sources/rust/tests/ui/generics/generic-type-less-params-with-defaults.rs
+- sources/rust/tests/ui/generics/generic-type-more-params-with-defaults.rs
+- sources/rust/tests/ui/generics/generic-type-params-forward-mention.rs
+- sources/rust/tests/ui/generics/generic-type-params-name-repr.rs
+- sources/rust/tests/ui/generics/generic-type-synonym.rs
+- sources/rust/tests/ui/generics/generic-type.rs
+- sources/rust/tests/ui/generics/generic-unique.rs
+- sources/rust/tests/ui/generics/generics-on-self-mod-segment.rs
+- sources/rust/tests/ui/generics/impl-block-params-declared-in-wrong-spot-issue-113073.rs
+- sources/rust/tests/ui/generics/invalid-type-param-default.rs
+- sources/rust/tests/ui/generics/issue-106694.rs
+- sources/rust/tests/ui/generics/issue-1112.rs
+- sources/rust/tests/ui/generics/issue-2936.rs
+- sources/rust/tests/ui/generics/issue-32498.rs
+- sources/rust/tests/ui/generics/issue-333.rs
+- sources/rust/tests/ui/generics/issue-59508-1.rs
+- sources/rust/tests/ui/generics/issue-59508.rs
+- sources/rust/tests/ui/generics/issue-61631-default-type-param-can-reference-self-in-trait.rs
+- sources/rust/tests/ui/generics/issue-61631-default-type-param-cannot-reference-self.rs
+- sources/rust/tests/ui/generics/issue-65285-incorrect-explicit-lifetime-name-needed.rs
+- sources/rust/tests/ui/generics/issue-79605.rs
+- sources/rust/tests/ui/generics/issue-80512-param-reordering-with-defaults.rs
+- sources/rust/tests/ui/generics/issue-83556.rs
+- sources/rust/tests/ui/generics/issue-94432-garbage-ice.rs
+- sources/rust/tests/ui/generics/issue-94923.rs
+- sources/rust/tests/ui/generics/issue-95208-ignore-qself.rs
+- sources/rust/tests/ui/generics/issue-95208.rs
+- sources/rust/tests/ui/generics/issue-98432.rs
+- sources/rust/tests/ui/generics/lifetime-before-type-params.rs
+- sources/rust/tests/ui/generics/mid-path-type-params.rs
+- sources/rust/tests/ui/generics/missing-param-but-has-colon-144215.rs
+- sources/rust/tests/ui/generics/newtype-with-generics.rs
+- sources/rust/tests/ui/generics/overlapping-errors-span-issue-123861.rs
+- sources/rust/tests/ui/generics/param-in-ct-in-ty-param-default.rs
+- sources/rust/tests/ui/generics/post_monomorphization_error_backtrace.rs
+- sources/rust/tests/ui/generics/resolve-generic-method-param-2312.rs
+- sources/rust/tests/ui/generics/single-colon-path-not-const-generics.rs
+- sources/rust/tests/ui/generics/slightly-nice-generic-literal-messages.rs
+- sources/rust/tests/ui/generics/trait-incorrect-generic-args.rs
+- sources/rust/tests/ui/generics/type-args-on-module-in-bound.rs
+- sources/rust/tests/ui/generics/type-params-in-for-each.rs
+- sources/rust/tests/ui/generics/unclosed-generics-in-impl-def.rs
+- sources/rust/tests/ui/generics/unconstrained-param-default-available.rs
+- sources/rust/tests/ui/generics/unconstrained-type-params-inherent-impl.rs
+- sources/rust/tests/ui/generics/unconstrained-used-param.rs
+- sources/rust/tests/ui/generics/unnecessary-path-disambiguator-36116.rs
+- sources/rust/tests/ui/generics/unused-type-parameter-regression-36075.rs
+- sources/rust/tests/ui/generics/wrong-number-of-args-in-macro.rs
+- sources/rust/tests/ui/generics/wrong-number-of-args.rs
+
+## Child Folders
+- auxiliary

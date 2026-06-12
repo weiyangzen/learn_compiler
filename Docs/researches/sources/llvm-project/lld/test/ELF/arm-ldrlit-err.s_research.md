@@ -1,0 +1,42 @@
+# Research: sources/llvm-project/lld/test/ELF/arm-ldrlit-err.s
+
+## Purpose
+
+Covers negative or reporting paths where invalid input should produce a stable diagnostic for Thumb instruction, relocation, or interworking behavior.
+
+- Source length: 33 lines.
+- Primary topic tags: Thumb instruction, relocation, or interworking behavior; literal-load relocation range and diagnostic behavior.
+- Representative local labels/functions: `low`, `_start`, `high`.
+- Observed mechanisms: checks diagnostic text for warnings or errors; uses FileCheck prefixes to pin output shape; mixes ARM and Thumb assembly directives.
+
+## Important APIs
+
+- lit `RUN:` lines are the executable specification for assembling, linking, and checking this case
+- ELF sections/data structures under test include `.text.0`, `.text.1`, `.text.2`
+- declared global/weak symbols include `_start`
+- relocation names checked or emitted include `R_ARM_LDR_PC_G0`
+## Control Flow
+
+- Assembler/linker flow has 2 RUN commands: create object inputs, link with lld under the tested mode, then inspect output with objdump/readelf/readobj and FileCheck.
+## Dependencies
+
+- lit requirement: `arm`
+- assembled or inspected for triples: `armv7a-none-eabi`
+- tool pipeline: `llvm-mc`, `ld.lld`, `FileCheck`, `not`
+## Integration Points
+
+- Integrated through LLVM lit as an lld ELF regression test for ARM targets.
+- Depends on llvm-mc to materialize ARM/Thumb object files from the embedded assembly.
+- Exercises lld ELF ARM backend decisions for relocations, thunks, sections, symbols, or ABI attributes.
+## Risks
+
+- Relocation spelling and classification must stay aligned with ARM ELF ABI expectations and LLVM printer output.
+- Thumb state bit handling and interworking thunk selection are easy regression points.
+- Diagnostic text is part of the contract and may need coordinated test updates if wording changes.
+## Test Signals
+
+- Build/test signal is the lit test itself: `sources/llvm-project/lld/test/ELF/arm-ldrlit-err.s` under the `arm` requirement when present.
+- Success requires every RUN pipeline to complete and each FileCheck prefix to match.
+- The file contains approximately 5 CHECK expectation lines, giving detailed regression coverage.
+- Relocation validation is visible through readobj/readelf output and named `R_ARM_*` checks.
+- Negative RUN lines are expected to fail and are validated through captured stderr diagnostics.

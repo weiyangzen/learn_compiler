@@ -1,0 +1,84 @@
+# Folder Research: sources/musl/src/math/i386
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 73
+- recursive_file_count: 73
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/musl/src/math/i386/__invtrigl.s
+- sources/musl/src/math/i386/acos.s
+- sources/musl/src/math/i386/acosf.s
+- sources/musl/src/math/i386/acosl.s
+- sources/musl/src/math/i386/asin.s
+- sources/musl/src/math/i386/asinf.s
+- sources/musl/src/math/i386/asinl.s
+- sources/musl/src/math/i386/atan.s
+- sources/musl/src/math/i386/atan2.s
+- sources/musl/src/math/i386/atan2f.s
+- sources/musl/src/math/i386/atan2l.s
+- sources/musl/src/math/i386/atanf.s
+- sources/musl/src/math/i386/atanl.s
+- sources/musl/src/math/i386/ceil.s
+- sources/musl/src/math/i386/ceilf.s
+- sources/musl/src/math/i386/ceill.s
+- sources/musl/src/math/i386/exp2l.s
+- sources/musl/src/math/i386/exp_ld.s
+- sources/musl/src/math/i386/expl.s
+- sources/musl/src/math/i386/expm1l.s
+- sources/musl/src/math/i386/fabs.c
+- sources/musl/src/math/i386/fabsf.c
+- sources/musl/src/math/i386/fabsl.c
+- sources/musl/src/math/i386/floor.s
+- sources/musl/src/math/i386/floorf.s
+- sources/musl/src/math/i386/floorl.s
+- sources/musl/src/math/i386/fmod.c
+- sources/musl/src/math/i386/fmodf.c
+- sources/musl/src/math/i386/fmodl.c
+- sources/musl/src/math/i386/hypot.s
+- sources/musl/src/math/i386/hypotf.s
+- sources/musl/src/math/i386/ldexp.s
+- sources/musl/src/math/i386/ldexpf.s
+- sources/musl/src/math/i386/ldexpl.s
+- sources/musl/src/math/i386/llrint.c
+- sources/musl/src/math/i386/llrintf.c
+- sources/musl/src/math/i386/llrintl.c
+- sources/musl/src/math/i386/log.s
+- sources/musl/src/math/i386/log10.s
+- sources/musl/src/math/i386/log10f.s
+- sources/musl/src/math/i386/log10l.s
+- sources/musl/src/math/i386/log1p.s
+- sources/musl/src/math/i386/log1pf.s
+- sources/musl/src/math/i386/log1pl.s
+- sources/musl/src/math/i386/log2.s
+- sources/musl/src/math/i386/log2f.s
+- sources/musl/src/math/i386/log2l.s
+- sources/musl/src/math/i386/logf.s
+- sources/musl/src/math/i386/logl.s
+- sources/musl/src/math/i386/lrint.c
+- sources/musl/src/math/i386/lrintf.c
+- sources/musl/src/math/i386/lrintl.c
+- sources/musl/src/math/i386/remainder.c
+- sources/musl/src/math/i386/remainderf.c
+- sources/musl/src/math/i386/remainderl.c
+- sources/musl/src/math/i386/remquo.s
+- sources/musl/src/math/i386/remquof.s
+- sources/musl/src/math/i386/remquol.s
+- sources/musl/src/math/i386/rint.c
+- sources/musl/src/math/i386/rintf.c
+- sources/musl/src/math/i386/rintl.c
+- sources/musl/src/math/i386/scalbln.s
+- sources/musl/src/math/i386/scalblnf.s
+- sources/musl/src/math/i386/scalblnl.s
+- sources/musl/src/math/i386/scalbn.s
+- sources/musl/src/math/i386/scalbnf.s
+- sources/musl/src/math/i386/scalbnl.s
+- sources/musl/src/math/i386/sqrt.c
+- sources/musl/src/math/i386/sqrtf.c
+- sources/musl/src/math/i386/sqrtl.c
+- sources/musl/src/math/i386/trunc.s
+- sources/musl/src/math/i386/truncf.s
+- sources/musl/src/math/i386/truncl.s
+
+## Child Folders

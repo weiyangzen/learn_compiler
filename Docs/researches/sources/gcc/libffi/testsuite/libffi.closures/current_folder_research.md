@@ -1,0 +1,111 @@
+# Folder Research: sources/gcc/libffi/testsuite/libffi.closures
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 100
+- recursive_file_count: 100
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/libffi/testsuite/libffi.closures/closure_fn0.c
+- sources/gcc/libffi/testsuite/libffi.closures/closure_fn1.c
+- sources/gcc/libffi/testsuite/libffi.closures/closure_fn2.c
+- sources/gcc/libffi/testsuite/libffi.closures/closure_fn3.c
+- sources/gcc/libffi/testsuite/libffi.closures/closure_fn4.c
+- sources/gcc/libffi/testsuite/libffi.closures/closure_fn5.c
+- sources/gcc/libffi/testsuite/libffi.closures/closure_fn6.c
+- sources/gcc/libffi/testsuite/libffi.closures/closure_loc_fn0.c
+- sources/gcc/libffi/testsuite/libffi.closures/closure_simple.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_12byte.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_16byte.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_18byte.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_19byte.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_1_1byte.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_20byte.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_20byte1.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_24byte.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_2byte.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_3_1byte.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_3byte1.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_3byte2.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_3float.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_4_1byte.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_4byte.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_5_1_byte.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_5byte.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_64byte.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_6_1_byte.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_6byte.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_7_1_byte.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_7byte.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_8byte.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_9byte1.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_9byte2.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_align_double.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_align_float.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_align_longdouble.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_align_longdouble_split.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_align_longdouble_split2.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_align_pointer.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_align_sint16.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_align_sint32.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_align_sint64.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_align_uint16.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_align_uint32.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_align_uint64.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_dbls_struct.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_double.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_double_va.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_float.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_longdouble.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_longdouble_va.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_many_mixed_args.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_many_mixed_float_double.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_multi_schar.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_multi_sshort.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_multi_sshortchar.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_multi_uchar.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_multi_ushort.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_multi_ushortchar.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_pointer.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_pointer_stack.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_schar.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_sint.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_sshort.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_struct_va1.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_uchar.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_uint.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_uint_va.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_ulong_va.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_ulonglong.c
+- sources/gcc/libffi/testsuite/libffi.closures/cls_ushort.c
+- sources/gcc/libffi/testsuite/libffi.closures/err_bad_abi.c
+- sources/gcc/libffi/testsuite/libffi.closures/ffitest.h
+- sources/gcc/libffi/testsuite/libffi.closures/huge_struct.c
+- sources/gcc/libffi/testsuite/libffi.closures/nested_struct.c
+- sources/gcc/libffi/testsuite/libffi.closures/nested_struct1.c
+- sources/gcc/libffi/testsuite/libffi.closures/nested_struct10.c
+- sources/gcc/libffi/testsuite/libffi.closures/nested_struct11.c
+- sources/gcc/libffi/testsuite/libffi.closures/nested_struct12.c
+- sources/gcc/libffi/testsuite/libffi.closures/nested_struct13.c
+- sources/gcc/libffi/testsuite/libffi.closures/nested_struct2.c
+- sources/gcc/libffi/testsuite/libffi.closures/nested_struct3.c
+- sources/gcc/libffi/testsuite/libffi.closures/nested_struct4.c
+- sources/gcc/libffi/testsuite/libffi.closures/nested_struct5.c
+- sources/gcc/libffi/testsuite/libffi.closures/nested_struct6.c
+- sources/gcc/libffi/testsuite/libffi.closures/nested_struct7.c
+- sources/gcc/libffi/testsuite/libffi.closures/nested_struct8.c
+- sources/gcc/libffi/testsuite/libffi.closures/nested_struct9.c
+- sources/gcc/libffi/testsuite/libffi.closures/problem1.c
+- sources/gcc/libffi/testsuite/libffi.closures/single_entry_structs1.c
+- sources/gcc/libffi/testsuite/libffi.closures/single_entry_structs2.c
+- sources/gcc/libffi/testsuite/libffi.closures/single_entry_structs3.c
+- sources/gcc/libffi/testsuite/libffi.closures/stret_large.c
+- sources/gcc/libffi/testsuite/libffi.closures/stret_large2.c
+- sources/gcc/libffi/testsuite/libffi.closures/stret_medium.c
+- sources/gcc/libffi/testsuite/libffi.closures/stret_medium2.c
+- sources/gcc/libffi/testsuite/libffi.closures/testclosure.c
+- sources/gcc/libffi/testsuite/libffi.closures/unwindtest.cc
+- sources/gcc/libffi/testsuite/libffi.closures/unwindtest_ffi_call.cc
+
+## Child Folders

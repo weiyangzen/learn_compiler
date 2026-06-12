@@ -1,0 +1,88 @@
+# Folder Research: sources/linux/arch/mips/include/asm/octeon
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 77
+- recursive_file_count: 77
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/arch/mips/include/asm/octeon/crypto.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-address.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-agl-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-asm.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-asxx-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-boot-vector.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-bootinfo.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-bootmem.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-ciu-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-ciu2-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-ciu3-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-cmd-queue.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-config.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-coremask.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-dbg-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-dpi-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-fau.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-fpa-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-fpa.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-gmxx-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-gpio-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-helper-board.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-helper-errata.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-helper-jtag.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-helper-loop.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-helper-npi.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-helper-rgmii.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-helper-sgmii.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-helper-spi.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-helper-util.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-helper-xaui.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-helper.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-iob-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-ipd-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-ipd.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-l2c-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-l2c.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-l2d-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-l2t-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-led-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-lmcx-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-mio-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-mixx-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-npei-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-npi-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-packet.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-pci-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-pciercx-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-pcsx-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-pcsxx-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-pemx-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-pescx-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-pexp-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-pip-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-pip.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-pko-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-pko.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-pow-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-pow.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-rnm-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-rst-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-scratch.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-sli-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-spi.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-spinlock.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-spxx-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-sriox-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-srxx-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-stxx-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-sysinfo.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-uctlx-defs.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx-wqe.h
+- sources/linux/arch/mips/include/asm/octeon/cvmx.h
+- sources/linux/arch/mips/include/asm/octeon/octeon-feature.h
+- sources/linux/arch/mips/include/asm/octeon/octeon-model.h
+- sources/linux/arch/mips/include/asm/octeon/octeon.h
+- sources/linux/arch/mips/include/asm/octeon/pci-octeon.h
+
+## Child Folders

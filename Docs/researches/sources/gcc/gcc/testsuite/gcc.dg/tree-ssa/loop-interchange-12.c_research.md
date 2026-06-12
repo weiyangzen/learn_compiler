@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.dg/tree-ssa/loop-interchange-12.c
+
+## Purpose
+This test exercises GCC tree-SSA loop interchange behavior in a small run-time harness. The source is deliberately compact so the optimizer can expose a single transformation or regression boundary without unrelated noise. The expected proof point is the presence or absence of tree-dump-not: is interchanged in linterchange in the generated dumps or assembly.
+
+## Important APIs/Data Structures
+Defined functions: foo(int N, unsigned *res), main(void). Declared helpers or externals: abort(). Global state under optimization pressure: u[1024]. Macros shaping the scenario: DEBUG.
+
+## Control Flow
+The file defines 2 concrete function body or bodies that are simple enough for GCC to canonicalize early. Control flow uses 2 loop construct(s), 3 explicit conditional(s), 1 return site(s), 0 goto edge(s), and 0 switch statement(s). Observable side effects are anchored through calls such as abort, foo, which prevents the optimizer from deleting the scenario outright.
+
+## Dependencies
+Optimization/test flags are driven by -O2 -floop-interchange -fdump-tree-linterchange-details. Headers referenced directly are <stdio.h>. Preprocessor control points include DEBUG. External or forward-declared call surfaces include abort().
+
+## Integration Points
+The integration point is the GCC testsuite harness: DejaGnu compiles or runs the file, collects pass dumps, and matches the expected textual markers. This case specifically inspects pass artifacts from linterchange. Because the harness executes the binary, semantic correctness is checked in addition to textual optimization evidence. Primary harness assertions include tree-dump-not: is interchanged in linterchange. Embedded comments narrow the expected optimizer contract, for example: Copied from graphite/interchange-4.c.
+
+## Risks
+Runtime-checking variants can fail either because of a misoptimization or because the optimizer no longer reaches the intended canonical form. Developer notes also signal fragility around Copied from graphite/interchange-4.c.
+
+## Test/Build Signals
+Build mode: run. Compiler configuration: -O2 -floop-interchange -fdump-tree-linterchange-details. Verification signals: tree-dump-not: is interchanged in linterchange.

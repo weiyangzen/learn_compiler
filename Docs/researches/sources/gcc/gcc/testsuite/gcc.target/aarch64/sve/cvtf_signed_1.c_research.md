@@ -1,0 +1,26 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/aarch64/sve/cvtf_signed_1.c
+
+## Purpose
+- Compiles a focused AArch64 SVE vectorization testcase and validates that GCC lowers the source pattern to the intended SVE form.
+
+## Important APIs/Data Structures
+- Primary functions/macros generated in this file include `__attribute__`.
+- Data structures are mostly plain C arrays over `stdint.h` integer or floating-point element types, which keeps the testcase centered on vectorizer recognition rather than custom containers.
+
+## Control Flow
+- The core control flow is a simple loop-shaped kernel chosen to be vectorizer-friendly, with the interesting behavior coming from the expression inside the loop body rather than from complex branching.
+- Validation is externalized into `dg-final` scan directives, so the observable control flow is “compile, dump, then pattern-match” rather than execute-and-compare.
+
+## Dependencies
+- Compilation options encoded in the testcase: `-O3 --save-temps`.
+- Header/source dependencies visible in the file: `stdint.h`.
+
+## Integration Points
+- The testcase integrates with DejaGNU scan machinery rather than a bespoke harness, which makes instruction spelling and optimizer dumps part of the contract.
+
+## Risks
+- The test is tightly coupled to current code-generation spelling, so harmless backend reshaping could fail the scan even when semantics stay correct.
+
+## Test/Build Signals
+- Assembler-level pass criteria are encoded through 3 `scan-assembler*` directives, checking for exact SVE mnemonics, forbidden fallback sequences, or expected instruction counts.
+- `--save-temps` is enabled, which makes the assembler output and intermediate files available for the DejaGNU scanners.

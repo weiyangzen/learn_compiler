@@ -1,0 +1,34 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/aarch64/sve2/acle/asm/ldnt1sb_gather_u32.c
+
+## Purpose
+This file is a GCC AArch64 SVE2 ACLE assembly test for the `ldnt1sb_gather_u32` intrinsic family. It verifies that gather non-temporal loads are lowered to the expected `ldnt1*` instruction form for the file's result/base types, including tied, untied, scalar-offset, and vector-offset/index entry points.
+
+## Important APIs/Data Structures
+- Harness macros used: `TEST_LOAD_GATHER_ZS`, `TEST_LOAD_GATHER_SZ`.
+- ACLE entry points visible in this file include `svuint32_t`, `svldnt1sb_gather_u32base_u32`, `svldnt1sb_gather_u32`, `svldnt1sb_gather_u32base_offset_u32`, `svldnt1sb_gather_offset_u32`, `svldnt1sb_gather_u32offset_u32`.
+- Data types exercised: `svuint32_t`, `int8_t`.
+
+## Control Flow
+- The file is declarative: each block comment defines the expected assembly regex for one generated function, and the following harness macro instantiates a typed and overloaded intrinsic call pair to compare against that expectation.
+- Coverage proceeds by addressing mode rather than by runtime branching: base-vector forms come first, then scalar byte offsets or scaled indices, followed by vector offset/index overloads when the element width permits them.
+- Immediate coverage in this file includes `-1`, `0`, `5`, `31`, `32`, which is used to probe zero, negative, and boundary-scaled encodings.
+- Named cases in source order: `ldnt1sb_gather_u32_tied1`, `ldnt1sb_gather_u32_untied`, `ldnt1sb_gather_x0_u32_offset`, `ldnt1sb_gather_m1_u32_offset`, `ldnt1sb_gather_0_u32_offset`, `ldnt1sb_gather_5_u32_offset`, `ldnt1sb_gather_31_u32_offset`, `ldnt1sb_gather_32_u32_offset`, `ldnt1sb_gather_x0_u32_u32offset`, `ldnt1sb_gather_tied1_u32_u32offset`, and 1 more.
+
+## Dependencies
+- `test_sve_acle.h` supplies the harness macros used to materialize each test function.
+- DejaGnu directives in the file control feature gating, skip behavior, and assembly-body verification.
+- `STREAMING_COMPATIBLE` conditionals alter coverage in streaming mode, either by skipping the file or by adding `+sme2` when streaming-compatible encodings are intended to work.
+
+## Integration Points
+- The file integrates with GCC's AArch64 ACLE lowering path by comparing typed intrinsics with overloaded aliases inside the same harness macro.
+- It also integrates with instruction-selection rules for base-plus-vector, scalar offset, scaled index, and vector offset/index addressing forms.
+
+## Risks
+- Addressing-scale mistakes are the main regression risk: byte, halfword, and word gathers encode different offset/index scaling rules, and these files deliberately probe boundary immediates where codegen often drifts.
+- The tests are assembly-shape only, so they would not detect a semantic mismatch if the compiler emitted a different but regex-compatible address computation.
+
+## Test/Build Signals
+- DejaGnu directives present: `{ dg-skip-if "" { *-*-* } { "-DSTREAMING_COMPATIBLE" } { "" } }`; `{ dg-final { check-function-bodies "**" "" "-DCHECK_ASM" { target { ! ilp32 } } } }`.
+- Assembly matching is centered on these mnemonics: `ldnt1sb` x11, `mov` x4.
+- Test-case count: 11 macro-expanded functions.
+- The file relies on `check-function-bodies` regexes to distinguish plain base forms from scalar-offset, scaled-index, and vector-offset/index forms.

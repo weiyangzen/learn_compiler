@@ -1,0 +1,107 @@
+# Folder Research: sources/rust/tests/ui/unboxed-closures
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 95
+- recursive_file_count: 96
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/rust/tests/ui/unboxed-closures/arg-constrained-after-closure-inference.rs
+- sources/rust/tests/ui/unboxed-closures/callback-trait-prediction-70746.rs
+- sources/rust/tests/ui/unboxed-closures/existential-printing.rs
+- sources/rust/tests/ui/unboxed-closures/fn-traits-hrtb-coercion.rs
+- sources/rust/tests/ui/unboxed-closures/fn-traits-overloading-arity-18952.rs
+- sources/rust/tests/ui/unboxed-closures/issue-18652.rs
+- sources/rust/tests/ui/unboxed-closures/issue-18661.rs
+- sources/rust/tests/ui/unboxed-closures/issue-30906.rs
+- sources/rust/tests/ui/unboxed-closures/issue-53448.rs
+- sources/rust/tests/ui/unboxed-closures/non-tupled-arg-mismatch.rs
+- sources/rust/tests/ui/unboxed-closures/non-tupled-call.rs
+- sources/rust/tests/ui/unboxed-closures/paren-sugar-non-fn-trait-issue-153855.rs
+- sources/rust/tests/ui/unboxed-closures/paren-sugar-non-fn-trait-ufcs-issue-153855.rs
+- sources/rust/tests/ui/unboxed-closures/self-param-space-conflict-in-unboxed-closure-18685.rs
+- sources/rust/tests/ui/unboxed-closures/type-id-higher-rank.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closure-call-22789.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closure-feature-gate.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closure-illegal-move.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closure-immutable-capture.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closure-no-cyclic-sig.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closure-region.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closure-sugar-default.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closure-sugar-equiv.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closure-sugar-lifetime-elision.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closure-sugar-not-used-on-fn.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closure-sugar-region.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closure-sugar-used-on-struct-1.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closure-sugar-used-on-struct-3.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closure-sugar-used-on-struct.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closure-sugar-wrong-number-number-type-parameters-1.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closure-sugar-wrong-number-number-type-parameters-3.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closure-sugar-wrong-number-number-type-parameters.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closure-sugar-wrong-trait.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-all-traits.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-blanket-fn-mut.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-blanket-fn.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-borrow-conflict.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-boxed.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-by-ref.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-call-fn-autoderef.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-call-sugar-autoderef.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-call-sugar-object-autoderef.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-call-sugar-object.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-counter-not-moved.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-cross-crate.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-direct-sugary-call.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-drop.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-extern-fn-hr.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-extern-fn.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-failed-recursive-fn-1.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-failed-recursive-fn-2.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-fn-as-fnmut-and-fnonce.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-fnmut-as-fn.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-fnmut-as-fnonce.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-generic.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-infer-arg-types-from-expected-bound.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-infer-arg-types-from-expected-object-type.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-infer-arg-types-w-bound-regs-from-expected-bound.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-infer-argument-types-two-region-pointers.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-infer-explicit-call-early.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-infer-fn-once-move-from-projection.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-infer-fnmut-calling-fnmut-no-mut.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-infer-fnmut-calling-fnmut.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-infer-fnmut-missing-mut.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-infer-fnmut-move-missing-mut.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-infer-fnmut-move.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-infer-fnmut.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-infer-fnonce-call-twice.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-infer-fnonce-move-call-twice.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-infer-fnonce-move.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-infer-fnonce.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-infer-kind.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-infer-recursive-fn.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-infer-upvar.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-manual-impl.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-monomorphization.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-move-from-projection-issue-30046.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-move-mutable.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-move-some-upvars-in-by-ref-closure.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-mutate-upvar.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-mutated-upvar-from-fn-closure.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-prelude.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-recursive-fn-using-fn-mut.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-simple.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-single-word-env.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-static-call-fn-once.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-static-call-wrong-trait.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-sugar-object.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-type-mismatch-closure-from-another-scope.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-type-mismatch.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-unique-type-id.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-unsafe-extern-fn.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-wrong-abi.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-wrong-arg-type-extern-fn.rs
+- sources/rust/tests/ui/unboxed-closures/unboxed-closures-zero-args.rs
+
+## Child Folders
+- auxiliary

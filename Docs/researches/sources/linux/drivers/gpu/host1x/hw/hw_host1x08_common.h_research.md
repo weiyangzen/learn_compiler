@@ -1,0 +1,22 @@
+# Research: sources/linux/drivers/gpu/host1x/hw/hw_host1x08_common.h
+
+## Purpose
+Defines host1x08 common-register offsets shared outside VM/hypervisor spaces on host1x08.
+
+## Important APIs/data structures
+Exposes preprocessor macros and/or static inline helpers for MLOCK release registers for OFA, NVJPG, VIC, NVENC, NVDEC, and related engines.
+
+## Control flow
+The file has no runtime control flow; it is consumed at compile time so shared hardware C files can emit the correct MMIO offsets and bitfield masks for this generation.
+
+## Dependencies
+Depends on Linux bit helpers/types being included by the aggregate hardware header and on naming consistency with the shared hardware implementation files.
+
+## Integration points
+Included through the generation aggregate hardware header and used by CDMA timeout recovery on Tegra234 when releasing engine MLOCK state.
+
+## Risks
+These constants are hardware contracts. A wrong offset or mask compiles cleanly but can break command submission, interrupts, protection, or debug inspection at runtime.
+
+## Test/build signals
+Build signal is successful macro resolution in all shared hardware helpers for the generation. Runtime signal is correct register programming on matching SoCs.

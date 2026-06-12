@@ -1,0 +1,82 @@
+# Folder Research: sources/linux/drivers/input/keyboard
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 71
+- recursive_file_count: 71
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/input/keyboard/Kconfig
+- sources/linux/drivers/input/keyboard/Makefile
+- sources/linux/drivers/input/keyboard/adc-keys.c
+- sources/linux/drivers/input/keyboard/adp5520-keys.c
+- sources/linux/drivers/input/keyboard/adp5585-keys.c
+- sources/linux/drivers/input/keyboard/adp5588-keys.c
+- sources/linux/drivers/input/keyboard/amikbd.c
+- sources/linux/drivers/input/keyboard/applespi.c
+- sources/linux/drivers/input/keyboard/applespi.h
+- sources/linux/drivers/input/keyboard/applespi_trace.h
+- sources/linux/drivers/input/keyboard/atakbd.c
+- sources/linux/drivers/input/keyboard/atkbd.c
+- sources/linux/drivers/input/keyboard/bcm-keypad.c
+- sources/linux/drivers/input/keyboard/cap11xx.c
+- sources/linux/drivers/input/keyboard/charlieplex_keypad.c
+- sources/linux/drivers/input/keyboard/clps711x-keypad.c
+- sources/linux/drivers/input/keyboard/cros_ec_keyb.c
+- sources/linux/drivers/input/keyboard/cypress-sf.c
+- sources/linux/drivers/input/keyboard/dlink-dir685-touchkeys.c
+- sources/linux/drivers/input/keyboard/ep93xx_keypad.c
+- sources/linux/drivers/input/keyboard/goldfish_events.c
+- sources/linux/drivers/input/keyboard/gpio_keys.c
+- sources/linux/drivers/input/keyboard/gpio_keys_polled.c
+- sources/linux/drivers/input/keyboard/hil_kbd.c
+- sources/linux/drivers/input/keyboard/hilkbd.c
+- sources/linux/drivers/input/keyboard/hpps2atkbd.h
+- sources/linux/drivers/input/keyboard/imx-sm-bbm-key.c
+- sources/linux/drivers/input/keyboard/imx_keypad.c
+- sources/linux/drivers/input/keyboard/imx_sc_key.c
+- sources/linux/drivers/input/keyboard/ipaq-micro-keys.c
+- sources/linux/drivers/input/keyboard/iqs62x-keys.c
+- sources/linux/drivers/input/keyboard/jornada680_kbd.c
+- sources/linux/drivers/input/keyboard/jornada720_kbd.c
+- sources/linux/drivers/input/keyboard/lkkbd.c
+- sources/linux/drivers/input/keyboard/lm8323.c
+- sources/linux/drivers/input/keyboard/lm8333.c
+- sources/linux/drivers/input/keyboard/locomokbd.c
+- sources/linux/drivers/input/keyboard/lpc32xx-keys.c
+- sources/linux/drivers/input/keyboard/maple_keyb.c
+- sources/linux/drivers/input/keyboard/matrix_keypad.c
+- sources/linux/drivers/input/keyboard/max7359_keypad.c
+- sources/linux/drivers/input/keyboard/max7360-keypad.c
+- sources/linux/drivers/input/keyboard/mpr121_touchkey.c
+- sources/linux/drivers/input/keyboard/mt6779-keypad.c
+- sources/linux/drivers/input/keyboard/mtk-pmic-keys.c
+- sources/linux/drivers/input/keyboard/newtonkbd.c
+- sources/linux/drivers/input/keyboard/nspire-keypad.c
+- sources/linux/drivers/input/keyboard/omap-keypad.c
+- sources/linux/drivers/input/keyboard/omap4-keypad.c
+- sources/linux/drivers/input/keyboard/opencores-kbd.c
+- sources/linux/drivers/input/keyboard/pinephone-keyboard.c
+- sources/linux/drivers/input/keyboard/pmic8xxx-keypad.c
+- sources/linux/drivers/input/keyboard/pxa27x_keypad.c
+- sources/linux/drivers/input/keyboard/qt1050.c
+- sources/linux/drivers/input/keyboard/qt1070.c
+- sources/linux/drivers/input/keyboard/qt2160.c
+- sources/linux/drivers/input/keyboard/samsung-keypad.c
+- sources/linux/drivers/input/keyboard/sh_keysc.c
+- sources/linux/drivers/input/keyboard/snvs_pwrkey.c
+- sources/linux/drivers/input/keyboard/spear-keyboard.c
+- sources/linux/drivers/input/keyboard/st-keyscan.c
+- sources/linux/drivers/input/keyboard/stmpe-keypad.c
+- sources/linux/drivers/input/keyboard/stowaway.c
+- sources/linux/drivers/input/keyboard/sun4i-lradc-keys.c
+- sources/linux/drivers/input/keyboard/sunkbd.c
+- sources/linux/drivers/input/keyboard/tc3589x-keypad.c
+- sources/linux/drivers/input/keyboard/tca8418_keypad.c
+- sources/linux/drivers/input/keyboard/tegra-kbc.c
+- sources/linux/drivers/input/keyboard/tm2-touchkey.c
+- sources/linux/drivers/input/keyboard/twl4030_keypad.c
+- sources/linux/drivers/input/keyboard/xtkbd.c
+
+## Child Folders

@@ -1,0 +1,22 @@
+# Research: sources/llvm-project/libcxx/test/std/containers/container.adaptors/stack/stack.ops/lt.pass.cpp
+
+## Purpose
+This runtime/compile pass test covers comparison/comparator behavior for std::stack. The in-file standard synopsis/comment points at: `<stack>`.
+
+## Important APIs/Data Structures
+Documented API under test: `<stack>`. Important symbols and fixtures appearing in the file: `std::stack`, `T`, `Container`, `C`. The underlying data structure is the stack adaptor, exposing LIFO access through `top`, `push`, `pop`, and `emplace`.
+
+## Control Flow
+`main` constructs the adaptor/container instances, performs the operation named by the file, and checks postconditions with `assert` or `static_assert`. Runtime control is assertion-driven: construction or mutation is followed immediately by size, value-order, allocator, or equality checks.
+
+## Dependencies
+Standard/library includes: `stack`, `cassert`. Local test-support includes: `test_macros.h`.
+
+## Integration Points
+Integrated into the libc++ `test/std/containers` lit tree; the path mirrors the C++ standard clause being exercised. Relies on `test_macros.h` for standard-version feature gates and portable test annotations.
+
+## Risks
+Stack adaptor tests depend on correct forwarding to the underlying container back operations and on preserving LIFO order across copies, moves, and swaps.
+
+## Test/Build Signals
+File suffix marks this as a runtime/compile pass test. Assertion signal: 4 runtime `assert` call(s) and 0 `static_assert` occurrence(s).

@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.dg/tree-ssa/loop-interchange-7.c
+
+## Purpose
+This test exercises GCC tree-SSA loop interchange behavior in a small run-time harness. The source is deliberately compact so the optimizer can expose a single transformation or regression boundary without unrelated noise. The expected proof point is the presence or absence of tree-dump-times: Loop_pair<outer:., inner:.> is interchanged (2x) in linterchange in the generated dumps or assembly.
+
+## Important APIs/Data Structures
+Defined functions: matrix_mul_1(int n), matrix_mul_2(int n), init(int i), check(int i), main(void). Declared helpers or externals: abort(). Global state under optimization pressure: a[M][M], b[M][M], c[M][M], d[M][M]. Macros shaping the scenario: M.
+
+## Control Flow
+The file defines 5 concrete function body or bodies that are simple enough for GCC to canonicalize early. Control flow uses 10 loop construct(s), 2 explicit conditional(s), 3 return site(s), 0 goto edge(s), and 0 switch statement(s). Observable side effects are anchored through calls such as abort, which prevents the optimizer from deleting the scenario outright.
+
+## Dependencies
+Optimization/test flags are driven by -O2 -floop-interchange -fdump-tree-linterchange-details. Target gating comes from size20plus, /* { dg-skip-if "too big data segment" { visium-*-* } } */. Preprocessor control points include M. External or forward-declared call surfaces include abort().
+
+## Integration Points
+The integration point is the GCC testsuite harness: DejaGnu compiles or runs the file, collects pass dumps, and matches the expected textual markers. This case specifically inspects pass artifacts from linterchange. Because the harness executes the binary, semantic correctness is checked in addition to textual optimization evidence. Primary harness assertions include tree-dump-times: Loop_pair<outer:., inner:.> is interchanged (2x) in linterchange.
+
+## Risks
+Target-specific skipping indicates architecture or ABI variance can change dump text or symbol accounting. Volatile accesses or noinline attributes are used to pin side effects and can make the test sensitive to inter-pass scheduling changes. Runtime-checking variants can fail either because of a misoptimization or because the optimizer no longer reaches the intended canonical form.
+
+## Test/Build Signals
+Build mode: run. Compiler configuration: -O2 -floop-interchange -fdump-tree-linterchange-details. Verification signals: tree-dump-times: Loop_pair<outer:., inner:.> is interchanged (2x) in linterchange.

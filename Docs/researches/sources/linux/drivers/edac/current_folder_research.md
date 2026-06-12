@@ -1,0 +1,90 @@
+# Folder Research: sources/linux/drivers/edac
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 79
+- recursive_file_count: 79
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/edac/Kconfig
+- sources/linux/drivers/edac/Makefile
+- sources/linux/drivers/edac/a72_edac.c
+- sources/linux/drivers/edac/al_mc_edac.c
+- sources/linux/drivers/edac/altera_edac.c
+- sources/linux/drivers/edac/altera_edac.h
+- sources/linux/drivers/edac/amd64_edac.c
+- sources/linux/drivers/edac/amd64_edac.h
+- sources/linux/drivers/edac/amd76x_edac.c
+- sources/linux/drivers/edac/armada_xp_edac.c
+- sources/linux/drivers/edac/aspeed_edac.c
+- sources/linux/drivers/edac/bluefield_edac.c
+- sources/linux/drivers/edac/cpc925_edac.c
+- sources/linux/drivers/edac/debugfs.c
+- sources/linux/drivers/edac/dmc520_edac.c
+- sources/linux/drivers/edac/e752x_edac.c
+- sources/linux/drivers/edac/e7xxx_edac.c
+- sources/linux/drivers/edac/ecs.c
+- sources/linux/drivers/edac/edac_device.c
+- sources/linux/drivers/edac/edac_device.h
+- sources/linux/drivers/edac/edac_device_sysfs.c
+- sources/linux/drivers/edac/edac_mc.c
+- sources/linux/drivers/edac/edac_mc.h
+- sources/linux/drivers/edac/edac_mc_sysfs.c
+- sources/linux/drivers/edac/edac_module.c
+- sources/linux/drivers/edac/edac_module.h
+- sources/linux/drivers/edac/edac_pci.c
+- sources/linux/drivers/edac/edac_pci.h
+- sources/linux/drivers/edac/edac_pci_sysfs.c
+- sources/linux/drivers/edac/fsl_ddr_edac.c
+- sources/linux/drivers/edac/fsl_ddr_edac.h
+- sources/linux/drivers/edac/ghes_edac.c
+- sources/linux/drivers/edac/highbank_l2_edac.c
+- sources/linux/drivers/edac/highbank_mc_edac.c
+- sources/linux/drivers/edac/i10nm_base.c
+- sources/linux/drivers/edac/i3000_edac.c
+- sources/linux/drivers/edac/i3200_edac.c
+- sources/linux/drivers/edac/i5000_edac.c
+- sources/linux/drivers/edac/i5100_edac.c
+- sources/linux/drivers/edac/i5400_edac.c
+- sources/linux/drivers/edac/i7300_edac.c
+- sources/linux/drivers/edac/i7core_edac.c
+- sources/linux/drivers/edac/i82860_edac.c
+- sources/linux/drivers/edac/i82875p_edac.c
+- sources/linux/drivers/edac/i82975x_edac.c
+- sources/linux/drivers/edac/ie31200_edac.c
+- sources/linux/drivers/edac/igen6_edac.c
+- sources/linux/drivers/edac/imh_base.c
+- sources/linux/drivers/edac/layerscape_edac.c
+- sources/linux/drivers/edac/loongson_edac.c
+- sources/linux/drivers/edac/mce_amd.c
+- sources/linux/drivers/edac/mce_amd.h
+- sources/linux/drivers/edac/mem_repair.c
+- sources/linux/drivers/edac/mpc85xx_edac.c
+- sources/linux/drivers/edac/mpc85xx_edac.h
+- sources/linux/drivers/edac/npcm_edac.c
+- sources/linux/drivers/edac/octeon_edac-l2c.c
+- sources/linux/drivers/edac/octeon_edac-lmc.c
+- sources/linux/drivers/edac/octeon_edac-pc.c
+- sources/linux/drivers/edac/octeon_edac-pci.c
+- sources/linux/drivers/edac/pasemi_edac.c
+- sources/linux/drivers/edac/pnd2_edac.c
+- sources/linux/drivers/edac/pnd2_edac.h
+- sources/linux/drivers/edac/qcom_edac.c
+- sources/linux/drivers/edac/sb_edac.c
+- sources/linux/drivers/edac/scrub.c
+- sources/linux/drivers/edac/sifive_edac.c
+- sources/linux/drivers/edac/skx_base.c
+- sources/linux/drivers/edac/skx_common.c
+- sources/linux/drivers/edac/skx_common.h
+- sources/linux/drivers/edac/synopsys_edac.c
+- sources/linux/drivers/edac/thunderx_edac.c
+- sources/linux/drivers/edac/ti_edac.c
+- sources/linux/drivers/edac/versal_edac.c
+- sources/linux/drivers/edac/versalnet_edac.c
+- sources/linux/drivers/edac/wq.c
+- sources/linux/drivers/edac/x38_edac.c
+- sources/linux/drivers/edac/xgene_edac.c
+- sources/linux/drivers/edac/zynqmp_edac.c
+
+## Child Folders

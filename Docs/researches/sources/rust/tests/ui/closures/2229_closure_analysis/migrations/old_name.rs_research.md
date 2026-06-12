@@ -1,0 +1,28 @@
+# Research: sources/rust/tests/ui/closures/2229_closure_analysis/migrations/old_name.rs
+
+## Purpose
+Exercises RFC 2229 closure capture analysis, including disjoint field capture, pattern matching captures, migration diagnostics, borrow checking, drop order, and edition-sensitive behavior. It is a positive/pass-oriented regression test. The concrete case is `old_name.rs`, so the report should be read as coverage for that named regression or language corner case.
+The source has 9 lines and is classified as `closure-2229` based on its listed path.
+
+## Important APIs/data structures
+- Declared items include function `main`.
+- Language surfaces exercised: edition gates.
+
+## Control flow
+- `main` is the compiletest entry point and drives the relevant expressions, casts, cfg-gated items, or closure calls directly.
+
+## Dependencies
+- Detected dependency/configuration hooks: `#![allow(disjoint_capture_migration)]`.
+
+## Integration points
+- Rust compiletest discovers this file under `tests/ui` and interprets its comments as test directives and expected diagnostics.
+- The main rustc integration points are upvar capture analysis, MIR fake reads, migration lints, borrow checking, drop elaboration, and edition-specific closure behavior.
+
+## Risks
+- RFC 2229 tests are sensitive to closure capture precision, fake reads, drop order, migration lint wording, edition mode, and borrow-checker span selection.
+- Expected-error annotations couple the test to diagnostic span placement and message categorization.
+
+## Test/build signals
+- Compiletest directives present: `@ check-pass`.
+- Expected diagnostic annotations: 1; representative annotations include `^ WARN lint `disjoint_capture_migration` has been renamed`.
+- This research pass was static only; it did not execute rustc or compiletest.

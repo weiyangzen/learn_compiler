@@ -1,0 +1,118 @@
+# Folder Research: sources/llvm-project/flang-rt/lib/runtime
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 107
+- recursive_file_count: 107
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/flang-rt/lib/runtime/CMakeLists.txt
+- sources/llvm-project/flang-rt/lib/runtime/ISO_Fortran_binding.cpp
+- sources/llvm-project/flang-rt/lib/runtime/ISO_Fortran_util.h
+- sources/llvm-project/flang-rt/lib/runtime/allocatable.cpp
+- sources/llvm-project/flang-rt/lib/runtime/allocator-registry.cpp
+- sources/llvm-project/flang-rt/lib/runtime/array-constructor.cpp
+- sources/llvm-project/flang-rt/lib/runtime/array.h
+- sources/llvm-project/flang-rt/lib/runtime/assign.cpp
+- sources/llvm-project/flang-rt/lib/runtime/buffer.cpp
+- sources/llvm-project/flang-rt/lib/runtime/character.cpp
+- sources/llvm-project/flang-rt/lib/runtime/command.cpp
+- sources/llvm-project/flang-rt/lib/runtime/complex-powi.cpp
+- sources/llvm-project/flang-rt/lib/runtime/complex-reduction.c
+- sources/llvm-project/flang-rt/lib/runtime/complex-reduction.h
+- sources/llvm-project/flang-rt/lib/runtime/connection.cpp
+- sources/llvm-project/flang-rt/lib/runtime/copy.cpp
+- sources/llvm-project/flang-rt/lib/runtime/copy.h
+- sources/llvm-project/flang-rt/lib/runtime/derived-api.cpp
+- sources/llvm-project/flang-rt/lib/runtime/derived.cpp
+- sources/llvm-project/flang-rt/lib/runtime/descriptor-io.cpp
+- sources/llvm-project/flang-rt/lib/runtime/descriptor-io.h
+- sources/llvm-project/flang-rt/lib/runtime/descriptor.cpp
+- sources/llvm-project/flang-rt/lib/runtime/dot-product-complex.cpp
+- sources/llvm-project/flang-rt/lib/runtime/dot-product-integer.cpp
+- sources/llvm-project/flang-rt/lib/runtime/dot-product-real.cpp
+- sources/llvm-project/flang-rt/lib/runtime/dot-product.h
+- sources/llvm-project/flang-rt/lib/runtime/edit-input.cpp
+- sources/llvm-project/flang-rt/lib/runtime/edit-input.h
+- sources/llvm-project/flang-rt/lib/runtime/edit-output.cpp
+- sources/llvm-project/flang-rt/lib/runtime/edit-output.h
+- sources/llvm-project/flang-rt/lib/runtime/environment-default-list.h
+- sources/llvm-project/flang-rt/lib/runtime/environment.cpp
+- sources/llvm-project/flang-rt/lib/runtime/exceptions.cpp
+- sources/llvm-project/flang-rt/lib/runtime/execute.cpp
+- sources/llvm-project/flang-rt/lib/runtime/extensions.cpp
+- sources/llvm-project/flang-rt/lib/runtime/external-unit.cpp
+- sources/llvm-project/flang-rt/lib/runtime/extrema-maxloc-dim.cpp
+- sources/llvm-project/flang-rt/lib/runtime/extrema-maxloc.cpp
+- sources/llvm-project/flang-rt/lib/runtime/extrema-minloc-dim.cpp
+- sources/llvm-project/flang-rt/lib/runtime/extrema-minloc.cpp
+- sources/llvm-project/flang-rt/lib/runtime/extrema-value.cpp
+- sources/llvm-project/flang-rt/lib/runtime/extrema.h
+- sources/llvm-project/flang-rt/lib/runtime/file.cpp
+- sources/llvm-project/flang-rt/lib/runtime/findloc-dim.cpp
+- sources/llvm-project/flang-rt/lib/runtime/findloc-total.cpp
+- sources/llvm-project/flang-rt/lib/runtime/findloc.h
+- sources/llvm-project/flang-rt/lib/runtime/format.cpp
+- sources/llvm-project/flang-rt/lib/runtime/inquiry.cpp
+- sources/llvm-project/flang-rt/lib/runtime/internal-unit.cpp
+- sources/llvm-project/flang-rt/lib/runtime/io-api-common.h
+- sources/llvm-project/flang-rt/lib/runtime/io-api-gpu.cpp
+- sources/llvm-project/flang-rt/lib/runtime/io-api-gpu.h
+- sources/llvm-project/flang-rt/lib/runtime/io-api-minimal.cpp
+- sources/llvm-project/flang-rt/lib/runtime/io-api-server.cpp
+- sources/llvm-project/flang-rt/lib/runtime/io-api.cpp
+- sources/llvm-project/flang-rt/lib/runtime/io-error.cpp
+- sources/llvm-project/flang-rt/lib/runtime/io-stmt.cpp
+- sources/llvm-project/flang-rt/lib/runtime/iostat.cpp
+- sources/llvm-project/flang-rt/lib/runtime/iso_fortran_env_impl.cpp
+- sources/llvm-project/flang-rt/lib/runtime/main.cpp
+- sources/llvm-project/flang-rt/lib/runtime/matmul-complex.cpp
+- sources/llvm-project/flang-rt/lib/runtime/matmul-extypes-int16.cpp
+- sources/llvm-project/flang-rt/lib/runtime/matmul-extypes-real10.cpp
+- sources/llvm-project/flang-rt/lib/runtime/matmul-extypes-real16.cpp
+- sources/llvm-project/flang-rt/lib/runtime/matmul-integer.cpp
+- sources/llvm-project/flang-rt/lib/runtime/matmul-real.cpp
+- sources/llvm-project/flang-rt/lib/runtime/matmul-transpose-complex.cpp
+- sources/llvm-project/flang-rt/lib/runtime/matmul-transpose-extypes-int16.cpp
+- sources/llvm-project/flang-rt/lib/runtime/matmul-transpose-extypes-real10.cpp
+- sources/llvm-project/flang-rt/lib/runtime/matmul-transpose-extypes-real16.cpp
+- sources/llvm-project/flang-rt/lib/runtime/matmul-transpose-integer.cpp
+- sources/llvm-project/flang-rt/lib/runtime/matmul-transpose-real.cpp
+- sources/llvm-project/flang-rt/lib/runtime/matmul-transpose.h
+- sources/llvm-project/flang-rt/lib/runtime/matmul.h
+- sources/llvm-project/flang-rt/lib/runtime/memory.cpp
+- sources/llvm-project/flang-rt/lib/runtime/misc-intrinsic.cpp
+- sources/llvm-project/flang-rt/lib/runtime/namelist.cpp
+- sources/llvm-project/flang-rt/lib/runtime/non-tbp-dio.cpp
+- sources/llvm-project/flang-rt/lib/runtime/numeric.cpp
+- sources/llvm-project/flang-rt/lib/runtime/pointer.cpp
+- sources/llvm-project/flang-rt/lib/runtime/product.cpp
+- sources/llvm-project/flang-rt/lib/runtime/pseudo-unit.cpp
+- sources/llvm-project/flang-rt/lib/runtime/ragged.cpp
+- sources/llvm-project/flang-rt/lib/runtime/random.cpp
+- sources/llvm-project/flang-rt/lib/runtime/reduce.cpp
+- sources/llvm-project/flang-rt/lib/runtime/reduction.cpp
+- sources/llvm-project/flang-rt/lib/runtime/stack.h
+- sources/llvm-project/flang-rt/lib/runtime/stat.cpp
+- sources/llvm-project/flang-rt/lib/runtime/stl-overrides.cpp
+- sources/llvm-project/flang-rt/lib/runtime/stl-overrides.h
+- sources/llvm-project/flang-rt/lib/runtime/stop.cpp
+- sources/llvm-project/flang-rt/lib/runtime/sum.cpp
+- sources/llvm-project/flang-rt/lib/runtime/support.cpp
+- sources/llvm-project/flang-rt/lib/runtime/temporary-stack.cpp
+- sources/llvm-project/flang-rt/lib/runtime/terminator.cpp
+- sources/llvm-project/flang-rt/lib/runtime/time-intrinsic.cpp
+- sources/llvm-project/flang-rt/lib/runtime/tools.cpp
+- sources/llvm-project/flang-rt/lib/runtime/trampoline.cpp
+- sources/llvm-project/flang-rt/lib/runtime/transformational.cpp
+- sources/llvm-project/flang-rt/lib/runtime/type-code.cpp
+- sources/llvm-project/flang-rt/lib/runtime/type-info.cpp
+- sources/llvm-project/flang-rt/lib/runtime/unit-map.cpp
+- sources/llvm-project/flang-rt/lib/runtime/unit-map.h
+- sources/llvm-project/flang-rt/lib/runtime/unit.cpp
+- sources/llvm-project/flang-rt/lib/runtime/unit.h
+- sources/llvm-project/flang-rt/lib/runtime/utf.cpp
+- sources/llvm-project/flang-rt/lib/runtime/work-queue.cpp
+
+## Child Folders

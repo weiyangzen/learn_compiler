@@ -1,0 +1,110 @@
+# Folder Research: sources/linux/drivers/net/phy
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 94
+- recursive_file_count: 132
+- direct_child_folder_count: 5
+
+## Direct Files
+- sources/linux/drivers/net/phy/Kconfig
+- sources/linux/drivers/net/phy/Makefile
+- sources/linux/drivers/net/phy/adin.c
+- sources/linux/drivers/net/phy/adin1100.c
+- sources/linux/drivers/net/phy/air_en8811h.c
+- sources/linux/drivers/net/phy/amd.c
+- sources/linux/drivers/net/phy/as21xxx.c
+- sources/linux/drivers/net/phy/ax88796b.c
+- sources/linux/drivers/net/phy/ax88796b_rust.rs
+- sources/linux/drivers/net/phy/bcm-cygnus.c
+- sources/linux/drivers/net/phy/bcm-phy-lib.c
+- sources/linux/drivers/net/phy/bcm-phy-lib.h
+- sources/linux/drivers/net/phy/bcm-phy-ptp.c
+- sources/linux/drivers/net/phy/bcm54140.c
+- sources/linux/drivers/net/phy/bcm63xx.c
+- sources/linux/drivers/net/phy/bcm7xxx.c
+- sources/linux/drivers/net/phy/bcm84881.c
+- sources/linux/drivers/net/phy/bcm87xx.c
+- sources/linux/drivers/net/phy/broadcom.c
+- sources/linux/drivers/net/phy/cicada.c
+- sources/linux/drivers/net/phy/cortina.c
+- sources/linux/drivers/net/phy/davicom.c
+- sources/linux/drivers/net/phy/dp83640.c
+- sources/linux/drivers/net/phy/dp83640_reg.h
+- sources/linux/drivers/net/phy/dp83822.c
+- sources/linux/drivers/net/phy/dp83848.c
+- sources/linux/drivers/net/phy/dp83867.c
+- sources/linux/drivers/net/phy/dp83869.c
+- sources/linux/drivers/net/phy/dp83tc811.c
+- sources/linux/drivers/net/phy/dp83td510.c
+- sources/linux/drivers/net/phy/dp83tg720.c
+- sources/linux/drivers/net/phy/et1011c.c
+- sources/linux/drivers/net/phy/fixed_phy.c
+- sources/linux/drivers/net/phy/icplus.c
+- sources/linux/drivers/net/phy/intel-xway.c
+- sources/linux/drivers/net/phy/linkmode.c
+- sources/linux/drivers/net/phy/lxt.c
+- sources/linux/drivers/net/phy/marvell-88q2xxx.c
+- sources/linux/drivers/net/phy/marvell-88x2222.c
+- sources/linux/drivers/net/phy/marvell.c
+- sources/linux/drivers/net/phy/marvell10g.c
+- sources/linux/drivers/net/phy/mdio-open-alliance.h
+- sources/linux/drivers/net/phy/mdio_bus.c
+- sources/linux/drivers/net/phy/mdio_bus_provider.c
+- sources/linux/drivers/net/phy/mdio_device.c
+- sources/linux/drivers/net/phy/mdio_devres.c
+- sources/linux/drivers/net/phy/meson-gxl.c
+- sources/linux/drivers/net/phy/micrel.c
+- sources/linux/drivers/net/phy/microchip.c
+- sources/linux/drivers/net/phy/microchip_rds_ptp.c
+- sources/linux/drivers/net/phy/microchip_rds_ptp.h
+- sources/linux/drivers/net/phy/microchip_t1.c
+- sources/linux/drivers/net/phy/microchip_t1s.c
+- sources/linux/drivers/net/phy/mii_timestamper.c
+- sources/linux/drivers/net/phy/motorcomm.c
+- sources/linux/drivers/net/phy/mxl-86110.c
+- sources/linux/drivers/net/phy/mxl-gpy.c
+- sources/linux/drivers/net/phy/national.c
+- sources/linux/drivers/net/phy/ncn26000.c
+- sources/linux/drivers/net/phy/nxp-c45-tja11xx-macsec.c
+- sources/linux/drivers/net/phy/nxp-c45-tja11xx.c
+- sources/linux/drivers/net/phy/nxp-c45-tja11xx.h
+- sources/linux/drivers/net/phy/nxp-cbtx.c
+- sources/linux/drivers/net/phy/nxp-tja11xx.c
+- sources/linux/drivers/net/phy/open_alliance_helpers.c
+- sources/linux/drivers/net/phy/open_alliance_helpers.h
+- sources/linux/drivers/net/phy/phy-c45.c
+- sources/linux/drivers/net/phy/phy-caps.h
+- sources/linux/drivers/net/phy/phy-core.c
+- sources/linux/drivers/net/phy/phy.c
+- sources/linux/drivers/net/phy/phy_caps.c
+- sources/linux/drivers/net/phy/phy_device.c
+- sources/linux/drivers/net/phy/phy_led_triggers.c
+- sources/linux/drivers/net/phy/phy_link_topology.c
+- sources/linux/drivers/net/phy/phy_package.c
+- sources/linux/drivers/net/phy/phy_port.c
+- sources/linux/drivers/net/phy/phylib-internal.h
+- sources/linux/drivers/net/phy/phylib.h
+- sources/linux/drivers/net/phy/phylink.c
+- sources/linux/drivers/net/phy/qsemi.c
+- sources/linux/drivers/net/phy/qt2025.rs
+- sources/linux/drivers/net/phy/rockchip.c
+- sources/linux/drivers/net/phy/sfp-bus.c
+- sources/linux/drivers/net/phy/sfp.c
+- sources/linux/drivers/net/phy/sfp.h
+- sources/linux/drivers/net/phy/smsc.c
+- sources/linux/drivers/net/phy/ste10Xp.c
+- sources/linux/drivers/net/phy/stubs.c
+- sources/linux/drivers/net/phy/swphy.c
+- sources/linux/drivers/net/phy/swphy.h
+- sources/linux/drivers/net/phy/teranetics.c
+- sources/linux/drivers/net/phy/uPD60620.c
+- sources/linux/drivers/net/phy/vitesse.c
+- sources/linux/drivers/net/phy/xilinx_gmii2rgmii.c
+
+## Child Folders
+- aquantia
+- mediatek
+- mscc
+- qcom
+- realtek

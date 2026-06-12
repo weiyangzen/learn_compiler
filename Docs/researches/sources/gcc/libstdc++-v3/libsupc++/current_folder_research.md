@@ -1,0 +1,90 @@
+# Folder Research: sources/gcc/libstdc++-v3/libsupc++
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 79
+- recursive_file_count: 79
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/libstdc++-v3/libsupc++/Makefile.am
+- sources/gcc/libstdc++-v3/libsupc++/Makefile.in
+- sources/gcc/libstdc++-v3/libsupc++/array_type_info.cc
+- sources/gcc/libstdc++-v3/libsupc++/atexit_arm.cc
+- sources/gcc/libstdc++-v3/libsupc++/atexit_thread.cc
+- sources/gcc/libstdc++-v3/libsupc++/atomic_lockfree_defines.h
+- sources/gcc/libstdc++-v3/libsupc++/bad_alloc.cc
+- sources/gcc/libstdc++-v3/libsupc++/bad_array_length.cc
+- sources/gcc/libstdc++-v3/libsupc++/bad_array_new.cc
+- sources/gcc/libstdc++-v3/libsupc++/bad_cast.cc
+- sources/gcc/libstdc++-v3/libsupc++/bad_typeid.cc
+- sources/gcc/libstdc++-v3/libsupc++/class_type_info.cc
+- sources/gcc/libstdc++-v3/libsupc++/cxxabi.h
+- sources/gcc/libstdc++-v3/libsupc++/cxxabi_forced.h
+- sources/gcc/libstdc++-v3/libsupc++/cxxabi_init_exception.h
+- sources/gcc/libstdc++-v3/libsupc++/del_op.cc
+- sources/gcc/libstdc++-v3/libsupc++/del_opa.cc
+- sources/gcc/libstdc++-v3/libsupc++/del_opant.cc
+- sources/gcc/libstdc++-v3/libsupc++/del_opnt.cc
+- sources/gcc/libstdc++-v3/libsupc++/del_ops.cc
+- sources/gcc/libstdc++-v3/libsupc++/del_opsa.cc
+- sources/gcc/libstdc++-v3/libsupc++/del_opv.cc
+- sources/gcc/libstdc++-v3/libsupc++/del_opva.cc
+- sources/gcc/libstdc++-v3/libsupc++/del_opvant.cc
+- sources/gcc/libstdc++-v3/libsupc++/del_opvnt.cc
+- sources/gcc/libstdc++-v3/libsupc++/del_opvs.cc
+- sources/gcc/libstdc++-v3/libsupc++/del_opvsa.cc
+- sources/gcc/libstdc++-v3/libsupc++/dyncast.cc
+- sources/gcc/libstdc++-v3/libsupc++/eh_alloc.cc
+- sources/gcc/libstdc++-v3/libsupc++/eh_arm.cc
+- sources/gcc/libstdc++-v3/libsupc++/eh_atomics.h
+- sources/gcc/libstdc++-v3/libsupc++/eh_aux_runtime.cc
+- sources/gcc/libstdc++-v3/libsupc++/eh_call.cc
+- sources/gcc/libstdc++-v3/libsupc++/eh_catch.cc
+- sources/gcc/libstdc++-v3/libsupc++/eh_exception.cc
+- sources/gcc/libstdc++-v3/libsupc++/eh_globals.cc
+- sources/gcc/libstdc++-v3/libsupc++/eh_personality.cc
+- sources/gcc/libstdc++-v3/libsupc++/eh_ptr.cc
+- sources/gcc/libstdc++-v3/libsupc++/eh_term_handler.cc
+- sources/gcc/libstdc++-v3/libsupc++/eh_term_handler.h
+- sources/gcc/libstdc++-v3/libsupc++/eh_terminate.cc
+- sources/gcc/libstdc++-v3/libsupc++/eh_throw.cc
+- sources/gcc/libstdc++-v3/libsupc++/eh_tm.cc
+- sources/gcc/libstdc++-v3/libsupc++/eh_type.cc
+- sources/gcc/libstdc++-v3/libsupc++/eh_unex_handler.cc
+- sources/gcc/libstdc++-v3/libsupc++/enum_type_info.cc
+- sources/gcc/libstdc++-v3/libsupc++/exception.h
+- sources/gcc/libstdc++-v3/libsupc++/exception_defines.h
+- sources/gcc/libstdc++-v3/libsupc++/exception_ptr.h
+- sources/gcc/libstdc++-v3/libsupc++/function_type_info.cc
+- sources/gcc/libstdc++-v3/libsupc++/fundamental_type_info.cc
+- sources/gcc/libstdc++-v3/libsupc++/guard.cc
+- sources/gcc/libstdc++-v3/libsupc++/guard_error.cc
+- sources/gcc/libstdc++-v3/libsupc++/hash_bytes.cc
+- sources/gcc/libstdc++-v3/libsupc++/hash_bytes.h
+- sources/gcc/libstdc++-v3/libsupc++/nested_exception.cc
+- sources/gcc/libstdc++-v3/libsupc++/nested_exception.h
+- sources/gcc/libstdc++-v3/libsupc++/new_handler.cc
+- sources/gcc/libstdc++-v3/libsupc++/new_op.cc
+- sources/gcc/libstdc++-v3/libsupc++/new_opa.cc
+- sources/gcc/libstdc++-v3/libsupc++/new_opant.cc
+- sources/gcc/libstdc++-v3/libsupc++/new_opnt.cc
+- sources/gcc/libstdc++-v3/libsupc++/new_opv.cc
+- sources/gcc/libstdc++-v3/libsupc++/new_opva.cc
+- sources/gcc/libstdc++-v3/libsupc++/new_opvant.cc
+- sources/gcc/libstdc++-v3/libsupc++/new_opvnt.cc
+- sources/gcc/libstdc++-v3/libsupc++/pbase_type_info.cc
+- sources/gcc/libstdc++-v3/libsupc++/pmem_type_info.cc
+- sources/gcc/libstdc++-v3/libsupc++/pointer_type_info.cc
+- sources/gcc/libstdc++-v3/libsupc++/pure.cc
+- sources/gcc/libstdc++-v3/libsupc++/si_class_type_info.cc
+- sources/gcc/libstdc++-v3/libsupc++/tinfo.cc
+- sources/gcc/libstdc++-v3/libsupc++/tinfo.h
+- sources/gcc/libstdc++-v3/libsupc++/tinfo2.cc
+- sources/gcc/libstdc++-v3/libsupc++/unwind-cxx.h
+- sources/gcc/libstdc++-v3/libsupc++/vec.cc
+- sources/gcc/libstdc++-v3/libsupc++/vmi_class_type_info.cc
+- sources/gcc/libstdc++-v3/libsupc++/vterminate.cc
+- sources/gcc/libstdc++-v3/libsupc++/vtv_stubs.cc
+
+## Child Folders

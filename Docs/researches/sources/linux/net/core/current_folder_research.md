@@ -1,0 +1,86 @@
+# Folder Research: sources/linux/net/core
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 75
+- recursive_file_count: 75
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/net/core/Makefile
+- sources/linux/net/core/bpf_sk_storage.c
+- sources/linux/net/core/datagram.c
+- sources/linux/net/core/dev.c
+- sources/linux/net/core/dev.h
+- sources/linux/net/core/dev_addr_lists.c
+- sources/linux/net/core/dev_addr_lists_test.c
+- sources/linux/net/core/dev_api.c
+- sources/linux/net/core/dev_ioctl.c
+- sources/linux/net/core/devmem.c
+- sources/linux/net/core/devmem.h
+- sources/linux/net/core/drop_monitor.c
+- sources/linux/net/core/dst.c
+- sources/linux/net/core/dst_cache.c
+- sources/linux/net/core/failover.c
+- sources/linux/net/core/fib_notifier.c
+- sources/linux/net/core/fib_rules.c
+- sources/linux/net/core/filter.c
+- sources/linux/net/core/flow_dissector.c
+- sources/linux/net/core/flow_offload.c
+- sources/linux/net/core/gen_estimator.c
+- sources/linux/net/core/gen_stats.c
+- sources/linux/net/core/gro.c
+- sources/linux/net/core/gro_cells.c
+- sources/linux/net/core/gso.c
+- sources/linux/net/core/hotdata.c
+- sources/linux/net/core/hwbm.c
+- sources/linux/net/core/ieee8021q_helpers.c
+- sources/linux/net/core/link_watch.c
+- sources/linux/net/core/lock_debug.c
+- sources/linux/net/core/lwt_bpf.c
+- sources/linux/net/core/lwtunnel.c
+- sources/linux/net/core/mp_dmabuf_devmem.h
+- sources/linux/net/core/neighbour.c
+- sources/linux/net/core/net-procfs.c
+- sources/linux/net/core/net-sysfs.c
+- sources/linux/net/core/net-sysfs.h
+- sources/linux/net/core/net-traces.c
+- sources/linux/net/core/net_namespace.c
+- sources/linux/net/core/net_test.c
+- sources/linux/net/core/netclassid_cgroup.c
+- sources/linux/net/core/netdev-genl-gen.c
+- sources/linux/net/core/netdev-genl-gen.h
+- sources/linux/net/core/netdev-genl.c
+- sources/linux/net/core/netdev_config.c
+- sources/linux/net/core/netdev_queues.c
+- sources/linux/net/core/netdev_rx_queue.c
+- sources/linux/net/core/netevent.c
+- sources/linux/net/core/netmem_priv.h
+- sources/linux/net/core/netpoll.c
+- sources/linux/net/core/netprio_cgroup.c
+- sources/linux/net/core/of_net.c
+- sources/linux/net/core/page_pool.c
+- sources/linux/net/core/page_pool_priv.h
+- sources/linux/net/core/page_pool_user.c
+- sources/linux/net/core/pktgen.c
+- sources/linux/net/core/ptp_classifier.c
+- sources/linux/net/core/rtnetlink.c
+- sources/linux/net/core/scm.c
+- sources/linux/net/core/secure_seq.c
+- sources/linux/net/core/selftests.c
+- sources/linux/net/core/skb_fault_injection.c
+- sources/linux/net/core/skbuff.c
+- sources/linux/net/core/skmsg.c
+- sources/linux/net/core/sock.c
+- sources/linux/net/core/sock_destructor.h
+- sources/linux/net/core/sock_diag.c
+- sources/linux/net/core/sock_map.c
+- sources/linux/net/core/sock_reuseport.c
+- sources/linux/net/core/stream.c
+- sources/linux/net/core/sysctl_net_core.c
+- sources/linux/net/core/timestamping.c
+- sources/linux/net/core/tso.c
+- sources/linux/net/core/utils.c
+- sources/linux/net/core/xdp.c
+
+## Child Folders

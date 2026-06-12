@@ -1,0 +1,105 @@
+# Folder Research: sources/rust/tests/codegen-llvm/issues
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 94
+- recursive_file_count: 94
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/rust/tests/codegen-llvm/issues/and-masked-comparison-131162.rs
+- sources/rust/tests/codegen-llvm/issues/assert-for-loop-bounds-check-71997.rs
+- sources/rust/tests/codegen-llvm/issues/cows-dont-have-branches-117763.rs
+- sources/rust/tests/codegen-llvm/issues/elided-division-by-zero-check-74917.rs
+- sources/rust/tests/codegen-llvm/issues/for-loop-inner-assert-91109.rs
+- sources/rust/tests/codegen-llvm/issues/issue-101048.rs
+- sources/rust/tests/codegen-llvm/issues/issue-101082.rs
+- sources/rust/tests/codegen-llvm/issues/issue-101814.rs
+- sources/rust/tests/codegen-llvm/issues/issue-103132.rs
+- sources/rust/tests/codegen-llvm/issues/issue-103285-ptr-addr-overflow-check.rs
+- sources/rust/tests/codegen-llvm/issues/issue-103327.rs
+- sources/rust/tests/codegen-llvm/issues/issue-103840.rs
+- sources/rust/tests/codegen-llvm/issues/issue-105386-ub-in-debuginfo.rs
+- sources/rust/tests/codegen-llvm/issues/issue-106369.rs
+- sources/rust/tests/codegen-llvm/issues/issue-107681-unwrap_unchecked.rs
+- sources/rust/tests/codegen-llvm/issues/issue-108395-branchy-bool-match.rs
+- sources/rust/tests/codegen-llvm/issues/issue-109328-split_first.rs
+- sources/rust/tests/codegen-llvm/issues/issue-110797-enum-jump-same.rs
+- sources/rust/tests/codegen-llvm/issues/issue-111603.rs
+- sources/rust/tests/codegen-llvm/issues/issue-112509-slice-get-andthen-get.rs
+- sources/rust/tests/codegen-llvm/issues/issue-113757-bounds-check-after-cmp-max.rs
+- sources/rust/tests/codegen-llvm/issues/issue-114312.rs
+- sources/rust/tests/codegen-llvm/issues/issue-114532.rs
+- sources/rust/tests/codegen-llvm/issues/issue-115385-llvm-jump-threading.rs
+- sources/rust/tests/codegen-llvm/issues/issue-116878.rs
+- sources/rust/tests/codegen-llvm/issues/issue-118306.rs
+- sources/rust/tests/codegen-llvm/issues/issue-118392.rs
+- sources/rust/tests/codegen-llvm/issues/issue-119422.rs
+- sources/rust/tests/codegen-llvm/issues/issue-121719-common-field-offset.rs
+- sources/rust/tests/codegen-llvm/issues/issue-122600-ptr-discriminant-update.rs
+- sources/rust/tests/codegen-llvm/issues/issue-122734-match-eq.rs
+- sources/rust/tests/codegen-llvm/issues/issue-123712-str-to-lower-autovectorization.rs
+- sources/rust/tests/codegen-llvm/issues/issue-126585.rs
+- sources/rust/tests/codegen-llvm/issues/issue-129795.rs
+- sources/rust/tests/codegen-llvm/issues/issue-13018.rs
+- sources/rust/tests/codegen-llvm/issues/issue-136329-optnone-noinline.rs
+- sources/rust/tests/codegen-llvm/issues/issue-138497-nonzero-remove-trailing-zeroes.rs
+- sources/rust/tests/codegen-llvm/issues/issue-141649.rs
+- sources/rust/tests/codegen-llvm/issues/issue-144329-niched-option-check.rs
+- sources/rust/tests/codegen-llvm/issues/issue-15953.rs
+- sources/rust/tests/codegen-llvm/issues/issue-27130.rs
+- sources/rust/tests/codegen-llvm/issues/issue-32031.rs
+- sources/rust/tests/codegen-llvm/issues/issue-32364.rs
+- sources/rust/tests/codegen-llvm/issues/issue-34634.rs
+- sources/rust/tests/codegen-llvm/issues/issue-34947-pow-i32.rs
+- sources/rust/tests/codegen-llvm/issues/issue-36010-some-box-is_some.rs
+- sources/rust/tests/codegen-llvm/issues/issue-37945.rs
+- sources/rust/tests/codegen-llvm/issues/issue-45222.rs
+- sources/rust/tests/codegen-llvm/issues/issue-45466.rs
+- sources/rust/tests/codegen-llvm/issues/issue-45964-bounds-check-slice-pos.rs
+- sources/rust/tests/codegen-llvm/issues/issue-47278.rs
+- sources/rust/tests/codegen-llvm/issues/issue-47442.rs
+- sources/rust/tests/codegen-llvm/issues/issue-56267-2.rs
+- sources/rust/tests/codegen-llvm/issues/issue-56267.rs
+- sources/rust/tests/codegen-llvm/issues/issue-56927.rs
+- sources/rust/tests/codegen-llvm/issues/issue-58881.rs
+- sources/rust/tests/codegen-llvm/issues/issue-59352.rs
+- sources/rust/tests/codegen-llvm/issues/issue-64219-fn-ptr-call-returning-never-is-noreturn.rs
+- sources/rust/tests/codegen-llvm/issues/issue-68667-unwrap-combinators.rs
+- sources/rust/tests/codegen-llvm/issues/issue-69101-bounds-check.rs
+- sources/rust/tests/codegen-llvm/issues/issue-73031.rs
+- sources/rust/tests/codegen-llvm/issues/issue-73258.rs
+- sources/rust/tests/codegen-llvm/issues/issue-73338-effecient-cmp.rs
+- sources/rust/tests/codegen-llvm/issues/issue-73396-bounds-check-after-position.rs
+- sources/rust/tests/codegen-llvm/issues/issue-73827-bounds-check-index-in-subexpr.rs
+- sources/rust/tests/codegen-llvm/issues/issue-74938-array-split-at.rs
+- sources/rust/tests/codegen-llvm/issues/issue-75525-bounds-checks.rs
+- sources/rust/tests/codegen-llvm/issues/issue-75546.rs
+- sources/rust/tests/codegen-llvm/issues/issue-75659.rs
+- sources/rust/tests/codegen-llvm/issues/issue-75978.rs
+- sources/rust/tests/codegen-llvm/issues/issue-77812.rs
+- sources/rust/tests/codegen-llvm/issues/issue-84268.rs
+- sources/rust/tests/codegen-llvm/issues/issue-85872-multiple-reverse.rs
+- sources/rust/tests/codegen-llvm/issues/issue-86106.rs
+- sources/rust/tests/codegen-llvm/issues/issue-86109-eliminate-div-by-zero-check.rs
+- sources/rust/tests/codegen-llvm/issues/issue-93036-assert-index.rs
+- sources/rust/tests/codegen-llvm/issues/issue-96274.rs
+- sources/rust/tests/codegen-llvm/issues/issue-96497-slice-size-nowrap.rs
+- sources/rust/tests/codegen-llvm/issues/issue-98294-get-mut-copy-from-slice-opt.rs
+- sources/rust/tests/codegen-llvm/issues/issue-98678-async.rs
+- sources/rust/tests/codegen-llvm/issues/issue-98678-closure-coroutine.rs
+- sources/rust/tests/codegen-llvm/issues/issue-98678-enum.rs
+- sources/rust/tests/codegen-llvm/issues/issue-98678-struct-union.rs
+- sources/rust/tests/codegen-llvm/issues/issue-99960.rs
+- sources/rust/tests/codegen-llvm/issues/iter-max-no-unwrap-failed-129583.rs
+- sources/rust/tests/codegen-llvm/issues/looping-over-ne-bytes-133528.rs
+- sources/rust/tests/codegen-llvm/issues/matches-logical-or-141497.rs
+- sources/rust/tests/codegen-llvm/issues/multiple-option-or-permutations.rs
+- sources/rust/tests/codegen-llvm/issues/no-bounds-check-after-assert-110971.rs
+- sources/rust/tests/codegen-llvm/issues/no-panic-for-pop-after-assert-71257.rs
+- sources/rust/tests/codegen-llvm/issues/num-is-digit-to-digit-59352.rs
+- sources/rust/tests/codegen-llvm/issues/saturating-sub-index-139759.rs
+- sources/rust/tests/codegen-llvm/issues/slice-index-bounds-check-80075.rs
+- sources/rust/tests/codegen-llvm/issues/str-to-string-128690.rs
+
+## Child Folders

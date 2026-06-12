@@ -1,0 +1,91 @@
+# Folder Research: sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 79
+- recursive_file_count: 115
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/anonymous-namespace-in-header.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/confusable-identifiers.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/const-correctness-allowed-types.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/const-correctness-cxx17.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/const-correctness-parameters-header.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/const-correctness-parameters.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/const-correctness-pointer-as-pointers-values.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/const-correctness-pointer-as-pointers.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/const-correctness-pointer-as-values.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/const-correctness-templates.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/const-correctness-transform-pointer-as-values.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/const-correctness-transform-values.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/const-correctness-unaligned.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/const-correctness-values-before-cxx23.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/const-correctness-values.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/const-correctness-wrong-config.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/coroutine-hostile-raii.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/definitions-in-headers-1z.hpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/definitions-in-headers.hpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/explicit-constructor-cxx20.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/explicit-constructor.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/header-include-cycle.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/header-include-cycle.self.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/include-cleaner-wrong-config.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/include-cleaner.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/misleading-bidirectional.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/misleading-identifier.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/misplaced-const-cxx17.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/misplaced-const.c
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/misplaced-const.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/multiple-inheritance.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/new-delete-overloads-sized-dealloc.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/new-delete-overloads.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/no-recursion.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/non-copyable-objects.c
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/non-copyable-objects.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/non-private-member-variables-in-classes.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/override-with-different-visibility-ignore.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/override-with-different-visibility-options.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/override-with-different-visibility.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/predictable-rand.c
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/predictable-rand.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/redundant-expression-2.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/redundant-expression-cxx20.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/redundant-expression.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/static-assert.c
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/static-assert.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/static-initialization-cycle.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/throw-by-value-catch-by-reference-options.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/throw-by-value-catch-by-reference.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/unconventional-assign-operator-cxx17.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/unconventional-assign-operator-cxx23.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/unconventional-assign-operator-precxx11.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/unconventional-assign-operator.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/uniqueptr-reset-release.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/unused-alias-decls.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/unused-invalid-parameter.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/unused-parameters-macro.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/unused-parameters-strict.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/unused-parameters-virtual.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/unused-parameters.c
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/unused-parameters.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/unused-using-decls-cxx17.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/unused-using-decls-errors.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/unused-using-decls-module.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/unused-using-decls.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/unused-using-decls.hpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/use-anonymous-namespace.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/use-internal-linkage-consteval.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/use-internal-linkage-fix-mode-none.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/use-internal-linkage-func.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/use-internal-linkage-macro.hpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/use-internal-linkage-module-implementation.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/use-internal-linkage-module-partition.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/use-internal-linkage-module.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/use-internal-linkage-type.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/use-internal-linkage-var.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/use-internal-linkage-wrong-config.cpp
+- sources/llvm-project/clang-tools-extra/test/clang-tidy/checkers/misc/use-internal-linkage.c
+
+## Child Folders
+- Inputs

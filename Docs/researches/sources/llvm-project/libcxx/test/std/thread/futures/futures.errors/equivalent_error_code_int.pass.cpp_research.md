@@ -1,0 +1,22 @@
+# Research: sources/llvm-project/libcxx/test/std/thread/futures/futures.errors/equivalent_error_code_int.pass.cpp
+
+## Purpose
+This file documents and tests the `<future>` error category and conversions between `future_errc`, `error_code`, and `error_condition`. It is part of the libc++ standards conformance surface for `sources/llvm-project/libcxx/test/std/thread/futures/futures.errors` and narrows coverage to the behavior implied by `equivalent_error_code_int.pass.cpp`.
+
+## Important APIs/Data Structures
+Important APIs and operations: `std::future`, `std::future_category`. Local test scaffolding/data structures: `main`. Representative checked expressions include `assert(e_cat.equivalent(std::error_code(5, e_cat), 5))`, `assert(!e_cat.equivalent(std::error_code(5, e_cat), 6))`.
+
+## Control Flow
+The runtime path enters `main`, constructs the library object under test, drives a small set of deterministic operations, and validates the resulting values with assertions. Local helper entities include `main`, which factor repeated cases or provide callable/test objects.
+
+## Dependencies
+Standard headers: `<future>`, `<cassert>`. libc++ test support: `test_macros.h`. Lit annotations constrain where it runs: `// UNSUPPORTED: no-threads`.
+
+## Integration Points
+Integrated into the libc++ standard-library conformance suite at its standard-clause path, so the lit test runner maps it to the corresponding C++ standard wording area. Acts as a runtime pass test whose process exit status reflects assertion success.
+
+## Risks
+Lit feature annotations are part of the correctness boundary; changing them can accidentally run the test on unsupported dialects, platforms, or library modes. Future shared-state lifetime is easy to regress: moved-from validity, broken-promise propagation, double retrieval, and readiness at thread exit need distinct handling.
+
+## Test/Build Signals
+Test type: runtime pass test. Signals: 2 runtime `assert` checks. Relevant lit lines: `// UNSUPPORTED: no-threads`.

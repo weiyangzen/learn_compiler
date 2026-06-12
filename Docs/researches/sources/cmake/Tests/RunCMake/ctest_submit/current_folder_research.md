@@ -1,0 +1,87 @@
+# Folder Research: sources/cmake/Tests/RunCMake/ctest_submit
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 76
+- recursive_file_count: 76
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/ctest_submit/BadArg-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/BadArg-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/BadFILES-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/BadFILES-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/BadPARTS-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/BadPARTS-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashSubmitHeaders-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashSubmitHeaders-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashSubmitHeaders-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashSubmitQuiet-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashSubmitQuiet-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashSubmitQuiet-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashSubmitVerbose-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashSubmitVerbose-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashSubmitVerbose-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashUploadFILES-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashUploadFILES-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashUploadFTP-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashUploadFTP-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashUploadHeaders-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashUploadHeaders-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashUploadHeaders-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashUploadMissingFile-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashUploadMissingFile-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashUploadNone-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashUploadNone-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashUploadPARTS-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashUploadPARTS-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashUploadRetry-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashUploadRetry-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/CDashUploadRetry-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FILESNoBuildId-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FILESNoBuildId-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FILESNoBuildId-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVerify-OFF-cmake-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVerify-OFF-cmake-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVerify-OFF-cmake-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVerify-OFF-env-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVerify-OFF-env-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVerify-OFF-env-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVerify-OFF-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVerify-OFF-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVerify-OFF-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVerify-ON-cmake-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVerify-ON-cmake-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVerify-ON-cmake-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVerify-ON-env-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVerify-ON-env-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVerify-ON-env-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVerify-ON-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVerify-ON-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVerify-ON-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVersion-1.1-cmake-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVersion-1.1-cmake-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVersion-1.1-cmake-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVersion-1.1-env-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVersion-1.1-env-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVersion-1.1-env-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVersion-1.1-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVersion-1.1-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-TLSVersion-1.1-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-http-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-http-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-http-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-https-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-https-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/FailDrop-https-stdout.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/PARTSCDashUpload-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/PARTSCDashUpload-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/PARTSCDashUploadType-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/PARTSCDashUploadType-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/PARTSDone-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/PARTSDone-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/RepeatRETURN_VALUE-result.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/RepeatRETURN_VALUE-stderr.txt
+- sources/cmake/Tests/RunCMake/ctest_submit/RunCMakeTest.cmake
+
+## Child Folders

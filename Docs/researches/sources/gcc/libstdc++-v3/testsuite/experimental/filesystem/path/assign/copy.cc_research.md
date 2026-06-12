@@ -1,0 +1,28 @@
+# Research: sources/gcc/libstdc++-v3/testsuite/experimental/filesystem/path/assign/copy.cc
+
+## Purpose
+- Checks copy assignment and related path object assignment behavior.
+
+## Important APIs/Data Structures
+- Filesystem TS APIs: path
+- Testsuite helpers: compare_paths, test_paths
+- Test functions: test01, test02, main
+
+## Control Flow
+- `main` drives the scenario by calling test01, test02 in sequence.
+
+## Dependencies
+- Direct includes: <experimental/filesystem>, <testsuite_fs.h>
+- DejaGnu directives: // { dg-options "-DUSE_FILESYSTEM_TS -lstdc++fs" }; // { dg-do run { target c++11 } }; // { dg-require-filesystem-ts "" }
+- Link/runtime dependency: most filesystem TS tests add `-lstdc++fs`, require `USE_FILESYSTEM_TS`, and depend on host filesystem semantics through `testsuite_fs.h`.
+
+## Integration Points
+- Integrated through the libstdc++ DejaGnu testsuite: directives in the source decide whether the file is compiled, run, or only preprocessed.
+- The file sits on the boundary between libstdc++'s filesystem TS wrappers and the host operating system, so it validates both library mapping and OS-facing behavior.
+
+## Risks
+- Filesystem behavior is host-sensitive: permissions, symlinks, rename semantics, timestamps, and directory iteration can vary across targets and require XFAILs or target guards.
+
+## Test/Build Signals
+- Primary harness mode: `run`.
+- Build/target gates: // { dg-options "-DUSE_FILESYSTEM_TS -lstdc++fs" }; // { dg-do run { target c++11 } }; // { dg-require-filesystem-ts "" }

@@ -1,0 +1,22 @@
+# Research: sources/uclibc-ng/libpthread/nptl/sysdeps/unix/sysv/linux/x86_64/compat-timer.h
+
+## Purpose
+Implements POSIX timer support file `compat-timer.h`, bridging user `timer_t` objects to kernel timers and SIGEV_THREAD helper behavior where needed.
+
+## Important APIs/Data Structures
+Exposes/implements no standalone runtime symbol. Key macros/constants include `OLD_TIMER_MAX`. Important data structures include `struct timer`, kernel timer IDs, `struct sigevent`, `pthread_attr_t`, and the active SIGEV_THREAD timer list.
+
+## Control Flow
+The timer files prefer kernel POSIX timer syscalls when available, cache ENOSYS fallback state, wrap kernel IDs in `struct timer`, and for `SIGEV_THREAD` coordinate with a helper thread and active timer list.
+
+## Dependencies
+Includes `<signal.h>`, `<time.h>`, `<sys/types.h>`. Defines or overrides `OLD_TIMER_MAX`. Depends on `kernel-posix-timers.h`, `pthreadP.h`, signal definitions, and optional kernel feature macros.
+
+## Integration Points
+Integrates with librt/libpthread timer APIs, the helper thread in `timer_routines.c`, and kernel timer syscalls or compatibility fallbacks.
+
+## Risks
+Timer behavior crosses kernel support probing, user-level fallback, signal delivery, helper-thread lifecycle, and time64 selection; races around delete versus helper dispatch are especially sensitive.
+
+## Test/Build Signals
+Runtime signals should cover kernel timer syscalls, ENOSYS fallback if supported, SIGEV_SIGNAL, SIGEV_THREAD, timer delete races, overrun/gettime/settime, and time64 builds.

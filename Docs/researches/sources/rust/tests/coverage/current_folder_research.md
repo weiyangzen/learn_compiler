@@ -1,0 +1,94 @@
+# Folder Research: sources/rust/tests/coverage
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 78
+- recursive_file_count: 106
+- direct_child_folder_count: 5
+
+## Direct Files
+- sources/rust/tests/coverage/abort.rs
+- sources/rust/tests/coverage/assert-ne.rs
+- sources/rust/tests/coverage/assert.rs
+- sources/rust/tests/coverage/assert_not.rs
+- sources/rust/tests/coverage/async.rs
+- sources/rust/tests/coverage/async2.rs
+- sources/rust/tests/coverage/async_block.rs
+- sources/rust/tests/coverage/async_closure.rs
+- sources/rust/tests/coverage/auto-derived.rs
+- sources/rust/tests/coverage/await_ready.rs
+- sources/rust/tests/coverage/bad_counter_ids.rs
+- sources/rust/tests/coverage/bench.rs
+- sources/rust/tests/coverage/closure.rs
+- sources/rust/tests/coverage/closure_bug.rs
+- sources/rust/tests/coverage/closure_macro.rs
+- sources/rust/tests/coverage/closure_macro_async.rs
+- sources/rust/tests/coverage/closure_unit_return.rs
+- sources/rust/tests/coverage/color.rs
+- sources/rust/tests/coverage/conditions.rs
+- sources/rust/tests/coverage/continue.rs
+- sources/rust/tests/coverage/coroutine.rs
+- sources/rust/tests/coverage/coverage_attr_closure.rs
+- sources/rust/tests/coverage/dead_code.rs
+- sources/rust/tests/coverage/discard-all-issue-133606.rs
+- sources/rust/tests/coverage/drop_trait.rs
+- sources/rust/tests/coverage/fn_sig_into_try.rs
+- sources/rust/tests/coverage/generic-unused-impl.rs
+- sources/rust/tests/coverage/generics.rs
+- sources/rust/tests/coverage/holes.rs
+- sources/rust/tests/coverage/if.rs
+- sources/rust/tests/coverage/if_else.rs
+- sources/rust/tests/coverage/if_not.rs
+- sources/rust/tests/coverage/ignore_map.rs
+- sources/rust/tests/coverage/ignore_run.rs
+- sources/rust/tests/coverage/inline-dead.rs
+- sources/rust/tests/coverage/inline.rs
+- sources/rust/tests/coverage/inline_mixed.rs
+- sources/rust/tests/coverage/inner_items.rs
+- sources/rust/tests/coverage/issue-83601.rs
+- sources/rust/tests/coverage/issue-84561.rs
+- sources/rust/tests/coverage/issue-85461.rs
+- sources/rust/tests/coverage/issue-93054.rs
+- sources/rust/tests/coverage/lazy_boolean.rs
+- sources/rust/tests/coverage/let_else_loop.rs
+- sources/rust/tests/coverage/long_and_wide.rs
+- sources/rust/tests/coverage/loop-break.rs
+- sources/rust/tests/coverage/loop_break_value.rs
+- sources/rust/tests/coverage/loops_branches.rs
+- sources/rust/tests/coverage/macro_in_closure.rs
+- sources/rust/tests/coverage/macro_name_span.rs
+- sources/rust/tests/coverage/match_or_pattern.rs
+- sources/rust/tests/coverage/nested_loops.rs
+- sources/rust/tests/coverage/no-core.rs
+- sources/rust/tests/coverage/no_cov_crate.rs
+- sources/rust/tests/coverage/no_spans.rs
+- sources/rust/tests/coverage/no_spans_if_not.rs
+- sources/rust/tests/coverage/overflow.rs
+- sources/rust/tests/coverage/panic_unwind.rs
+- sources/rust/tests/coverage/partial_eq.rs
+- sources/rust/tests/coverage/remap-path-prefix.rs
+- sources/rust/tests/coverage/rustfmt-skip.rs
+- sources/rust/tests/coverage/simple_loop.rs
+- sources/rust/tests/coverage/simple_match.rs
+- sources/rust/tests/coverage/sort_groups.rs
+- sources/rust/tests/coverage/test_harness.rs
+- sources/rust/tests/coverage/tight_inf_loop.rs
+- sources/rust/tests/coverage/trivial.rs
+- sources/rust/tests/coverage/try-in-macro.rs
+- sources/rust/tests/coverage/try_error_result.rs
+- sources/rust/tests/coverage/unicode.rs
+- sources/rust/tests/coverage/unreachable.rs
+- sources/rust/tests/coverage/unused.rs
+- sources/rust/tests/coverage/unused_mod.rs
+- sources/rust/tests/coverage/uses_crate.rs
+- sources/rust/tests/coverage/uses_inline_crate.rs
+- sources/rust/tests/coverage/while.rs
+- sources/rust/tests/coverage/while_early_ret.rs
+- sources/rust/tests/coverage/yield.rs
+
+## Child Folders
+- attr
+- auxiliary
+- branch
+- condition
+- macros

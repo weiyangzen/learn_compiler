@@ -1,0 +1,111 @@
+# Folder Research: sources/llvm-project/compiler-rt/test/hwasan/TestCases
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 98
+- recursive_file_count: 114
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/abort-message-android.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/allocator_returns_null.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/bcmp.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/build-ids.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/cfi.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/check-interface.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/custom-memmove.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/deep-recursion.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/double-free.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/enable-disable.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/exported-tagged-global.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/global-with-reduction.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/global.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/globals-wrap-tag.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/halt-on-error.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/heap-buffer-overflow-into.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/heap-buffer-overflow.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/hwasan-print-shadow.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/hwasan_symbolize.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/hwasan_symbolize_stack_overflow.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/hwasan_symbolize_stack_uas.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/libc_thread_freeres.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/longjmp-out-of-range.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/longjmp-setjmp-interception.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/longjmp.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/lto.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/malloc-align.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/malloc-test.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/malloc_bisect.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/malloc_fill.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/many-threads-uaf.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/mem-intrinsics-zero-size.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/mem-intrinsics.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/memcmp.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/memcpy.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/memmove.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/memset-recover.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/memset.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/munmap.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/musttail.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/new-test.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/override-new-delete.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/preinit_array.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/print-memory-usage.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/print-module-map.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/pthread_create.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/pthread_exit.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/realloc-after-free.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/realloc-test.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/register-dump-no-fp.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/register-dump-read.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/report-unmapped.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/rich-stack.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/sanitizer_malloc.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/secondary-tag-zero.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/set-error-report-callback.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/short-granule-and-match-all-tag.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/short-granule-disabled.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/sizes.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/stack-history-length.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/stack-oob.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/stack-overflow.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/stack-uar-dynamic.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/stack-uar-realign.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/stack-uar.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/stack-uas.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/stack-underflow.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/strip_path_prefix.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/tag-mismatch-border-address.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/tag-ptr.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/tag_in_free.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/tag_mask_smoke.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/tail-magic.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/test_shadow.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/thread-uaf.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/try-catch.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/uaf_with_rb_distance.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/use-after-free-and-overflow.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/use-after-free.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/use-after-scope-capture.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/use-after-scope-dtor-order.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/use-after-scope-goto.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/use-after-scope-if.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/use-after-scope-inlined.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/use-after-scope-loop-bug.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/use-after-scope-loop-removed.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/use-after-scope-loop.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/use-after-scope-nobug.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/use-after-scope-setjmp.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/use-after-scope-temp.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/use-after-scope-temp2.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/use-after-scope-types.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/use-after-scope.cpp
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/verbose_threads.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/wild-free-close.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/wild-free-realloc.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/wild-free-shadow.c
+- sources/llvm-project/compiler-rt/test/hwasan/TestCases/wild-free.c
+
+## Child Folders
+- Linux
+- Posix

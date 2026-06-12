@@ -1,0 +1,22 @@
+# Research: sources/rust/src/tools/rustfmt/tests/source/issue-2025.rs
+
+## Purpose
+Regression fixture for a historical rustfmt issue, retaining the source pattern that previously exposed parser or formatting instability.
+
+## Important APIs/Data Structures
+Declared Rust items: `fn foo`. Fixture metrics: 8 lines, 1 comment/doc lines, 0 macro-call occurrences detected.
+
+## Control Flow
+named functions include `foo`; conditional or loop syntax exercises block layout.
+
+## Dependencies
+no explicit external dependency is present beyond Rust syntax and rustfmt fixture harness expectations.
+
+## Integration Points
+Integrated by the rustfmt test corpus as source fixture `issue-2025.rs`.
+
+## Risks
+regression intent may be implicit in the filename, so simplification can remove the bug trigger; comment placement and exact text are often the assertion surface; macro syntax may be deliberately unusual and should not be refactored casually.
+
+## Test/Build Signals
+This file is a rustfmt source fixture; its primary build signal is successful parsing/formatting and comparison against the corresponding expected target output.

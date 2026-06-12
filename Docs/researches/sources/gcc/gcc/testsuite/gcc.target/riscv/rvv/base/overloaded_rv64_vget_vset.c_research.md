@@ -1,0 +1,25 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/base/overloaded_rv64_vget_vset.c
+
+## Purpose
+This is a compile-only RV64 wrapper around shared overloaded intrinsic helpers. The source exists to validate the same overload resolution and code-generation properties as the RV32 variant, but under LP64/RV64 target settings. It includes overloaded_vget_vset.h as its only direct dependency surface.
+
+## Important APIs and Data Structures
+- The file has no independent runtime API; its effective interface is the translation unit plus DejaGnu directives.
+
+## Control Flow
+- Control flow is straight-line: the file mostly defines wrappers or a minimal function body so codegen can be checked deterministically.
+
+## Dependencies
+- Direct includes: `overloaded_vget_vset.h`.
+- Local helper headers are semantically required because they provide the intrinsic wrapper definitions that this translation unit validates.
+
+## Integration Points
+- Primary integration point: the GCC RISC-V RVV intrinsic front end, which must parse the source types and builtins under the `dg-options` target profile.
+- The file integrates with DejaGnu post-processing through assembler regexes such as `vmv1r.v\s+v[0-9]+,\s*v[0-9]+`.
+
+## Risks
+- Risk: assembler regexes are brittle. Equivalent instruction selection, changed formatting, or benign extra setup can cause a failure without a user-visible regression.
+
+## Test and Build Signals
+- Target/build options: `-march=rv64gcv_zvfh -mabi=lp64 -O3`.
+- Assembler post-check coverage: scan-assembler-times=1.

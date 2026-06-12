@@ -1,0 +1,97 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.dg/ubsan
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 86
+- recursive_file_count: 86
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/bitint-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/bitint-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/bitint-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/bitint-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/bounds-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/bounds-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/bounds-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/bounds-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/bounds-4a.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/bounds-4b.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/bounds-4c.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/bounds-4d.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/builtin-stdc-rotate-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/builtin-stdc-rotate-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/c-shift-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/c-shift-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/c99-shift-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/c99-shift-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/c99-shift-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/c99-shift-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/c99-shift-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/c99-shift-6.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/c99-wrapv-shift-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/c99-wrapv-shift-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/commutative-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/counted-by-anonymous-bounds-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/counted-by-anonymous-bounds-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/counted-by-anonymous-bounds.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/flex-array-counted-by-bounds-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/flex-array-counted-by-bounds-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/flex-array-counted-by-bounds-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/flex-array-counted-by-bounds.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/float-cast-overflow-atomic.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/float-cast-overflow-bf.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/has-feature-ubsan.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/ipa-icf-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/object-size-9.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/object-size-dyn.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pointer-counted-by-bounds-124230-char.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pointer-counted-by-bounds-124230-float.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pointer-counted-by-bounds-124230-struct.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pointer-counted-by-bounds-124230-union.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pointer-counted-by-bounds-124230.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pointer-counted-by-bounds-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pointer-counted-by-bounds-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pointer-counted-by-bounds-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pointer-counted-by-bounds-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pointer-counted-by-bounds.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr103456.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr106099.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr107183.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr107668.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr108995.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr111736.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr112709-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr112709-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr112741.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr113012.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr120837.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr124969-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr124969-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr63690.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr67279.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr67662.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr70878.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr78248.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr79757-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr79757-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr79757-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr79757-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr79757-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr79904-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr79904.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr80097.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr81162.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr81223.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr81505.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr81981.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr82498.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr83014.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr84508-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr84508-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr88234.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr89284.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr94423.c
+- sources/gcc/gcc/testsuite/gcc.dg/ubsan/pr95810.c
+
+## Child Folders

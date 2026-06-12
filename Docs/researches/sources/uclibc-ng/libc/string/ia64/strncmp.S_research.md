@@ -1,0 +1,22 @@
+# Research: sources/uclibc-ng/libc/string/ia64/strncmp.S
+
+## Purpose
+Compact IA-64 bounded string comparison.
+
+## Important APIs/Data Structures
+Uses `ENTRY(strncmp)`, input `n`, byte temporaries, and hidden weak `strncmp`.
+
+## Control Flow
+Returns immediately for `n == 0`; otherwise loads paired bytes, decrements count, and continues while bytes are nonzero, equal, and length remains, returning their difference.
+
+## Dependencies
+Depends on `<sysdep.h> for entry/hidden branch macros and`, `for pipelined routines`, `softpipe.h or local MEMLAT definitions. It relies on IA-64 instructions such as rotating registers`, `predicate registers`, `br.ctop`, `czx1`, `and mux1`.
+
+## Integration Points
+Provides the IA-64 architecture override for libc `strncmp` in the uClibc string directory and exports visibility through uClibc hidden/alias macros where present (libc_hidden_weak).
+
+## Risks
+Correctness risks are concentrated in alignment math, speculative loads near page boundaries, predicate state restoration, rotating-register loop counts, and exact C string/memory edge cases such as zero length or terminator in the first word.
+
+## Test/Build Signals
+Build signal is successful IA-64 assembly and link of `strncmp`. Runtime tests should cover all source/destination alignments, short lengths around thresholds, page-boundary inputs, and alias behavior where present.

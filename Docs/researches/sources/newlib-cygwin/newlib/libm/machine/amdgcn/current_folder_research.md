@@ -1,0 +1,102 @@
+# Folder Research: sources/newlib-cygwin/newlib/libm/machine/amdgcn
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 91
+- recursive_file_count: 91
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/Makefile.inc
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/amdgcn_veclib.h
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/amdgcnmach.h
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64_mathcnst.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64_reent.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_acos.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_acosh.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_asin.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_asine.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_asinh.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_atan.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_atan2.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_atangent.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_atanh.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_copysign.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_cos.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_cosh.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_erf.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_exp.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_exp2.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_finite.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_fmod.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_gamma.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_hypot.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_ilogb.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_isnan.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_ispos.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_lgamma.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_lgamma_r.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_log.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_log10.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_log2.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_modf.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_numtest.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_pow.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_remainder.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_rint.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_scalb.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_scalbn.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_signif.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_sin.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_sine.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_sineh.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_sinh.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_sqrt.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_tan.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_tanh.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64df_tgamma.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_acos.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_acosh.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_asin.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_asine.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_asinh.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_atan.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_atan2.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_atangent.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_atanh.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_copysign.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_cos.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_cosh.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_erf.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_exp.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_exp2.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_finite.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_fmod.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_gamma.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_hypot.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_ilogb.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_isnan.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_ispos.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_lgamma.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_lgamma_r.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_log.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_log10.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_log2.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_modf.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_numtest.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_pow.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_remainder.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_rint.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_scalb.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_scalbn.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_signif.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_sin.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_sine.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_sineh.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_sinh.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_sqrt.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_tan.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_tanh.c
+- sources/newlib-cygwin/newlib/libm/machine/amdgcn/v64sf_tgamma.c
+
+## Child Folders

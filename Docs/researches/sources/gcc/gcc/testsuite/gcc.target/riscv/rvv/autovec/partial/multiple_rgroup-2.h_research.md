@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/partial/multiple_rgroup-2.h
+
+## Purpose
+`sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/partial/multiple_rgroup-2.h` is a shared `riscv/rvv` testsuite header. It centralizes reusable declarations, generator macros, or runtime check scaffolding so sibling tests can cover multiple register-group partial-vector loops and grouped memory updates consistently.
+
+## Important APIs/data structures
+Attributes under test: noinline, noclone. Builtins or special helper calls: __builtin_abort. Local macros shaping the testcase: test_1, run_1, run_2, run_3, run_4, run_5, run_6, run_7, run_8, run_9, run_10, TEST_ALL. As a header, its practical API is the exported declarations plus direct includes such as <stddef.h>, <stdint-gcc.h>.
+
+## Control flow
+The header has no standalone execution path. Its control flow is inherited by includers that expand its macros or call its shared helpers.
+
+## Dependencies
+Direct includes: <stddef.h>, <stdint-gcc.h>. Local macros also shape the testcase: test_1, run_1, run_2, run_3, run_4, run_5, run_6, run_7, run_8, run_9, run_10, TEST_ALL.
+
+## Integration points
+The main integration point is the GCC testsuite harness, where `dg-do`, option directives, and final scans define how the source is compiled and what counts as success. GCC's attribute parser and target hooks are part of the contract because the testcase depends on stable handling of noinline, noclone. Builtin expansion is another integration surface for __builtin_abort.
+
+## Risks
+Attribute-driven cases can shift when target defaults or attribute-merging rules change, affecting both acceptance and generated code. Builtin-focused tests can go stale if earlier optimization starts folding the source before the backend path being checked is reached.
+
+## Test/build signals
+Build signal is minimal: successful processing by the default DejaGNU rule for this directory is itself the regression check.

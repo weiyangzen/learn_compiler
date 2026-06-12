@@ -1,0 +1,22 @@
+# Research: sources/gcc/libstdc++-v3/testsuite/tr1/6_containers/headers/functional/synopsis.cc
+
+## Purpose
+Checks that `<tr1/functional>` provides the TR1 `hash` primary template declaration.
+
+## Important APIs/Data Structures
+`std::tr1::hash<T>`.
+
+## Control Flow
+There is effectively no runtime control flow. Each file includes the public TR1 header and then restates the expected declarations inside `namespace std::tr1`, relying on compilation to prove that the names and templates are already present and compatible.
+
+## Dependencies
+Dependencies are `<tr1/functional>` plus the public declarations those headers are required to export.
+
+## Integration Points
+These synopsis checks guard the documented public surface of TR1 headers rather than a specific implementation path. They are useful because declaration drift can break source compatibility even when the underlying container or helper still exists.
+
+## Risks
+Synopsis tests are shallow by design: they can detect missing or badly shaped declarations, but not incorrect semantics, complexity regressions, or hidden overload-resolution problems outside the named declarations.
+
+## Test/Build Signals
+DejaGnu directives are `dg-do compile ; dg-require-c-std "" `. All of these are compile-only acceptance tests.

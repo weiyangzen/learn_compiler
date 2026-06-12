@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/powerpc/ppc-fpconv-10.c
+
+## Purpose
+This testcase checks generated PowerPC assembly for `ppc-fpconv-10.c`. It specifically probes floating-point conversion lowering. The file centers on `round_double_llong`.
+
+## Important APIs/Data Structures
+Defines entry points/helpers: `round_double_llong`.
+
+## Control Flow
+Each helper is intentionally straight-line so the backend pattern matcher sees a single canonical expression to lower.
+
+## Dependencies
+Effective-target gates: `powerpc_vsx`. Compilation depends on options such as `-O2 -mdejagnu-cpu=power7 -ffast-math`.
+
+## Integration Points
+The file integrates with GCC's `gcc.target/powerpc` DejaGnu suite, so its observable contract is either runtime success or a backend assembly match.
+
+## Risks
+Math-related expectations depend on aggressive optimization semantics, so flag or IEEE-mode changes may alter codegen.
+
+## Test/Build Signals
+DejaGnu action: `compile`. Execution is gated by target capability checks, so skipped results are expected on unsupported hardware/configurations. The directives pin optimization/subtarget options to make codegen reproducible: `-O2 -mdejagnu-cpu=power7 -ffast-math`.

@@ -1,0 +1,22 @@
+# Research: sources/llvm-project/polly/test/CodeGen/OpenMP/loop-bounds-reference-outer-ids.ll
+
+## Purpose
+Tests referenced values crossing outlined OpenMP boundaries in Polly OpenMP-parallel code generation using a reduced LLVM IR fixture.
+
+## Important APIs/Data Structures
+The fixture defines defined function(s): `loop_references_outer_ids`; global object(s): `A`; IR constructs: phi nodes; GEP address arithmetic; loads; stores; branches; integer comparisons; stack allocations.; metadata/intrinsics: OpenMP runtime calls or outlined regions. The test data structures are LLVM IR basic blocks, SSA values, Polly SCoP statements, and any metadata or check directives embedded in this file.
+
+## Control Flow
+The test enters through `loop_references_outer_ids` then executes loop-shaped basic blocks that Polly recognizes as candidate SCoP regions and the RUN lines force or request parallel lowering so loop bounds and referenced values are passed into outlined OpenMP regions. Branches, PHIs, and memory operations in the fixture form the reduced control-flow shape that Polly must analyze and regenerate.
+
+## Dependencies
+lit RUN tooling: `opt`, `FileCheck` Polly pass coverage: AST generation; default Polly pipeline without default opts. important flags: OpenMP-parallel code generation. FileCheck prefixes: `AST`, `IR`, `IR-LABEL`, `IR-NEXT`, `RUN`. The file relies on lit substitutions such as `%s` and `%loadNPMPolly` supplied by the Polly test configuration.
+
+## Integration Points
+It integrates with the Polly lit suite through its `RUN:` command(s) and with LLVM `opt` by loading `%loadNPMPolly`. The `FileCheck` assertions document the expected transformed IR, metadata, AST, diagnostics, or statistics. Within the suite it protects the contract between Polly schedule generation and OpenMP runtime/outlining codegen.
+
+## Risks
+PHI nodes and scalar escapes can lose dominance or value mapping during outlining; outlined OpenMP functions must receive every referenced outer value with the correct type and latest SSA value.
+
+## Test/Build Signals
+The direct test signal comes from `opt %loadNPMPolly -polly-parallel '-passes=polly-custom<ast>' -polly-print-ast -disable-output < %s | FileCheck %s -check-prefix=AST`; `opt %loadNPMPolly -polly-parallel '-passes=polly<no-default-opts>' -S < %s | FileCheck %s -check-prefix=IR`; check prefixes `AST`, `IR`, `IR-LABEL`, `IR-NEXT`, `RUN`. In a full build this report source participates through the Polly lit configuration rather than a compiled library target.

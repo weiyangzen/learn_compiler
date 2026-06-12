@@ -1,0 +1,81 @@
+# Folder Research: sources/llvm-project/offload/unittests/Conformance/tests
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 70
+- recursive_file_count: 70
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/offload/unittests/Conformance/tests/AcosTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Acosf16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/AcosfTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Acoshf16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/AcoshfTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Acospif16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/AsinTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Asinf16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/AsinfTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Asinhf16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/AsinhfTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Atan2fTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Atanf16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/AtanfTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Atanhf16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/AtanhfTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/CMakeLists.txt
+- sources/llvm-project/offload/unittests/Conformance/tests/CbrtTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/CbrtfTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/CosTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Cosf16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/CosfTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Coshf16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/CoshfTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Cospif16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/CospifTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/ErffTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Exp10Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Exp10f16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Exp10fTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Exp2Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Exp2f16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Exp2fTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/ExpTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Expf16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/ExpfTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Expm1Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Expm1f16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Expm1fTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/HypotTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Hypotf16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/HypotfTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Log10Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Log10f16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Log10fTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Log1pTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Log1pfTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Log2Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Log2f16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Log2fTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/LogTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Logf16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/LogfTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/PowfTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/SinTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/SincosTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/SincosfTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Sinf16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/SinfTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Sinhf16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/SinhfTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Sinpif16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/SinpifTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/TanTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Tanf16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/TanfTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Tanhf16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/TanhfTest.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/Tanpif16Test.cpp
+- sources/llvm-project/offload/unittests/Conformance/tests/TanpifTest.cpp
+
+## Child Folders

@@ -1,0 +1,82 @@
+# Folder Research: sources/llvm-project/compiler-rt/lib/asan
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 68
+- recursive_file_count: 92
+- direct_child_folder_count: 3
+
+## Direct Files
+- sources/llvm-project/compiler-rt/lib/asan/CMakeLists.txt
+- sources/llvm-project/compiler-rt/lib/asan/README.txt
+- sources/llvm-project/compiler-rt/lib/asan/asan_activation.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_activation.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_activation_flags.inc
+- sources/llvm-project/compiler-rt/lib/asan/asan_aix.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_allocator.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_allocator.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_debugging.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_descriptions.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_descriptions.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_errors.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_errors.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_fake_stack.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_fake_stack.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_flags.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_flags.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_flags.inc
+- sources/llvm-project/compiler-rt/lib/asan/asan_fuchsia.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_globals.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_globals_win.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_ignorelist.txt
+- sources/llvm-project/compiler-rt/lib/asan/asan_init_version.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_interceptors.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_interceptors.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_interceptors_memintrinsics.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_interceptors_memintrinsics.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_interceptors_vfork.S
+- sources/llvm-project/compiler-rt/lib/asan/asan_interface.inc
+- sources/llvm-project/compiler-rt/lib/asan/asan_interface_internal.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_internal.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_linux.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_mac.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_malloc_linux.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_malloc_mac.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_malloc_win.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_malloc_win_thunk.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_mapping.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_mapping_sparc64.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_memory_profile.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_new_delete.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_poisoning.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_poisoning.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_posix.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_preinit.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_premap_shadow.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_premap_shadow.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_report.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_report.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_rtl.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_rtl_static.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_rtl_x86_64.S
+- sources/llvm-project/compiler-rt/lib/asan/asan_scariness_score.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_shadow_setup.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_stack.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_stack.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_stats.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_stats.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_suppressions.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_suppressions.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_thread.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_thread.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_win.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_win_common_runtime_thunk.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_win_common_runtime_thunk.h
+- sources/llvm-project/compiler-rt/lib/asan/asan_win_dynamic_runtime_thunk.cpp
+- sources/llvm-project/compiler-rt/lib/asan/asan_win_static_runtime_thunk.cpp
+- sources/llvm-project/compiler-rt/lib/asan/weak_symbols.txt
+
+## Child Folders
+- AIX
+- scripts
+- tests

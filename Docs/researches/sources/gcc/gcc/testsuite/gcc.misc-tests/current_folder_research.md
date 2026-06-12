@@ -1,0 +1,86 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.misc-tests
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 75
+- recursive_file_count: 75
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.misc-tests/acker1.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/arm-isr.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/bprob-1.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/bprob-2.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/dhry.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/dhry.h
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-1.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-10.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-10b.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-11.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-12.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-13.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-14.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-15.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-16.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-17.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-18.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-19.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-1a.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-2.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-20.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-21.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-22.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-23.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-24.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-25.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-26.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-27.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-28.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-29.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-3.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-30.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-31.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-32.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-33.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-34.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-4.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-4b.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-5b.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-6.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-7.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-8.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-9.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-pr114599.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-pr114601.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-pr114681.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-pr123855.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-pr83813.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-pr84758.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-pr85217.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-pr85332.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-pr85338.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-pr85350.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-pr85372.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-pr86536.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-pr90574-1.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-pr90574-2.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcov-pr94029.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/gcovpart-13b.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/godump-1.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/godump-2.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/i386-pf-3dnow-1.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/i386-pf-athlon-1.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/i386-pf-none-1.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/i386-pf-sse-1.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/linkage-x.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/linkage-y.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/matrix1.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/mg-2.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/mg.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/outputs-0.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/outputs-1.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/outputs-2.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/sieve.c
+- sources/gcc/gcc/testsuite/gcc.misc-tests/sort2.c
+
+## Child Folders

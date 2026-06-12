@@ -1,0 +1,40 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/arm/mve/intrinsics/vmvnq_x_n_s16.c
+
+## Purpose
+This file is a GCC Arm MVE code-generation test for vmvnq_x_n_s16. It compiles foo against Armv8.1-M MVE integer/polynomial support and uses `check-function-bodies` patterns to confirm lowering to vmvnt.i16. One wrapper additionally feeds a literal argument to verify overload resolution and constant materialization.
+
+## Important APIs/data structures
+- Intrinsics under test: vmvnq_x_n_s16.
+- Vector/scalar types exercised: int16x8_t, mve_pred16_t.
+- Wrapper entry points in the file: foo.
+- Header dependency exposed directly in the source: "arm_mve.h".
+- Expected instruction mnemonics captured in regex comments: vmvnt.i16.
+
+## Control flow
+- The file starts with DejaGnu target and optimization directives, then includes `arm_mve.h`, and wraps declarations with an `extern "C"` guard for C++ builds.
+- Each wrapper is straight-line code that immediately returns the intrinsic call; there are no branches, loops, or local data structures beyond the parameter/return types.
+- The assembler comment blocks bind wrapper names to expected opcodes so the final `check-function-bodies` pass can match generated assembly for foo.
+- Predicated variants rely on the compiler to materialize predicate state, which is why the regex usually permits the surrounding `vmsr` and `vpst` setup before the main MVE opcode.
+
+## Dependencies
+- Architectural gating: arm_v8_1m_mve_ok with test options arm_v8_1m_mve.
+- Extra compiler flags from the file: -O2.
+- Functional API surface comes from `arm_mve.h`; the source itself defines no helper functions, macros, or custom structs.
+- The file depends on the GCC testsuite harness understanding `check-function-bodies` and `scan-assembler-not` final directives.
+
+## Integration points
+- This source plugs into `gcc.target/arm/mve/intrinsics`, where each file isolates one intrinsic family and lets the testsuite run it as an independent compile-only check.
+- Its primary integration contract is between the front-end intrinsic declaration in `arm_mve.h` and the Arm backend pattern that should emit vmvnt.i16.
+- Predicated wrappers also integrate with MVE predicate register handling, because the expected assembly must include predicate setup around the core instruction.
+
+## Risks
+- The test validates opcode shape, not runtime semantics; incorrect accumulation, lane ordering, or inactive-lane behavior could still pass if assembly still matches vmvnt.i16.
+- Regex-based assembly matching is intentionally permissive about concrete registers, which avoids brittle failures but can miss some scheduling or register-allocation regressions.
+- Literal-argument wrappers are sensitive to how GCC folds immediates, so backend changes that preserve semantics but alter materialization could require regex updates.
+
+## Test/build signals
+- Build gating in-source: `dg-require-effective-target arm_v8_1m_mve_ok`.
+- Auto-added target options: arm_v8_1m_mve.
+- Optimization level requested by the file: -O2.
+- Final harness checks present: check-function-bodies "**" "", scan-assembler-not "__ARM_undef".
+- The closing `scan-assembler-not "__ARM_undef"` guard ensures the intrinsic did not fall back to an undefined helper sequence.

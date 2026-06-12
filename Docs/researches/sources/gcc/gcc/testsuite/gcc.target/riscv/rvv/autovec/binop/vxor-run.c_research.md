@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vxor-run.c
+
+## Purpose
+This is a runtime validation for bitwise XOR in the GCC RISC-V RVV autovectorizer testsuite. It builds concrete inputs, executes the generated kernel(s), and checks that vectorized execution matches the scalar reference behavior expected by the test.
+
+## Important APIs/Data Structures
+Macros: SZ, RUN, RUN2, RUN3, RUN3M, RUN_ALL. Named functions/entry points present in this file: main. Primary scalar types covered: int, int8_t, uint8_t, int16_t, uint16_t, int32_t, uint32_t, int64_t, uint64_t.
+
+## Control Flow
+The file relies on macro expansion through SZ, RUN, RUN2, RUN3 and sibling helpers to stamp out related kernels or harness fragments. It contains 8 explicit `for` loop(s), generally linear array traversals that are deliberately easy for the vectorizer to recognize. A `main` function drives the test by preparing buffers, invoking the generated routines, and aborting or asserting on the first semantic mismatch.
+
+## Dependencies
+Includes: vxor-template.h, assert.h. Relevant DejaGnu options: { dg-additional-options "-std=c99 -fno-vect-cost-model -mrvv-vector-bits=zvl" }
+
+## Integration Points
+It integrates with DejaGnu runtime execution on `riscv_v` or narrower extension predicates from the file header, so failures can come from either code generation or execution semantics.
+
+## Risks
+The file is highly macro-driven, which broadens type coverage but can make a failure report less local than the underlying code-generation issue.
+
+## Test/Build Signals
+DejaGnu directives: { dg-do run { target { riscv_v } } }; { dg-additional-options "-std=c99 -fno-vect-cost-model -mrvv-vector-bits=zvl" } No explicit scan directives are present beyond the basic harness directives, so success is signaled by clean compilation or a passing runtime exit status.

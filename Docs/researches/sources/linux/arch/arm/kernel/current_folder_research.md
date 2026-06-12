@@ -1,0 +1,97 @@
+# Folder Research: sources/linux/arch/arm/kernel
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 86
+- recursive_file_count: 86
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/arch/arm/kernel/Makefile
+- sources/linux/arch/arm/kernel/arch_timer.c
+- sources/linux/arch/arm/kernel/armksyms.c
+- sources/linux/arch/arm/kernel/asm-offsets.c
+- sources/linux/arch/arm/kernel/atags.h
+- sources/linux/arch/arm/kernel/atags_compat.c
+- sources/linux/arch/arm/kernel/atags_parse.c
+- sources/linux/arch/arm/kernel/atags_proc.c
+- sources/linux/arch/arm/kernel/bios32.c
+- sources/linux/arch/arm/kernel/bugs.c
+- sources/linux/arch/arm/kernel/cacheinfo.c
+- sources/linux/arch/arm/kernel/cpuidle.c
+- sources/linux/arch/arm/kernel/crash_dump.c
+- sources/linux/arch/arm/kernel/debug.S
+- sources/linux/arch/arm/kernel/devtree.c
+- sources/linux/arch/arm/kernel/dma.c
+- sources/linux/arch/arm/kernel/early_printk.c
+- sources/linux/arch/arm/kernel/efi.c
+- sources/linux/arch/arm/kernel/elf.c
+- sources/linux/arch/arm/kernel/entry-armv.S
+- sources/linux/arch/arm/kernel/entry-common.S
+- sources/linux/arch/arm/kernel/entry-ftrace.S
+- sources/linux/arch/arm/kernel/entry-header.S
+- sources/linux/arch/arm/kernel/entry-v7m.S
+- sources/linux/arch/arm/kernel/fiq.c
+- sources/linux/arch/arm/kernel/fiqasm.S
+- sources/linux/arch/arm/kernel/ftrace.c
+- sources/linux/arch/arm/kernel/head-common.S
+- sources/linux/arch/arm/kernel/head-inflate-data.c
+- sources/linux/arch/arm/kernel/head-nommu.S
+- sources/linux/arch/arm/kernel/head.S
+- sources/linux/arch/arm/kernel/head.h
+- sources/linux/arch/arm/kernel/hibernate.c
+- sources/linux/arch/arm/kernel/hw_breakpoint.c
+- sources/linux/arch/arm/kernel/hyp-stub.S
+- sources/linux/arch/arm/kernel/insn.c
+- sources/linux/arch/arm/kernel/io.c
+- sources/linux/arch/arm/kernel/irq.c
+- sources/linux/arch/arm/kernel/isa.c
+- sources/linux/arch/arm/kernel/iwmmxt.S
+- sources/linux/arch/arm/kernel/iwmmxt.h
+- sources/linux/arch/arm/kernel/jump_label.c
+- sources/linux/arch/arm/kernel/kgdb.c
+- sources/linux/arch/arm/kernel/machine_kexec.c
+- sources/linux/arch/arm/kernel/module-plts.c
+- sources/linux/arch/arm/kernel/module.c
+- sources/linux/arch/arm/kernel/opcodes.c
+- sources/linux/arch/arm/kernel/patch.c
+- sources/linux/arch/arm/kernel/perf_callchain.c
+- sources/linux/arch/arm/kernel/perf_regs.c
+- sources/linux/arch/arm/kernel/phys2virt.S
+- sources/linux/arch/arm/kernel/process.c
+- sources/linux/arch/arm/kernel/psci_smp.c
+- sources/linux/arch/arm/kernel/ptrace.c
+- sources/linux/arch/arm/kernel/reboot.c
+- sources/linux/arch/arm/kernel/reboot.h
+- sources/linux/arch/arm/kernel/relocate_kernel.S
+- sources/linux/arch/arm/kernel/return_address.c
+- sources/linux/arch/arm/kernel/setup.c
+- sources/linux/arch/arm/kernel/signal.c
+- sources/linux/arch/arm/kernel/signal.h
+- sources/linux/arch/arm/kernel/sigreturn_codes.S
+- sources/linux/arch/arm/kernel/sleep.S
+- sources/linux/arch/arm/kernel/smccc-call.S
+- sources/linux/arch/arm/kernel/smp.c
+- sources/linux/arch/arm/kernel/smp_scu.c
+- sources/linux/arch/arm/kernel/smp_tlb.c
+- sources/linux/arch/arm/kernel/smp_twd.c
+- sources/linux/arch/arm/kernel/spectre.c
+- sources/linux/arch/arm/kernel/stacktrace.c
+- sources/linux/arch/arm/kernel/suspend.c
+- sources/linux/arch/arm/kernel/swp_emulate.c
+- sources/linux/arch/arm/kernel/sys_arm.c
+- sources/linux/arch/arm/kernel/sys_oabi-compat.c
+- sources/linux/arch/arm/kernel/tcm.c
+- sources/linux/arch/arm/kernel/thumbee.c
+- sources/linux/arch/arm/kernel/time.c
+- sources/linux/arch/arm/kernel/topology.c
+- sources/linux/arch/arm/kernel/traps.c
+- sources/linux/arch/arm/kernel/unwind.c
+- sources/linux/arch/arm/kernel/v7m.c
+- sources/linux/arch/arm/kernel/vdso.c
+- sources/linux/arch/arm/kernel/vmcore_info.c
+- sources/linux/arch/arm/kernel/vmlinux-xip.lds.S
+- sources/linux/arch/arm/kernel/vmlinux.lds.S
+- sources/linux/arch/arm/kernel/xscale-cp0.c
+
+## Child Folders

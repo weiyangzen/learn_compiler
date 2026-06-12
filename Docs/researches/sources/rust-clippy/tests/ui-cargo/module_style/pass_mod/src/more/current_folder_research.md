@@ -1,0 +1,14 @@
+# Folder Research: sources/rust-clippy/tests/ui-cargo/module_style/pass_mod/src/more
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 2
+- recursive_file_count: 3
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/rust-clippy/tests/ui-cargo/module_style/pass_mod/src/more/foo.rs
+- sources/rust-clippy/tests/ui-cargo/module_style/pass_mod/src/more/mod.rs
+
+## Child Folders
+- inner

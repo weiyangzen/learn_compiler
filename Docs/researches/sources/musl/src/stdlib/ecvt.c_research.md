@@ -1,0 +1,31 @@
+# Research: sources/musl/src/stdlib/ecvt.c
+
+## Purpose
+
+formats floating-point values into ecvt decimal digit strings with decimal-point/sign outputs.
+
+## Important APIs/Data Structures
+
+Important macros/constants in this file include: `_GNU_SOURCE`.
+
+## Control Flow
+
+The implementation is direct arithmetic or forwarding control flow: compute absolute values/quotients, call the wider conversion primitive, or format into a caller/static buffer and return the result.
+
+## Dependencies
+
+Included headers: `<stdlib.h>`, `<stdio.h>`.
+
+## Integration Points
+
+This file integrates with the standard C conversion/search/sort/arithmetic interfaces and shared scanner/formatter internals where used.
+
+## Risks
+
+- Pointer arithmetic, caller-provided lengths, and allocation failure handling need exact bounds behavior to preserve C/POSIX semantics.
+
+## Test/Build Signals
+
+- Build signal: `sources/musl/src/stdlib/ecvt.c` should compile or assemble for its target configuration with the included headers and expected musl internal declarations.
+
+- Runtime signal: conversion/search/sort tests cover boundary values, errno/end-pointer behavior, comparator ordering, NaN/Inf formatting, and zero-length inputs.

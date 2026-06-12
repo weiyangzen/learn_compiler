@@ -1,0 +1,86 @@
+# Folder Research: sources/linux/arch/alpha/kernel
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 74
+- recursive_file_count: 75
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/linux/arch/alpha/kernel/Makefile
+- sources/linux/arch/alpha/kernel/asm-offsets.c
+- sources/linux/arch/alpha/kernel/audit.c
+- sources/linux/arch/alpha/kernel/bugs.c
+- sources/linux/arch/alpha/kernel/console.c
+- sources/linux/arch/alpha/kernel/core_cia.c
+- sources/linux/arch/alpha/kernel/core_irongate.c
+- sources/linux/arch/alpha/kernel/core_marvel.c
+- sources/linux/arch/alpha/kernel/core_mcpcia.c
+- sources/linux/arch/alpha/kernel/core_polaris.c
+- sources/linux/arch/alpha/kernel/core_t2.c
+- sources/linux/arch/alpha/kernel/core_titan.c
+- sources/linux/arch/alpha/kernel/core_tsunami.c
+- sources/linux/arch/alpha/kernel/core_wildfire.c
+- sources/linux/arch/alpha/kernel/entry.S
+- sources/linux/arch/alpha/kernel/err_common.c
+- sources/linux/arch/alpha/kernel/err_ev6.c
+- sources/linux/arch/alpha/kernel/err_ev7.c
+- sources/linux/arch/alpha/kernel/err_impl.h
+- sources/linux/arch/alpha/kernel/err_marvel.c
+- sources/linux/arch/alpha/kernel/err_titan.c
+- sources/linux/arch/alpha/kernel/es1888.c
+- sources/linux/arch/alpha/kernel/gct.c
+- sources/linux/arch/alpha/kernel/head.S
+- sources/linux/arch/alpha/kernel/io.c
+- sources/linux/arch/alpha/kernel/irq.c
+- sources/linux/arch/alpha/kernel/irq_alpha.c
+- sources/linux/arch/alpha/kernel/irq_i8259.c
+- sources/linux/arch/alpha/kernel/irq_impl.h
+- sources/linux/arch/alpha/kernel/irq_pyxis.c
+- sources/linux/arch/alpha/kernel/irq_srm.c
+- sources/linux/arch/alpha/kernel/machvec_impl.h
+- sources/linux/arch/alpha/kernel/module.c
+- sources/linux/arch/alpha/kernel/osf_sys.c
+- sources/linux/arch/alpha/kernel/pc873xx.c
+- sources/linux/arch/alpha/kernel/pc873xx.h
+- sources/linux/arch/alpha/kernel/pci-sysfs.c
+- sources/linux/arch/alpha/kernel/pci.c
+- sources/linux/arch/alpha/kernel/pci_impl.h
+- sources/linux/arch/alpha/kernel/pci_iommu.c
+- sources/linux/arch/alpha/kernel/perf_event.c
+- sources/linux/arch/alpha/kernel/process.c
+- sources/linux/arch/alpha/kernel/proto.h
+- sources/linux/arch/alpha/kernel/ptrace.c
+- sources/linux/arch/alpha/kernel/rtc.c
+- sources/linux/arch/alpha/kernel/setup.c
+- sources/linux/arch/alpha/kernel/signal.c
+- sources/linux/arch/alpha/kernel/smc37c669.c
+- sources/linux/arch/alpha/kernel/smc37c93x.c
+- sources/linux/arch/alpha/kernel/smp.c
+- sources/linux/arch/alpha/kernel/srm_env.c
+- sources/linux/arch/alpha/kernel/srmcons.c
+- sources/linux/arch/alpha/kernel/sys_alcor.c
+- sources/linux/arch/alpha/kernel/sys_cabriolet.c
+- sources/linux/arch/alpha/kernel/sys_dp264.c
+- sources/linux/arch/alpha/kernel/sys_eiger.c
+- sources/linux/arch/alpha/kernel/sys_marvel.c
+- sources/linux/arch/alpha/kernel/sys_miata.c
+- sources/linux/arch/alpha/kernel/sys_mikasa.c
+- sources/linux/arch/alpha/kernel/sys_nautilus.c
+- sources/linux/arch/alpha/kernel/sys_noritake.c
+- sources/linux/arch/alpha/kernel/sys_rawhide.c
+- sources/linux/arch/alpha/kernel/sys_ruffian.c
+- sources/linux/arch/alpha/kernel/sys_rx164.c
+- sources/linux/arch/alpha/kernel/sys_sable.c
+- sources/linux/arch/alpha/kernel/sys_sx164.c
+- sources/linux/arch/alpha/kernel/sys_takara.c
+- sources/linux/arch/alpha/kernel/sys_titan.c
+- sources/linux/arch/alpha/kernel/sys_wildfire.c
+- sources/linux/arch/alpha/kernel/systbls.S
+- sources/linux/arch/alpha/kernel/termios.c
+- sources/linux/arch/alpha/kernel/time.c
+- sources/linux/arch/alpha/kernel/traps.c
+- sources/linux/arch/alpha/kernel/vmlinux.lds.S
+
+## Child Folders
+- syscalls

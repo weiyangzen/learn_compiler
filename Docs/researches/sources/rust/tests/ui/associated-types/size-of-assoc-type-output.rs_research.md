@@ -1,0 +1,35 @@
+# Research: sources/rust/tests/ui/associated-types/size-of-assoc-type-output.rs
+
+## Purpose
+This Rust UI test exercises associated type trait solving and type checking in `sources/rust/tests/ui/associated-types/size-of-assoc-type-output.rs`. It is a compile-pass test whose source encodes the expected compiler behavior through inline annotations and crate directives.
+
+## Important APIs and Data Structures
+- Traits: `Trait`
+- Functions: `f`, `main`
+- Associated types: `Output`
+
+## Control Flow
+- The test includes `main`, so the compiler checks a complete crate entry point even when no meaningful runtime path is expected.
+- Trait declarations, impl headers, and associated type projections create obligations that drive selection, normalization, and well-formedness checking.
+- The intended path is successful compilation; any new diagnostic or internal compiler error would be a regression signal.
+
+## Dependencies
+- Crate attributes: `#![allow(dead_code)]`
+
+## Integration Points
+- Sits in the Rust compiler UI suite as coverage for associated type trait solving and type checking.
+- Harness directives shape compilation: `//@ check-pass`
+- Relevant language/compiler subsystems: associated type bindings.
+
+## Risks
+- Trait solver or normalization changes can alter obligation ordering, overflow behavior, or the exact diagnostic site.
+- Associated type projection tests are sensitive to false cycles, unconstrained parameters, and differences between definition-time and use-site obligations.
+
+## Test and Build Signals
+- No inline `//~` diagnostic annotations were found in the source.
+- Compile directives present: `//@ check-pass`
+- Feature/attribute gates in source: `#![allow(dead_code)]`
+- The file is expected to compile successfully without running meaningful runtime assertions.
+
+## Source Cues
+- line 6: `type Output;`

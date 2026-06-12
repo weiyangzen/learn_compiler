@@ -1,0 +1,12 @@
+# Folder Research: sources/llvm-project/libc/test/src/__support/File/testdata
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 1
+- recursive_file_count: 1
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/libc/test/src/__support/File/testdata/CMakeLists.txt
+
+## Child Folders

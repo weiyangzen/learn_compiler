@@ -1,0 +1,29 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/riscv/scalar_sat_binary.h
+
+## Purpose
+This file is a GCC testsuite header fixture named `scalar_sat_binary.h` under `sources/gcc/gcc/testsuite/gcc.target/riscv`. It exists to be included by sibling tests rather than to build as an independent testcase. It exists to lock down a focused RISC-V backend regression around `scalar_sat_binary.h`. The main callable surface is main.
+
+## Important APIs/data structures
+- Function definitions in the file: main.
+- GCC builtins used directly: __builtin_abort.
+- Local macros shaping the test contract: HAVE_DEFINED_SCALAR_SAT_BINARY.
+
+## Control flow
+- The header contributes a small reusable harness body; includers supply the concrete types, data tables, and helper macros that turn it into a runnable test.
+- Raw source flow-shaping constructs include 1 `for` loop(s), 1 `if` condition(s), 1 `return` site(s).
+- Named entry points participating directly are main.
+
+## Dependencies
+- This helper header has no standalone harness action; target gating and execution mode are inherited from the including tests.
+- Local macro definitions that shape the testcase: HAVE_DEFINED_SCALAR_SAT_BINARY.
+
+## Integration points
+- The file integrates with the GCC testsuite through embedded DejaGNU directives, so dumps, assembler fragments, and target-option handling become the pass/fail interface.
+- Runtime harnesses integrate with libc or compiler builtins by aborting immediately on the first semantic mismatch.
+
+## Risks
+- The file is a narrow regression contract, so it intentionally prefers precision over resilience; backend refactors often require synchronized expectation updates.
+
+## Test/build signals
+- DejaGNU mode is compile, which is the primary build or execution signal for this file.
+- For runtime cases, success means the harness finishes without hitting `__builtin_abort` or `abort` while iterating the embedded edge-case data.

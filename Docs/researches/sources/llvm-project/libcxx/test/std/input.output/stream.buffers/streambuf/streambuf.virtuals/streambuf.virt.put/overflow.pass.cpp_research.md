@@ -1,0 +1,34 @@
+# Research: sources/llvm-project/libcxx/test/std/input.output/stream.buffers/streambuf/streambuf.virtuals/streambuf.virt.put/overflow.pass.cpp
+
+## Purpose
+This test verifies default virtual put-side behavior for `basic_streambuf::overflow`. It checks fallback output behavior, including regression coverage where the filename references PR14074.
+
+## Important APIs/Data Structures
+- Virtual `std::basic_streambuf<char>::overflow` is under test.
+- `overflow`/`xsputn` return values and written counts are the key observations.
+- Derived helper buffers expose protected virtual calls or configure put areas.
+- In-file synopsis/comments identify: `<streambuf>`; `template <class charT, class traits = char_traits<charT> >`; `class basic_streambuf;`; `int_type overflow(int_type c = traits::eof());`.
+- Local helper data structures/classes: `charT`, `traits`, `basic_streambuf`, `test`.
+
+## Control Flow
+- `main` constructs a test buffer with the source-defined put-area state.
+- It invokes `overflow` directly or through a public output function.
+- Assertions verify default failure, partial write, or sequence handling behavior.
+
+## Dependencies
+- Uses `<streambuf>` for output virtuals.
+- Uses `<cassert>` and `test_macros.h`.
+- PR-specific test data is embedded directly in the file.
+- Direct includes in this file: `<streambuf>`, `<cassert>`, `"test_macros.h"`.
+
+## Integration Points
+- These virtuals are the extension points for all custom output stream buffers.
+- Regressions affect `ostream` writes, especially bulk writes through `sputn`.
+
+## Risks
+- Wrong default `overflow` can report a character as written without storage.
+- Wrong `xsputn` loop behavior can miscount output or mishandle partial writes.
+
+## Test/Build Signals
+- 1 runtime assert checks
+- A passing run exits normally after assertions.

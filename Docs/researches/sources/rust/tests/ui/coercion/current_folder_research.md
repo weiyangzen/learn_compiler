@@ -1,0 +1,94 @@
+# Folder Research: sources/rust/tests/ui/coercion
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 81
+- recursive_file_count: 87
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/rust/tests/ui/coercion/any-trait-object-debug-12744.rs
+- sources/rust/tests/ui/coercion/basic-ptr-coercions.rs
+- sources/rust/tests/ui/coercion/cast-higher-ranked-unsafe-fn-ptr.rs
+- sources/rust/tests/ui/coercion/closure-in-array.rs
+- sources/rust/tests/ui/coercion/codegen-smart-pointer-with-alias.rs
+- sources/rust/tests/ui/coercion/coerce-bare-fn-returning-zst-to-closure.rs
+- sources/rust/tests/ui/coercion/coerce-block-tail-26978.rs
+- sources/rust/tests/ui/coercion/coerce-block-tail-57749.rs
+- sources/rust/tests/ui/coercion/coerce-block-tail-83783.rs
+- sources/rust/tests/ui/coercion/coerce-block-tail-83850.rs
+- sources/rust/tests/ui/coercion/coerce-block-tail.rs
+- sources/rust/tests/ui/coercion/coerce-box-new-to-unboxed.rs
+- sources/rust/tests/ui/coercion/coerce-expect-unsized-ascribed.rs
+- sources/rust/tests/ui/coercion/coerce-expect-unsized.rs
+- sources/rust/tests/ui/coercion/coerce-issue-49593-box-never.rs
+- sources/rust/tests/ui/coercion/coerce-loop-issue-122561.rs
+- sources/rust/tests/ui/coercion/coerce-many-with-ty-var.rs
+- sources/rust/tests/ui/coercion/coerce-mut-ref-to-raw-ptr-borrow-expires.rs
+- sources/rust/tests/ui/coercion/coerce-mut-trait-object-8248.rs
+- sources/rust/tests/ui/coercion/coerce-mut.rs
+- sources/rust/tests/ui/coercion/coerce-overloaded-autoderef-fail.rs
+- sources/rust/tests/ui/coercion/coerce-overloaded-autoderef.rs
+- sources/rust/tests/ui/coercion/coerce-reborrow-imm-ptr-arg.rs
+- sources/rust/tests/ui/coercion/coerce-reborrow-imm-ptr-rcvr.rs
+- sources/rust/tests/ui/coercion/coerce-reborrow-imm-vec-arg.rs
+- sources/rust/tests/ui/coercion/coerce-reborrow-imm-vec-rcvr.rs
+- sources/rust/tests/ui/coercion/coerce-reborrow-multi-arg-fail.rs
+- sources/rust/tests/ui/coercion/coerce-reborrow-multi-arg.rs
+- sources/rust/tests/ui/coercion/coerce-reborrow-mut-ptr-arg.rs
+- sources/rust/tests/ui/coercion/coerce-reborrow-mut-ptr-rcvr.rs
+- sources/rust/tests/ui/coercion/coerce-reborrow-mut-vec-arg.rs
+- sources/rust/tests/ui/coercion/coerce-reborrow-mut-vec-rcvr.rs
+- sources/rust/tests/ui/coercion/coerce-to-bang-cast.rs
+- sources/rust/tests/ui/coercion/coerce-trait-object-removes-send-bound.rs
+- sources/rust/tests/ui/coercion/coerce-unify-return.rs
+- sources/rust/tests/ui/coercion/coerce-unify.rs
+- sources/rust/tests/ui/coercion/coerce-unsize-subtype.rs
+- sources/rust/tests/ui/coercion/coercion-missing-tail-expected-type.rs
+- sources/rust/tests/ui/coercion/coercion-slice.rs
+- sources/rust/tests/ui/coercion/constrain-expectation-in-arg.rs
+- sources/rust/tests/ui/coercion/fake-sized-ptr-cast.rs
+- sources/rust/tests/ui/coercion/hr_alias_normalization_leaking_vars.rs
+- sources/rust/tests/ui/coercion/index-coercion-over-indexmut-72002.rs
+- sources/rust/tests/ui/coercion/intrinsic-in-unifying-coercion-149143.rs
+- sources/rust/tests/ui/coercion/invalid-blanket-coerce-unsized-impl.rs
+- sources/rust/tests/ui/coercion/issue-101066.rs
+- sources/rust/tests/ui/coercion/issue-14589.rs
+- sources/rust/tests/ui/coercion/issue-26905-rpass.rs
+- sources/rust/tests/ui/coercion/issue-26905.rs
+- sources/rust/tests/ui/coercion/issue-32122-1.rs
+- sources/rust/tests/ui/coercion/issue-32122-2.rs
+- sources/rust/tests/ui/coercion/issue-36007.rs
+- sources/rust/tests/ui/coercion/issue-37655.rs
+- sources/rust/tests/ui/coercion/issue-3794.rs
+- sources/rust/tests/ui/coercion/issue-39823.rs
+- sources/rust/tests/ui/coercion/issue-53475.rs
+- sources/rust/tests/ui/coercion/issue-73886.rs
+- sources/rust/tests/ui/coercion/issue-88097.rs
+- sources/rust/tests/ui/coercion/leak_check_fndef_lub.rs
+- sources/rust/tests/ui/coercion/leak_check_fndef_lub_deadcode_breakage.rs
+- sources/rust/tests/ui/coercion/lub_coercion_handles_safety.rs
+- sources/rust/tests/ui/coercion/method-return-trait-object-14399.rs
+- sources/rust/tests/ui/coercion/mut-mut-wont-coerce.rs
+- sources/rust/tests/ui/coercion/mut-trait-object-coercion-8398.rs
+- sources/rust/tests/ui/coercion/no-implicit-box-to-ref-coercion.rs
+- sources/rust/tests/ui/coercion/no_local_for_coerced_const-issue-143671.rs
+- sources/rust/tests/ui/coercion/non-primitive-cast-135412.rs
+- sources/rust/tests/ui/coercion/pin-dyn-dispatch-sound.rs
+- sources/rust/tests/ui/coercion/ptr-mutability-errors.rs
+- sources/rust/tests/ui/coercion/retslot-cast.rs
+- sources/rust/tests/ui/coercion/struct-coerce-vec-to-slice.rs
+- sources/rust/tests/ui/coercion/struct-literal-field-type-coercion-to-expected-type.rs
+- sources/rust/tests/ui/coercion/structural_identity_dependent_reborrows.rs
+- sources/rust/tests/ui/coercion/sub-principals.rs
+- sources/rust/tests/ui/coercion/trait-object-arrays-11205.rs
+- sources/rust/tests/ui/coercion/trait-object-coercion-distribution-9951.rs
+- sources/rust/tests/ui/coercion/type-errors.rs
+- sources/rust/tests/ui/coercion/unboxing-needing-parenthases-issue-132924.rs
+- sources/rust/tests/ui/coercion/unsafe-coercion.rs
+- sources/rust/tests/ui/coercion/variance-coerce-unsized-cycle.rs
+- sources/rust/tests/ui/coercion/vec-macro-coercions.rs
+
+## Child Folders
+- auxiliary
+- fudge-inference

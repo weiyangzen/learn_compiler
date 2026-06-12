@@ -1,0 +1,81 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 70
+- recursive_file_count: 70
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/01_const_to_sfrb.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/02_const_to_sfrw.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/03_var_to_sfrb.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/04_var_to_sfrw.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/05_sfrb_to_var.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/06_sfrw_to_var.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/10_set_sfrb_bit_0.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/10_set_sfrb_bit_7.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/11_clr_sfrb_bit_0.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/11_clr_sfrb_bit_7.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/12_if1_sfrb_bit_0.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/12_if1_sfrb_bit_3.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/12_if1_sfrb_bit_7.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/13_if0_sfrb_bit_0.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/13_if0_sfrb_bit_3.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/13_if0_sfrb_bit_7.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/14_set_sfrw_bit_0.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/14_set_sfrw_bit_3.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/14_set_sfrw_bit_7.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/14_set_sfrw_bit_8.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/14_set_sfrw_bit_b.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/14_set_sfrw_bit_f.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/15_clr_sfrw_bit_0.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/15_clr_sfrw_bit_3.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/15_clr_sfrw_bit_7.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/15_clr_sfrw_bit_8.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/15_clr_sfrw_bit_b.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/15_clr_sfrw_bit_f.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/16_if1_sfrw_bit_0.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/16_if1_sfrw_bit_3.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/16_if1_sfrw_bit_7.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/16_if1_sfrw_bit_8.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/16_if1_sfrw_bit_b.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/16_if1_sfrw_bit_f.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/17_if0_sfrw_bit_0.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/17_if0_sfrw_bit_3.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/17_if0_sfrw_bit_7.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/17_if0_sfrw_bit_8.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/17_if0_sfrw_bit_b.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/17_if0_sfrw_bit_f.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/20_set_sfrb_bitfield_0.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/20_set_sfrb_bitfield_7.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/21_clr_sfrb_bitfield_0.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/21_clr_sfrb_bitfield_7.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/22_if1_sfrb_bitfield_0.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/22_if1_sfrb_bitfield_3.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/22_if1_sfrb_bitfield_7.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/23_if0_sfrb_bitfield_0.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/23_if0_sfrb_bitfield_3.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/23_if0_sfrb_bitfield_7.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/24_set_sfrw_bitfield_0.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/24_set_sfrw_bitfield_7.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/24_set_sfrw_bitfield_8.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/24_set_sfrw_bitfield_f.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/25_clr_sfrw_bitfield_0.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/25_clr_sfrw_bitfield_7.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/25_clr_sfrw_bitfield_8.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/25_clr_sfrw_bitfield_f.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/26_if1_sfrw_bitfield_0.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/26_if1_sfrw_bitfield_3.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/26_if1_sfrw_bitfield_7.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/26_if1_sfrw_bitfield_8.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/26_if1_sfrw_bitfield_b.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/26_if1_sfrw_bitfield_f.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/27_if0_sfrw_bitfield_0.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/27_if0_sfrw_bitfield_3.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/27_if0_sfrw_bitfield_7.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/27_if0_sfrw_bitfield_8.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/27_if0_sfrw_bitfield_b.c
+- sources/gcc/gcc/testsuite/gcc.target/xstormy16/sfr/27_if0_sfrw_bitfield_f.c
+
+## Child Folders

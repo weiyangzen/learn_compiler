@@ -1,0 +1,108 @@
+# Folder Research: sources/rust/tests/ui/lint/unused
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 95
+- recursive_file_count: 105
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/rust/tests/ui/lint/unused/assoc-types.rs
+- sources/rust/tests/ui/lint/unused/break-label-with-parens-147542.rs
+- sources/rust/tests/ui/lint/unused/closure-body-issue-136741.rs
+- sources/rust/tests/ui/lint/unused/concat-in-crate-deprecated-issue-137687.rs
+- sources/rust/tests/ui/lint/unused/concat-in-crate-name-issue-137687.rs
+- sources/rust/tests/ui/lint/unused/const-local-var.rs
+- sources/rust/tests/ui/lint/unused/diverging-path.rs
+- sources/rust/tests/ui/lint/unused/empty-attributes.rs
+- sources/rust/tests/ui/lint/unused/import_remove_line.rs
+- sources/rust/tests/ui/lint/unused/issue-103320-must-use-ops.rs
+- sources/rust/tests/ui/lint/unused/issue-104397.rs
+- sources/rust/tests/ui/lint/unused/issue-105061-array-lint.rs
+- sources/rust/tests/ui/lint/unused/issue-105061-should-lint.rs
+- sources/rust/tests/ui/lint/unused/issue-105061.rs
+- sources/rust/tests/ui/lint/unused/issue-117142-invalid-remove-parens.rs
+- sources/rust/tests/ui/lint/unused/issue-117284-arg-in-macro.rs
+- sources/rust/tests/ui/lint/unused/issue-119383-if-let-guard.rs
+- sources/rust/tests/ui/lint/unused/issue-30730.rs
+- sources/rust/tests/ui/lint/unused/issue-46576.rs
+- sources/rust/tests/ui/lint/unused/issue-47390-unused-variable-in-struct-pattern.rs
+- sources/rust/tests/ui/lint/unused/issue-54180-unused-ref-field.rs
+- sources/rust/tests/ui/lint/unused/issue-54538-unused-parens-lint.rs
+- sources/rust/tests/ui/lint/unused/issue-59896.rs
+- sources/rust/tests/ui/lint/unused/issue-67691-unused-field-in-or-pattern.rs
+- sources/rust/tests/ui/lint/unused/issue-70041.rs
+- sources/rust/tests/ui/lint/unused/issue-71290-unused-paren-binop.rs
+- sources/rust/tests/ui/lint/unused/issue-74883-unused-paren-baren-yield.rs
+- sources/rust/tests/ui/lint/unused/issue-81314-unused-span-ident.rs
+- sources/rust/tests/ui/lint/unused/issue-85913.rs
+- sources/rust/tests/ui/lint/unused/issue-88519-unused-paren.rs
+- sources/rust/tests/ui/lint/unused/issue-90807-unused-paren-error.rs
+- sources/rust/tests/ui/lint/unused/issue-90807-unused-paren.rs
+- sources/rust/tests/ui/lint/unused/issue-92751.rs
+- sources/rust/tests/ui/lint/unused/issue-96606.rs
+- sources/rust/tests/ui/lint/unused/lint-unsed-in-macro-issue-151269.rs
+- sources/rust/tests/ui/lint/unused/lint-unused-extern-crate.rs
+- sources/rust/tests/ui/lint/unused/lint-unused-imports-self-single.rs
+- sources/rust/tests/ui/lint/unused/lint-unused-imports.rs
+- sources/rust/tests/ui/lint/unused/lint-unused-mut-self.rs
+- sources/rust/tests/ui/lint/unused/lint-unused-mut-variables.rs
+- sources/rust/tests/ui/lint/unused/lint-unused-variables.rs
+- sources/rust/tests/ui/lint/unused/match_with_guard.rs
+- sources/rust/tests/ui/lint/unused/must-use-block-expr.rs
+- sources/rust/tests/ui/lint/unused/must-use-box-from-raw.rs
+- sources/rust/tests/ui/lint/unused/must-use-foreign.rs
+- sources/rust/tests/ui/lint/unused/must-use-macros.rs
+- sources/rust/tests/ui/lint/unused/must-use-ops.rs
+- sources/rust/tests/ui/lint/unused/must_use-array.rs
+- sources/rust/tests/ui/lint/unused/must_use-in-stdlib-traits.rs
+- sources/rust/tests/ui/lint/unused/must_use-pin.rs
+- sources/rust/tests/ui/lint/unused/must_use-result-unit-uninhabited.rs
+- sources/rust/tests/ui/lint/unused/must_use-trait.rs
+- sources/rust/tests/ui/lint/unused/must_use-tuple.rs
+- sources/rust/tests/ui/lint/unused/must_use-unit.rs
+- sources/rust/tests/ui/lint/unused/mut-used-despite-borrowck-error.rs
+- sources/rust/tests/ui/lint/unused/no-unused-parens-return-block.rs
+- sources/rust/tests/ui/lint/unused/trait-alias-supertrait.rs
+- sources/rust/tests/ui/lint/unused/underscore-capture-issue-149889.rs
+- sources/rust/tests/ui/lint/unused/unused-allocation-box-ref-issue-151846.rs
+- sources/rust/tests/ui/lint/unused/unused-allocation.rs
+- sources/rust/tests/ui/lint/unused/unused-assign-148960.rs
+- sources/rust/tests/ui/lint/unused/unused-associated-item.rs
+- sources/rust/tests/ui/lint/unused/unused-async.rs
+- sources/rust/tests/ui/lint/unused/unused-attr-duplicate.rs
+- sources/rust/tests/ui/lint/unused/unused-attr-macro-rules.rs
+- sources/rust/tests/ui/lint/unused/unused-attr-repr-packed-c-order.rs
+- sources/rust/tests/ui/lint/unused/unused-braces-attrs-issue-141549.rs
+- sources/rust/tests/ui/lint/unused/unused-closure.rs
+- sources/rust/tests/ui/lint/unused/unused-doc-comments-edge-cases.rs
+- sources/rust/tests/ui/lint/unused/unused-doc-comments-for-macros.rs
+- sources/rust/tests/ui/lint/unused/unused-field-in-pat-field.rs
+- sources/rust/tests/ui/lint/unused/unused-macro-rules-compile-error.rs
+- sources/rust/tests/ui/lint/unused/unused-macro-rules-decl.rs
+- sources/rust/tests/ui/lint/unused/unused-macro-rules-malformed-rule.rs
+- sources/rust/tests/ui/lint/unused/unused-macro-rules.rs
+- sources/rust/tests/ui/lint/unused/unused-macro-with-bad-frag-spec.rs
+- sources/rust/tests/ui/lint/unused/unused-macro-with-follow-violation.rs
+- sources/rust/tests/ui/lint/unused/unused-macros-decl.rs
+- sources/rust/tests/ui/lint/unused/unused-macros-malformed-rule.rs
+- sources/rust/tests/ui/lint/unused/unused-macros.rs
+- sources/rust/tests/ui/lint/unused/unused-mut-warning-captured-var.rs
+- sources/rust/tests/ui/lint/unused/unused-parens-assign-expr-in-ret-issue-131989.rs
+- sources/rust/tests/ui/lint/unused/unused-parens-false-positive-issue-143653.rs
+- sources/rust/tests/ui/lint/unused/unused-parens-for-stmt-expr-attributes-issue-129833.rs
+- sources/rust/tests/ui/lint/unused/unused-parens-issue-106413.rs
+- sources/rust/tests/ui/lint/unused/unused-parens-trait-obj.rs
+- sources/rust/tests/ui/lint/unused/unused-result.rs
+- sources/rust/tests/ui/lint/unused/unused-supertrait.rs
+- sources/rust/tests/ui/lint/unused/unused-trait-fn.rs
+- sources/rust/tests/ui/lint/unused/unused-var-in-match-arm.rs
+- sources/rust/tests/ui/lint/unused/unused-var-in-unreachable-code.rs
+- sources/rust/tests/ui/lint/unused/unused_assignment.rs
+- sources/rust/tests/ui/lint/unused/unused_assignments_across_match_guards.rs
+- sources/rust/tests/ui/lint/unused/unused_attributes-must_use.rs
+- sources/rust/tests/ui/lint/unused/useless-comment.rs
+
+## Child Folders
+- auxiliary
+- unused_parens

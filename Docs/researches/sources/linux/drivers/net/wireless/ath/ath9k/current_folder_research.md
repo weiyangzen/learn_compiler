@@ -1,0 +1,123 @@
+# Folder Research: sources/linux/drivers/net/wireless/ath/ath9k
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 112
+- recursive_file_count: 112
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/net/wireless/ath/ath9k/Kconfig
+- sources/linux/drivers/net/wireless/ath/ath9k/Makefile
+- sources/linux/drivers/net/wireless/ath/ath9k/ahb.c
+- sources/linux/drivers/net/wireless/ath/ath9k/ani.c
+- sources/linux/drivers/net/wireless/ath/ath9k/ani.h
+- sources/linux/drivers/net/wireless/ath/ath9k/antenna.c
+- sources/linux/drivers/net/wireless/ath/ath9k/ar5008_initvals.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar5008_phy.c
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9001_initvals.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9002_calib.c
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9002_hw.c
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9002_initvals.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9002_mac.c
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9002_phy.c
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9002_phy.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9003_2p2_initvals.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9003_aic.c
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9003_aic.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9003_buffalo_initvals.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9003_calib.c
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9003_eeprom.c
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9003_eeprom.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9003_hw.c
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9003_mac.c
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9003_mac.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9003_mci.c
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9003_mci.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9003_paprd.c
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9003_phy.c
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9003_phy.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9003_rtt.c
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9003_rtt.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9003_wow.c
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9330_1p1_initvals.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9330_1p2_initvals.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9340_initvals.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9462_2p0_initvals.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9462_2p1_initvals.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9485_initvals.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar953x_initvals.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar955x_1p0_initvals.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9565_1p0_initvals.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9565_1p1_initvals.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar956x_initvals.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ar9580_1p0_initvals.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ath9k.h
+- sources/linux/drivers/net/wireless/ath/ath9k/ath9k_pci_owl_loader.c
+- sources/linux/drivers/net/wireless/ath/ath9k/beacon.c
+- sources/linux/drivers/net/wireless/ath/ath9k/btcoex.c
+- sources/linux/drivers/net/wireless/ath/ath9k/btcoex.h
+- sources/linux/drivers/net/wireless/ath/ath9k/calib.c
+- sources/linux/drivers/net/wireless/ath/ath9k/calib.h
+- sources/linux/drivers/net/wireless/ath/ath9k/channel.c
+- sources/linux/drivers/net/wireless/ath/ath9k/common-beacon.c
+- sources/linux/drivers/net/wireless/ath/ath9k/common-beacon.h
+- sources/linux/drivers/net/wireless/ath/ath9k/common-debug.c
+- sources/linux/drivers/net/wireless/ath/ath9k/common-debug.h
+- sources/linux/drivers/net/wireless/ath/ath9k/common-init.c
+- sources/linux/drivers/net/wireless/ath/ath9k/common-init.h
+- sources/linux/drivers/net/wireless/ath/ath9k/common-spectral.c
+- sources/linux/drivers/net/wireless/ath/ath9k/common-spectral.h
+- sources/linux/drivers/net/wireless/ath/ath9k/common.c
+- sources/linux/drivers/net/wireless/ath/ath9k/common.h
+- sources/linux/drivers/net/wireless/ath/ath9k/debug.c
+- sources/linux/drivers/net/wireless/ath/ath9k/debug.h
+- sources/linux/drivers/net/wireless/ath/ath9k/debug_sta.c
+- sources/linux/drivers/net/wireless/ath/ath9k/dfs.c
+- sources/linux/drivers/net/wireless/ath/ath9k/dfs.h
+- sources/linux/drivers/net/wireless/ath/ath9k/dfs_debug.c
+- sources/linux/drivers/net/wireless/ath/ath9k/dfs_debug.h
+- sources/linux/drivers/net/wireless/ath/ath9k/dynack.c
+- sources/linux/drivers/net/wireless/ath/ath9k/dynack.h
+- sources/linux/drivers/net/wireless/ath/ath9k/eeprom.c
+- sources/linux/drivers/net/wireless/ath/ath9k/eeprom.h
+- sources/linux/drivers/net/wireless/ath/ath9k/eeprom_4k.c
+- sources/linux/drivers/net/wireless/ath/ath9k/eeprom_9287.c
+- sources/linux/drivers/net/wireless/ath/ath9k/eeprom_def.c
+- sources/linux/drivers/net/wireless/ath/ath9k/gpio.c
+- sources/linux/drivers/net/wireless/ath/ath9k/hif_usb.c
+- sources/linux/drivers/net/wireless/ath/ath9k/hif_usb.h
+- sources/linux/drivers/net/wireless/ath/ath9k/htc.h
+- sources/linux/drivers/net/wireless/ath/ath9k/htc_drv_beacon.c
+- sources/linux/drivers/net/wireless/ath/ath9k/htc_drv_debug.c
+- sources/linux/drivers/net/wireless/ath/ath9k/htc_drv_gpio.c
+- sources/linux/drivers/net/wireless/ath/ath9k/htc_drv_init.c
+- sources/linux/drivers/net/wireless/ath/ath9k/htc_drv_main.c
+- sources/linux/drivers/net/wireless/ath/ath9k/htc_drv_txrx.c
+- sources/linux/drivers/net/wireless/ath/ath9k/htc_hst.c
+- sources/linux/drivers/net/wireless/ath/ath9k/htc_hst.h
+- sources/linux/drivers/net/wireless/ath/ath9k/hw-ops.h
+- sources/linux/drivers/net/wireless/ath/ath9k/hw.c
+- sources/linux/drivers/net/wireless/ath/ath9k/hw.h
+- sources/linux/drivers/net/wireless/ath/ath9k/init.c
+- sources/linux/drivers/net/wireless/ath/ath9k/link.c
+- sources/linux/drivers/net/wireless/ath/ath9k/mac.c
+- sources/linux/drivers/net/wireless/ath/ath9k/mac.h
+- sources/linux/drivers/net/wireless/ath/ath9k/main.c
+- sources/linux/drivers/net/wireless/ath/ath9k/mci.c
+- sources/linux/drivers/net/wireless/ath/ath9k/mci.h
+- sources/linux/drivers/net/wireless/ath/ath9k/pci.c
+- sources/linux/drivers/net/wireless/ath/ath9k/phy.h
+- sources/linux/drivers/net/wireless/ath/ath9k/recv.c
+- sources/linux/drivers/net/wireless/ath/ath9k/reg.h
+- sources/linux/drivers/net/wireless/ath/ath9k/reg_aic.h
+- sources/linux/drivers/net/wireless/ath/ath9k/reg_mci.h
+- sources/linux/drivers/net/wireless/ath/ath9k/reg_wow.h
+- sources/linux/drivers/net/wireless/ath/ath9k/rng.c
+- sources/linux/drivers/net/wireless/ath/ath9k/tx99.c
+- sources/linux/drivers/net/wireless/ath/ath9k/wmi.c
+- sources/linux/drivers/net/wireless/ath/ath9k/wmi.h
+- sources/linux/drivers/net/wireless/ath/ath9k/wow.c
+- sources/linux/drivers/net/wireless/ath/ath9k/xmit.c
+
+## Child Folders

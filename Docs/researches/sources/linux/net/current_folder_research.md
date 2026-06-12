@@ -1,0 +1,85 @@
+# Folder Research: sources/linux/net
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 7
+- recursive_file_count: 1905
+- direct_child_folder_count: 67
+
+## Direct Files
+- sources/linux/net/Kconfig
+- sources/linux/net/Kconfig.debug
+- sources/linux/net/Makefile
+- sources/linux/net/compat.c
+- sources/linux/net/devres.c
+- sources/linux/net/socket.c
+- sources/linux/net/sysctl_net.c
+
+## Child Folders
+- 6lowpan
+- 802
+- 8021q
+- 9p
+- appletalk
+- atm
+- batman-adv
+- bluetooth
+- bpf
+- bridge
+- can
+- ceph
+- core
+- dcb
+- devlink
+- dns_resolver
+- dsa
+- ethernet
+- ethtool
+- handshake
+- hsr
+- ieee802154
+- ife
+- ipv4
+- ipv6
+- iucv
+- kcm
+- key
+- l2tp
+- l3mdev
+- lapb
+- llc
+- mac80211
+- mac802154
+- mctp
+- mpls
+- mptcp
+- ncsi
+- netfilter
+- netlabel
+- netlink
+- nfc
+- nsh
+- openvswitch
+- packet
+- phonet
+- psample
+- psp
+- qrtr
+- rds
+- rfkill
+- rxrpc
+- sched
+- sctp
+- shaper
+- smc
+- strparser
+- sunrpc
+- switchdev
+- tipc
+- tls
+- unix
+- vmw_vsock
+- wireless
+- x25
+- xdp
+- xfrm

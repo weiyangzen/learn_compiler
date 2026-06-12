@@ -1,0 +1,82 @@
+# Folder Research: sources/cmake/Tests/RunCMake/find_library
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 70
+- recursive_file_count: 71
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/find_library/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/find_library/ConfigureLogTransitions-config.txt
+- sources/cmake/Tests/RunCMake/find_library/ConfigureLogTransitions.cmake
+- sources/cmake/Tests/RunCMake/find_library/ConfigureLogTransitionsSuppressed-config.txt
+- sources/cmake/Tests/RunCMake/find_library/ConfigureLogTransitionsSuppressed.cmake
+- sources/cmake/Tests/RunCMake/find_library/Created-stderr.txt
+- sources/cmake/Tests/RunCMake/find_library/Created.cmake
+- sources/cmake/Tests/RunCMake/find_library/FromPATHEnv-stderr.txt
+- sources/cmake/Tests/RunCMake/find_library/FromPATHEnv-stdout.txt
+- sources/cmake/Tests/RunCMake/find_library/FromPATHEnv.cmake
+- sources/cmake/Tests/RunCMake/find_library/FromPATHEnvDebugVar-stderr.txt
+- sources/cmake/Tests/RunCMake/find_library/FromPATHEnvDebugVar-stdout.txt
+- sources/cmake/Tests/RunCMake/find_library/FromPATHEnvDebugVar.cmake
+- sources/cmake/Tests/RunCMake/find_library/FromPrefixPath-stdout.txt
+- sources/cmake/Tests/RunCMake/find_library/FromPrefixPath.cmake
+- sources/cmake/Tests/RunCMake/find_library/FromScriptMode-stderr-darwin.txt
+- sources/cmake/Tests/RunCMake/find_library/FromScriptMode-stderr-windows.txt
+- sources/cmake/Tests/RunCMake/find_library/FromScriptMode-stderr.txt
+- sources/cmake/Tests/RunCMake/find_library/FromScriptMode.cmake
+- sources/cmake/Tests/RunCMake/find_library/IgnoreInstallPrefix-stderr.txt
+- sources/cmake/Tests/RunCMake/find_library/IgnoreInstallPrefix-stdout.txt
+- sources/cmake/Tests/RunCMake/find_library/IgnoreInstallPrefix.cmake
+- sources/cmake/Tests/RunCMake/find_library/IgnoreStagingAndInstallPrefix-stderr.txt
+- sources/cmake/Tests/RunCMake/find_library/IgnoreStagingAndInstallPrefix-stdout.txt
+- sources/cmake/Tests/RunCMake/find_library/IgnoreStagingAndInstallPrefix.cmake
+- sources/cmake/Tests/RunCMake/find_library/IgnoreStagingPrefix-stderr.txt
+- sources/cmake/Tests/RunCMake/find_library/IgnoreStagingPrefix-stdout.txt
+- sources/cmake/Tests/RunCMake/find_library/IgnoreStagingPrefix.cmake
+- sources/cmake/Tests/RunCMake/find_library/LibArchLink-stderr.txt
+- sources/cmake/Tests/RunCMake/find_library/LibArchLink.cmake
+- sources/cmake/Tests/RunCMake/find_library/LibSymLink-stderr.txt
+- sources/cmake/Tests/RunCMake/find_library/LibSymLink.cmake
+- sources/cmake/Tests/RunCMake/find_library/MSYSTEM_PREFIX-stdout.txt
+- sources/cmake/Tests/RunCMake/find_library/MSYSTEM_PREFIX.cmake
+- sources/cmake/Tests/RunCMake/find_library/NO_CACHE-stderr.txt
+- sources/cmake/Tests/RunCMake/find_library/NO_CACHE-stdout.txt
+- sources/cmake/Tests/RunCMake/find_library/NO_CACHE.cmake
+- sources/cmake/Tests/RunCMake/find_library/Optional-result.txt
+- sources/cmake/Tests/RunCMake/find_library/Optional-stderr.txt
+- sources/cmake/Tests/RunCMake/find_library/Optional.cmake
+- sources/cmake/Tests/RunCMake/find_library/PrefixInPATH-stderr.txt
+- sources/cmake/Tests/RunCMake/find_library/PrefixInPATH-stdout.txt
+- sources/cmake/Tests/RunCMake/find_library/PrefixInPATH.cmake
+- sources/cmake/Tests/RunCMake/find_library/REGISTRY_VIEW-no-view-result.txt
+- sources/cmake/Tests/RunCMake/find_library/REGISTRY_VIEW-no-view-stderr.txt
+- sources/cmake/Tests/RunCMake/find_library/REGISTRY_VIEW-no-view.cmake
+- sources/cmake/Tests/RunCMake/find_library/REGISTRY_VIEW-wrong-view-result.txt
+- sources/cmake/Tests/RunCMake/find_library/REGISTRY_VIEW-wrong-view-stderr.txt
+- sources/cmake/Tests/RunCMake/find_library/REGISTRY_VIEW-wrong-view.cmake
+- sources/cmake/Tests/RunCMake/find_library/Registry-query-stderr.txt
+- sources/cmake/Tests/RunCMake/find_library/Registry-query.cmake
+- sources/cmake/Tests/RunCMake/find_library/Required-result.txt
+- sources/cmake/Tests/RunCMake/find_library/Required-stderr.txt
+- sources/cmake/Tests/RunCMake/find_library/Required-stdout.txt
+- sources/cmake/Tests/RunCMake/find_library/Required.cmake
+- sources/cmake/Tests/RunCMake/find_library/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/find_library/VALIDATOR-no-function-result.txt
+- sources/cmake/Tests/RunCMake/find_library/VALIDATOR-no-function-stderr.txt
+- sources/cmake/Tests/RunCMake/find_library/VALIDATOR-no-function.cmake
+- sources/cmake/Tests/RunCMake/find_library/VALIDATOR-specify-macro-result.txt
+- sources/cmake/Tests/RunCMake/find_library/VALIDATOR-specify-macro-stderr.txt
+- sources/cmake/Tests/RunCMake/find_library/VALIDATOR-specify-macro.cmake
+- sources/cmake/Tests/RunCMake/find_library/VALIDATOR-stderr.txt
+- sources/cmake/Tests/RunCMake/find_library/VALIDATOR-stdout.txt
+- sources/cmake/Tests/RunCMake/find_library/VALIDATOR-undefined-function-result.txt
+- sources/cmake/Tests/RunCMake/find_library/VALIDATOR-undefined-function-stderr.txt
+- sources/cmake/Tests/RunCMake/find_library/VALIDATOR-undefined-function.cmake
+- sources/cmake/Tests/RunCMake/find_library/VALIDATOR.cmake
+- sources/cmake/Tests/RunCMake/find_library/Windows-MSVC-stdout.txt
+- sources/cmake/Tests/RunCMake/find_library/Windows-MSVC.cmake
+
+## Child Folders
+- subdir

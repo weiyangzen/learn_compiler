@@ -1,0 +1,26 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/cond/cond_fmin_run-2.c
+
+## Purpose
+Runtime GCC testsuite harness that includes its sibling conditional-vectorization source, initializes sample inputs, executes the generated loop kernels, and aborts if scalar semantics and vectorized results diverge.
+
+## Important APIs/Data Structures
+- Macro layer drives most coverage: FN
+- Listed-source includes tie this file to sibling test assets: sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/cond/cond_fmax_run-2.c
+
+## Control Flow
+- Control flow is intentionally simple: a straight loop body is used so the test isolates a single vectorization or code-generation decision.
+
+## Dependencies
+- DejaGnu directives define the execution mode and target contract: dg-additional-options "-mrvv-vector-bits=scalable -fno-vect-cost-model -fno-signaling-nans" 
+- Floating-point exception/NaN-related flags narrow semantic constraints to match the vector instruction family being asserted.
+
+## Integration Points
+- This source integrates with sibling test assets by textual inclusion: sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/cond/cond_fmax_run-2.c
+- The runtime entry point is `main`, which lets the DejaGnu harness validate semantic correctness on a RISC-V vector-capable target instead of only matching text in dumps.
+
+## Risks
+- Floating-point flags intentionally weaken IEEE guarantees; that helps trigger RVV idioms but can mask issues that would appear under stricter FP modes.
+- Run files depend textually on sibling compile sources, so changes in the included source can alter both semantic coverage and the runtime harness simultaneously.
+
+## Test/Build Signals
+- Harness mode and options: dg-additional-options "-mrvv-vector-bits=scalable -fno-vect-cost-model -fno-signaling-nans" 

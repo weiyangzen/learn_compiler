@@ -1,0 +1,26 @@
+# Research: sources/musl/arch/mips/ksigaction.h
+
+## Purpose
+This 10-line musl header for the `mips` port, defines the kernel sigaction layout used by musl signal wrappers on this target. It belongs to the musl architecture internals surface and is consumed through musl's architecture-first include search.
+
+## Important APIs/Data Structures
+- No inline functions are declared in this file.
+- No macros or constants are declared in this file.
+- `k_sigaction`
+
+Key extracted surface: structures/unions: `k_sigaction`.
+
+## Control Flow
+This header has compile-time control flow: the C preprocessor selects constants, types, and inline helper bodies when a public or internal musl header includes it. Runtime behavior exists only where inline functions or assembly macros are emitted into consuming translation units.
+
+## Dependencies
+Includes `<features.h>`. Selected by the musl Makefile/include path through `-I$(srcdir)/arch/mips` before `arch/generic`, so it overrides generic fallbacks with target ABI values.
+
+## Integration Points
+This file integrates with architecture-specific libc startup, syscall, threading, dynamic linker, or ABI code. In the build it is reached from the active architecture include directory and may shadow `arch/generic` definitions. Public headers under `include/` or internal files under `src/internal` consume the resulting constants, types, and helpers without needing to know which architecture supplied them.
+
+## Risks
+Layout drift breaks binary compatibility with the Linux kernel, debuggers, or public libc ABI.
+
+## Test/Build Signals
+Build signal: compile musl for the selected ARCH and ensure public headers including this file compile with `-nostdinc` include ordering. Regression signal: compare generated headers and ABI constants against kernel UAPI expectations for this architecture.

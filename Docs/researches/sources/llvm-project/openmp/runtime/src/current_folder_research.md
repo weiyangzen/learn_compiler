@@ -1,0 +1,101 @@
+# Folder Research: sources/llvm-project/openmp/runtime/src
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 88
+- recursive_file_count: 97
+- direct_child_folder_count: 2
+
+## Direct Files
+- sources/llvm-project/openmp/runtime/src/CMakeLists.txt
+- sources/llvm-project/openmp/runtime/src/exports_so.txt
+- sources/llvm-project/openmp/runtime/src/exports_test_so.txt
+- sources/llvm-project/openmp/runtime/src/extractExternal.cpp
+- sources/llvm-project/openmp/runtime/src/kmp.h
+- sources/llvm-project/openmp/runtime/src/kmp_affinity.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_affinity.h
+- sources/llvm-project/openmp/runtime/src/kmp_alloc.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_atomic.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_atomic.h
+- sources/llvm-project/openmp/runtime/src/kmp_barrier.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_barrier.h
+- sources/llvm-project/openmp/runtime/src/kmp_cancel.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_collapse.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_collapse.h
+- sources/llvm-project/openmp/runtime/src/kmp_config.h.cmake
+- sources/llvm-project/openmp/runtime/src/kmp_csupport.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_debug.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_debug.h
+- sources/llvm-project/openmp/runtime/src/kmp_debugger.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_debugger.h
+- sources/llvm-project/openmp/runtime/src/kmp_dispatch.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_dispatch.h
+- sources/llvm-project/openmp/runtime/src/kmp_dispatch_hier.h
+- sources/llvm-project/openmp/runtime/src/kmp_dummy.txt
+- sources/llvm-project/openmp/runtime/src/kmp_environment.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_environment.h
+- sources/llvm-project/openmp/runtime/src/kmp_error.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_error.h
+- sources/llvm-project/openmp/runtime/src/kmp_ftn_cdecl.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_ftn_entry.h
+- sources/llvm-project/openmp/runtime/src/kmp_ftn_extra.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_ftn_os.h
+- sources/llvm-project/openmp/runtime/src/kmp_ftn_stdcall.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_global.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_gsupport.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_i18n.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_i18n.h
+- sources/llvm-project/openmp/runtime/src/kmp_invoke_microtask.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_io.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_io.h
+- sources/llvm-project/openmp/runtime/src/kmp_itt.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_itt.h
+- sources/llvm-project/openmp/runtime/src/kmp_itt.inl
+- sources/llvm-project/openmp/runtime/src/kmp_lock.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_lock.h
+- sources/llvm-project/openmp/runtime/src/kmp_omp.h
+- sources/llvm-project/openmp/runtime/src/kmp_os.h
+- sources/llvm-project/openmp/runtime/src/kmp_platform.h
+- sources/llvm-project/openmp/runtime/src/kmp_runtime.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_safe_c_api.h
+- sources/llvm-project/openmp/runtime/src/kmp_sched.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_settings.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_settings.h
+- sources/llvm-project/openmp/runtime/src/kmp_stats.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_stats.h
+- sources/llvm-project/openmp/runtime/src/kmp_stats_timing.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_stats_timing.h
+- sources/llvm-project/openmp/runtime/src/kmp_str.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_str.h
+- sources/llvm-project/openmp/runtime/src/kmp_stub.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_stub.h
+- sources/llvm-project/openmp/runtime/src/kmp_taskdeps.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_taskdeps.h
+- sources/llvm-project/openmp/runtime/src/kmp_tasking.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_threadprivate.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_utility.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_utils.h
+- sources/llvm-project/openmp/runtime/src/kmp_version.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_version.h
+- sources/llvm-project/openmp/runtime/src/kmp_wait_release.cpp
+- sources/llvm-project/openmp/runtime/src/kmp_wait_release.h
+- sources/llvm-project/openmp/runtime/src/kmp_wrapper_getpid.h
+- sources/llvm-project/openmp/runtime/src/kmp_wrapper_malloc.h
+- sources/llvm-project/openmp/runtime/src/ompd-specific.cpp
+- sources/llvm-project/openmp/runtime/src/ompd-specific.h
+- sources/llvm-project/openmp/runtime/src/ompt-event-specific.h
+- sources/llvm-project/openmp/runtime/src/ompt-general.cpp
+- sources/llvm-project/openmp/runtime/src/ompt-internal.h
+- sources/llvm-project/openmp/runtime/src/ompt-specific.cpp
+- sources/llvm-project/openmp/runtime/src/ompt-specific.h
+- sources/llvm-project/openmp/runtime/src/test-touch.c
+- sources/llvm-project/openmp/runtime/src/z_AIX_asm.S
+- sources/llvm-project/openmp/runtime/src/z_Linux_asm.S
+- sources/llvm-project/openmp/runtime/src/z_Linux_util.cpp
+- sources/llvm-project/openmp/runtime/src/z_Windows_NT-586_asm.asm
+- sources/llvm-project/openmp/runtime/src/z_Windows_NT-586_util.cpp
+- sources/llvm-project/openmp/runtime/src/z_Windows_NT_util.cpp
+
+## Child Folders
+- i18n
+- thirdparty

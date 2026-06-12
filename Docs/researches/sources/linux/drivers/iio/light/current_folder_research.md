@@ -1,0 +1,82 @@
+# Folder Research: sources/linux/drivers/iio/light
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 71
+- recursive_file_count: 71
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/iio/light/Kconfig
+- sources/linux/drivers/iio/light/Makefile
+- sources/linux/drivers/iio/light/acpi-als.c
+- sources/linux/drivers/iio/light/adjd_s311.c
+- sources/linux/drivers/iio/light/adux1020.c
+- sources/linux/drivers/iio/light/al3000a.c
+- sources/linux/drivers/iio/light/al3010.c
+- sources/linux/drivers/iio/light/al3320a.c
+- sources/linux/drivers/iio/light/apds9160.c
+- sources/linux/drivers/iio/light/apds9300.c
+- sources/linux/drivers/iio/light/apds9306.c
+- sources/linux/drivers/iio/light/apds9960.c
+- sources/linux/drivers/iio/light/as73211.c
+- sources/linux/drivers/iio/light/bh1745.c
+- sources/linux/drivers/iio/light/bh1750.c
+- sources/linux/drivers/iio/light/bh1780.c
+- sources/linux/drivers/iio/light/cm32181.c
+- sources/linux/drivers/iio/light/cm3232.c
+- sources/linux/drivers/iio/light/cm3323.c
+- sources/linux/drivers/iio/light/cm3605.c
+- sources/linux/drivers/iio/light/cm36651.c
+- sources/linux/drivers/iio/light/cros_ec_light_prox.c
+- sources/linux/drivers/iio/light/gp2ap002.c
+- sources/linux/drivers/iio/light/gp2ap020a00f.c
+- sources/linux/drivers/iio/light/hid-sensor-als.c
+- sources/linux/drivers/iio/light/hid-sensor-prox.c
+- sources/linux/drivers/iio/light/iqs621-als.c
+- sources/linux/drivers/iio/light/isl29018.c
+- sources/linux/drivers/iio/light/isl29028.c
+- sources/linux/drivers/iio/light/isl29125.c
+- sources/linux/drivers/iio/light/isl76682.c
+- sources/linux/drivers/iio/light/jsa1212.c
+- sources/linux/drivers/iio/light/lm3533-als.c
+- sources/linux/drivers/iio/light/ltr390.c
+- sources/linux/drivers/iio/light/ltr501.c
+- sources/linux/drivers/iio/light/ltrf216a.c
+- sources/linux/drivers/iio/light/lv0104cs.c
+- sources/linux/drivers/iio/light/max44000.c
+- sources/linux/drivers/iio/light/max44009.c
+- sources/linux/drivers/iio/light/noa1305.c
+- sources/linux/drivers/iio/light/opt3001.c
+- sources/linux/drivers/iio/light/opt4001.c
+- sources/linux/drivers/iio/light/opt4060.c
+- sources/linux/drivers/iio/light/pa12203001.c
+- sources/linux/drivers/iio/light/rohm-bu27034.c
+- sources/linux/drivers/iio/light/rpr0521.c
+- sources/linux/drivers/iio/light/si1133.c
+- sources/linux/drivers/iio/light/si1145.c
+- sources/linux/drivers/iio/light/st_uvis25.h
+- sources/linux/drivers/iio/light/st_uvis25_core.c
+- sources/linux/drivers/iio/light/st_uvis25_i2c.c
+- sources/linux/drivers/iio/light/st_uvis25_spi.c
+- sources/linux/drivers/iio/light/stk3310.c
+- sources/linux/drivers/iio/light/tcs3414.c
+- sources/linux/drivers/iio/light/tcs3472.c
+- sources/linux/drivers/iio/light/tsl2563.c
+- sources/linux/drivers/iio/light/tsl2583.c
+- sources/linux/drivers/iio/light/tsl2591.c
+- sources/linux/drivers/iio/light/tsl2772.c
+- sources/linux/drivers/iio/light/tsl4531.c
+- sources/linux/drivers/iio/light/us5182d.c
+- sources/linux/drivers/iio/light/vcnl4000.c
+- sources/linux/drivers/iio/light/vcnl4035.c
+- sources/linux/drivers/iio/light/veml3235.c
+- sources/linux/drivers/iio/light/veml6030.c
+- sources/linux/drivers/iio/light/veml6040.c
+- sources/linux/drivers/iio/light/veml6046x00.c
+- sources/linux/drivers/iio/light/veml6070.c
+- sources/linux/drivers/iio/light/veml6075.c
+- sources/linux/drivers/iio/light/vl6180.c
+- sources/linux/drivers/iio/light/zopt2201.c
+
+## Child Folders

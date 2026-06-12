@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vmin-rv64gcv.c
+
+## Purpose
+This is a compile-focused RVV autovectorization test for vector minimum selection. It feeds a specific loop idiom to GCC under RISC-V vector options and uses scan directives on assembler or tree dumps to confirm the intended lowering path.
+
+## Important APIs/Data Structures
+The file mainly contributes directives and a single loop kernel rather than a reusable API surface.
+
+## Control Flow
+Most executable structure is implicit, either because the file is mostly directives or because included templates provide the loop bodies. There is no standalone runtime driver here; the file succeeds by compiling to the expected internal form or machine instructions.
+
+## Dependencies
+Includes: vmin-template.h. Relevant DejaGnu options: { dg-additional-options "-std=c99 -fno-vect-cost-model -march=rv64gcv_zvfh -mabi=lp64d -mrvv-vector-bits=zvl -ffast-math" }
+
+## Integration Points
+It integrates as a compile-only GCC testsuite case whose external contract is the emitted RVV opcode mix or optimized dump markers.
+
+## Risks
+The test is coupled to a specific optimization shape, so backend cleanup or naming changes can break it even when user-visible semantics remain correct. Floating-point coverage is intentionally exercised under `-ffast-math`, which is useful for vectorization but weaker than strict IEEE validation.
+
+## Test/Build Signals
+DejaGnu directives: { dg-do compile }; { dg-additional-options "-std=c99 -fno-vect-cost-model -march=rv64gcv_zvfh -mabi=lp64d -mrvv-vector-bits=zvl -ffast-math" }; { dg-final { scan-assembler-times {\tvmin\.vv} 8 } }; { dg-final { scan-assembler-times {\tvminu\.vv} 8 } } Key build/test checks: { dg-final { scan-assembler-times {\tvmin\.vv} 8 } } | { dg-final { scan-assembler-times {\tvminu\.vv} 8 } } | { dg-final { scan-assembler-times {\tvfmin\.vv} 6 } }

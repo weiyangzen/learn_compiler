@@ -1,0 +1,104 @@
+# Folder Research: sources/llvm-project/bolt/test/AArch64
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 92
+- recursive_file_count: 108
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/llvm-project/bolt/test/AArch64/adr-relaxation-fail.s
+- sources/llvm-project/bolt/test/AArch64/adr-relaxation.s
+- sources/llvm-project/bolt/test/AArch64/array_end.c
+- sources/llvm-project/bolt/test/AArch64/bf_min_alignment.s
+- sources/llvm-project/bolt/test/AArch64/bti-inline-dbg.s
+- sources/llvm-project/bolt/test/AArch64/bti-inline.s
+- sources/llvm-project/bolt/test/AArch64/bti-long-jmp-ignored-nop.s
+- sources/llvm-project/bolt/test/AArch64/bti-long-jmp-ignored.s
+- sources/llvm-project/bolt/test/AArch64/bti-long-jmp.s
+- sources/llvm-project/bolt/test/AArch64/bti-patch-entries.s
+- sources/llvm-project/bolt/test/AArch64/build_id.c
+- sources/llvm-project/bolt/test/AArch64/check-init-not-moved.s
+- sources/llvm-project/bolt/test/AArch64/check-symbol-area.s
+- sources/llvm-project/bolt/test/AArch64/compact-code-model.s
+- sources/llvm-project/bolt/test/AArch64/compare-and-branch-inversion.S
+- sources/llvm-project/bolt/test/AArch64/compare-and-branch-reorder-blocks.S
+- sources/llvm-project/bolt/test/AArch64/compare-and-branch-split-functions.S
+- sources/llvm-project/bolt/test/AArch64/compare-and-branch-unsupported.S
+- sources/llvm-project/bolt/test/AArch64/computed-goto.s
+- sources/llvm-project/bolt/test/AArch64/constant-island-alignment.s
+- sources/llvm-project/bolt/test/AArch64/constant-island-entry.s
+- sources/llvm-project/bolt/test/AArch64/constant-island-reference.s
+- sources/llvm-project/bolt/test/AArch64/constant_island_pie_update.s
+- sources/llvm-project/bolt/test/AArch64/crel-relocs.s
+- sources/llvm-project/bolt/test/AArch64/data-in-code.s
+- sources/llvm-project/bolt/test/AArch64/data-marker-invalidates-extra-entrypoint.s
+- sources/llvm-project/bolt/test/AArch64/double_jump.cpp
+- sources/llvm-project/bolt/test/AArch64/dummy-return.s
+- sources/llvm-project/bolt/test/AArch64/dwarf4-dwp-aarch64.s
+- sources/llvm-project/bolt/test/AArch64/epilogue-determination.s
+- sources/llvm-project/bolt/test/AArch64/exceptions-plt.cpp
+- sources/llvm-project/bolt/test/AArch64/exclusive-instrument.s
+- sources/llvm-project/bolt/test/AArch64/ext-double-jump.s
+- sources/llvm-project/bolt/test/AArch64/ext-island-ref.s
+- sources/llvm-project/bolt/test/AArch64/fp-reg-spill.s
+- sources/llvm-project/bolt/test/AArch64/function-data-marker.s
+- sources/llvm-project/bolt/test/AArch64/function-order-hybrid.s
+- sources/llvm-project/bolt/test/AArch64/got-load-symbolization.s
+- sources/llvm-project/bolt/test/AArch64/hook-fini.s
+- sources/llvm-project/bolt/test/AArch64/hook-init.s
+- sources/llvm-project/bolt/test/AArch64/inline-armv8.3-returns.s
+- sources/llvm-project/bolt/test/AArch64/inline-armv8.3-tailcall.s
+- sources/llvm-project/bolt/test/AArch64/inline-pauth-lr.s
+- sources/llvm-project/bolt/test/AArch64/inline-small-function-1.s
+- sources/llvm-project/bolt/test/AArch64/inline-small-function-2.s
+- sources/llvm-project/bolt/test/AArch64/instrument-no-fini.s
+- sources/llvm-project/bolt/test/AArch64/instrumentation_sequence.s
+- sources/llvm-project/bolt/test/AArch64/internal-call.s
+- sources/llvm-project/bolt/test/AArch64/invalid-code-padding.s
+- sources/llvm-project/bolt/test/AArch64/jmp-after-ret.s
+- sources/llvm-project/bolt/test/AArch64/jmp-table-unsupported.s
+- sources/llvm-project/bolt/test/AArch64/jump-table-heuristic-fail.s
+- sources/llvm-project/bolt/test/AArch64/ldr-relaxation.s
+- sources/llvm-project/bolt/test/AArch64/lit.local.cfg
+- sources/llvm-project/bolt/test/AArch64/lite-mode.s
+- sources/llvm-project/bolt/test/AArch64/long-jmp-hugify-fixup-out-of-range.s
+- sources/llvm-project/bolt/test/AArch64/long-jmp-offset-boundary.s
+- sources/llvm-project/bolt/test/AArch64/long-jmp-one-stub.s
+- sources/llvm-project/bolt/test/AArch64/missing-code-marker.s
+- sources/llvm-project/bolt/test/AArch64/pacret-cfi-disallow.s
+- sources/llvm-project/bolt/test/AArch64/pacret-cfi-incorrect.s
+- sources/llvm-project/bolt/test/AArch64/pacret-cfi-reorder.s
+- sources/llvm-project/bolt/test/AArch64/pacret-cfi.s
+- sources/llvm-project/bolt/test/AArch64/pacret-split-funcs.s
+- sources/llvm-project/bolt/test/AArch64/pad-before-funcs.s
+- sources/llvm-project/bolt/test/AArch64/patch-entries.s
+- sources/llvm-project/bolt/test/AArch64/patch-ignored.s
+- sources/llvm-project/bolt/test/AArch64/plt-mold-func-symbols.s
+- sources/llvm-project/bolt/test/AArch64/prevent-ci-folding.s
+- sources/llvm-project/bolt/test/AArch64/print-sorted-by-order.s
+- sources/llvm-project/bolt/test/AArch64/r_aarch64_prelxx.s
+- sources/llvm-project/bolt/test/AArch64/relocation-type-print.s
+- sources/llvm-project/bolt/test/AArch64/remove-nops.s
+- sources/llvm-project/bolt/test/AArch64/retain-local-symbols.s
+- sources/llvm-project/bolt/test/AArch64/rseq.s
+- sources/llvm-project/bolt/test/AArch64/safe-icf.s
+- sources/llvm-project/bolt/test/AArch64/skip-non-vfuncptr-reloc-in-relative-vtable.s
+- sources/llvm-project/bolt/test/AArch64/split-funcs-lite.s
+- sources/llvm-project/bolt/test/AArch64/tail-duplication-cache.s
+- sources/llvm-project/bolt/test/AArch64/tail-duplication-pass.s
+- sources/llvm-project/bolt/test/AArch64/tailcall_traps.s
+- sources/llvm-project/bolt/test/AArch64/test-indirect-branch.s
+- sources/llvm-project/bolt/test/AArch64/text-data.c
+- sources/llvm-project/bolt/test/AArch64/tls-desc-call.s
+- sources/llvm-project/bolt/test/AArch64/tls.c
+- sources/llvm-project/bolt/test/AArch64/update-weak-reference-symbol.s
+- sources/llvm-project/bolt/test/AArch64/validate-branch-target.s
+- sources/llvm-project/bolt/test/AArch64/validate-secondary-entry-point.s
+- sources/llvm-project/bolt/test/AArch64/veneer-gold.s
+- sources/llvm-project/bolt/test/AArch64/veneer-lite-mode.s
+- sources/llvm-project/bolt/test/AArch64/veneer-lld-abs.s
+- sources/llvm-project/bolt/test/AArch64/veneer.s
+
+## Child Folders
+- Inputs

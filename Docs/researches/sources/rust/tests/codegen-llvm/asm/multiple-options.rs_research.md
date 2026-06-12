@@ -1,0 +1,29 @@
+# Research: sources/rust/tests/codegen-llvm/asm/multiple-options.rs
+
+## Purpose
+
+`sources/rust/tests/codegen-llvm/asm/multiple-options.rs` is a LLVM IR codegen compiletest fixture. This fixture exercises inline or global assembly lowering for multiple options and checks the emitted LLVM IR constraints or assembly integration. It is scoped by compiletest metadata rather than by a standalone Cargo manifest.
+
+## Important APIs/Data Structures
+
+Functions/entry points: `pure`, `readonly`, `nomem`, `not_nomem`. Constants/statics: `VAR`, `DUMMY_OUTPUT`. Imports/includes: `std::arch::asm`. Crate attributes/features: `crate_type = "rlib"`. The file carries 16 FileCheck-style expectation lines; prefixes `CHECK-LABEL`, `CHECK-NOT`, `CHECK`; notable checked labels/symbols `pure`, `asm`, `ret`, `readonly`, `call`, `nomem`, `store`, `not_nomem`.
+
+## Control Flow
+
+Compiletest asks rustc to compile the crate, then FileCheck scans the emitted output. Within the source, the main callable anchors are `pure`, `readonly`, `nomem`, `not_nomem`; most bodies are intentionally small so backend ABI, attribute, or instruction choices dominate the output.
+
+## Dependencies
+
+Dependencies are imports/includes `std::arch::asm`; Rust inline/global assembly support.
+
+## Integration Points
+
+It integrates with the Rust compiletest suite as a LLVM IR comparison case. The symbols `pure`, `readonly`, `nomem`, `not_nomem` provide stable anchors for FileCheck, ABI lowering, optimizer, backend, or dependent-test behavior.
+
+## Risks
+
+Key risks: LLVM IR patterns can drift when attributes, ABI lowering, or optimization passes change; target-specific assumptions must stay aligned with the declared compiletest revisions; unsafe, FFI, or assembly snippets may encode ABI details that are easy to weaken accidentally; negative checks can miss regressions if nearby positive anchors are renamed or removed.
+
+## Test/Build Signals
+
+Compiletest directives include: `compile-flags: -Copt-level=3`; `only-x86_64`. The file carries 16 FileCheck-style expectation lines; prefixes `CHECK-LABEL`, `CHECK-NOT`, `CHECK`; notable checked labels/symbols `pure`, `asm`, `ret`, `readonly`, `call`, `nomem`, `store`, `not_nomem`. Expected signal is successful rustc LLVM IR emission followed by FileCheck matching on IR attributes, calls, layouts, or instructions.

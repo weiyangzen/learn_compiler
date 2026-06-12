@@ -1,0 +1,15 @@
+# Folder Research: sources/linux/drivers/crypto/xilinx
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 4
+- recursive_file_count: 4
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/crypto/xilinx/Makefile
+- sources/linux/drivers/crypto/xilinx/xilinx-trng.c
+- sources/linux/drivers/crypto/xilinx/zynqmp-aes-gcm.c
+- sources/linux/drivers/crypto/xilinx/zynqmp-sha.c
+
+## Child Folders

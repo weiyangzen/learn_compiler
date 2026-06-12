@@ -1,0 +1,87 @@
+# Folder Research: sources/llvm-project/polly/test/ScopDetect
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 76
+- recursive_file_count: 76
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/polly/test/ScopDetect/aliasing_parametric_simple_1.ll
+- sources/llvm-project/polly/test/ScopDetect/aliasing_parametric_simple_2.ll
+- sources/llvm-project/polly/test/ScopDetect/aliasing_simple_1.ll
+- sources/llvm-project/polly/test/ScopDetect/aliasing_simple_2.ll
+- sources/llvm-project/polly/test/ScopDetect/base_pointer.ll
+- sources/llvm-project/polly/test/ScopDetect/base_pointer_load_setNewAccessRelation.ll
+- sources/llvm-project/polly/test/ScopDetect/base_pointer_setNewAccessRelation.ll
+- sources/llvm-project/polly/test/ScopDetect/callbr.ll
+- sources/llvm-project/polly/test/ScopDetect/collective_invariant_loads.ll
+- sources/llvm-project/polly/test/ScopDetect/cross_loop_non_single_exit.ll
+- sources/llvm-project/polly/test/ScopDetect/cross_loop_non_single_exit_2.ll
+- sources/llvm-project/polly/test/ScopDetect/dependency_to_phi_node_outside_of_region.ll
+- sources/llvm-project/polly/test/ScopDetect/detect-full-functions.ll
+- sources/llvm-project/polly/test/ScopDetect/dom-tree-crash.ll
+- sources/llvm-project/polly/test/ScopDetect/dot-scops-npm.ll
+- sources/llvm-project/polly/test/ScopDetect/dot-scops.ll
+- sources/llvm-project/polly/test/ScopDetect/error-block-always-executed.ll
+- sources/llvm-project/polly/test/ScopDetect/error-block-referenced-from-scop.ll
+- sources/llvm-project/polly/test/ScopDetect/error-block-unreachable.ll
+- sources/llvm-project/polly/test/ScopDetect/expand-region-correctly-2.ll
+- sources/llvm-project/polly/test/ScopDetect/expand-region-correctly.ll
+- sources/llvm-project/polly/test/ScopDetect/ignore_func_flag_regex.ll
+- sources/llvm-project/polly/test/ScopDetect/index_from_unpredictable_loop.ll
+- sources/llvm-project/polly/test/ScopDetect/index_from_unpredictable_loop2.ll
+- sources/llvm-project/polly/test/ScopDetect/indvars.ll
+- sources/llvm-project/polly/test/ScopDetect/intrinsics_1.ll
+- sources/llvm-project/polly/test/ScopDetect/intrinsics_2.ll
+- sources/llvm-project/polly/test/ScopDetect/intrinsics_3.ll
+- sources/llvm-project/polly/test/ScopDetect/invalid-latch-conditions.ll
+- sources/llvm-project/polly/test/ScopDetect/invalidate_scalar_evolution.ll
+- sources/llvm-project/polly/test/ScopDetect/invariant-load-before-scop.ll
+- sources/llvm-project/polly/test/ScopDetect/keep_going_expansion.ll
+- sources/llvm-project/polly/test/ScopDetect/mod_ref_read_pointer.ll
+- sources/llvm-project/polly/test/ScopDetect/more-than-one-loop.ll
+- sources/llvm-project/polly/test/ScopDetect/multidim-with-undef-size.ll
+- sources/llvm-project/polly/test/ScopDetect/multidim.ll
+- sources/llvm-project/polly/test/ScopDetect/multidim_indirect_access.ll
+- sources/llvm-project/polly/test/ScopDetect/multidim_two_accesses_different_delinearization.ll
+- sources/llvm-project/polly/test/ScopDetect/nested_loop_single_exit.ll
+- sources/llvm-project/polly/test/ScopDetect/non-affine-conditional.ll
+- sources/llvm-project/polly/test/ScopDetect/non-affine-float-compare.ll
+- sources/llvm-project/polly/test/ScopDetect/non-affine-loop-condition-dependent-access.ll
+- sources/llvm-project/polly/test/ScopDetect/non-affine-loop-condition-dependent-access_2.ll
+- sources/llvm-project/polly/test/ScopDetect/non-affine-loop-condition-dependent-access_3.ll
+- sources/llvm-project/polly/test/ScopDetect/non-affine-loop.ll
+- sources/llvm-project/polly/test/ScopDetect/non-beneficial-loops-small-trip-count.ll
+- sources/llvm-project/polly/test/ScopDetect/non-constant-add-rec-start-expr.ll
+- sources/llvm-project/polly/test/ScopDetect/non-simple-memory-accesses.ll
+- sources/llvm-project/polly/test/ScopDetect/non_affine_loop_condition.ll
+- sources/llvm-project/polly/test/ScopDetect/only-one-affine-loop.ll
+- sources/llvm-project/polly/test/ScopDetect/only_func_flag.ll
+- sources/llvm-project/polly/test/ScopDetect/only_func_flag_regex.ll
+- sources/llvm-project/polly/test/ScopDetect/parametric-multiply-in-scev-2.ll
+- sources/llvm-project/polly/test/ScopDetect/parametric-multiply-in-scev.ll
+- sources/llvm-project/polly/test/ScopDetect/phi_with_multi_exiting_edges.ll
+- sources/llvm-project/polly/test/ScopDetect/profitability-large-basic-blocks.ll
+- sources/llvm-project/polly/test/ScopDetect/profitability-two-nested-loops.ll
+- sources/llvm-project/polly/test/ScopDetect/remove_all_children.ll
+- sources/llvm-project/polly/test/ScopDetect/report-scop-location.ll
+- sources/llvm-project/polly/test/ScopDetect/restrict-undef-size-scopdetect.ll
+- sources/llvm-project/polly/test/ScopDetect/run_time_alias_check.ll
+- sources/llvm-project/polly/test/ScopDetect/scev_remove_max.ll
+- sources/llvm-project/polly/test/ScopDetect/sequential_loops.ll
+- sources/llvm-project/polly/test/ScopDetect/simple_loop.ll
+- sources/llvm-project/polly/test/ScopDetect/simple_loop_non_single_entry.ll
+- sources/llvm-project/polly/test/ScopDetect/simple_loop_non_single_exit.ll
+- sources/llvm-project/polly/test/ScopDetect/simple_loop_non_single_exit_2.ll
+- sources/llvm-project/polly/test/ScopDetect/simple_loop_two_phi_nodes.ll
+- sources/llvm-project/polly/test/ScopDetect/simple_loop_with_param.ll
+- sources/llvm-project/polly/test/ScopDetect/simple_loop_with_param_2.ll
+- sources/llvm-project/polly/test/ScopDetect/simple_non_single_entry.ll
+- sources/llvm-project/polly/test/ScopDetect/skip_function_attribute.ll
+- sources/llvm-project/polly/test/ScopDetect/srem_with_parametric_divisor.ll
+- sources/llvm-project/polly/test/ScopDetect/statistics.ll
+- sources/llvm-project/polly/test/ScopDetect/switch-in-loop-patch.ll
+- sources/llvm-project/polly/test/ScopDetect/tlr_is_hoistable_load.ll
+
+## Child Folders

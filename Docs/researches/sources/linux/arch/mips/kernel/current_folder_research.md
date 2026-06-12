@@ -1,0 +1,118 @@
+# Folder Research: sources/linux/arch/mips/kernel
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 106
+- recursive_file_count: 108
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/linux/arch/mips/kernel/Makefile
+- sources/linux/arch/mips/kernel/access-helper.h
+- sources/linux/arch/mips/kernel/asm-offsets.c
+- sources/linux/arch/mips/kernel/bmips_5xxx_init.S
+- sources/linux/arch/mips/kernel/bmips_vec.S
+- sources/linux/arch/mips/kernel/branch.c
+- sources/linux/arch/mips/kernel/cacheinfo.c
+- sources/linux/arch/mips/kernel/cevt-bcm1480.c
+- sources/linux/arch/mips/kernel/cevt-ds1287.c
+- sources/linux/arch/mips/kernel/cevt-gt641xx.c
+- sources/linux/arch/mips/kernel/cevt-r4k.c
+- sources/linux/arch/mips/kernel/cevt-sb1250.c
+- sources/linux/arch/mips/kernel/cevt-txx9.c
+- sources/linux/arch/mips/kernel/cmpxchg.c
+- sources/linux/arch/mips/kernel/cps-vec-ns16550.S
+- sources/linux/arch/mips/kernel/cps-vec.S
+- sources/linux/arch/mips/kernel/cpu-probe.c
+- sources/linux/arch/mips/kernel/cpu-r3k-probe.c
+- sources/linux/arch/mips/kernel/crash.c
+- sources/linux/arch/mips/kernel/crash_dump.c
+- sources/linux/arch/mips/kernel/csrc-bcm1480.c
+- sources/linux/arch/mips/kernel/csrc-ioasic.c
+- sources/linux/arch/mips/kernel/csrc-r4k.c
+- sources/linux/arch/mips/kernel/csrc-sb1250.c
+- sources/linux/arch/mips/kernel/early_printk.c
+- sources/linux/arch/mips/kernel/early_printk_8250.c
+- sources/linux/arch/mips/kernel/elf.c
+- sources/linux/arch/mips/kernel/entry.S
+- sources/linux/arch/mips/kernel/fpu-probe.c
+- sources/linux/arch/mips/kernel/fpu-probe.h
+- sources/linux/arch/mips/kernel/ftrace.c
+- sources/linux/arch/mips/kernel/genex.S
+- sources/linux/arch/mips/kernel/gpio_txx9.c
+- sources/linux/arch/mips/kernel/head.S
+- sources/linux/arch/mips/kernel/i8253.c
+- sources/linux/arch/mips/kernel/idle.c
+- sources/linux/arch/mips/kernel/irq-gt641xx.c
+- sources/linux/arch/mips/kernel/irq-msc01.c
+- sources/linux/arch/mips/kernel/irq.c
+- sources/linux/arch/mips/kernel/irq_txx9.c
+- sources/linux/arch/mips/kernel/jump_label.c
+- sources/linux/arch/mips/kernel/kgdb.c
+- sources/linux/arch/mips/kernel/kprobes.c
+- sources/linux/arch/mips/kernel/linux32.c
+- sources/linux/arch/mips/kernel/machine_kexec.c
+- sources/linux/arch/mips/kernel/mcount.S
+- sources/linux/arch/mips/kernel/mips-cm.c
+- sources/linux/arch/mips/kernel/mips-cpc.c
+- sources/linux/arch/mips/kernel/mips-mt-fpaff.c
+- sources/linux/arch/mips/kernel/mips-mt.c
+- sources/linux/arch/mips/kernel/mips-r2-to-r6-emul.c
+- sources/linux/arch/mips/kernel/module.c
+- sources/linux/arch/mips/kernel/octeon_switch.S
+- sources/linux/arch/mips/kernel/perf_event.c
+- sources/linux/arch/mips/kernel/perf_event_mipsxx.c
+- sources/linux/arch/mips/kernel/perf_regs.c
+- sources/linux/arch/mips/kernel/pm-cps.c
+- sources/linux/arch/mips/kernel/pm.c
+- sources/linux/arch/mips/kernel/probes-common.h
+- sources/linux/arch/mips/kernel/proc.c
+- sources/linux/arch/mips/kernel/process.c
+- sources/linux/arch/mips/kernel/prom.c
+- sources/linux/arch/mips/kernel/ptrace.c
+- sources/linux/arch/mips/kernel/ptrace32.c
+- sources/linux/arch/mips/kernel/r2300_fpu.S
+- sources/linux/arch/mips/kernel/r2300_switch.S
+- sources/linux/arch/mips/kernel/r4k-bugs64.c
+- sources/linux/arch/mips/kernel/r4k_fpu.S
+- sources/linux/arch/mips/kernel/r4k_switch.S
+- sources/linux/arch/mips/kernel/relocate.c
+- sources/linux/arch/mips/kernel/relocate_kernel.S
+- sources/linux/arch/mips/kernel/reset.c
+- sources/linux/arch/mips/kernel/rtlx-mt.c
+- sources/linux/arch/mips/kernel/rtlx.c
+- sources/linux/arch/mips/kernel/scall32-o32.S
+- sources/linux/arch/mips/kernel/scall64-n32.S
+- sources/linux/arch/mips/kernel/scall64-n64.S
+- sources/linux/arch/mips/kernel/scall64-o32.S
+- sources/linux/arch/mips/kernel/segment.c
+- sources/linux/arch/mips/kernel/setup.c
+- sources/linux/arch/mips/kernel/signal-common.h
+- sources/linux/arch/mips/kernel/signal.c
+- sources/linux/arch/mips/kernel/signal32.c
+- sources/linux/arch/mips/kernel/signal_n32.c
+- sources/linux/arch/mips/kernel/signal_o32.c
+- sources/linux/arch/mips/kernel/smp-bmips.c
+- sources/linux/arch/mips/kernel/smp-cps.c
+- sources/linux/arch/mips/kernel/smp-mt.c
+- sources/linux/arch/mips/kernel/smp-up.c
+- sources/linux/arch/mips/kernel/smp.c
+- sources/linux/arch/mips/kernel/spinlock_test.c
+- sources/linux/arch/mips/kernel/spram.c
+- sources/linux/arch/mips/kernel/stacktrace.c
+- sources/linux/arch/mips/kernel/sync-r4k.c
+- sources/linux/arch/mips/kernel/syscall.c
+- sources/linux/arch/mips/kernel/sysrq.c
+- sources/linux/arch/mips/kernel/time.c
+- sources/linux/arch/mips/kernel/topology.c
+- sources/linux/arch/mips/kernel/traps.c
+- sources/linux/arch/mips/kernel/unaligned.c
+- sources/linux/arch/mips/kernel/uprobes.c
+- sources/linux/arch/mips/kernel/vdso.c
+- sources/linux/arch/mips/kernel/vmlinux.lds.S
+- sources/linux/arch/mips/kernel/vpe-mt.c
+- sources/linux/arch/mips/kernel/vpe.c
+- sources/linux/arch/mips/kernel/watch.c
+
+## Child Folders
+- syscalls

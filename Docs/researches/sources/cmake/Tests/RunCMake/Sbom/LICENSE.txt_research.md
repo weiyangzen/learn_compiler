@@ -1,0 +1,23 @@
+# Research: sources/cmake/Tests/RunCMake/Sbom/LICENSE.txt
+
+## Purpose
+Text fixture for the `Sbom` suite. It serves as license payload installed or packaged by the suite to validate metadata propagation.
+
+## Important APIs/Data Structures
+- Key payload fragments/tokens: `This is a sample file to verify the SBOM install files comma`, `It's not an actual license.`
+- Important data structure is the raw line-oriented payload; ordering, spacing, and punctuation are usually significant because the harness compares text literally or with narrow regex matching.
+
+## Control Flow
+- The file has no executable control flow. The surrounding RunCMake logic reads it as expected output, parser input, or install/package metadata and then branches based on comparison success or failure.
+
+## Dependencies
+- It depends on the associated case script and RunCMake harness conventions for naming expected output fixtures.
+
+## Integration Points
+- Integration happens through literal file reads by the suite runner, build verification script, or parser under test. This makes byte-for-byte stability part of the public contract.
+
+## Risks
+- Golden text fixtures are brittle to wording, path normalization, line-ending changes, and version churn. Even semantically harmless diagnostic changes can invalidate the test.
+
+## Test/Build Signals
+- Build/test signal: 2 lines (2 non-empty); success comes from exact or regex-based comparison during configure/build/install verification.

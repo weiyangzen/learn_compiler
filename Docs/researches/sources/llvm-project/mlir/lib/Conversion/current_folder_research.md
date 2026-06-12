@@ -1,0 +1,96 @@
+# Folder Research: sources/llvm-project/mlir/lib/Conversion
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 1
+- recursive_file_count: 228
+- direct_child_folder_count: 84
+
+## Direct Files
+- sources/llvm-project/mlir/lib/Conversion/CMakeLists.txt
+
+## Child Folders
+- AMDGPUToROCDL
+- AffineToStandard
+- ArithAndMathToAPFloat
+- ArithCommon
+- ArithToAMDGPU
+- ArithToArmSME
+- ArithToEmitC
+- ArithToLLVM
+- ArithToSPIRV
+- ArmNeon2dToIntr
+- ArmSMEToLLVM
+- ArmSMEToSCF
+- AsyncToLLVM
+- BufferizationToMemRef
+- ComplexCommon
+- ComplexToLLVM
+- ComplexToLibm
+- ComplexToROCDLLibraryCalls
+- ComplexToSPIRV
+- ComplexToStandard
+- ControlFlowToLLVM
+- ControlFlowToSCF
+- ControlFlowToSPIRV
+- ConvertToEmitC
+- ConvertToLLVM
+- FuncToEmitC
+- FuncToLLVM
+- FuncToSPIRV
+- GPUCommon
+- GPUToLLVMSPV
+- GPUToNVVM
+- GPUToROCDL
+- GPUToSPIRV
+- IndexToLLVM
+- IndexToSPIRV
+- LLVMCommon
+- LinalgToStandard
+- MPIToLLVM
+- MathToEmitC
+- MathToFuncs
+- MathToLLVM
+- MathToLibm
+- MathToNVVM
+- MathToROCDL
+- MathToSPIRV
+- MathToXeVM
+- MemRefToEmitC
+- MemRefToLLVM
+- MemRefToSPIRV
+- NVGPUToNVVM
+- NVVMToLLVM
+- OpenACCToSCF
+- OpenMPToLLVM
+- PDLToPDLInterp
+- PtrToLLVM
+- ReconcileUnrealizedCasts
+- SCFToControlFlow
+- SCFToEmitC
+- SCFToGPU
+- SCFToOpenMP
+- SCFToSPIRV
+- SPIRVCommon
+- SPIRVToLLVM
+- ShapeToStandard
+- ShardToMPI
+- TensorToLinalg
+- TensorToSPIRV
+- TosaToArith
+- TosaToLinalg
+- TosaToMLProgram
+- TosaToSCF
+- TosaToSPIRVTosa
+- TosaToTensor
+- UBToLLVM
+- UBToSPIRV
+- VectorToAMX
+- VectorToArmSME
+- VectorToGPU
+- VectorToLLVM
+- VectorToSCF
+- VectorToSPIRV
+- VectorToXeGPU
+- XeGPUToXeVM
+- XeVMToLLVM

@@ -1,0 +1,90 @@
+# Folder Research: sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 63
+- recursive_file_count: 79
+- direct_child_folder_count: 16
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/ALIAS_GLOBAL-check.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/ALIAS_GLOBAL.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/BadInvalidName-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/BadInvalidName-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/BadInvalidName.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/BadNonTarget-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/BadNonTarget-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/BadNonTarget.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/BadSelfReference-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/BadSelfReference-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/BadSelfReference.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/INCLUDE_DIRECTORIES-check.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/INCLUDE_DIRECTORIES.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkImplementationCycle1-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkImplementationCycle1-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkImplementationCycle1.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkImplementationCycle2-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkImplementationCycle2-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkImplementationCycle2.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkImplementationCycle3-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkImplementationCycle3.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkImplementationCycle4-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkImplementationCycle4-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkImplementationCycle4.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkImplementationCycle5-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkImplementationCycle5-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkImplementationCycle5.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkImplementationCycle6-result.txt
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkImplementationCycle6-stderr.txt
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkImplementationCycle6.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkLikewise-CMP0189-NEW.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkLikewise-CMP0189-OLD.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkLikewise-common.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkLikewiseLib.c
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/LinkLikewiseMain.c
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/SOURCES-check.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/SOURCES.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/Scope-build-stdout.txt
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/Scope.c
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/Scope.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/TransitiveBuild-check.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/TransitiveBuild.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/TransitiveLink-CMP0166-NEW-check.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/TransitiveLink-CMP0166-NEW.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/TransitiveLink-CMP0166-OLD-check.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/TransitiveLink-CMP0166-OLD.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/TransitiveLink-check-common.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/TransitiveLink-common.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/Unset-check.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/Unset.cmake
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/empty.c
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/empty.cpp
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/empty.h
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/empty1.c
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/empty1.h
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/empty2.c
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/empty2.h
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/empty3.c
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/empty3.h
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/main.c
+- sources/cmake/Tests/RunCMake/GenEx-TARGET_PROPERTY/main.cpp
+
+## Child Folders
+- BadInvalidName1
+- BadInvalidName2
+- BadInvalidName3
+- BadInvalidName4
+- BadInvalidName5
+- BadInvalidName6
+- BadInvalidName7
+- BadInvalidName8
+- BadSelfReference1
+- BadSelfReference2
+- BadSelfReference3
+- BadSelfReference4
+- BadSelfReference5
+- BadSelfReference6
+- Scope1
+- Scope2

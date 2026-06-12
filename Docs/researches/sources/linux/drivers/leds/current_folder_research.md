@@ -1,0 +1,122 @@
+# Folder Research: sources/linux/drivers/leds
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 106
+- recursive_file_count: 162
+- direct_child_folder_count: 5
+
+## Direct Files
+- sources/linux/drivers/leds/Kconfig
+- sources/linux/drivers/leds/Makefile
+- sources/linux/drivers/leds/led-class-flash.c
+- sources/linux/drivers/leds/led-class-multicolor.c
+- sources/linux/drivers/leds/led-class.c
+- sources/linux/drivers/leds/led-core.c
+- sources/linux/drivers/leds/led-test.c
+- sources/linux/drivers/leds/led-triggers.c
+- sources/linux/drivers/leds/leds-88pm860x.c
+- sources/linux/drivers/leds/leds-acer-a500.c
+- sources/linux/drivers/leds/leds-adp5520.c
+- sources/linux/drivers/leds/leds-an30259a.c
+- sources/linux/drivers/leds/leds-apu.c
+- sources/linux/drivers/leds/leds-ariel.c
+- sources/linux/drivers/leds/leds-as3668.c
+- sources/linux/drivers/leds/leds-aw200xx.c
+- sources/linux/drivers/leds/leds-aw2013.c
+- sources/linux/drivers/leds/leds-bcm6328.c
+- sources/linux/drivers/leds/leds-bcm6358.c
+- sources/linux/drivers/leds/leds-bd2606mvv.c
+- sources/linux/drivers/leds/leds-bd2802.c
+- sources/linux/drivers/leds/leds-blinkm.c
+- sources/linux/drivers/leds/leds-cht-wcove.c
+- sources/linux/drivers/leds/leds-clevo-mail.c
+- sources/linux/drivers/leds/leds-cobalt-qube.c
+- sources/linux/drivers/leds/leds-cobalt-raq.c
+- sources/linux/drivers/leds/leds-cpcap.c
+- sources/linux/drivers/leds/leds-cr0014114.c
+- sources/linux/drivers/leds/leds-cros_ec.c
+- sources/linux/drivers/leds/leds-da903x.c
+- sources/linux/drivers/leds/leds-da9052.c
+- sources/linux/drivers/leds/leds-dac124s085.c
+- sources/linux/drivers/leds/leds-el15203000.c
+- sources/linux/drivers/leds/leds-expresswire.c
+- sources/linux/drivers/leds/leds-gpio-register.c
+- sources/linux/drivers/leds/leds-gpio.c
+- sources/linux/drivers/leds/leds-hp6xx.c
+- sources/linux/drivers/leds/leds-ip30.c
+- sources/linux/drivers/leds/leds-ipaq-micro.c
+- sources/linux/drivers/leds/leds-is31fl319x.c
+- sources/linux/drivers/leds/leds-is31fl32xx.c
+- sources/linux/drivers/leds/leds-lm3530.c
+- sources/linux/drivers/leds/leds-lm3532.c
+- sources/linux/drivers/leds/leds-lm3533.c
+- sources/linux/drivers/leds/leds-lm355x.c
+- sources/linux/drivers/leds/leds-lm36274.c
+- sources/linux/drivers/leds/leds-lm3642.c
+- sources/linux/drivers/leds/leds-lm3692x.c
+- sources/linux/drivers/leds/leds-lm3697.c
+- sources/linux/drivers/leds/leds-locomo.c
+- sources/linux/drivers/leds/leds-lp3944.c
+- sources/linux/drivers/leds/leds-lp3952.c
+- sources/linux/drivers/leds/leds-lp50xx.c
+- sources/linux/drivers/leds/leds-lp5521.c
+- sources/linux/drivers/leds/leds-lp5523.c
+- sources/linux/drivers/leds/leds-lp5562.c
+- sources/linux/drivers/leds/leds-lp5569.c
+- sources/linux/drivers/leds/leds-lp55xx-common.c
+- sources/linux/drivers/leds/leds-lp55xx-common.h
+- sources/linux/drivers/leds/leds-lp8501.c
+- sources/linux/drivers/leds/leds-lp8788.c
+- sources/linux/drivers/leds/leds-lp8860.c
+- sources/linux/drivers/leds/leds-lp8864.c
+- sources/linux/drivers/leds/leds-lt3593.c
+- sources/linux/drivers/leds/leds-max5970.c
+- sources/linux/drivers/leds/leds-max77650.c
+- sources/linux/drivers/leds/leds-max77705.c
+- sources/linux/drivers/leds/leds-max8997.c
+- sources/linux/drivers/leds/leds-mc13783.c
+- sources/linux/drivers/leds/leds-menf21bmc.c
+- sources/linux/drivers/leds/leds-mlxcpld.c
+- sources/linux/drivers/leds/leds-mlxreg.c
+- sources/linux/drivers/leds/leds-mt6323.c
+- sources/linux/drivers/leds/leds-net48xx.c
+- sources/linux/drivers/leds/leds-netxbig.c
+- sources/linux/drivers/leds/leds-nic78bx.c
+- sources/linux/drivers/leds/leds-ns2.c
+- sources/linux/drivers/leds/leds-ot200.c
+- sources/linux/drivers/leds/leds-pca9532.c
+- sources/linux/drivers/leds/leds-pca955x.c
+- sources/linux/drivers/leds/leds-pca963x.c
+- sources/linux/drivers/leds/leds-pca995x.c
+- sources/linux/drivers/leds/leds-pm8058.c
+- sources/linux/drivers/leds/leds-powernv.c
+- sources/linux/drivers/leds/leds-pwm.c
+- sources/linux/drivers/leds/leds-qnap-mcu.c
+- sources/linux/drivers/leds/leds-rb532.c
+- sources/linux/drivers/leds/leds-regulator.c
+- sources/linux/drivers/leds/leds-sc27xx-bltc.c
+- sources/linux/drivers/leds/leds-spi-byte.c
+- sources/linux/drivers/leds/leds-ss4200.c
+- sources/linux/drivers/leds/leds-st1202.c
+- sources/linux/drivers/leds/leds-sun50i-a100.c
+- sources/linux/drivers/leds/leds-sunfire.c
+- sources/linux/drivers/leds/leds-syscon.c
+- sources/linux/drivers/leds/leds-tca6507.c
+- sources/linux/drivers/leds/leds-ti-lmu-common.c
+- sources/linux/drivers/leds/leds-tlc591xx.c
+- sources/linux/drivers/leds/leds-tps6105x.c
+- sources/linux/drivers/leds/leds-turris-omnia.c
+- sources/linux/drivers/leds/leds-upboard.c
+- sources/linux/drivers/leds/leds-wm831x-status.c
+- sources/linux/drivers/leds/leds-wm8350.c
+- sources/linux/drivers/leds/leds-wrap.c
+- sources/linux/drivers/leds/leds.h
+- sources/linux/drivers/leds/uleds.c
+
+## Child Folders
+- blink
+- flash
+- rgb
+- simatic
+- trigger

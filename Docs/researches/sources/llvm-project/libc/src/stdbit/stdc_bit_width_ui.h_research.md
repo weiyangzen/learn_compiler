@@ -1,0 +1,22 @@
+# Research: sources/llvm-project/libc/src/stdbit/stdc_bit_width_ui.h
+
+## Purpose
+Declares the `stdc_bit_width_ui` stdbit wrapper for `bit_width` on `unsigned int` values.
+
+## Important APIs/Data Structures
+The API is `unsigned stdc_bit_width_ui(unsigned int value)` inside LIBC_NAMESPACE_DECL.
+
+## Control Flow
+No executable control flow is present; this header contributes the namespaced prototype used by the matching implementation and entrypoint registration.
+
+## Dependencies
+Includes "src/__support/macros/config.h".
+
+## Integration Points
+The stdbit CMake matrix lists this header with the matching source and helper dependency family.
+
+## Risks
+Header signature drift would break the generated CMake entrypoint or public stdbit ABI for this width.
+
+## Test/Build Signals
+Build signal is successful compilation of the matching add_entrypoint_object.

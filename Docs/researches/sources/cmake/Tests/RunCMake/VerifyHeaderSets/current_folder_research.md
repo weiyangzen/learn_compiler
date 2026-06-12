@@ -1,0 +1,86 @@
+# Folder Research: sources/cmake/Tests/RunCMake/VerifyHeaderSets
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 70
+- recursive_file_count: 80
+- direct_child_folder_count: 5
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/AllVerifyInterfaceHeaderSets-all_verify_interface_header_sets-Debug-build-check.cmake
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/AllVerifyInterfaceHeaderSets.cmake
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/AllVerifyPrivateHeaderSets-all_verify_private_header_sets-Debug-build-check.cmake
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/AllVerifyPrivateHeaderSets.cmake
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyEmptyHeaderSets.cmake
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-CMP0209-NEW.cmake
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-CMP0209-OLD.cmake
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-CMP0209-WARN-stderr.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-CMP0209-WARN.cmake
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-CMP0209.cmake
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-a_h-Debug-build-result.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-a_h-Debug-build-stderr.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-a_h-Debug-build-stdout.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-check.cmake
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-config-Debug-build-result.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-config-Debug-build-stderr.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-config-Debug-build-stdout.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-config-Release-build-result.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-config-Release-build-stderr.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-config-Release-build-stdout.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-dir_c_h-Debug-build-result.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-dir_c_h-Debug-build-stderr.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-dir_c_h-Debug-build-stdout.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-dir_cxx_h-Debug-build-result.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-dir_cxx_h-Debug-build-stderr.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-dir_cxx_h-Debug-build-stdout.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-exe-Debug-build-result.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-exe-Debug-build-stderr.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-property_off-Debug-build-result.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets-property_off-Debug-build-stderr.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSets.cmake
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSetsNonexistent-result.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSetsNonexistent-stderr.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSetsNonexistent.cmake
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyInterfaceHeaderSetsObjC.cmake
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSets-a_h-Debug-build-result.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSets-a_h-Debug-build-stderr.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSets-a_h-Debug-build-stdout.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSets-config-Debug-build-result.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSets-config-Debug-build-stderr.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSets-config-Debug-build-stdout.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSets-config-Release-build-result.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSets-config-Release-build-stderr.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSets-config-Release-build-stdout.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSets-dir_c_h-Debug-build-result.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSets-dir_c_h-Debug-build-stderr.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSets-dir_c_h-Debug-build-stdout.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSets-dir_cxx_h-Debug-build-result.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSets-dir_cxx_h-Debug-build-stderr.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSets-dir_cxx_h-Debug-build-stdout.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSets-property_off-Debug-build-result.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSets-property_off-Debug-build-stderr.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSets.cmake
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSetsNonexistent-result.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSetsNonexistent-stderr.txt
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSetsNonexistent.cmake
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/VerifyPrivateHeaderSetsObjC.cmake
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/a.h
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/debug.h
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/error.h
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/lang_test.h
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/lib.c
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/lib.cxx
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/lib.mm
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/main.c
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/release.h
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/skip_linting.h
+- sources/cmake/Tests/RunCMake/VerifyHeaderSets/skip_linting2.h
+
+## Child Folders
+- dir
+- dir1
+- dir2
+- dir3
+- dir4

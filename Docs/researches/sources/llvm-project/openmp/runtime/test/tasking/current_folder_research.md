@@ -1,0 +1,84 @@
+# Folder Research: sources/llvm-project/openmp/runtime/test/tasking
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 72
+- recursive_file_count: 81
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/llvm-project/openmp/runtime/test/tasking/bug_36720.c
+- sources/llvm-project/openmp/runtime/test/tasking/bug_nested_proxy_task.c
+- sources/llvm-project/openmp/runtime/test/tasking/bug_proxy_task_dep_waiting.c
+- sources/llvm-project/openmp/runtime/test/tasking/bug_serial_taskgroup.c
+- sources/llvm-project/openmp/runtime/test/tasking/bug_taskwait_detach.cpp
+- sources/llvm-project/openmp/runtime/test/tasking/detach_nested_task.c
+- sources/llvm-project/openmp/runtime/test/tasking/issue-50602.c
+- sources/llvm-project/openmp/runtime/test/tasking/issue-69368.c
+- sources/llvm-project/openmp/runtime/test/tasking/issue-69733.c
+- sources/llvm-project/openmp/runtime/test/tasking/issue-79416.c
+- sources/llvm-project/openmp/runtime/test/tasking/issue-87307.c
+- sources/llvm-project/openmp/runtime/test/tasking/issue-94260-1.cpp
+- sources/llvm-project/openmp/runtime/test/tasking/issue-94260-2.c
+- sources/llvm-project/openmp/runtime/test/tasking/kmp_detach_tasks_t1.c
+- sources/llvm-project/openmp/runtime/test/tasking/kmp_detach_tasks_t2.c
+- sources/llvm-project/openmp/runtime/test/tasking/kmp_detach_tasks_t3.c
+- sources/llvm-project/openmp/runtime/test/tasking/kmp_task_depend_all.c
+- sources/llvm-project/openmp/runtime/test/tasking/kmp_task_deps.h
+- sources/llvm-project/openmp/runtime/test/tasking/kmp_task_deps_multiple_edges.c
+- sources/llvm-project/openmp/runtime/test/tasking/kmp_task_deps_multiple_edges_inoutset.c
+- sources/llvm-project/openmp/runtime/test/tasking/kmp_task_modifier_simple_par_new.cpp
+- sources/llvm-project/openmp/runtime/test/tasking/kmp_task_modifier_simple_par_old.cpp
+- sources/llvm-project/openmp/runtime/test/tasking/kmp_task_modifier_simple_ws_new.cpp
+- sources/llvm-project/openmp/runtime/test/tasking/kmp_task_modifier_simple_ws_old.cpp
+- sources/llvm-project/openmp/runtime/test/tasking/kmp_task_reduction_nest.cpp
+- sources/llvm-project/openmp/runtime/test/tasking/kmp_taskloop.c
+- sources/llvm-project/openmp/runtime/test/tasking/kmp_taskloop_5.c
+- sources/llvm-project/openmp/runtime/test/tasking/kmp_taskwait_depend_all.c
+- sources/llvm-project/openmp/runtime/test/tasking/kmp_taskwait_depend_in.c
+- sources/llvm-project/openmp/runtime/test/tasking/kmp_taskwait_nowait.c
+- sources/llvm-project/openmp/runtime/test/tasking/nested_parallel_tasking.c
+- sources/llvm-project/openmp/runtime/test/tasking/nested_task_creation.c
+- sources/llvm-project/openmp/runtime/test/tasking/no_task_barrier.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp50_task_depend_mtx.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp50_task_depend_mtx2.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp50_task_depend_mtx3.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp50_taskdep_depobj.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp50_taskwait_depend.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp51_task_dep_inoutset.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp_detach_taskwait.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp_fill_taskqueue.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp_record_replay.cpp
+- sources/llvm-project/openmp/runtime/test/tasking/omp_record_replay_deps.cpp
+- sources/llvm-project/openmp/runtime/test/tasking/omp_record_replay_deps_multi_succ.cpp
+- sources/llvm-project/openmp/runtime/test/tasking/omp_record_replay_multiTDGs.cpp
+- sources/llvm-project/openmp/runtime/test/tasking/omp_record_replay_print_dot.cpp
+- sources/llvm-project/openmp/runtime/test/tasking/omp_record_replay_taskloop.cpp
+- sources/llvm-project/openmp/runtime/test/tasking/omp_task.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp_task_depend_iterator.cpp
+- sources/llvm-project/openmp/runtime/test/tasking/omp_task_depend_resize_hashmap.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp_task_final.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp_task_firstprivate.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp_task_if.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp_task_imp_firstprivate.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp_task_priority.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp_task_priority2.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp_task_priority3.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp_task_private.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp_task_red_taskloop.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp_task_shared.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp_taskloop_grainsize.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp_taskloop_num_tasks.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp_taskloop_taskwait.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp_taskwait.c
+- sources/llvm-project/openmp/runtime/test/tasking/omp_taskyield.c
+- sources/llvm-project/openmp/runtime/test/tasking/task_reduction1.c
+- sources/llvm-project/openmp/runtime/test/tasking/task_reduction2.c
+- sources/llvm-project/openmp/runtime/test/tasking/task_reduction3.c
+- sources/llvm-project/openmp/runtime/test/tasking/task_reduction4.c
+- sources/llvm-project/openmp/runtime/test/tasking/task_teams_stress_test.cpp
+- sources/llvm-project/openmp/runtime/test/tasking/taskdep_if0.c
+- sources/llvm-project/openmp/runtime/test/tasking/taskdep_if0_2.c
+
+## Child Folders
+- hidden_helper_task

@@ -1,0 +1,95 @@
+# Folder Research: sources/linux/tools/perf/tests/shell
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 79
+- recursive_file_count: 120
+- direct_child_folder_count: 5
+
+## Direct Files
+- sources/linux/tools/perf/tests/shell/addr2line_inlines.sh
+- sources/linux/tools/perf/tests/shell/amd-ibs-swfilt.sh
+- sources/linux/tools/perf/tests/shell/annotate.sh
+- sources/linux/tools/perf/tests/shell/attr.sh
+- sources/linux/tools/perf/tests/shell/buildid.sh
+- sources/linux/tools/perf/tests/shell/c2c.sh
+- sources/linux/tools/perf/tests/shell/daemon.sh
+- sources/linux/tools/perf/tests/shell/data_type_profiling.sh
+- sources/linux/tools/perf/tests/shell/diff.sh
+- sources/linux/tools/perf/tests/shell/drm_pmu.sh
+- sources/linux/tools/perf/tests/shell/evlist.sh
+- sources/linux/tools/perf/tests/shell/ftrace.sh
+- sources/linux/tools/perf/tests/shell/header.sh
+- sources/linux/tools/perf/tests/shell/inject-callchain.sh
+- sources/linux/tools/perf/tests/shell/jitdump-python.sh
+- sources/linux/tools/perf/tests/shell/kallsyms.sh
+- sources/linux/tools/perf/tests/shell/kvm.sh
+- sources/linux/tools/perf/tests/shell/kwork.sh
+- sources/linux/tools/perf/tests/shell/list.sh
+- sources/linux/tools/perf/tests/shell/lock_contention.sh
+- sources/linux/tools/perf/tests/shell/perf-report-hierarchy.sh
+- sources/linux/tools/perf/tests/shell/perf_sched_stats.sh
+- sources/linux/tools/perf/tests/shell/perftool-testsuite_probe.sh
+- sources/linux/tools/perf/tests/shell/perftool-testsuite_report.sh
+- sources/linux/tools/perf/tests/shell/pipe_test.sh
+- sources/linux/tools/perf/tests/shell/probe_vfs_getname.sh
+- sources/linux/tools/perf/tests/shell/python-use.sh
+- sources/linux/tools/perf/tests/shell/record+probe_libc_inet_pton.sh
+- sources/linux/tools/perf/tests/shell/record+script_probe_vfs_getname.sh
+- sources/linux/tools/perf/tests/shell/record+zstd_comp_decomp.sh
+- sources/linux/tools/perf/tests/shell/record.sh
+- sources/linux/tools/perf/tests/shell/record_bpf_filter.sh
+- sources/linux/tools/perf/tests/shell/record_lbr.sh
+- sources/linux/tools/perf/tests/shell/record_offcpu.sh
+- sources/linux/tools/perf/tests/shell/record_sideband.sh
+- sources/linux/tools/perf/tests/shell/record_weak_term.sh
+- sources/linux/tools/perf/tests/shell/sched.sh
+- sources/linux/tools/perf/tests/shell/script.sh
+- sources/linux/tools/perf/tests/shell/script_dlfilter.sh
+- sources/linux/tools/perf/tests/shell/script_perl.sh
+- sources/linux/tools/perf/tests/shell/script_python.sh
+- sources/linux/tools/perf/tests/shell/stat+csv_output.sh
+- sources/linux/tools/perf/tests/shell/stat+csv_summary.sh
+- sources/linux/tools/perf/tests/shell/stat+event_uniquifying.sh
+- sources/linux/tools/perf/tests/shell/stat+json_output.sh
+- sources/linux/tools/perf/tests/shell/stat+shadow_stat.sh
+- sources/linux/tools/perf/tests/shell/stat+std_output.sh
+- sources/linux/tools/perf/tests/shell/stat.sh
+- sources/linux/tools/perf/tests/shell/stat_all_metricgroups.sh
+- sources/linux/tools/perf/tests/shell/stat_all_metrics.sh
+- sources/linux/tools/perf/tests/shell/stat_all_pfm.sh
+- sources/linux/tools/perf/tests/shell/stat_all_pmu.sh
+- sources/linux/tools/perf/tests/shell/stat_bpf_counters.sh
+- sources/linux/tools/perf/tests/shell/stat_bpf_counters_cgrp.sh
+- sources/linux/tools/perf/tests/shell/stat_metrics_values.sh
+- sources/linux/tools/perf/tests/shell/test_arm_callgraph_fp.sh
+- sources/linux/tools/perf/tests/shell/test_arm_coresight.sh
+- sources/linux/tools/perf/tests/shell/test_arm_coresight_disasm.sh
+- sources/linux/tools/perf/tests/shell/test_arm_spe.sh
+- sources/linux/tools/perf/tests/shell/test_arm_spe_fork.sh
+- sources/linux/tools/perf/tests/shell/test_bpf_metadata.sh
+- sources/linux/tools/perf/tests/shell/test_brstack.sh
+- sources/linux/tools/perf/tests/shell/test_data_symbol.sh
+- sources/linux/tools/perf/tests/shell/test_event_open_fallback.sh
+- sources/linux/tools/perf/tests/shell/test_intel_pt.sh
+- sources/linux/tools/perf/tests/shell/test_java_symbol.sh
+- sources/linux/tools/perf/tests/shell/test_perf_data_converter_ctf.sh
+- sources/linux/tools/perf/tests/shell/test_perf_data_converter_json.sh
+- sources/linux/tools/perf/tests/shell/test_stat_intel_tpebs.sh
+- sources/linux/tools/perf/tests/shell/test_task_analyzer.sh
+- sources/linux/tools/perf/tests/shell/test_uprobe_from_different_cu.sh
+- sources/linux/tools/perf/tests/shell/timechart.sh
+- sources/linux/tools/perf/tests/shell/top.sh
+- sources/linux/tools/perf/tests/shell/trace+probe_vfs_getname.sh
+- sources/linux/tools/perf/tests/shell/trace_btf_enum.sh
+- sources/linux/tools/perf/tests/shell/trace_btf_general.sh
+- sources/linux/tools/perf/tests/shell/trace_exit_race.sh
+- sources/linux/tools/perf/tests/shell/trace_record_replay.sh
+- sources/linux/tools/perf/tests/shell/trace_summary.sh
+
+## Child Folders
+- base_probe
+- base_report
+- common
+- coresight
+- lib

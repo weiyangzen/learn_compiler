@@ -1,0 +1,108 @@
+# Folder Research: sources/linux/drivers/input/misc
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 97
+- recursive_file_count: 97
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/input/misc/88pm80x_onkey.c
+- sources/linux/drivers/input/misc/88pm860x_onkey.c
+- sources/linux/drivers/input/misc/88pm886-onkey.c
+- sources/linux/drivers/input/misc/Kconfig
+- sources/linux/drivers/input/misc/Makefile
+- sources/linux/drivers/input/misc/ab8500-ponkey.c
+- sources/linux/drivers/input/misc/ad714x-i2c.c
+- sources/linux/drivers/input/misc/ad714x-spi.c
+- sources/linux/drivers/input/misc/ad714x.c
+- sources/linux/drivers/input/misc/ad714x.h
+- sources/linux/drivers/input/misc/adxl34x-i2c.c
+- sources/linux/drivers/input/misc/adxl34x-spi.c
+- sources/linux/drivers/input/misc/adxl34x.c
+- sources/linux/drivers/input/misc/adxl34x.h
+- sources/linux/drivers/input/misc/apanel.c
+- sources/linux/drivers/input/misc/ariel-pwrbutton.c
+- sources/linux/drivers/input/misc/arizona-haptics.c
+- sources/linux/drivers/input/misc/atc260x-onkey.c
+- sources/linux/drivers/input/misc/ati_remote2.c
+- sources/linux/drivers/input/misc/atlas_btns.c
+- sources/linux/drivers/input/misc/atmel_captouch.c
+- sources/linux/drivers/input/misc/aw86927.c
+- sources/linux/drivers/input/misc/axp20x-pek.c
+- sources/linux/drivers/input/misc/bma150.c
+- sources/linux/drivers/input/misc/cm109.c
+- sources/linux/drivers/input/misc/cma3000_d0x.c
+- sources/linux/drivers/input/misc/cma3000_d0x.h
+- sources/linux/drivers/input/misc/cma3000_d0x_i2c.c
+- sources/linux/drivers/input/misc/cobalt_btns.c
+- sources/linux/drivers/input/misc/cpcap-pwrbutton.c
+- sources/linux/drivers/input/misc/cs40l50-vibra.c
+- sources/linux/drivers/input/misc/da7280.c
+- sources/linux/drivers/input/misc/da9052_onkey.c
+- sources/linux/drivers/input/misc/da9055_onkey.c
+- sources/linux/drivers/input/misc/da9063_onkey.c
+- sources/linux/drivers/input/misc/drv260x.c
+- sources/linux/drivers/input/misc/drv2665.c
+- sources/linux/drivers/input/misc/drv2667.c
+- sources/linux/drivers/input/misc/e3x0-button.c
+- sources/linux/drivers/input/misc/gpio-beeper.c
+- sources/linux/drivers/input/misc/gpio-vibra.c
+- sources/linux/drivers/input/misc/gpio_decoder.c
+- sources/linux/drivers/input/misc/hisi_powerkey.c
+- sources/linux/drivers/input/misc/hp_sdc_rtc.c
+- sources/linux/drivers/input/misc/ibm-panel.c
+- sources/linux/drivers/input/misc/ideapad_slidebar.c
+- sources/linux/drivers/input/misc/ims-pcu.c
+- sources/linux/drivers/input/misc/iqs269a.c
+- sources/linux/drivers/input/misc/iqs626a.c
+- sources/linux/drivers/input/misc/iqs7222.c
+- sources/linux/drivers/input/misc/keyspan_remote.c
+- sources/linux/drivers/input/misc/kxtj9.c
+- sources/linux/drivers/input/misc/m68kspkr.c
+- sources/linux/drivers/input/misc/max7360-rotary.c
+- sources/linux/drivers/input/misc/max77650-onkey.c
+- sources/linux/drivers/input/misc/max77693-haptic.c
+- sources/linux/drivers/input/misc/max8925_onkey.c
+- sources/linux/drivers/input/misc/max8997_haptic.c
+- sources/linux/drivers/input/misc/mc13783-pwrbutton.c
+- sources/linux/drivers/input/misc/mma8450.c
+- sources/linux/drivers/input/misc/nxp-bbnsm-pwrkey.c
+- sources/linux/drivers/input/misc/palmas-pwrbutton.c
+- sources/linux/drivers/input/misc/pcap_keys.c
+- sources/linux/drivers/input/misc/pcf8574_keypad.c
+- sources/linux/drivers/input/misc/pcspkr.c
+- sources/linux/drivers/input/misc/pf1550-onkey.c
+- sources/linux/drivers/input/misc/pm8941-pwrkey.c
+- sources/linux/drivers/input/misc/pm8xxx-vibrator.c
+- sources/linux/drivers/input/misc/pmic8xxx-pwrkey.c
+- sources/linux/drivers/input/misc/powermate.c
+- sources/linux/drivers/input/misc/pwm-beeper.c
+- sources/linux/drivers/input/misc/pwm-vibra.c
+- sources/linux/drivers/input/misc/qnap-mcu-input.c
+- sources/linux/drivers/input/misc/rave-sp-pwrbutton.c
+- sources/linux/drivers/input/misc/rb532_button.c
+- sources/linux/drivers/input/misc/regulator-haptic.c
+- sources/linux/drivers/input/misc/retu-pwrbutton.c
+- sources/linux/drivers/input/misc/rk805-pwrkey.c
+- sources/linux/drivers/input/misc/rotary_encoder.c
+- sources/linux/drivers/input/misc/rt5120-pwrkey.c
+- sources/linux/drivers/input/misc/sc27xx-vibra.c
+- sources/linux/drivers/input/misc/sgi_btns.c
+- sources/linux/drivers/input/misc/soc_button_array.c
+- sources/linux/drivers/input/misc/sparcspkr.c
+- sources/linux/drivers/input/misc/stpmic1_onkey.c
+- sources/linux/drivers/input/misc/tps65218-pwrbutton.c
+- sources/linux/drivers/input/misc/tps65219-pwrbutton.c
+- sources/linux/drivers/input/misc/tps6594-pwrbutton.c
+- sources/linux/drivers/input/misc/twl4030-pwrbutton.c
+- sources/linux/drivers/input/misc/twl4030-vibra.c
+- sources/linux/drivers/input/misc/twl6040-vibra.c
+- sources/linux/drivers/input/misc/uinput.c
+- sources/linux/drivers/input/misc/wistron_btns.c
+- sources/linux/drivers/input/misc/wm831x-on.c
+- sources/linux/drivers/input/misc/xen-kbdfront.c
+- sources/linux/drivers/input/misc/yealink.c
+- sources/linux/drivers/input/misc/yealink.h
+
+## Child Folders

@@ -1,0 +1,102 @@
+# Folder Research: sources/llvm-project/libc/src/string
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 90
+- recursive_file_count: 130
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/llvm-project/libc/src/string/CMakeLists.txt
+- sources/llvm-project/libc/src/string/allocating_string_utils.h
+- sources/llvm-project/libc/src/string/memccpy.cpp
+- sources/llvm-project/libc/src/string/memccpy.h
+- sources/llvm-project/libc/src/string/memchr.cpp
+- sources/llvm-project/libc/src/string/memchr.h
+- sources/llvm-project/libc/src/string/memcmp.cpp
+- sources/llvm-project/libc/src/string/memcmp.h
+- sources/llvm-project/libc/src/string/memcpy.cpp
+- sources/llvm-project/libc/src/string/memcpy.h
+- sources/llvm-project/libc/src/string/memmem.cpp
+- sources/llvm-project/libc/src/string/memmem.h
+- sources/llvm-project/libc/src/string/memmove.cpp
+- sources/llvm-project/libc/src/string/memmove.h
+- sources/llvm-project/libc/src/string/mempcpy.cpp
+- sources/llvm-project/libc/src/string/mempcpy.h
+- sources/llvm-project/libc/src/string/memrchr.cpp
+- sources/llvm-project/libc/src/string/memrchr.h
+- sources/llvm-project/libc/src/string/memset.cpp
+- sources/llvm-project/libc/src/string/memset.h
+- sources/llvm-project/libc/src/string/memset_explicit.cpp
+- sources/llvm-project/libc/src/string/memset_explicit.h
+- sources/llvm-project/libc/src/string/stpcpy.cpp
+- sources/llvm-project/libc/src/string/stpcpy.h
+- sources/llvm-project/libc/src/string/stpncpy.cpp
+- sources/llvm-project/libc/src/string/stpncpy.h
+- sources/llvm-project/libc/src/string/strcasestr.cpp
+- sources/llvm-project/libc/src/string/strcasestr.h
+- sources/llvm-project/libc/src/string/strcat.cpp
+- sources/llvm-project/libc/src/string/strcat.h
+- sources/llvm-project/libc/src/string/strchr.cpp
+- sources/llvm-project/libc/src/string/strchr.h
+- sources/llvm-project/libc/src/string/strchrnul.cpp
+- sources/llvm-project/libc/src/string/strchrnul.h
+- sources/llvm-project/libc/src/string/strcmp.cpp
+- sources/llvm-project/libc/src/string/strcmp.h
+- sources/llvm-project/libc/src/string/strcoll.cpp
+- sources/llvm-project/libc/src/string/strcoll.h
+- sources/llvm-project/libc/src/string/strcoll_l.cpp
+- sources/llvm-project/libc/src/string/strcoll_l.h
+- sources/llvm-project/libc/src/string/strcpy.cpp
+- sources/llvm-project/libc/src/string/strcpy.h
+- sources/llvm-project/libc/src/string/strcspn.cpp
+- sources/llvm-project/libc/src/string/strcspn.h
+- sources/llvm-project/libc/src/string/strdup.cpp
+- sources/llvm-project/libc/src/string/strdup.h
+- sources/llvm-project/libc/src/string/strerror.cpp
+- sources/llvm-project/libc/src/string/strerror.h
+- sources/llvm-project/libc/src/string/strerror_r.cpp
+- sources/llvm-project/libc/src/string/strerror_r.h
+- sources/llvm-project/libc/src/string/string_length.h
+- sources/llvm-project/libc/src/string/string_utils.h
+- sources/llvm-project/libc/src/string/strlcat.cpp
+- sources/llvm-project/libc/src/string/strlcat.h
+- sources/llvm-project/libc/src/string/strlcpy.cpp
+- sources/llvm-project/libc/src/string/strlcpy.h
+- sources/llvm-project/libc/src/string/strlen.cpp
+- sources/llvm-project/libc/src/string/strlen.h
+- sources/llvm-project/libc/src/string/strncat.cpp
+- sources/llvm-project/libc/src/string/strncat.h
+- sources/llvm-project/libc/src/string/strncmp.cpp
+- sources/llvm-project/libc/src/string/strncmp.h
+- sources/llvm-project/libc/src/string/strncpy.cpp
+- sources/llvm-project/libc/src/string/strncpy.h
+- sources/llvm-project/libc/src/string/strndup.cpp
+- sources/llvm-project/libc/src/string/strndup.h
+- sources/llvm-project/libc/src/string/strnlen.cpp
+- sources/llvm-project/libc/src/string/strnlen.h
+- sources/llvm-project/libc/src/string/strnlen_s.cpp
+- sources/llvm-project/libc/src/string/strnlen_s.h
+- sources/llvm-project/libc/src/string/strpbrk.cpp
+- sources/llvm-project/libc/src/string/strpbrk.h
+- sources/llvm-project/libc/src/string/strrchr.cpp
+- sources/llvm-project/libc/src/string/strrchr.h
+- sources/llvm-project/libc/src/string/strsep.cpp
+- sources/llvm-project/libc/src/string/strsep.h
+- sources/llvm-project/libc/src/string/strsignal.cpp
+- sources/llvm-project/libc/src/string/strsignal.h
+- sources/llvm-project/libc/src/string/strspn.cpp
+- sources/llvm-project/libc/src/string/strspn.h
+- sources/llvm-project/libc/src/string/strstr.cpp
+- sources/llvm-project/libc/src/string/strstr.h
+- sources/llvm-project/libc/src/string/strtok.cpp
+- sources/llvm-project/libc/src/string/strtok.h
+- sources/llvm-project/libc/src/string/strtok_r.cpp
+- sources/llvm-project/libc/src/string/strtok_r.h
+- sources/llvm-project/libc/src/string/strxfrm.cpp
+- sources/llvm-project/libc/src/string/strxfrm.h
+- sources/llvm-project/libc/src/string/strxfrm_l.cpp
+- sources/llvm-project/libc/src/string/strxfrm_l.h
+
+## Child Folders
+- memory_utils

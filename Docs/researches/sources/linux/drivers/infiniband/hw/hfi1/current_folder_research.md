@@ -1,0 +1,100 @@
+# Folder Research: sources/linux/drivers/infiniband/hw/hfi1
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 89
+- recursive_file_count: 89
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/infiniband/hw/hfi1/Kconfig
+- sources/linux/drivers/infiniband/hw/hfi1/Makefile
+- sources/linux/drivers/infiniband/hw/hfi1/affinity.c
+- sources/linux/drivers/infiniband/hw/hfi1/affinity.h
+- sources/linux/drivers/infiniband/hw/hfi1/aspm.c
+- sources/linux/drivers/infiniband/hw/hfi1/aspm.h
+- sources/linux/drivers/infiniband/hw/hfi1/chip.c
+- sources/linux/drivers/infiniband/hw/hfi1/chip.h
+- sources/linux/drivers/infiniband/hw/hfi1/chip_registers.h
+- sources/linux/drivers/infiniband/hw/hfi1/common.h
+- sources/linux/drivers/infiniband/hw/hfi1/debugfs.c
+- sources/linux/drivers/infiniband/hw/hfi1/debugfs.h
+- sources/linux/drivers/infiniband/hw/hfi1/device.c
+- sources/linux/drivers/infiniband/hw/hfi1/device.h
+- sources/linux/drivers/infiniband/hw/hfi1/driver.c
+- sources/linux/drivers/infiniband/hw/hfi1/efivar.c
+- sources/linux/drivers/infiniband/hw/hfi1/efivar.h
+- sources/linux/drivers/infiniband/hw/hfi1/eprom.c
+- sources/linux/drivers/infiniband/hw/hfi1/eprom.h
+- sources/linux/drivers/infiniband/hw/hfi1/exp_rcv.c
+- sources/linux/drivers/infiniband/hw/hfi1/exp_rcv.h
+- sources/linux/drivers/infiniband/hw/hfi1/fault.c
+- sources/linux/drivers/infiniband/hw/hfi1/fault.h
+- sources/linux/drivers/infiniband/hw/hfi1/file_ops.c
+- sources/linux/drivers/infiniband/hw/hfi1/firmware.c
+- sources/linux/drivers/infiniband/hw/hfi1/hfi.h
+- sources/linux/drivers/infiniband/hw/hfi1/init.c
+- sources/linux/drivers/infiniband/hw/hfi1/intr.c
+- sources/linux/drivers/infiniband/hw/hfi1/iowait.c
+- sources/linux/drivers/infiniband/hw/hfi1/iowait.h
+- sources/linux/drivers/infiniband/hw/hfi1/ipoib.h
+- sources/linux/drivers/infiniband/hw/hfi1/ipoib_main.c
+- sources/linux/drivers/infiniband/hw/hfi1/ipoib_rx.c
+- sources/linux/drivers/infiniband/hw/hfi1/ipoib_tx.c
+- sources/linux/drivers/infiniband/hw/hfi1/mad.c
+- sources/linux/drivers/infiniband/hw/hfi1/mad.h
+- sources/linux/drivers/infiniband/hw/hfi1/mmu_rb.c
+- sources/linux/drivers/infiniband/hw/hfi1/mmu_rb.h
+- sources/linux/drivers/infiniband/hw/hfi1/msix.c
+- sources/linux/drivers/infiniband/hw/hfi1/msix.h
+- sources/linux/drivers/infiniband/hw/hfi1/netdev.h
+- sources/linux/drivers/infiniband/hw/hfi1/netdev_rx.c
+- sources/linux/drivers/infiniband/hw/hfi1/opa_compat.h
+- sources/linux/drivers/infiniband/hw/hfi1/opfn.c
+- sources/linux/drivers/infiniband/hw/hfi1/opfn.h
+- sources/linux/drivers/infiniband/hw/hfi1/pcie.c
+- sources/linux/drivers/infiniband/hw/hfi1/pin_system.c
+- sources/linux/drivers/infiniband/hw/hfi1/pinning.h
+- sources/linux/drivers/infiniband/hw/hfi1/pio.c
+- sources/linux/drivers/infiniband/hw/hfi1/pio.h
+- sources/linux/drivers/infiniband/hw/hfi1/pio_copy.c
+- sources/linux/drivers/infiniband/hw/hfi1/platform.c
+- sources/linux/drivers/infiniband/hw/hfi1/platform.h
+- sources/linux/drivers/infiniband/hw/hfi1/qp.c
+- sources/linux/drivers/infiniband/hw/hfi1/qp.h
+- sources/linux/drivers/infiniband/hw/hfi1/qsfp.c
+- sources/linux/drivers/infiniband/hw/hfi1/qsfp.h
+- sources/linux/drivers/infiniband/hw/hfi1/rc.c
+- sources/linux/drivers/infiniband/hw/hfi1/rc.h
+- sources/linux/drivers/infiniband/hw/hfi1/ruc.c
+- sources/linux/drivers/infiniband/hw/hfi1/sdma.c
+- sources/linux/drivers/infiniband/hw/hfi1/sdma.h
+- sources/linux/drivers/infiniband/hw/hfi1/sdma_txreq.h
+- sources/linux/drivers/infiniband/hw/hfi1/sysfs.c
+- sources/linux/drivers/infiniband/hw/hfi1/tid_rdma.c
+- sources/linux/drivers/infiniband/hw/hfi1/tid_rdma.h
+- sources/linux/drivers/infiniband/hw/hfi1/trace.c
+- sources/linux/drivers/infiniband/hw/hfi1/trace.h
+- sources/linux/drivers/infiniband/hw/hfi1/trace_ctxts.h
+- sources/linux/drivers/infiniband/hw/hfi1/trace_dbg.h
+- sources/linux/drivers/infiniband/hw/hfi1/trace_ibhdrs.h
+- sources/linux/drivers/infiniband/hw/hfi1/trace_iowait.h
+- sources/linux/drivers/infiniband/hw/hfi1/trace_misc.h
+- sources/linux/drivers/infiniband/hw/hfi1/trace_mmu.h
+- sources/linux/drivers/infiniband/hw/hfi1/trace_rc.h
+- sources/linux/drivers/infiniband/hw/hfi1/trace_rx.h
+- sources/linux/drivers/infiniband/hw/hfi1/trace_tid.h
+- sources/linux/drivers/infiniband/hw/hfi1/trace_tx.h
+- sources/linux/drivers/infiniband/hw/hfi1/uc.c
+- sources/linux/drivers/infiniband/hw/hfi1/ud.c
+- sources/linux/drivers/infiniband/hw/hfi1/user_exp_rcv.c
+- sources/linux/drivers/infiniband/hw/hfi1/user_exp_rcv.h
+- sources/linux/drivers/infiniband/hw/hfi1/user_pages.c
+- sources/linux/drivers/infiniband/hw/hfi1/user_sdma.c
+- sources/linux/drivers/infiniband/hw/hfi1/user_sdma.h
+- sources/linux/drivers/infiniband/hw/hfi1/verbs.c
+- sources/linux/drivers/infiniband/hw/hfi1/verbs.h
+- sources/linux/drivers/infiniband/hw/hfi1/verbs_txreq.c
+- sources/linux/drivers/infiniband/hw/hfi1/verbs_txreq.h
+
+## Child Folders

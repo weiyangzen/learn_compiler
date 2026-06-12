@@ -1,0 +1,111 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 100
+- recursive_file_count: 100
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/copysign-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/copysign-rv32gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/copysign-rv64gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/copysign-template.h
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/copysign-zvfh-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/fmax-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/fmax_run-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/fmax_zvfh-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/fmax_zvfh_run-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/fmin-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/fmin_run-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/fmin_zvfh-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/fmin_zvfh_run-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/mulh-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/mulh-2.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/mulh_run-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/mulh_run-2.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/narrow-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/narrow-2.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/narrow-3.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/narrow_run-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/narrow_run-2.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/narrow_run-3.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/shift-immediate.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/shift-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/shift-rv32gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/shift-rv64gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/shift-scalar-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/shift-scalar-rv32gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/shift-scalar-rv64gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/shift-scalar-template.h
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/shift-template.h
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vadd-run-nofm.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vadd-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vadd-rv32gcv-nofm.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vadd-rv32gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vadd-rv64gcv-nofm.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vadd-rv64gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vadd-template.h
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vadd-zvfh-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vand-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vand-rv32gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vand-rv64gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vand-template.h
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vandn-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vandn-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vandn-template.h
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vcompress-avlprop-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vdiv-run-nofm.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vdiv-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vdiv-rv32gcv-nofm.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vdiv-rv32gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vdiv-rv64gcv-nofm.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vdiv-rv64gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vdiv-template.h
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vdiv-zvfh-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vmax-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vmax-rv32gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vmax-rv64gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vmax-template.h
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vmax-zvfh-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vmin-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vmin-rv32gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vmin-rv64gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vmin-template.h
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vmin-zvfh-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vmul-run-nofm.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vmul-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vmul-rv32gcv-nofm.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vmul-rv32gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vmul-rv64gcv-nofm.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vmul-rv64gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vmul-template.h
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vmul-zvfh-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vor-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vor-rv32gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vor-rv64gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vor-template.h
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vrem-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vrem-rv32gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vrem-rv64gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vrem-template.h
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vrolr-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vrolr-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vrolr-template.h
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vsub-run-nofm.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vsub-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vsub-rv32gcv-nofm.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vsub-rv32gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vsub-rv64gcv-nofm.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vsub-rv64gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vsub-template.h
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vsub-zvfh-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vwsll-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vwsll-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vwsll-template.h
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vxor-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vxor-rv32gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vxor-rv64gcv.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/binop/vxor-template.h
+
+## Child Folders

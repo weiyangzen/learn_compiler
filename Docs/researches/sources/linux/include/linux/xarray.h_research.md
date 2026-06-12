@@ -1,0 +1,26 @@
+# Research: sources/linux/include/linux/xarray.h
+
+## Purpose
+This header declares the XArray API, a lock-aware radix-tree-like indexed pointer store used throughout the kernel for sparse arrays, ID allocation, page-cache style lookups, and tagged/marked searches. It exposes a simple externally synchronized or internally locked API and a lower-level cursor API for high-performance iteration, multi-index entries, and specialized users such as the page cache.
+
+## Important APIs/Data Structures
+The low bits of an XArray entry encode pointers, value entries, tagged pointers, and internal entries. Helpers include `xa_mk_value()`, `xa_to_value()`, `xa_is_value()`, `xa_tag_pointer()`, `xa_untag_pointer()`, `xa_pointer_tag()`, `xa_is_zero()`, `xa_is_err()`, and `xa_err()`. `struct xa_limit` and constants `xa_limit_32b`, `xa_limit_31b`, and `xa_limit_16b` bound ID allocation. `xa_mark_t` values include `XA_MARK_0`, `XA_MARK_1`, `XA_MARK_2`, `XA_PRESENT`, and the free mark alias. `struct xarray` contains `xa_lock`, `xa_flags`, and RCU-protected `xa_head`, with static initializers such as `DEFINE_XARRAY()`, `DEFINE_XARRAY_ALLOC()`, and `DEFINE_XARRAY_ALLOC1()`.
+
+The normal API declares `xa_load()`, `xa_store()`, `xa_erase()`, `xa_store_range()`, mark setters/getters, `xa_find()`, `xa_find_after()`, `xa_extract()`, `xa_destroy()`, and wrappers for BH and IRQ locking. Allocation APIs include `xa_insert()`, `xa_alloc()`, `xa_alloc_cyclic()`, `xa_reserve()`, and `xa_release()`. The advanced API uses `struct xa_node` tree chunks and `struct xa_state` cursors created by `XA_STATE()` or `XA_STATE_ORDER()`, with operations such as `xas_load()`, `xas_store()`, `xas_find()`, `xas_find_marked()`, `xas_find_conflict()`, `xas_nomem()`, `xas_pause()`, `xas_next()`, `xas_prev()`, and optional multi-index helpers under `CONFIG_XARRAY_MULTI`.
+
+## Control Flow
+Simple users initialize an XArray, then call normal APIs that take and release `xa_lock` internally, with `_bh` and `_irq` variants selecting softirq or interrupt exclusion. Store, erase, compare-exchange, insert, and allocation wrappers call `might_alloc(gfp)`, lock the array, dispatch to the underscored implementation, and unlock. Iteration macros such as `xa_for_each()`, `xa_for_each_range()`, and `xa_for_each_marked()` repeatedly call find helpers and can tolerate mutation by restarting as needed. Reserving an entry is implemented by compare-exchanging NULL to `XA_ZERO_ENTRY`, which loads as NULL through the normal API.
+
+Advanced users create an `xa_state`, hold either RCU or `xa_lock` as required, walk to an index, and then load, store, search, mark, split, or pause explicitly. The state can enter restart, bounds, or encoded-error states; `xas_reset()` restarts after dropping locks and `xas_error()` reports stored errors. Fast inline iterators handle adjacent entries inside a leaf chunk and fall back to out-of-line walkers for tree-level, internal-entry, marked, or boundary cases. Multi-index entries use sibling internal entries to cover ranges when `CONFIG_XARRAY_MULTI` is enabled.
+
+## Dependencies
+The header includes bitmap, bug, compiler, errno, GFP, kconfig, limit, lockdep, RCU, scheduler/MM, spinlock, and type headers. It depends on RCU dereference rules, spinlock variants, GFP allocation semantics, `BITS_PER_LONG`, bit operations, lockdep assertions, and optional `CONFIG_BASE_SMALL`, `CONFIG_XARRAY_MULTI`, and `XA_DEBUG` behavior. Advanced callbacks can integrate with `struct list_lru`.
+
+## Integration Points
+XArray is a shared kernel container used by memory management, file systems, ID allocators, and driver subsystems that need sparse indexed storage with marks and RCU-friendly lookup. It preserves compatibility with radix-tree GFP flags through `xa_flags`. The mark propagation model allows efficient scans for tagged entries, while allocation flags turn an XArray into an ID allocator. Page-cache-like users integrate through the advanced cursor API, retry entries, sibling entries, node update callbacks, and lockless reload checks.
+
+## Risks
+Stored entries must not be normal internal entries; `xa_is_advanced()` identifies values reserved for advanced users. Pointer tagging assumes low alignment bits are available and can conflict with unaligned or already tagged pointers. Normal find iterators spin on retry entries, so callers that need to observe retry entries must use `xas_*` iteration. Allocation APIs require XArrays initialized with allocation flags; using them on plain arrays can corrupt free tracking. Advanced callers are responsible for holding the right lock or RCU read section, resetting state after lock drops, handling `xas_nomem()`, and not directly mutating opaque state fields. Multi-index and sibling behavior is configuration dependent.
+
+## Test/Build Signals
+Build signals include configurations with `CONFIG_BASE_SMALL`, `CONFIG_XARRAY_MULTI`, `XA_DEBUG`, lockdep, RCU, and both 32-bit and 64-bit word sizes. Functional signals include store/load/erase correctness, mark propagation and scanning, reserve/release semantics, ID allocation exhaustion and cyclic wrap behavior, tagged pointer/value encoding, retry-entry handling, multi-index split behavior, and lockdep or RCU diagnostics for invalid advanced API use.

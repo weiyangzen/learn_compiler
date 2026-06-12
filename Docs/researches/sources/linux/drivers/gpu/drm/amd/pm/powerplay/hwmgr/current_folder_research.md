@@ -1,0 +1,94 @@
+# Folder Research: sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 83
+- recursive_file_count: 83
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/Makefile
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/ci_baco.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/ci_baco.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/common_baco.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/common_baco.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/fiji_baco.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/fiji_baco.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/hardwaremanager.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/hwmgr.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/hwmgr_ppt.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/polaris_baco.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/polaris_baco.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/pp_overdriver.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/pp_overdriver.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/pp_psm.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/pp_psm.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/ppatomctrl.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/ppatomctrl.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/ppatomfwctrl.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/ppatomfwctrl.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/pppcielanes.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/pppcielanes.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/pptable_v1_0.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/process_pptables_v1_0.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/process_pptables_v1_0.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/processpptables.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/processpptables.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/smu10_hwmgr.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/smu10_hwmgr.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/smu10_inc.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/smu7_baco.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/smu7_baco.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/smu7_clockpowergating.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/smu7_clockpowergating.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/smu7_dyn_defaults.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/smu7_hwmgr.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/smu7_hwmgr.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/smu7_powertune.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/smu7_powertune.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/smu7_thermal.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/smu7_thermal.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/smu8_hwmgr.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/smu8_hwmgr.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/smu9_baco.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/smu9_baco.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/smu_helper.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/smu_helper.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/tonga_baco.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/tonga_baco.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega10_baco.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega10_baco.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega10_hwmgr.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega10_hwmgr.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega10_inc.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega10_powertune.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega10_powertune.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega10_pptable.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega10_processpptables.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega10_processpptables.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega10_thermal.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega10_thermal.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega12_baco.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega12_baco.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega12_hwmgr.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega12_hwmgr.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega12_inc.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega12_pptable.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega12_processpptables.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega12_processpptables.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega12_thermal.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega12_thermal.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega20_baco.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega20_baco.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega20_hwmgr.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega20_hwmgr.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega20_inc.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega20_powertune.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega20_powertune.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega20_pptable.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega20_processpptables.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega20_processpptables.h
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega20_thermal.c
+- sources/linux/drivers/gpu/drm/amd/pm/powerplay/hwmgr/vega20_thermal.h
+
+## Child Folders

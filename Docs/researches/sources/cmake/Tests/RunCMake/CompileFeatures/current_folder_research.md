@@ -1,0 +1,103 @@
+# Folder Research: sources/cmake/Tests/RunCMake/CompileFeatures
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 92
+- recursive_file_count: 92
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/CompileFeatures/CMP0128Common.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/CMP0128NewExtensionsStandardDefault-build-check.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/CMP0128NewExtensionsStandardDefault.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/CMP0128NewExtensionsStandardUnset-build-check.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/CMP0128NewExtensionsStandardUnset.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/CMP0128NewNoUnnecessaryFlag-build-check.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/CMP0128NewNoUnnecessaryFlag.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/CMP0128OldSameStandard-build-check.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/CMP0128OldSameStandard.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/CMP0128WarnMatch-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/CMP0128WarnMatch.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/CMP0128WarnUnset-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/CMP0128WarnUnset.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/LinkImplementationFeatureCycle-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/LinkImplementationFeatureCycle-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/LinkImplementationFeatureCycle.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/LinkImplementationFeatureCycleSolved-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/LinkImplementationFeatureCycleSolved.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/NoSupportedCFeatures-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NoSupportedCFeatures-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NoSupportedCFeatures.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/NoSupportedCFeaturesGenex-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NoSupportedCFeaturesGenex-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NoSupportedCFeaturesGenex.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/NoSupportedCxxFeatures-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NoSupportedCxxFeatures-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NoSupportedCxxFeatures.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/NoSupportedCxxFeaturesGenex-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NoSupportedCxxFeaturesGenex-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NoSupportedCxxFeaturesGenex.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/NonValidTarget1-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NonValidTarget1-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NonValidTarget1.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/NonValidTarget2-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NonValidTarget2-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NonValidTarget2.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAFeature-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAFeature-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAFeature.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAFeatureGenex-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAFeatureGenex-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAFeatureGenex.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAFeatureTransitive-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAFeatureTransitive-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAFeatureTransitive.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAFeature_OriginDebug-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAFeature_OriginDebug-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAFeature_OriginDebug.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAFeature_OriginDebugCommand-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAFeature_OriginDebugCommand-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAFeature_OriginDebugCommand.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAFeature_OriginDebugGenex-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAFeature_OriginDebugGenex-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAFeature_OriginDebugGenex.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAFeature_OriginDebugTransitive-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAFeature_OriginDebugTransitive-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAFeature_OriginDebugTransitive.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAStandard-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAStandard-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotAStandard.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotEnabled-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotEnabled-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/NotEnabled.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX11-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX11-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX11.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX11Ext-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX11Ext-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX11Ext.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX11ExtVariable-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX11ExtVariable-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX11ExtVariable.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX11Variable-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX11Variable-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX11Variable.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX98-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX98-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX98.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX98Ext-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX98Ext-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX98Ext.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX98ExtVariable-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX98ExtVariable-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX98ExtVariable.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX98Variable-result.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX98Variable-stderr.txt
+- sources/cmake/Tests/RunCMake/CompileFeatures/RequireCXX98Variable.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/compiler_introspection.cmake
+- sources/cmake/Tests/RunCMake/CompileFeatures/empty.c
+- sources/cmake/Tests/RunCMake/CompileFeatures/empty.cpp
+
+## Child Folders

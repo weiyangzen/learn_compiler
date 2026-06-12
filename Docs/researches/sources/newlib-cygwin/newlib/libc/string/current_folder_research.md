@@ -1,0 +1,123 @@
+# Folder Research: sources/newlib-cygwin/newlib/libc/string
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 112
+- recursive_file_count: 112
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/newlib-cygwin/newlib/libc/string/Makefile.inc
+- sources/newlib-cygwin/newlib/libc/string/bcmp.c
+- sources/newlib-cygwin/newlib/libc/string/bcopy.c
+- sources/newlib-cygwin/newlib/libc/string/bzero.c
+- sources/newlib-cygwin/newlib/libc/string/explicit_bzero.c
+- sources/newlib-cygwin/newlib/libc/string/ffsl.c
+- sources/newlib-cygwin/newlib/libc/string/ffsll.c
+- sources/newlib-cygwin/newlib/libc/string/fls.c
+- sources/newlib-cygwin/newlib/libc/string/flsl.c
+- sources/newlib-cygwin/newlib/libc/string/flsll.c
+- sources/newlib-cygwin/newlib/libc/string/gnu_basename.c
+- sources/newlib-cygwin/newlib/libc/string/index.c
+- sources/newlib-cygwin/newlib/libc/string/local.h
+- sources/newlib-cygwin/newlib/libc/string/memccpy.c
+- sources/newlib-cygwin/newlib/libc/string/memchr.c
+- sources/newlib-cygwin/newlib/libc/string/memcmp.c
+- sources/newlib-cygwin/newlib/libc/string/memcpy.c
+- sources/newlib-cygwin/newlib/libc/string/memmem.c
+- sources/newlib-cygwin/newlib/libc/string/memmove.c
+- sources/newlib-cygwin/newlib/libc/string/mempcpy.c
+- sources/newlib-cygwin/newlib/libc/string/memrchr.c
+- sources/newlib-cygwin/newlib/libc/string/memset.c
+- sources/newlib-cygwin/newlib/libc/string/mkunidata
+- sources/newlib-cygwin/newlib/libc/string/mkwide
+- sources/newlib-cygwin/newlib/libc/string/mkwidthA
+- sources/newlib-cygwin/newlib/libc/string/rawmemchr.c
+- sources/newlib-cygwin/newlib/libc/string/rindex.c
+- sources/newlib-cygwin/newlib/libc/string/stpcpy.c
+- sources/newlib-cygwin/newlib/libc/string/stpncpy.c
+- sources/newlib-cygwin/newlib/libc/string/str-two-way.h
+- sources/newlib-cygwin/newlib/libc/string/strcasecmp.c
+- sources/newlib-cygwin/newlib/libc/string/strcasecmp_l.c
+- sources/newlib-cygwin/newlib/libc/string/strcasestr.c
+- sources/newlib-cygwin/newlib/libc/string/strcat.c
+- sources/newlib-cygwin/newlib/libc/string/strchr.c
+- sources/newlib-cygwin/newlib/libc/string/strchrnul.c
+- sources/newlib-cygwin/newlib/libc/string/strcmp.c
+- sources/newlib-cygwin/newlib/libc/string/strcoll.c
+- sources/newlib-cygwin/newlib/libc/string/strcoll_l.c
+- sources/newlib-cygwin/newlib/libc/string/strcpy.c
+- sources/newlib-cygwin/newlib/libc/string/strcspn.c
+- sources/newlib-cygwin/newlib/libc/string/strdup.c
+- sources/newlib-cygwin/newlib/libc/string/strdup_r.c
+- sources/newlib-cygwin/newlib/libc/string/strerror.c
+- sources/newlib-cygwin/newlib/libc/string/strerror_r.c
+- sources/newlib-cygwin/newlib/libc/string/strlcat.c
+- sources/newlib-cygwin/newlib/libc/string/strlcpy.c
+- sources/newlib-cygwin/newlib/libc/string/strlen.c
+- sources/newlib-cygwin/newlib/libc/string/strlwr.c
+- sources/newlib-cygwin/newlib/libc/string/strncasecmp.c
+- sources/newlib-cygwin/newlib/libc/string/strncasecmp_l.c
+- sources/newlib-cygwin/newlib/libc/string/strncat.c
+- sources/newlib-cygwin/newlib/libc/string/strncmp.c
+- sources/newlib-cygwin/newlib/libc/string/strncpy.c
+- sources/newlib-cygwin/newlib/libc/string/strndup.c
+- sources/newlib-cygwin/newlib/libc/string/strndup_r.c
+- sources/newlib-cygwin/newlib/libc/string/strnlen.c
+- sources/newlib-cygwin/newlib/libc/string/strnstr.c
+- sources/newlib-cygwin/newlib/libc/string/strpbrk.c
+- sources/newlib-cygwin/newlib/libc/string/strrchr.c
+- sources/newlib-cygwin/newlib/libc/string/strsep.c
+- sources/newlib-cygwin/newlib/libc/string/strsignal.c
+- sources/newlib-cygwin/newlib/libc/string/strspn.c
+- sources/newlib-cygwin/newlib/libc/string/strstr.c
+- sources/newlib-cygwin/newlib/libc/string/strtok.c
+- sources/newlib-cygwin/newlib/libc/string/strtok_r.c
+- sources/newlib-cygwin/newlib/libc/string/strupr.c
+- sources/newlib-cygwin/newlib/libc/string/strverscmp.c
+- sources/newlib-cygwin/newlib/libc/string/strxfrm.c
+- sources/newlib-cygwin/newlib/libc/string/strxfrm_l.c
+- sources/newlib-cygwin/newlib/libc/string/swab.c
+- sources/newlib-cygwin/newlib/libc/string/timingsafe_bcmp.c
+- sources/newlib-cygwin/newlib/libc/string/timingsafe_memcmp.c
+- sources/newlib-cygwin/newlib/libc/string/u_strerr.c
+- sources/newlib-cygwin/newlib/libc/string/uniset
+- sources/newlib-cygwin/newlib/libc/string/wcpcpy.c
+- sources/newlib-cygwin/newlib/libc/string/wcpncpy.c
+- sources/newlib-cygwin/newlib/libc/string/wcscasecmp.c
+- sources/newlib-cygwin/newlib/libc/string/wcscasecmp_l.c
+- sources/newlib-cygwin/newlib/libc/string/wcscat.c
+- sources/newlib-cygwin/newlib/libc/string/wcschr.c
+- sources/newlib-cygwin/newlib/libc/string/wcscmp.c
+- sources/newlib-cygwin/newlib/libc/string/wcscoll.c
+- sources/newlib-cygwin/newlib/libc/string/wcscoll_l.c
+- sources/newlib-cygwin/newlib/libc/string/wcscpy.c
+- sources/newlib-cygwin/newlib/libc/string/wcscspn.c
+- sources/newlib-cygwin/newlib/libc/string/wcsdup.c
+- sources/newlib-cygwin/newlib/libc/string/wcslcat.c
+- sources/newlib-cygwin/newlib/libc/string/wcslcpy.c
+- sources/newlib-cygwin/newlib/libc/string/wcslen.c
+- sources/newlib-cygwin/newlib/libc/string/wcsncasecmp.c
+- sources/newlib-cygwin/newlib/libc/string/wcsncasecmp_l.c
+- sources/newlib-cygwin/newlib/libc/string/wcsncat.c
+- sources/newlib-cygwin/newlib/libc/string/wcsncmp.c
+- sources/newlib-cygwin/newlib/libc/string/wcsncpy.c
+- sources/newlib-cygwin/newlib/libc/string/wcsnlen.c
+- sources/newlib-cygwin/newlib/libc/string/wcspbrk.c
+- sources/newlib-cygwin/newlib/libc/string/wcsrchr.c
+- sources/newlib-cygwin/newlib/libc/string/wcsspn.c
+- sources/newlib-cygwin/newlib/libc/string/wcsstr.c
+- sources/newlib-cygwin/newlib/libc/string/wcstok.c
+- sources/newlib-cygwin/newlib/libc/string/wcswidth.c
+- sources/newlib-cygwin/newlib/libc/string/wcsxfrm.c
+- sources/newlib-cygwin/newlib/libc/string/wcsxfrm_l.c
+- sources/newlib-cygwin/newlib/libc/string/wcwidth.c
+- sources/newlib-cygwin/newlib/libc/string/wmemchr.c
+- sources/newlib-cygwin/newlib/libc/string/wmemcmp.c
+- sources/newlib-cygwin/newlib/libc/string/wmemcpy.c
+- sources/newlib-cygwin/newlib/libc/string/wmemmove.c
+- sources/newlib-cygwin/newlib/libc/string/wmempcpy.c
+- sources/newlib-cygwin/newlib/libc/string/wmemset.c
+- sources/newlib-cygwin/newlib/libc/string/xpg_strerror_r.c
+
+## Child Folders

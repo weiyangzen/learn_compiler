@@ -1,0 +1,108 @@
+# Folder Research: sources/rust/tests/assembly-llvm
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 86
+- recursive_file_count: 145
+- direct_child_folder_count: 11
+
+## Direct Files
+- sources/rust/tests/assembly-llvm/aarch64-arm-load-store.rs
+- sources/rust/tests/assembly-llvm/aarch64-pointer-auth.rs
+- sources/rust/tests/assembly-llvm/aarch64-vld2-s16.rs
+- sources/rust/tests/assembly-llvm/aarch64-xray.rs
+- sources/rust/tests/assembly-llvm/align_offset.rs
+- sources/rust/tests/assembly-llvm/bpf_unaligned.rs
+- sources/rust/tests/assembly-llvm/breakpoint.rs
+- sources/rust/tests/assembly-llvm/closure-inherit-target-feature.rs
+- sources/rust/tests/assembly-llvm/cmse.rs
+- sources/rust/tests/assembly-llvm/cstring-merging.rs
+- sources/rust/tests/assembly-llvm/dwarf-mixed-versions-lto.rs
+- sources/rust/tests/assembly-llvm/dwarf4.rs
+- sources/rust/tests/assembly-llvm/dwarf5.rs
+- sources/rust/tests/assembly-llvm/emit-intel-att-syntax.rs
+- sources/rust/tests/assembly-llvm/force-target-feature.rs
+- sources/rust/tests/assembly-llvm/is_aligned.rs
+- sources/rust/tests/assembly-llvm/issue-141649.rs
+- sources/rust/tests/assembly-llvm/issue-83585-small-pod-struct-equality.rs
+- sources/rust/tests/assembly-llvm/large_data_threshold.rs
+- sources/rust/tests/assembly-llvm/loongarch-float-struct-abi.rs
+- sources/rust/tests/assembly-llvm/manual-eq-efficient.rs
+- sources/rust/tests/assembly-llvm/niche-prefer-zero.rs
+- sources/rust/tests/assembly-llvm/nvptx-arch-default.rs
+- sources/rust/tests/assembly-llvm/nvptx-arch-emit-asm.rs
+- sources/rust/tests/assembly-llvm/nvptx-arch-link-arg.rs
+- sources/rust/tests/assembly-llvm/nvptx-arch-target-cpu.rs
+- sources/rust/tests/assembly-llvm/nvptx-atomics.rs
+- sources/rust/tests/assembly-llvm/nvptx-c-abi-arg-v7.rs
+- sources/rust/tests/assembly-llvm/nvptx-c-abi-ret-v7.rs
+- sources/rust/tests/assembly-llvm/nvptx-debug.rs
+- sources/rust/tests/assembly-llvm/nvptx-internalizing.rs
+- sources/rust/tests/assembly-llvm/nvptx-linking-binary.rs
+- sources/rust/tests/assembly-llvm/nvptx-linking-cdylib.rs
+- sources/rust/tests/assembly-llvm/nvptx-safe-naming.rs
+- sources/rust/tests/assembly-llvm/panic-no-unwind-no-uwtable.rs
+- sources/rust/tests/assembly-llvm/panic-unwind-no-uwtable.rs
+- sources/rust/tests/assembly-llvm/pic-relocation-model.rs
+- sources/rust/tests/assembly-llvm/pie-relocation-model.rs
+- sources/rust/tests/assembly-llvm/powerpc64-struct-abi.rs
+- sources/rust/tests/assembly-llvm/reg-struct-return.rs
+- sources/rust/tests/assembly-llvm/regparm-module-flag.rs
+- sources/rust/tests/assembly-llvm/riscv-float-struct-abi.rs
+- sources/rust/tests/assembly-llvm/riscv-redundant-memory-stores.rs
+- sources/rust/tests/assembly-llvm/riscv-soft-abi-with-float-features.rs
+- sources/rust/tests/assembly-llvm/rust-abi-arg-attr.rs
+- sources/rust/tests/assembly-llvm/s390x-backchain-toggle.rs
+- sources/rust/tests/assembly-llvm/s390x-packedstack-toggle.rs
+- sources/rust/tests/assembly-llvm/s390x-softfloat-abi.rs
+- sources/rust/tests/assembly-llvm/s390x-vector-abi.rs
+- sources/rust/tests/assembly-llvm/simd-bitmask.rs
+- sources/rust/tests/assembly-llvm/simd-intrinsic-gather.rs
+- sources/rust/tests/assembly-llvm/simd-intrinsic-mask-load.rs
+- sources/rust/tests/assembly-llvm/simd-intrinsic-mask-reduce.rs
+- sources/rust/tests/assembly-llvm/simd-intrinsic-mask-store.rs
+- sources/rust/tests/assembly-llvm/simd-intrinsic-scatter.rs
+- sources/rust/tests/assembly-llvm/simd-intrinsic-select.rs
+- sources/rust/tests/assembly-llvm/slice-is-ascii.rs
+- sources/rust/tests/assembly-llvm/slice-is_ascii.rs
+- sources/rust/tests/assembly-llvm/slp-vectorize-closure.rs
+- sources/rust/tests/assembly-llvm/small_data_threshold.rs
+- sources/rust/tests/assembly-llvm/sparc-struct-abi.rs
+- sources/rust/tests/assembly-llvm/stack-probes.rs
+- sources/rust/tests/assembly-llvm/static-relocation-model.rs
+- sources/rust/tests/assembly-llvm/strict_provenance.rs
+- sources/rust/tests/assembly-llvm/tail-call-indirect.rs
+- sources/rust/tests/assembly-llvm/tail-call-infinite-recursion.rs
+- sources/rust/tests/assembly-llvm/target-feature-multiple.rs
+- sources/rust/tests/assembly-llvm/wasm_exceptions.rs
+- sources/rust/tests/assembly-llvm/wasm_legacy_eh.rs
+- sources/rust/tests/assembly-llvm/x86-return-float.rs
+- sources/rust/tests/assembly-llvm/x86_64-array-pair-load-store-merge.rs
+- sources/rust/tests/assembly-llvm/x86_64-bigint-helpers.rs
+- sources/rust/tests/assembly-llvm/x86_64-cmp.rs
+- sources/rust/tests/assembly-llvm/x86_64-floating-point-clamp.rs
+- sources/rust/tests/assembly-llvm/x86_64-fortanix-unknown-sgx-lvi-generic-load.rs
+- sources/rust/tests/assembly-llvm/x86_64-fortanix-unknown-sgx-lvi-generic-ret.rs
+- sources/rust/tests/assembly-llvm/x86_64-fortanix-unknown-sgx-lvi-inline-assembly.rs
+- sources/rust/tests/assembly-llvm/x86_64-function-return.rs
+- sources/rust/tests/assembly-llvm/x86_64-indirect-branch-cs-prefix.rs
+- sources/rust/tests/assembly-llvm/x86_64-mcount.rs
+- sources/rust/tests/assembly-llvm/x86_64-no-jump-tables.rs
+- sources/rust/tests/assembly-llvm/x86_64-sse_crc.rs
+- sources/rust/tests/assembly-llvm/x86_64-typed-swap.rs
+- sources/rust/tests/assembly-llvm/x86_64-windows-float-abi.rs
+- sources/rust/tests/assembly-llvm/x86_64-windows-i128-abi.rs
+- sources/rust/tests/assembly-llvm/x86_64-xray.rs
+
+## Child Folders
+- asm
+- auxiliary
+- c-variadic
+- compiletest-self-test
+- libs
+- naked-functions
+- nvptx-kernel-abi
+- sanitizer
+- simd
+- stack-protector
+- targets

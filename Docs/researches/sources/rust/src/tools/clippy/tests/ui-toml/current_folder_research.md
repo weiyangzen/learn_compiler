@@ -1,0 +1,111 @@
+# Folder Research: sources/rust/src/tools/clippy/tests/ui-toml
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 1
+- recursive_file_count: 255
+- direct_child_folder_count: 99
+
+## Direct Files
+- sources/rust/src/tools/clippy/tests/ui-toml/update-all-references.sh
+
+## Child Folders
+- absolute_paths
+- allow_mixed_uninlined_format_args
+- arbitrary_source_item_ordering
+- arithmetic_side_effects_allowed
+- array_size_threshold
+- await_holding_invalid_type
+- await_holding_invalid_type_with_replacement
+- bad_toml
+- bad_toml_type
+- borrow_interior_mutable_const
+- check_incompatible_msrv_in_tests
+- collapsible_if
+- conf_deprecated_key
+- dbg_macro
+- decimal_literal_representation
+- declare_interior_mutable_const
+- disallowed_macros
+- disallowed_names_append
+- disallowed_names_replace
+- disallowed_script_idents
+- doc_valid_idents_append
+- doc_valid_idents_replace
+- duplicated_keys
+- duplicated_keys_deprecated
+- duplicated_keys_deprecated_2
+- enum_variant_size
+- excessive_nesting
+- excessive_precision
+- expect_used
+- explicit_iter_loop
+- extra_unused_type_parameters
+- fn_params_excessive_bools
+- functions_maxlines
+- good_toml_no_false_negatives
+- ifs_same_cond
+- impl_trait_in_params
+- indexing_slicing
+- invalid_min_rust_version
+- item_name_repetitions
+- large_futures
+- large_include_file
+- large_stack_frames
+- large_stack_frames_for_macros
+- large_stack_frames_for_special_targets
+- large_types_passed_by_value
+- lint_decimal_readability
+- macro_metavars_in_unsafe
+- manual_let_else
+- max_suggested_slice_pattern_length
+- min_ident_chars
+- min_rust_version
+- missing_docs_in_private_items
+- missing_enforced_import_rename
+- module_inception
+- modulo_arithmetic
+- mut_key
+- needless_pass_by_ref_mut
+- needless_raw_string_hashes_one_allowed
+- nonstandard_macro_braces
+- panic
+- path_ends_with_ext
+- print_macro
+- private-doc-errors
+- pub_underscore_fields
+- ref_option
+- renamed_function_params
+- replaceable_disallowed_types
+- result_large_err
+- semicolon_block
+- strict_non_send_fields_in_send_ty
+- struct_excessive_bools
+- suppress_lint_in_const
+- toml_disallow
+- toml_disallowed_fields
+- toml_disallowed_methods
+- toml_disallowed_types
+- toml_inconsistent_struct_constructor
+- toml_invalid_path
+- toml_replaceable_disallowed_methods
+- toml_trivially_copy
+- toml_unknown_config_struct_field
+- toml_unknown_key
+- toml_unloaded_crate
+- too_large_for_stack
+- too_many_arguments
+- type_complexity
+- type_repetition_in_bounds
+- undocumented_unsafe_blocks
+- unnecessary_box_returns
+- unwrap_used
+- unwrap_used_allowed
+- upper_case_acronyms_aggressive
+- use_self
+- useless_vec
+- vec_box_sized
+- verbose_bit_mask
+- wildcard_imports
+- wildcard_imports_whitelist
+- zero_single_char_names

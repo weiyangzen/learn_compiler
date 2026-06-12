@@ -1,0 +1,84 @@
+# Folder Research: sources/rust/tests/ui/extern
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 72
+- recursive_file_count: 82
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/rust/tests/ui/extern/bad-external-async-fn-issue-146754.rs
+- sources/rust/tests/ui/extern/empty-struct-extern-fn-16441.rs
+- sources/rust/tests/ui/extern/extern-1.rs
+- sources/rust/tests/ui/extern/extern-C-non-FFI-safe-arg-ice-52334.rs
+- sources/rust/tests/ui/extern/extern-C-str-arg-ice-80125.rs
+- sources/rust/tests/ui/extern/extern-calling-convention-test.rs
+- sources/rust/tests/ui/extern/extern-compare-with-return-type.rs
+- sources/rust/tests/ui/extern/extern-const.rs
+- sources/rust/tests/ui/extern/extern-crate-multiple-missing.rs
+- sources/rust/tests/ui/extern/extern-crate-rename.rs
+- sources/rust/tests/ui/extern/extern-crate-visibility.rs
+- sources/rust/tests/ui/extern/extern-empty-string-issue-140884.rs
+- sources/rust/tests/ui/extern/extern-ffi-fn-with-body.rs
+- sources/rust/tests/ui/extern/extern-fn-pointer-clone-copy.rs
+- sources/rust/tests/ui/extern/extern-foreign-crate.rs
+- sources/rust/tests/ui/extern/extern-macro.rs
+- sources/rust/tests/ui/extern/extern-main-fn.rs
+- sources/rust/tests/ui/extern/extern-main-issue-86110.rs
+- sources/rust/tests/ui/extern/extern-methods.rs
+- sources/rust/tests/ui/extern/extern-mod-abi.rs
+- sources/rust/tests/ui/extern/extern-mod-ordering-exe.rs
+- sources/rust/tests/ui/extern/extern-no-mangle.rs
+- sources/rust/tests/ui/extern/extern-only-quotes-issue-147365.rs
+- sources/rust/tests/ui/extern/extern-prelude-core.rs
+- sources/rust/tests/ui/extern/extern-prelude-no-speculative.rs
+- sources/rust/tests/ui/extern/extern-prelude-std.rs
+- sources/rust/tests/ui/extern/extern-pub.rs
+- sources/rust/tests/ui/extern/extern-rust-fn-type-error-10764.rs
+- sources/rust/tests/ui/extern/extern-rust-trait-method.rs
+- sources/rust/tests/ui/extern/extern-rust.rs
+- sources/rust/tests/ui/extern/extern-static-size-overflow.rs
+- sources/rust/tests/ui/extern/extern-take-value.rs
+- sources/rust/tests/ui/extern/extern-thiscall.rs
+- sources/rust/tests/ui/extern/extern-type-diag-not-similar.rs
+- sources/rust/tests/ui/extern/extern-types-distinct-types.rs
+- sources/rust/tests/ui/extern/extern-types-field-offset.rs
+- sources/rust/tests/ui/extern/extern-types-inherent-impl.rs
+- sources/rust/tests/ui/extern/extern-types-manual-sync-send.rs
+- sources/rust/tests/ui/extern/extern-types-not-sync-send.rs
+- sources/rust/tests/ui/extern/extern-types-pointer-cast.rs
+- sources/rust/tests/ui/extern/extern-types-size_of_val.rs
+- sources/rust/tests/ui/extern/extern-types-thin-pointer.rs
+- sources/rust/tests/ui/extern/extern-types-trait-impl.rs
+- sources/rust/tests/ui/extern/extern-types-unsized.rs
+- sources/rust/tests/ui/extern/extern-vectorcall.rs
+- sources/rust/tests/ui/extern/extern-wrong-value-type.rs
+- sources/rust/tests/ui/extern/extern_fat_drop.rs
+- sources/rust/tests/ui/extern/fictional-abi.rs
+- sources/rust/tests/ui/extern/foreign-fn-pattern-error-10877.rs
+- sources/rust/tests/ui/extern/function-definition-in-extern-block-75283.rs
+- sources/rust/tests/ui/extern/issue-10025.rs
+- sources/rust/tests/ui/extern/issue-10763.rs
+- sources/rust/tests/ui/extern/issue-10764-rpass.rs
+- sources/rust/tests/ui/extern/issue-112363-extern-item-where-clauses-debug-ice.rs
+- sources/rust/tests/ui/extern/issue-116203.rs
+- sources/rust/tests/ui/extern/issue-1251.rs
+- sources/rust/tests/ui/extern/issue-13655.rs
+- sources/rust/tests/ui/extern/issue-16250.rs
+- sources/rust/tests/ui/extern/issue-18576.rs
+- sources/rust/tests/ui/extern/issue-18819.rs
+- sources/rust/tests/ui/extern/issue-28324.rs
+- sources/rust/tests/ui/extern/issue-36122-accessing-externed-dst.rs
+- sources/rust/tests/ui/extern/issue-47725.rs
+- sources/rust/tests/ui/extern/issue-64655-allow-unwind-when-calling-panic-directly.rs
+- sources/rust/tests/ui/extern/issue-64655-extern-rust-must-allow-unwind.rs
+- sources/rust/tests/ui/extern/issue-80074.rs
+- sources/rust/tests/ui/extern/issue-95829.rs
+- sources/rust/tests/ui/extern/lgamma-linkage.rs
+- sources/rust/tests/ui/extern/no-mangle-associated-fn.rs
+- sources/rust/tests/ui/extern/not-in-block.rs
+- sources/rust/tests/ui/extern/unsized-extern-derefmove.rs
+- sources/rust/tests/ui/extern/windows-tcb-trash-13259.rs
+
+## Child Folders
+- auxiliary

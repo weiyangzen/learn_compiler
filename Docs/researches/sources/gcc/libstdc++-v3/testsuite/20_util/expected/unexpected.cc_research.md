@@ -1,0 +1,22 @@
+# Research: sources/gcc/libstdc++-v3/testsuite/20_util/expected/unexpected.cc
+
+## Purpose
+Validates std::expected `std::unexpected` object semantics in the libstdc++ testsuite using run-time and compile-time assertions. It concentrates on the value/error state API around `error`, `swap`.
+
+## Important APIs/Data Structures
+Primary surface area comes from `expected`, `testsuite_hooks.h` and standard entities such as `unexpected`, `move`, `is_same_v`, `in_place`, `initializer_list`, `is_swappable_v`. Local data carriers and probe types include `X`, `A`. Local helper routines or test entry points include `test`, `X`, `main`.
+
+## Control Flow
+`main` drives `test`. Those helpers build local probe types, perform 19 `VERIFY` checks and 5 `static_assert` checks, and finish by returning normally only when the observed library behavior matches the expectation.
+
+## Dependencies
+Direct header dependencies are `expected`, `testsuite_hooks.h`. The test harness contribution comes from `VERIFY` from `testsuite_hooks.h`.
+
+## Integration Points
+The test integrates directly with `expected` as shipped by libstdc++, rather than an internal implementation header. It acts as a contract check between the public standard-library surface and the DejaGNU testsuite. It also exercises the `void` specialization, `std::unexpected`, and the error-path object model when present in the file.
+
+## Risks
+The runtime checks are intentionally narrow and focus on representative transitions, so untested overload sets or edge encodings could still regress. `std::expected` has many overload participation rules, and a single file usually covers only one slice such as constructors, observers, or comparison constraints.
+
+## Test/Build Signals
+assertion counts: 5 `static_assert`, 19 `VERIFY`, 0 expected errors, 0 expected warnings, 0 preprocessor `#error` guards.

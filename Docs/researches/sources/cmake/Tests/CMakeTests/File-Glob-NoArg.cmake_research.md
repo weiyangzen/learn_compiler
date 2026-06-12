@@ -1,0 +1,22 @@
+# Research: sources/cmake/Tests/CMakeTests/File-Glob-NoArg.cmake
+
+## Purpose
+This CMake script is a focused fixture used by a higher-level test harness. Its purpose is to exercise one command path or validate one narrow behavior with explicit expected results.
+
+## Important APIs/Data Structures
+Primary CMake commands exercised: `file`.
+
+## Control Flow
+The flow is configure-time only: set state, optionally branch on platform or configuration variables, and emit an error when expectations are violated.
+
+## Dependencies
+This file has no deep local dependency graph; it relies primarily on the surrounding CMake test harness and standard toolchain behavior.
+
+## Integration Points
+Its main integration point is the surrounding regression harness that locates this file by path and interprets its success/failure behavior.
+
+## Risks
+Pattern-based assertions can fail if error text or path normalization changes across platforms.
+
+## Test/Build Signals
+The surrounding harness supplies the final pass/fail signal for this fixture.

@@ -1,0 +1,86 @@
+# Folder Research: sources/llvm-project/lldb/include/lldb/Utility
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 75
+- recursive_file_count: 75
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/lldb/include/lldb/Utility/AddressableBits.h
+- sources/llvm-project/lldb/include/lldb/Utility/AnsiTerminal.h
+- sources/llvm-project/lldb/include/lldb/Utility/AppleUuidCompatibility.h
+- sources/llvm-project/lldb/include/lldb/Utility/ArchSpec.h
+- sources/llvm-project/lldb/include/lldb/Utility/Args.h
+- sources/llvm-project/lldb/include/lldb/Utility/Baton.h
+- sources/llvm-project/lldb/include/lldb/Utility/Broadcaster.h
+- sources/llvm-project/lldb/include/lldb/Utility/Checksum.h
+- sources/llvm-project/lldb/include/lldb/Utility/Cloneable.h
+- sources/llvm-project/lldb/include/lldb/Utility/CompletionRequest.h
+- sources/llvm-project/lldb/include/lldb/Utility/Connection.h
+- sources/llvm-project/lldb/include/lldb/Utility/ConstString.h
+- sources/llvm-project/lldb/include/lldb/Utility/DataBuffer.h
+- sources/llvm-project/lldb/include/lldb/Utility/DataBufferHeap.h
+- sources/llvm-project/lldb/include/lldb/Utility/DataBufferLLVM.h
+- sources/llvm-project/lldb/include/lldb/Utility/DataEncoder.h
+- sources/llvm-project/lldb/include/lldb/Utility/DataExtractor.h
+- sources/llvm-project/lldb/include/lldb/Utility/Diagnostics.h
+- sources/llvm-project/lldb/include/lldb/Utility/Endian.h
+- sources/llvm-project/lldb/include/lldb/Utility/Environment.h
+- sources/llvm-project/lldb/include/lldb/Utility/ErrorMessages.h
+- sources/llvm-project/lldb/include/lldb/Utility/Event.h
+- sources/llvm-project/lldb/include/lldb/Utility/FileSpec.h
+- sources/llvm-project/lldb/include/lldb/Utility/FileSpecList.h
+- sources/llvm-project/lldb/include/lldb/Utility/Flags.h
+- sources/llvm-project/lldb/include/lldb/Utility/GDBRemote.h
+- sources/llvm-project/lldb/include/lldb/Utility/IOObject.h
+- sources/llvm-project/lldb/include/lldb/Utility/Instrumentation.h
+- sources/llvm-project/lldb/include/lldb/Utility/Iterable.h
+- sources/llvm-project/lldb/include/lldb/Utility/LLDBAssert.h
+- sources/llvm-project/lldb/include/lldb/Utility/LLDBLog.h
+- sources/llvm-project/lldb/include/lldb/Utility/Listener.h
+- sources/llvm-project/lldb/include/lldb/Utility/Locked.h
+- sources/llvm-project/lldb/include/lldb/Utility/Log.h
+- sources/llvm-project/lldb/include/lldb/Utility/NameMatches.h
+- sources/llvm-project/lldb/include/lldb/Utility/NonNullSharedPtr.h
+- sources/llvm-project/lldb/include/lldb/Utility/OptionDefinition.h
+- sources/llvm-project/lldb/include/lldb/Utility/Policy.h
+- sources/llvm-project/lldb/include/lldb/Utility/Predicate.h
+- sources/llvm-project/lldb/include/lldb/Utility/ProcessInfo.h
+- sources/llvm-project/lldb/include/lldb/Utility/RangeMap.h
+- sources/llvm-project/lldb/include/lldb/Utility/RealpathPrefixes.h
+- sources/llvm-project/lldb/include/lldb/Utility/RegisterValue.h
+- sources/llvm-project/lldb/include/lldb/Utility/RegularExpression.h
+- sources/llvm-project/lldb/include/lldb/Utility/Scalar.h
+- sources/llvm-project/lldb/include/lldb/Utility/ScriptedMetadata.h
+- sources/llvm-project/lldb/include/lldb/Utility/SelectHelper.h
+- sources/llvm-project/lldb/include/lldb/Utility/SharedCluster.h
+- sources/llvm-project/lldb/include/lldb/Utility/State.h
+- sources/llvm-project/lldb/include/lldb/Utility/Status.h
+- sources/llvm-project/lldb/include/lldb/Utility/Stream.h
+- sources/llvm-project/lldb/include/lldb/Utility/StreamBuffer.h
+- sources/llvm-project/lldb/include/lldb/Utility/StreamString.h
+- sources/llvm-project/lldb/include/lldb/Utility/StreamTee.h
+- sources/llvm-project/lldb/include/lldb/Utility/StringExtractor.h
+- sources/llvm-project/lldb/include/lldb/Utility/StringExtractorGDBRemote.h
+- sources/llvm-project/lldb/include/lldb/Utility/StringList.h
+- sources/llvm-project/lldb/include/lldb/Utility/StructuredData.h
+- sources/llvm-project/lldb/include/lldb/Utility/SupportFile.h
+- sources/llvm-project/lldb/include/lldb/Utility/ThreadSafeDenseMap.h
+- sources/llvm-project/lldb/include/lldb/Utility/TildeExpressionResolver.h
+- sources/llvm-project/lldb/include/lldb/Utility/Timeout.h
+- sources/llvm-project/lldb/include/lldb/Utility/Timer.h
+- sources/llvm-project/lldb/include/lldb/Utility/TraceGDBRemotePackets.h
+- sources/llvm-project/lldb/include/lldb/Utility/TraceIntelPTGDBRemotePackets.h
+- sources/llvm-project/lldb/include/lldb/Utility/UUID.h
+- sources/llvm-project/lldb/include/lldb/Utility/UnimplementedError.h
+- sources/llvm-project/lldb/include/lldb/Utility/UriParser.h
+- sources/llvm-project/lldb/include/lldb/Utility/UserID.h
+- sources/llvm-project/lldb/include/lldb/Utility/UserIDResolver.h
+- sources/llvm-project/lldb/include/lldb/Utility/VASPrintf.h
+- sources/llvm-project/lldb/include/lldb/Utility/ValueType.h
+- sources/llvm-project/lldb/include/lldb/Utility/VirtualDataExtractor.h
+- sources/llvm-project/lldb/include/lldb/Utility/XcodeSDK.h
+- sources/llvm-project/lldb/include/lldb/Utility/ZipFile.h
+
+## Child Folders

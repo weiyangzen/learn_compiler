@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/partial/slp-16.c
+
+## Purpose
+`sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/partial/slp-16.c` is a compile-only `riscv/rvv` regression that pins down partial-vector SLP formation, permutation shaping, and tail-safe execution. The source body is intentionally small so dump or assembly scans can isolate one vectorizer/backend decision.
+
+## Important APIs/data structures
+Defined functions: f.
+
+## Control flow
+The file contains 1 function definition(s), 1 loop(s), 0 branch site(s), and 0 `return` statement(s). Observable success is checked externally through scan patterns such as -mrvv-max-lmul=m1, -mrvv-max-lmul=m2, -mrvv-max-lmul=m4, -mrvv-max-lmul=m8, and 2 more.
+
+## Dependencies
+Direct includes: <stdint-gcc.h>. Conditional extra flags: -march=rv32gcv -mabi=ilp32d -mrvv-vector-bits=scalable -fdump-tree-optimized-details.
+
+## Integration points
+The main integration point is the GCC testsuite harness, where `dg-do`, option directives, and final scans define how the source is compiled and what counts as success. DejaGNU's post-compile scan stage is essential because emitted assembly or internal dump structure is the interface being pinned down.
+
+## Risks
+Assembler regex assertions are brittle: harmless changes in scheduling, register allocation, or mnemonic spelling can fail the test without changing semantics. Dump-based expectations depend on optimizer and RTL canonicalization details, so valid internal reshaping can trigger false regressions.
+
+## Test/build signals
+`dg-do` modes: compile. `dg-final` assertions: 3 total. Representative scan patterns: \.VEC_PERM, optimized, -mrvv-max-lmul=m1, -mrvv-max-lmul=m2, -mrvv-max-lmul=m4, -mrvv-max-lmul=m8. Additional harness gates: 1 directive(s).

@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.target/s390/risbg-ll-1.c
+
+## Purpose
+This file is a GCC testsuite compile-and-scan testcase named `risbg-ll-1.c` under `sources/gcc/gcc/testsuite/gcc.target/s390`. Its DejaGNU directives make the compiled artifact or runtime result the observable contract. The source comment frames it as Test sequences that can use RISBG with a zeroed first operand. Its main purpose is to lock down RISBG-based rotate, shift, and mask canonicalization on S/390. The concrete callable surface in this file is `f1`, `f2`, `f3`, `f4`, `f5`, `f6`, `f7`, `f8`, `f9`, `f10`, `f11`, `f12`, and 32 more. Scenario-shaping options include `-O3 -march=z10 -mzarch -fno-asynchronous-unwind-tables`.
+
+## Important APIs/data structures
+Defined entry points include `f1`, `f2`, `f3`, `f4`, `f5`, `f6`, `f7`, `f8`, `f9`, `f10`, `f11`, `f12`, `f13`, `f14`, and 30 more. Important local data structures include typedefs `t42`, structs `t42`. Supporting local macros include `i64`, `ui64`, `i32`, `ui32`, `i8`, `ui8`.
+
+## Control flow
+The source keeps control flow shallow because the final observable result is the generated code or compiler diagnostic, not a rich runtime algorithm. Raw source flow markers include 44 `return` site(s). Named functions participating directly are `f1`, `f2`, `f3`, `f4`, `f5`, `f6`, `f7`, `f8`, `f9`, `f10`, `f11`, `f12`, `f13`, `f14`, and 30 more. After compilation, DejaGNU finishes the control-flow contract by scanning for artifacts such as `f1:\n\trisbg\t%r2,%r2,64-1,128\\\+63,53\\\+1`, `f2:\n\trisbg\t%r2,%r2,64-1,128\\\+63,53\\\+1`, `f2:\n\trisbg\t%r3,%r3,64-1,128\\\+63,53\\\+1\n\tlhi\t%r2,0`, `f3:\n\trisbg\t%r2,%r2,60,128\\\+61,64-22`, `f4:\n\trisbg\t%r2,%r2,60,128\\\+61,64-22`, `f4:\n\trisbg\t%r3,%r3,60,128\\\+61,64-22\n\tlhi\t%r2,0`, `f5:\n\trisbg\t%r2,%r2,34,128\\\+60,64-2`, `f6:\n\trisbg\t%r2,%r2,2,128\\\+60,64-2`, and 68 more.
+
+## Dependencies
+DejaGNU drives it with mode `compile target s390x-*-*`. Compiler-option dependencies include `-O3 -march=z10 -mzarch -fno-asynchronous-unwind-tables`.
+
+## Integration points
+The file integrates with the GCC testsuite through embedded DejaGNU directives, so compiler diagnostics, assembler text, tree dumps, and runtime results become the pass/fail interface. Its strongest backend integration point is artifact scanning for `f1:\n\trisbg\t%r2,%r2,64-1,128\\\+63,53\\\+1`, `f2:\n\trisbg\t%r2,%r2,64-1,128\\\+63,53\\\+1`, `f2:\n\trisbg\t%r3,%r3,64-1,128\\\+63,53\\\+1\n\tlhi\t%r2,0`, `f3:\n\trisbg\t%r2,%r2,60,128\\\+61,64-22`, `f4:\n\trisbg\t%r2,%r2,60,128\\\+61,64-22`, `f4:\n\trisbg\t%r3,%r3,60,128\\\+61,64-22\n\tlhi\t%r2,0`, `f5:\n\trisbg\t%r2,%r2,34,128\\\+60,64-2`, `f6:\n\trisbg\t%r2,%r2,2,128\\\+60,64-2`, and 68 more, which ties the test directly to S/390 lowering details.
+
+## Risks
+The biggest regression risk is brittleness in exact scan strings: legitimate backend cleanups can still break the test if they rename, reorder, or slightly reformatted the expected instructions. Another risk is architecture drift: many expectations are valid only for the specific `-march`, ABI, or optimization level embedded in the file.
+
+## Test/build signals
+Mode: `compile target s390x-*-*`. Compiler options: `-O3 -march=z10 -mzarch -fno-asynchronous-unwind-tables`. Final checks: `scan-assembler "f1:\n\trisbg\t%r2,%r2,64-1,128\\\+63,53\\\+1"`, `scan-assembler "f2:\n\trisbg\t%r2,%r2,64-1,128\\\+63,53\\\+1" target lp64`, `scan-assembler "f2:\n\trisbg\t%r3,%r3,64-1,128\\\+63,53\\\+1\n\tlhi\t%r2,0" target ! lp64`, `scan-assembler "f3:\n\trisbg\t%r2,%r2,60,128\\\+61,64-22"`, `scan-assembler "f4:\n\trisbg\t%r2,%r2,60,128\\\+61,64-22" target lp64`, `scan-assembler "f4:\n\trisbg\t%r3,%r3,60,128\\\+61,64-22\n\tlhi\t%r2,0" target ! lp64`, `scan-assembler "f5:\n\trisbg\t%r2,%r2,34,128\\\+60,64-2"`, `scan-assembler "f6:\n\trisbg\t%r2,%r2,2,128\\\+60,64-2" target lp64`, and 70 more. Assembler or dump expectations mention `f1:\n\trisbg\t%r2,%r2,64-1,128\\\+63,53\\\+1`, `f2:\n\trisbg\t%r2,%r2,64-1,128\\\+63,53\\\+1`, `f2:\n\trisbg\t%r3,%r3,64-1,128\\\+63,53\\\+1\n\tlhi\t%r2,0`, `f3:\n\trisbg\t%r2,%r2,60,128\\\+61,64-22`, `f4:\n\trisbg\t%r2,%r2,60,128\\\+61,64-22`, `f4:\n\trisbg\t%r3,%r3,60,128\\\+61,64-22\n\tlhi\t%r2,0`, `f5:\n\trisbg\t%r2,%r2,34,128\\\+60,64-2`, `f6:\n\trisbg\t%r2,%r2,2,128\\\+60,64-2`, `f6:\n\trisbg\t%r3,%r2,0,0\\\+32-1,64-0-32\n\trisbg\t%r2,%r3,2,128\\\+60,64-2`, `f7:\n\tsrl\t%r2,2\n\tnill\t%r2,65529`, and 66 more.

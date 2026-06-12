@@ -1,0 +1,22 @@
+# Research: sources/gcc/gcc/testsuite/gcc.dg/analyzer/clobbers-2.c
+
+## Purpose
+This file is a GCC analyzer testsuite input focused on memory clobber effects from zeroing primitives and whether prior symbolic state is invalidated correctly. It encodes the scenario through `test_1`, `test_2`, `test_3`, `test_4`. The expected signal is expressed through diagnostics such as `"TRUE"`; `"TRUE"`; `"TRUE"`; `"TRUE"`; `"TRUE"`.
+
+## Important APIs/Data Structures
+Defined functions: `test_1`, `test_2`, `test_3`, `test_4`. Named data structures/types: `typedef size_t`. Notable called APIs/builtins: `bzero`, `memset`, `__analyzer_eval`. Analyzer-only hooks: `__analyzer_eval`.
+
+## Control Flow
+The scenario is split across 4 defined functions, led by `test_1`, `test_2`, `test_3`, `test_4`.
+
+## Dependencies
+Includes: `analyzer-decls.h`. Quoted local/test headers are part of the file contract: `analyzer-decls.h`.
+
+## Integration Points
+Analyzer intrinsics in use: `__analyzer_eval`. DejaGnu expectations are attached inline through `dg-warning` directives. `analyzer-decls.h` supplies test-only analyzer hooks used to assert facts or dump internal state.
+
+## Risks
+The main risk is a subtle analyzer behavior change that alters path feasibility or symbolic values without producing a normal compile failure.
+
+## Test/Build Signals
+dg-warning: `"TRUE"`; `"TRUE"`; `"TRUE"`; `"TRUE"`; `"TRUE"`.

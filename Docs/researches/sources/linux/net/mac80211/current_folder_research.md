@@ -1,0 +1,96 @@
+# Folder Research: sources/linux/net/mac80211
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 84
+- recursive_file_count: 93
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/linux/net/mac80211/Kconfig
+- sources/linux/net/mac80211/Makefile
+- sources/linux/net/mac80211/aead_api.c
+- sources/linux/net/mac80211/aead_api.h
+- sources/linux/net/mac80211/aes_ccm.h
+- sources/linux/net/mac80211/aes_cmac.c
+- sources/linux/net/mac80211/aes_cmac.h
+- sources/linux/net/mac80211/aes_gcm.h
+- sources/linux/net/mac80211/aes_gmac.c
+- sources/linux/net/mac80211/aes_gmac.h
+- sources/linux/net/mac80211/agg-rx.c
+- sources/linux/net/mac80211/agg-tx.c
+- sources/linux/net/mac80211/airtime.c
+- sources/linux/net/mac80211/cfg.c
+- sources/linux/net/mac80211/chan.c
+- sources/linux/net/mac80211/debug.h
+- sources/linux/net/mac80211/debugfs.c
+- sources/linux/net/mac80211/debugfs.h
+- sources/linux/net/mac80211/debugfs_key.c
+- sources/linux/net/mac80211/debugfs_key.h
+- sources/linux/net/mac80211/debugfs_netdev.c
+- sources/linux/net/mac80211/debugfs_netdev.h
+- sources/linux/net/mac80211/debugfs_sta.c
+- sources/linux/net/mac80211/debugfs_sta.h
+- sources/linux/net/mac80211/driver-ops.c
+- sources/linux/net/mac80211/driver-ops.h
+- sources/linux/net/mac80211/drop.h
+- sources/linux/net/mac80211/eht.c
+- sources/linux/net/mac80211/ethtool.c
+- sources/linux/net/mac80211/fils_aead.c
+- sources/linux/net/mac80211/fils_aead.h
+- sources/linux/net/mac80211/he.c
+- sources/linux/net/mac80211/ht.c
+- sources/linux/net/mac80211/ibss.c
+- sources/linux/net/mac80211/ieee80211_i.h
+- sources/linux/net/mac80211/iface.c
+- sources/linux/net/mac80211/key.c
+- sources/linux/net/mac80211/key.h
+- sources/linux/net/mac80211/led.c
+- sources/linux/net/mac80211/led.h
+- sources/linux/net/mac80211/link.c
+- sources/linux/net/mac80211/main.c
+- sources/linux/net/mac80211/mesh.c
+- sources/linux/net/mac80211/mesh.h
+- sources/linux/net/mac80211/mesh_hwmp.c
+- sources/linux/net/mac80211/mesh_pathtbl.c
+- sources/linux/net/mac80211/mesh_plink.c
+- sources/linux/net/mac80211/mesh_ps.c
+- sources/linux/net/mac80211/mesh_sync.c
+- sources/linux/net/mac80211/mlme.c
+- sources/linux/net/mac80211/nan.c
+- sources/linux/net/mac80211/ocb.c
+- sources/linux/net/mac80211/offchannel.c
+- sources/linux/net/mac80211/parse.c
+- sources/linux/net/mac80211/pm.c
+- sources/linux/net/mac80211/rate.c
+- sources/linux/net/mac80211/rate.h
+- sources/linux/net/mac80211/rc80211_minstrel_ht.c
+- sources/linux/net/mac80211/rc80211_minstrel_ht.h
+- sources/linux/net/mac80211/rc80211_minstrel_ht_debugfs.c
+- sources/linux/net/mac80211/rx.c
+- sources/linux/net/mac80211/s1g.c
+- sources/linux/net/mac80211/scan.c
+- sources/linux/net/mac80211/spectmgmt.c
+- sources/linux/net/mac80211/sta_info.c
+- sources/linux/net/mac80211/sta_info.h
+- sources/linux/net/mac80211/status.c
+- sources/linux/net/mac80211/tdls.c
+- sources/linux/net/mac80211/tkip.c
+- sources/linux/net/mac80211/tkip.h
+- sources/linux/net/mac80211/trace.c
+- sources/linux/net/mac80211/trace.h
+- sources/linux/net/mac80211/trace_msg.h
+- sources/linux/net/mac80211/tx.c
+- sources/linux/net/mac80211/uhr.c
+- sources/linux/net/mac80211/util.c
+- sources/linux/net/mac80211/vht.c
+- sources/linux/net/mac80211/wbrf.c
+- sources/linux/net/mac80211/wep.c
+- sources/linux/net/mac80211/wep.h
+- sources/linux/net/mac80211/wme.c
+- sources/linux/net/mac80211/wme.h
+- sources/linux/net/mac80211/wpa.c
+- sources/linux/net/mac80211/wpa.h
+
+## Child Folders
+- tests

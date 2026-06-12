@@ -1,0 +1,22 @@
+# Research: sources/linux/drivers/net/ethernet/mellanox/mlx4/en_netdev.c
+
+## Purpose
+`en_netdev.c` implements the mlx4 Ethernet netdevice lifecycle and most Linux networking entry points. It creates and registers netdevs, allocates and replaces CQ/ring resources, starts and stops ports, manages MAC/VLAN/multicast/promiscuous/tunnel steering, handles MTU/features/XDP/timestamps/VF ops, maintains periodic service and stats work, and provides queue statistics.
+
+## Important APIs/data structures
+Externally used functions include `mlx4_en_setup_tc()`, `mlx4_en_alloc_tx_queue_per_tc()`, `mlx4_en_cleanup_filters()`, `mlx4_en_start_port()`, `mlx4_en_stop_port()`, `mlx4_en_try_alloc_resources()`, `mlx4_en_safe_replace_resources()`, `mlx4_en_destroy_netdev()`, `mlx4_en_netdev_event()`, `mlx4_en_update_pfc_stats_bitmap()`, `mlx4_en_set_stats_bitmap()`, `mlx4_en_init_netdev()`, and `mlx4_en_reset_config()`. Important operation tables are `mlx4_netdev_ops`, `mlx4_netdev_ops_master`, `mlx4_xdp_metadata_ops`, `mlx4_udp_tunnels`, and `mlx4_stat_ops`. Key private structures used here include `struct mlx4_en_priv`, `struct mlx4_en_dev`, `struct mlx4_en_port_profile`, `struct mlx4_en_filter`, `struct mlx4_mac_entry`, `struct mlx4_en_mc_list`, and `struct ethtool_flow_id`.
+
+## Control flow
+`mlx4_en_init_netdev()` allocates an Ethernet netdev with maximum queue capacity, initializes private state and work items, allocates rings/CQs, allocates shared RX QP resources, installs ops and features, configures initial port parameters, starts periodic stats/service work, sets the stats bitmap, and registers the netdev. `mlx4_en_open()` clears stats and calls `mlx4_en_start_port()`. Start activates RX rings/CQs, reserves the base QP, configures RSS and drop QPs, activates TX rings/CQs, programs port MTU/pause/VXLAN/default QPN, initializes the port, attaches steering rules and broadcast multicast, schedules RX-mode work, enables queues, and schedules initial NAPI. `mlx4_en_stop_port()` closes the port, detaches queues, folds stats, removes promisc/multicast/ethtool steering, destroys drop/RSS QPs, deactivates TX and RX resources, and unregisters MAC/QP state.
+
+## Dependencies
+The file depends on core netdevice, BPF/XDP, VLAN, VXLAN, devlink, RPS/RFS, mlx4 command/device/CQ APIs, and driver-local helpers from the RX, TX, CQ, port, resources, ethtool, timestamp, and DCB pieces. Within the allowed set it calls `mlx4_SET_VLAN_FLTR()`, `mlx4_en_QUERY_PORT()`, `mlx4_en_DUMP_ETH_STATS()`, `mlx4_en_fold_software_stats()`, `mlx4_en_calc_rx_buf()`, `mlx4_en_activate_rx_rings()`, `mlx4_en_deactivate_rx_ring()`, `mlx4_en_create_rx_ring()`, `mlx4_en_destroy_rx_ring()`, `mlx4_en_config_rss_steer()`, `mlx4_en_release_rss_steer()`, `mlx4_en_create_drop_qp()`, and `mlx4_en_destroy_drop_qp()`.
+
+## Integration points
+`mlx4_en_init_netdev()` is called from `en_main.c` probe, and `mlx4_en_destroy_netdev()` is called from removal. The netdev ops table connects the driver to open/close, transmit, queue selection, stats, address filtering, VLAN callbacks, MTU, features, traffic classes, VF controls, tunnel offload, TX rate limiting, XDP, and timestamping. Work items integrate with core event handling, periodic stats, OOM recovery, timestamp overflow checks, and restart-on-timeout. Ettool operations in `en_ethtool.c` reuse resource replacement and port restart helpers from this file.
+
+## Risks
+This file has a large lock and lifecycle surface: `mdev->state_lock`, rtnl, netif tx locks, stats locks, RCU MAC hashes, workqueue flushing, and NAPI synchronization all interact. Resource replacement must preserve XDP programs correctly and must not exceed `MAX_TX_RINGS` when XDP rings are added. Start/stop error unwinds must mirror successful activation order or leak QPs/CQs/rings/steering rules. Steering behavior differs across A0, B0, and device-managed modes. Feature changes such as RXFCS, VLAN offload, timestamps, and loopback can require port restart or QP updates.
+
+## Test/build signals
+Build signals include netdevice ops signature compatibility, optional `CONFIG_RFS_ACCEL` and `CONFIG_MLX4_EN_DCB` paths, XDP metadata ops, UDP tunnel offload info, and VF callbacks. Runtime checks should cover interface up/down, MTU change, channel/ring replacement, XDP attach/detach, VLAN add/remove, multicast/promiscuous changes, VXLAN tunnel port sync, link event handling, TX timeout restart, stats polling, and driver removal while work items are pending.

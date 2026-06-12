@@ -1,0 +1,82 @@
+# Folder Research: sources/cmake/Tests/RunCMake/GoogleTest
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 70
+- recursive_file_count: 71
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/GoogleTest/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-DEF_SOURCE_LINE-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-configuration-debug-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-configuration-release-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-discovery-POST_BUILD-timeout-build-result.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-discovery-POST_BUILD-timeout-build-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-discovery-POST_BUILD-timeout-test-result.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-discovery-POST_BUILD-timeout-test-stderr.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-discovery-POST_BUILD-timeout-test-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-discovery-PRE_TEST-timeout-test-result.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-discovery-PRE_TEST-timeout-test-stderr.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-discovery-PRE_TEST-timeout-test-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-discovery-arg-change-basic-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-discovery-arg-change-typed-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-discovery-check-test-list-extra-args.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-discovery-check-test-list.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-property-timeout1-result.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-property-timeout1-stderr.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-property-timeout1-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-property-timeout2-result.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-property-timeout2-stderr.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-property-timeout2-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-skip-test-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-test-missing-result.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-test-missing-stderr.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-test1-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-test2-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-test3-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-test4-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-test5-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-test6-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-test7-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest-test8-stderr.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTest.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTestDefSourceLine.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTestDiscoveryArgChange.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTestDiscoveryFlushScript.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTestDiscoveryMultiConfig.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTestDiscoveryTestList.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTestDiscoveryTestListExtraArgs.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTestDiscoveryTestListScoped.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTestDiscoveryTimeout.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTestLegacyParser.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTestXML-result-check.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTestXML-special-result-check.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/GoogleTestXML.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/Launcher-CMP0178-NEW-test-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/Launcher-CMP0178-NEW.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/Launcher-CMP0178-OLD-test-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/Launcher-CMP0178-OLD.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/Launcher-CMP0178-WARN-stderr.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/Launcher-CMP0178-WARN-test-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/Launcher-CMP0178-WARN.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/Launcher.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/WorkDirWithSpaces-test-stdout.txt
+- sources/cmake/Tests/RunCMake/GoogleTest/WorkDirWithSpaces.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/configuration_gtest.cpp
+- sources/cmake/Tests/RunCMake/GoogleTest/fake_gtest.cpp
+- sources/cmake/Tests/RunCMake/GoogleTest/flush_script_test.cpp
+- sources/cmake/Tests/RunCMake/GoogleTest/launcher_test.c
+- sources/cmake/Tests/RunCMake/GoogleTest/no_tests_defined.cpp
+- sources/cmake/Tests/RunCMake/GoogleTest/skip_test.cpp
+- sources/cmake/Tests/RunCMake/GoogleTest/test_launcher.c
+- sources/cmake/Tests/RunCMake/GoogleTest/test_list_extra_args.cpp
+- sources/cmake/Tests/RunCMake/GoogleTest/test_list_test.cpp
+- sources/cmake/Tests/RunCMake/GoogleTest/test_workdir.cpp
+- sources/cmake/Tests/RunCMake/GoogleTest/timeout_test.cpp
+- sources/cmake/Tests/RunCMake/GoogleTest/xcode_sign_adhoc.cmake
+- sources/cmake/Tests/RunCMake/GoogleTest/xml_output.cpp
+
+## Child Folders
+- GoogleTestDiscoveryTestListScoped

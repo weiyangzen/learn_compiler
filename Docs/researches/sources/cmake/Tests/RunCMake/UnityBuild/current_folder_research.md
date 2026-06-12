@@ -1,0 +1,92 @@
+# Folder Research: sources/cmake/Tests/RunCMake/UnityBuild
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 80
+- recursive_file_count: 81
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/UnityBuild/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/UnityBuild/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/f.c
+- sources/cmake/Tests/RunCMake/UnityBuild/f.cxx
+- sources/cmake/Tests/RunCMake/UnityBuild/func.c
+- sources/cmake/Tests/RunCMake/UnityBuild/func.h
+- sources/cmake/Tests/RunCMake/UnityBuild/main.c
+- sources/cmake/Tests/RunCMake/UnityBuild/per_config_c.c
+- sources/cmake/Tests/RunCMake/UnityBuild/per_config_c.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/per_config_c_debug.c
+- sources/cmake/Tests/RunCMake/UnityBuild/per_config_c_other.c
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_anon_ns-build-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_anon_ns.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_anon_ns_group_mode.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_anon_ns_no_unity_build.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_anon_ns_test_files.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_batchsize-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_batchsize.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_absolute_path-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_absolute_path.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_and_cxx-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_and_cxx.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_and_cxx_absolute_path-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_and_cxx_absolute_path.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_and_cxx_and_objc_and_objcxx.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_and_cxx_filename_prefix-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_and_cxx_filename_prefix.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_and_cxx_group-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_and_cxx_group.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_and_cxx_relocatable_path-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_and_cxx_relocatable_path.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_batch-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_batch.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_group-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_group.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_no_unity_build-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_no_unity_build.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_no_unity_build_group-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_no_unity_build_group.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_relocatable_path-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_c_relocatable_path.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_code_before_and_after_include-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_code_before_and_after_include.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_cuda-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_cuda.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_cuda_group-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_cuda_group.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_cxx-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_cxx.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_cxx_absolute_path-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_cxx_absolute_path.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_cxx_and_cuda-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_cxx_and_cuda.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_cxx_group-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_cxx_group.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_cxx_relocatable_path-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_cxx_relocatable_path.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_cxx_short-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_cxx_short.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_default_batchsize-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_default_batchsize.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_fileset_skip-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_fileset_skip.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_invalid_mode-result.txt
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_invalid_mode-stderr.txt
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_invalid_mode.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_objc.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_objc_group.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_objcxx.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_objcxx_group.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_object_library.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_order-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_order.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_relocatable_locations-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_relocatable_locations.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_runtest.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_skip-check.cmake
+- sources/cmake/Tests/RunCMake/UnityBuild/unitybuild_skip.cmake
+
+## Child Folders
+- relocatable

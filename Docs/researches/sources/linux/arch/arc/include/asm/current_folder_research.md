@@ -1,0 +1,88 @@
+# Folder Research: sources/linux/arch/arc/include/asm
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 77
+- recursive_file_count: 77
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/arch/arc/include/asm/Kbuild
+- sources/linux/arch/arc/include/asm/arcregs.h
+- sources/linux/arch/arc/include/asm/asm-offsets.h
+- sources/linux/arch/arc/include/asm/asserts.h
+- sources/linux/arch/arc/include/asm/atomic-llsc.h
+- sources/linux/arch/arc/include/asm/atomic-spinlock.h
+- sources/linux/arch/arc/include/asm/atomic.h
+- sources/linux/arch/arc/include/asm/atomic64-arcv2.h
+- sources/linux/arch/arc/include/asm/barrier.h
+- sources/linux/arch/arc/include/asm/bitops.h
+- sources/linux/arch/arc/include/asm/bug.h
+- sources/linux/arch/arc/include/asm/cache.h
+- sources/linux/arch/arc/include/asm/cacheflush.h
+- sources/linux/arch/arc/include/asm/cachetype.h
+- sources/linux/arch/arc/include/asm/checksum.h
+- sources/linux/arch/arc/include/asm/cmpxchg.h
+- sources/linux/arch/arc/include/asm/current.h
+- sources/linux/arch/arc/include/asm/delay.h
+- sources/linux/arch/arc/include/asm/disasm.h
+- sources/linux/arch/arc/include/asm/dma.h
+- sources/linux/arch/arc/include/asm/dsp-impl.h
+- sources/linux/arch/arc/include/asm/dsp.h
+- sources/linux/arch/arc/include/asm/dwarf.h
+- sources/linux/arch/arc/include/asm/elf.h
+- sources/linux/arch/arc/include/asm/entry-arcv2.h
+- sources/linux/arch/arc/include/asm/entry-compact.h
+- sources/linux/arch/arc/include/asm/entry.h
+- sources/linux/arch/arc/include/asm/exec.h
+- sources/linux/arch/arc/include/asm/fpu.h
+- sources/linux/arch/arc/include/asm/futex.h
+- sources/linux/arch/arc/include/asm/highmem.h
+- sources/linux/arch/arc/include/asm/hugepage.h
+- sources/linux/arch/arc/include/asm/io.h
+- sources/linux/arch/arc/include/asm/irq.h
+- sources/linux/arch/arc/include/asm/irqflags-arcv2.h
+- sources/linux/arch/arc/include/asm/irqflags-compact.h
+- sources/linux/arch/arc/include/asm/irqflags.h
+- sources/linux/arch/arc/include/asm/jump_label.h
+- sources/linux/arch/arc/include/asm/kdebug.h
+- sources/linux/arch/arc/include/asm/kgdb.h
+- sources/linux/arch/arc/include/asm/kprobes.h
+- sources/linux/arch/arc/include/asm/linkage.h
+- sources/linux/arch/arc/include/asm/mach_desc.h
+- sources/linux/arch/arc/include/asm/mmu-arcv2.h
+- sources/linux/arch/arc/include/asm/mmu.h
+- sources/linux/arch/arc/include/asm/mmu_context.h
+- sources/linux/arch/arc/include/asm/module.h
+- sources/linux/arch/arc/include/asm/page.h
+- sources/linux/arch/arc/include/asm/pci.h
+- sources/linux/arch/arc/include/asm/perf_event.h
+- sources/linux/arch/arc/include/asm/pgalloc.h
+- sources/linux/arch/arc/include/asm/pgtable-bits-arcv2.h
+- sources/linux/arch/arc/include/asm/pgtable-levels.h
+- sources/linux/arch/arc/include/asm/pgtable.h
+- sources/linux/arch/arc/include/asm/processor.h
+- sources/linux/arch/arc/include/asm/ptrace.h
+- sources/linux/arch/arc/include/asm/sections.h
+- sources/linux/arch/arc/include/asm/serial.h
+- sources/linux/arch/arc/include/asm/setup.h
+- sources/linux/arch/arc/include/asm/shmparam.h
+- sources/linux/arch/arc/include/asm/smp.h
+- sources/linux/arch/arc/include/asm/spinlock.h
+- sources/linux/arch/arc/include/asm/spinlock_types.h
+- sources/linux/arch/arc/include/asm/stacktrace.h
+- sources/linux/arch/arc/include/asm/string.h
+- sources/linux/arch/arc/include/asm/switch_to.h
+- sources/linux/arch/arc/include/asm/syscall.h
+- sources/linux/arch/arc/include/asm/syscalls.h
+- sources/linux/arch/arc/include/asm/thread_info.h
+- sources/linux/arch/arc/include/asm/timex.h
+- sources/linux/arch/arc/include/asm/tlb.h
+- sources/linux/arch/arc/include/asm/tlbflush.h
+- sources/linux/arch/arc/include/asm/uaccess.h
+- sources/linux/arch/arc/include/asm/unistd.h
+- sources/linux/arch/arc/include/asm/unwind.h
+- sources/linux/arch/arc/include/asm/vermagic.h
+- sources/linux/arch/arc/include/asm/vmalloc.h
+
+## Child Folders

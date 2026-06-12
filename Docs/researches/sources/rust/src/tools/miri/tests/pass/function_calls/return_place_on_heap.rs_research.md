@@ -1,0 +1,27 @@
+# Research: sources/rust/src/tools/miri/tests/pass/function_calls/return_place_on_heap.rs
+
+## Purpose
+This file is a self-contained Miri pass test focused on Rust function-call mechanics and argument/return handling. Within the listed subset it contributes coverage for function call ABI, symbol export, tail-call, and target-feature behavior, and success means Miri can interpret the program without reporting undefined behavior or an unsupported operation. Key source notes include: Make sure calls with the return place "on the heap" work.
+
+## Important APIs/Data Structures
+- Public or local functions exercised: `myfun`.
+- Local data structures: structs none; enums none; traits none.
+- Imported APIs: `use std::intrinsics::mir::*`.
+
+## Control Flow
+`main` drives the test by invoking or constructing `Call`, `myfun`, `ReturnTo`, `UnwindContinue`, `Return`. These calls build the required values, perform the unsafe or edge-case operation, and rely on assertions or successful completion as the oracle.
+The helper functions isolate the interesting operation from `main`, which makes failures easier to attribute to a specific semantic case.
+
+## Dependencies
+The source declares other directives `#![feature(core_intrinsics)]`; `#![feature(custom_mir)]`; `#[custom_mir(dialect = "runtime", phase = "optimized")]`.
+Runtime dependencies are standard allocation, collection, or allocator interfaces. No dependency outside the listed source file is needed to understand the test logic, aside from standard-library behavior and Miri compiletest directives.
+
+## Integration Points
+The file integrates with Miri through the `tests/pass` compiletest suite: it is expected to compile, run under the interpreter, and terminate successfully. Its `//@` directives, when present, select revisions, Miri flags, target restrictions, or harness behavior for this specific source.
+Because it lives under `function_calls`, it is part of the call ABI and invocation-behavior coverage used to catch regressions in interpreter call handling.
+
+## Risks
+- the main risk is silent loss of coverage if assertions are weakened or the file stops exercising its edge case.
+
+## Test/Build Signals
+Primary signal: the source is in `src/tools/miri/tests/pass`, so it should build and execute successfully under the Miri test harness. Assertions inside the file provide runtime oracles; compile directives provide additional pass/fail dimensions such as revisions, flags, target constraints, or expected harness configuration.

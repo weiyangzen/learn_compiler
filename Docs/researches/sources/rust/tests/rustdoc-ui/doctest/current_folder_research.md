@@ -1,0 +1,87 @@
+# Folder Research: sources/rust/tests/rustdoc-ui/doctest
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 75
+- recursive_file_count: 79
+- direct_child_folder_count: 1
+
+## Direct Files
+- sources/rust/tests/rustdoc-ui/doctest/block-doc-comment.rs
+- sources/rust/tests/rustdoc-ui/doctest/cfg-test.rs
+- sources/rust/tests/rustdoc-ui/doctest/check-attr-test.rs
+- sources/rust/tests/rustdoc-ui/doctest/check-cfg-test.rs
+- sources/rust/tests/rustdoc-ui/doctest/comment-in-attr-134221-2.rs
+- sources/rust/tests/rustdoc-ui/doctest/comment-in-attr-134221.rs
+- sources/rust/tests/rustdoc-ui/doctest/dead-code-2024.rs
+- sources/rust/tests/rustdoc-ui/doctest/dead-code-items.rs
+- sources/rust/tests/rustdoc-ui/doctest/dead-code-module-2.rs
+- sources/rust/tests/rustdoc-ui/doctest/dead-code-module.rs
+- sources/rust/tests/rustdoc-ui/doctest/dead-code.rs
+- sources/rust/tests/rustdoc-ui/doctest/display-output.rs
+- sources/rust/tests/rustdoc-ui/doctest/doc-comment-multi-line-attr.rs
+- sources/rust/tests/rustdoc-ui/doctest/doc-comment-multi-line-cfg-attr.rs
+- sources/rust/tests/rustdoc-ui/doctest/doc-test-attr-pass-module.rs
+- sources/rust/tests/rustdoc-ui/doctest/doc-test-attr-pass.rs
+- sources/rust/tests/rustdoc-ui/doctest/doc-test-attr.rs
+- sources/rust/tests/rustdoc-ui/doctest/doc-test-doctest-feature.rs
+- sources/rust/tests/rustdoc-ui/doctest/doc-test-rustdoc-feature.rs
+- sources/rust/tests/rustdoc-ui/doctest/doctest-edition.rs
+- sources/rust/tests/rustdoc-ui/doctest/doctest-multiline-crate-attribute.rs
+- sources/rust/tests/rustdoc-ui/doctest/doctest-no-run-invalid-langstring-124577.rs
+- sources/rust/tests/rustdoc-ui/doctest/doctest-output-include-fail.rs
+- sources/rust/tests/rustdoc-ui/doctest/doctest-output.rs
+- sources/rust/tests/rustdoc-ui/doctest/edition-2024-error-output.rs
+- sources/rust/tests/rustdoc-ui/doctest/emit-test.rs
+- sources/rust/tests/rustdoc-ui/doctest/extern-crate.rs
+- sources/rust/tests/rustdoc-ui/doctest/failed-doctest-compile-fail.rs
+- sources/rust/tests/rustdoc-ui/doctest/failed-doctest-extra-semicolon-on-item.rs
+- sources/rust/tests/rustdoc-ui/doctest/failed-doctest-missing-codes.rs
+- sources/rust/tests/rustdoc-ui/doctest/failed-doctest-output-windows.rs
+- sources/rust/tests/rustdoc-ui/doctest/failed-doctest-output.rs
+- sources/rust/tests/rustdoc-ui/doctest/failed-doctest-should-panic-2021.rs
+- sources/rust/tests/rustdoc-ui/doctest/failed-doctest-should-panic.rs
+- sources/rust/tests/rustdoc-ui/doctest/failed-doctest-test-crate.rs
+- sources/rust/tests/rustdoc-ui/doctest/force-merge-default-not-override.rs
+- sources/rust/tests/rustdoc-ui/doctest/force-merge-fail.rs
+- sources/rust/tests/rustdoc-ui/doctest/force-merge.rs
+- sources/rust/tests/rustdoc-ui/doctest/force-no-merge.rs
+- sources/rust/tests/rustdoc-ui/doctest/main-alongside-macro-calls.rs
+- sources/rust/tests/rustdoc-ui/doctest/main-alongside-stmts.rs
+- sources/rust/tests/rustdoc-ui/doctest/merge-doctests-auto.rs
+- sources/rust/tests/rustdoc-ui/doctest/merge-doctests-invalid.rs
+- sources/rust/tests/rustdoc-ui/doctest/merge-doctests-unstable.rs
+- sources/rust/tests/rustdoc-ui/doctest/merged-ignore-no_run.rs
+- sources/rust/tests/rustdoc-ui/doctest/nested-main.rs
+- sources/rust/tests/rustdoc-ui/doctest/no-capture-fail.rs
+- sources/rust/tests/rustdoc-ui/doctest/no-capture.rs
+- sources/rust/tests/rustdoc-ui/doctest/no-run-flag-error.rs
+- sources/rust/tests/rustdoc-ui/doctest/no-run-flag.rs
+- sources/rust/tests/rustdoc-ui/doctest/non-local-defs-impl.rs
+- sources/rust/tests/rustdoc-ui/doctest/non_local_defs.rs
+- sources/rust/tests/rustdoc-ui/doctest/per-target-ignores.rs
+- sources/rust/tests/rustdoc-ui/doctest/private-doc-test.rs
+- sources/rust/tests/rustdoc-ui/doctest/private-item-doc-test.rs
+- sources/rust/tests/rustdoc-ui/doctest/private-public-item-doc-test.rs
+- sources/rust/tests/rustdoc-ui/doctest/public-reexported-item-doc-test.rs
+- sources/rust/tests/rustdoc-ui/doctest/relative-path-include-bytes-132203.rs
+- sources/rust/tests/rustdoc-ui/doctest/run-directory.rs
+- sources/rust/tests/rustdoc-ui/doctest/rustflags-multiple-args.rs
+- sources/rust/tests/rustdoc-ui/doctest/rustflags.rs
+- sources/rust/tests/rustdoc-ui/doctest/standalone-warning-2024.rs
+- sources/rust/tests/rustdoc-ui/doctest/standalone-warning.rs
+- sources/rust/tests/rustdoc-ui/doctest/stdout-and-stderr.rs
+- sources/rust/tests/rustdoc-ui/doctest/test-compile-fail1.rs
+- sources/rust/tests/rustdoc-ui/doctest/test-compile-fail2.rs
+- sources/rust/tests/rustdoc-ui/doctest/test-compile-fail3.rs
+- sources/rust/tests/rustdoc-ui/doctest/test-no_std.rs
+- sources/rust/tests/rustdoc-ui/doctest/test-type.rs
+- sources/rust/tests/rustdoc-ui/doctest/unparseable-doc-test.rs
+- sources/rust/tests/rustdoc-ui/doctest/unstable-opts-143930.rs
+- sources/rust/tests/rustdoc-ui/doctest/unstable-opts-147276.rs
+- sources/rust/tests/rustdoc-ui/doctest/warn-main-not-called.rs
+- sources/rust/tests/rustdoc-ui/doctest/wrong-ast-2024.rs
+- sources/rust/tests/rustdoc-ui/doctest/wrong-ast.rs
+
+## Child Folders
+- auxiliary

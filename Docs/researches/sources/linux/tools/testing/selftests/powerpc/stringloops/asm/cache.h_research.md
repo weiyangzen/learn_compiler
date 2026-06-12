@@ -1,0 +1,22 @@
+# Research: sources/linux/tools/testing/selftests/powerpc/stringloops/asm/cache.h
+
+## Purpose
+Minimal cache alignment compatibility header for imported PowerPC string assembly. This file has 1 lines and is part of the scoped PowerPC selftest subset.
+
+## Important APIs/Data Structures
+Key macros/constants: `IFETCH_ALIGN_BYTES`.
+
+## Control Flow
+The header has no standalone runtime path. Callers include it to obtain constants, prototypes, inline helpers, or validation routines that are executed from neighboring tests.
+
+## Dependencies
+Explicit includes/imports: no explicit includes. Additional dependencies: local assembly compatibility shims and libc reference string routines.
+
+## Integration Points
+Integrates imported PowerPC string assembly with C comparison harnesses so optimized routines can be checked against libc semantics under kselftest.
+
+## Risks
+randomized buffers and page-boundary cases must avoid undefined reads while still covering alignment edges.
+
+## Test/Build Signals
+Build success of including tests is the primary signal; there is no standalone binary for this header.

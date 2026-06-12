@@ -1,0 +1,121 @@
+# Folder Research: sources/llvm-project/libcxx/modules/std
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 110
+- recursive_file_count: 110
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/libcxx/modules/std/algorithm.inc
+- sources/llvm-project/libcxx/modules/std/any.inc
+- sources/llvm-project/libcxx/modules/std/array.inc
+- sources/llvm-project/libcxx/modules/std/atomic.inc
+- sources/llvm-project/libcxx/modules/std/barrier.inc
+- sources/llvm-project/libcxx/modules/std/bit.inc
+- sources/llvm-project/libcxx/modules/std/bitset.inc
+- sources/llvm-project/libcxx/modules/std/cassert.inc
+- sources/llvm-project/libcxx/modules/std/cctype.inc
+- sources/llvm-project/libcxx/modules/std/cerrno.inc
+- sources/llvm-project/libcxx/modules/std/cfenv.inc
+- sources/llvm-project/libcxx/modules/std/cfloat.inc
+- sources/llvm-project/libcxx/modules/std/charconv.inc
+- sources/llvm-project/libcxx/modules/std/chrono.inc
+- sources/llvm-project/libcxx/modules/std/cinttypes.inc
+- sources/llvm-project/libcxx/modules/std/climits.inc
+- sources/llvm-project/libcxx/modules/std/clocale.inc
+- sources/llvm-project/libcxx/modules/std/cmath.inc
+- sources/llvm-project/libcxx/modules/std/codecvt.inc
+- sources/llvm-project/libcxx/modules/std/compare.inc
+- sources/llvm-project/libcxx/modules/std/complex.inc
+- sources/llvm-project/libcxx/modules/std/concepts.inc
+- sources/llvm-project/libcxx/modules/std/condition_variable.inc
+- sources/llvm-project/libcxx/modules/std/coroutine.inc
+- sources/llvm-project/libcxx/modules/std/csetjmp.inc
+- sources/llvm-project/libcxx/modules/std/csignal.inc
+- sources/llvm-project/libcxx/modules/std/cstdarg.inc
+- sources/llvm-project/libcxx/modules/std/cstddef.inc
+- sources/llvm-project/libcxx/modules/std/cstdint.inc
+- sources/llvm-project/libcxx/modules/std/cstdio.inc
+- sources/llvm-project/libcxx/modules/std/cstdlib.inc
+- sources/llvm-project/libcxx/modules/std/cstring.inc
+- sources/llvm-project/libcxx/modules/std/ctime.inc
+- sources/llvm-project/libcxx/modules/std/cuchar.inc
+- sources/llvm-project/libcxx/modules/std/cwchar.inc
+- sources/llvm-project/libcxx/modules/std/cwctype.inc
+- sources/llvm-project/libcxx/modules/std/deque.inc
+- sources/llvm-project/libcxx/modules/std/exception.inc
+- sources/llvm-project/libcxx/modules/std/execution.inc
+- sources/llvm-project/libcxx/modules/std/expected.inc
+- sources/llvm-project/libcxx/modules/std/filesystem.inc
+- sources/llvm-project/libcxx/modules/std/flat_map.inc
+- sources/llvm-project/libcxx/modules/std/flat_set.inc
+- sources/llvm-project/libcxx/modules/std/format.inc
+- sources/llvm-project/libcxx/modules/std/forward_list.inc
+- sources/llvm-project/libcxx/modules/std/fstream.inc
+- sources/llvm-project/libcxx/modules/std/functional.inc
+- sources/llvm-project/libcxx/modules/std/future.inc
+- sources/llvm-project/libcxx/modules/std/generator.inc
+- sources/llvm-project/libcxx/modules/std/hazard_pointer.inc
+- sources/llvm-project/libcxx/modules/std/initializer_list.inc
+- sources/llvm-project/libcxx/modules/std/iomanip.inc
+- sources/llvm-project/libcxx/modules/std/ios.inc
+- sources/llvm-project/libcxx/modules/std/iosfwd.inc
+- sources/llvm-project/libcxx/modules/std/iostream.inc
+- sources/llvm-project/libcxx/modules/std/istream.inc
+- sources/llvm-project/libcxx/modules/std/iterator.inc
+- sources/llvm-project/libcxx/modules/std/latch.inc
+- sources/llvm-project/libcxx/modules/std/limits.inc
+- sources/llvm-project/libcxx/modules/std/list.inc
+- sources/llvm-project/libcxx/modules/std/locale.inc
+- sources/llvm-project/libcxx/modules/std/map.inc
+- sources/llvm-project/libcxx/modules/std/mdspan.inc
+- sources/llvm-project/libcxx/modules/std/memory.inc
+- sources/llvm-project/libcxx/modules/std/memory_resource.inc
+- sources/llvm-project/libcxx/modules/std/mutex.inc
+- sources/llvm-project/libcxx/modules/std/new.inc
+- sources/llvm-project/libcxx/modules/std/numbers.inc
+- sources/llvm-project/libcxx/modules/std/numeric.inc
+- sources/llvm-project/libcxx/modules/std/optional.inc
+- sources/llvm-project/libcxx/modules/std/ostream.inc
+- sources/llvm-project/libcxx/modules/std/print.inc
+- sources/llvm-project/libcxx/modules/std/queue.inc
+- sources/llvm-project/libcxx/modules/std/random.inc
+- sources/llvm-project/libcxx/modules/std/ranges.inc
+- sources/llvm-project/libcxx/modules/std/ratio.inc
+- sources/llvm-project/libcxx/modules/std/rcu.inc
+- sources/llvm-project/libcxx/modules/std/regex.inc
+- sources/llvm-project/libcxx/modules/std/scoped_allocator.inc
+- sources/llvm-project/libcxx/modules/std/semaphore.inc
+- sources/llvm-project/libcxx/modules/std/set.inc
+- sources/llvm-project/libcxx/modules/std/shared_mutex.inc
+- sources/llvm-project/libcxx/modules/std/source_location.inc
+- sources/llvm-project/libcxx/modules/std/span.inc
+- sources/llvm-project/libcxx/modules/std/spanstream.inc
+- sources/llvm-project/libcxx/modules/std/sstream.inc
+- sources/llvm-project/libcxx/modules/std/stack.inc
+- sources/llvm-project/libcxx/modules/std/stacktrace.inc
+- sources/llvm-project/libcxx/modules/std/stdexcept.inc
+- sources/llvm-project/libcxx/modules/std/stdfloat.inc
+- sources/llvm-project/libcxx/modules/std/stop_token.inc
+- sources/llvm-project/libcxx/modules/std/streambuf.inc
+- sources/llvm-project/libcxx/modules/std/string.inc
+- sources/llvm-project/libcxx/modules/std/string_view.inc
+- sources/llvm-project/libcxx/modules/std/strstream.inc
+- sources/llvm-project/libcxx/modules/std/syncstream.inc
+- sources/llvm-project/libcxx/modules/std/system_error.inc
+- sources/llvm-project/libcxx/modules/std/text_encoding.inc
+- sources/llvm-project/libcxx/modules/std/thread.inc
+- sources/llvm-project/libcxx/modules/std/tuple.inc
+- sources/llvm-project/libcxx/modules/std/type_traits.inc
+- sources/llvm-project/libcxx/modules/std/typeindex.inc
+- sources/llvm-project/libcxx/modules/std/typeinfo.inc
+- sources/llvm-project/libcxx/modules/std/unordered_map.inc
+- sources/llvm-project/libcxx/modules/std/unordered_set.inc
+- sources/llvm-project/libcxx/modules/std/utility.inc
+- sources/llvm-project/libcxx/modules/std/valarray.inc
+- sources/llvm-project/libcxx/modules/std/variant.inc
+- sources/llvm-project/libcxx/modules/std/vector.inc
+- sources/llvm-project/libcxx/modules/std/version.inc
+
+## Child Folders

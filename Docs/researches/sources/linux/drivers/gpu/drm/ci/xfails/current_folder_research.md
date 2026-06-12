@@ -1,0 +1,84 @@
+# Folder Research: sources/linux/drivers/gpu/drm/ci/xfails
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 73
+- recursive_file_count: 73
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/gpu/drm/ci/xfails/amdgpu-stoney-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/amdgpu-stoney-flakes.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/amdgpu-stoney-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-amly-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-amly-flakes.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-amly-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-apl-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-apl-flakes.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-apl-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-cml-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-cml-flakes.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-cml-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-glk-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-glk-flakes.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-glk-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-jsl-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-jsl-flakes.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-jsl-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-kbl-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-kbl-flakes.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-kbl-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-tgl-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-tgl-flakes.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-tgl-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-whl-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-whl-flakes.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/i915-whl-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/mediatek-mt8173-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/mediatek-mt8173-flakes.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/mediatek-mt8173-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/mediatek-mt8183-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/mediatek-mt8183-flakes.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/mediatek-mt8183-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/meson-g12b-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/meson-g12b-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/msm-apq8016-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/msm-apq8016-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/msm-apq8096-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/msm-apq8096-flakes.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/msm-apq8096-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/msm-sc7180-trogdor-kingoftown-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/msm-sc7180-trogdor-kingoftown-flakes.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/msm-sc7180-trogdor-kingoftown-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/msm-sc7180-trogdor-lazor-limozeen-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/msm-sc7180-trogdor-lazor-limozeen-flakes.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/msm-sc7180-trogdor-lazor-limozeen-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/msm-sm8350-hdk-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/msm-sm8350-hdk-flakes.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/msm-sm8350-hdk-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/panfrost-g12b-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/panfrost-g12b-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/panfrost-mt8183-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/panfrost-mt8183-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/panfrost-rk3288-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/panfrost-rk3288-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/panfrost-rk3399-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/panfrost-rk3399-flakes.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/panfrost-rk3399-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/panthor-rk3588-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/panthor-rk3588-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/rockchip-rk3288-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/rockchip-rk3288-flakes.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/rockchip-rk3288-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/rockchip-rk3399-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/rockchip-rk3399-flakes.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/rockchip-rk3399-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/rockchip-rk3588-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/rockchip-rk3588-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/virtio_gpu-none-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/virtio_gpu-none-skips.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/vkms-none-fails.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/vkms-none-flakes.txt
+- sources/linux/drivers/gpu/drm/ci/xfails/vkms-none-skips.txt
+
+## Child Folders

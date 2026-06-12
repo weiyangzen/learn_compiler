@@ -1,0 +1,92 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 81
+- recursive_file_count: 81
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last-10.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last-11.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last-12.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last-13.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last-14.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last-2.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last-3.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last-4.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last-5.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last-6.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last-7.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last-8.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last-9.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last_run-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last_run-10.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last_run-11.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last_run-12.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last_run-13.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last_run-14.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last_run-2.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last_run-3.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last_run-4.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last_run-5.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last_run-6.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last_run-7.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last_run-8.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/extract_last_run-9.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/pr123501.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-10.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-2.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-3.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-4.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-5.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-6.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-7.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-8.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-9.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-bool-1-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-bool-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-bool-2-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-bool-2.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-bool-3-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-bool-3.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-bool-4-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-bool-4.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-bool-5-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-bool-5.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-bool-6-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-bool-6.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-bool-7-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-bool-7.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-bool-8-run.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc-bool-8.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_call-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_call-2.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_call-3.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_call-4.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_call-5.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_run-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_run-10.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_run-2.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_run-3.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_run-4.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_run-5.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_run-6.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_run-7.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_run-8.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_run-9.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_strict-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_strict-2.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_strict-3.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_strict-4.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_strict-5.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_strict-6.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_strict-7.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_strict_run-1.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_strict_run-2.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_zvfh-10.c
+- sources/gcc/gcc/testsuite/gcc.target/riscv/rvv/autovec/reduc/reduc_zvfh_run-10.c
+
+## Child Folders

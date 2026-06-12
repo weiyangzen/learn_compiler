@@ -1,0 +1,92 @@
+# Folder Research: sources/linux/drivers/net/ethernet/mellanox/mlxsw
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 81
+- recursive_file_count: 81
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/Kconfig
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/Makefile
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/cmd.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/core.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/core.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/core_acl_flex_actions.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/core_acl_flex_actions.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/core_acl_flex_keys.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/core_acl_flex_keys.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/core_env.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/core_env.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/core_hwmon.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/core_linecard_dev.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/core_linecards.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/core_thermal.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/emad.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/i2c.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/i2c.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/item.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/minimal.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/pci.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/pci.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/pci_hw.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/port.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/reg.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/resources.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum1_acl_tcam.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum1_kvdl.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum1_mr_tcam.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum2_acl_tcam.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum2_kvdl.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum2_mr_tcam.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_acl.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_acl_atcam.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_acl_bloom_filter.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_acl_ctcam.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_acl_erp.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_acl_flex_actions.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_acl_flex_actions.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_acl_flex_keys.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_acl_tcam.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_acl_tcam.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_buffers.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_cnt.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_cnt.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_dcb.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_dpipe.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_dpipe.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_ethtool.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_fid.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_flow.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_flower.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_ipip.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_ipip.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_kvdl.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_matchall.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_mr.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_mr.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_mr_tcam.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_mr_tcam.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_nve.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_nve.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_nve_vxlan.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_pgt.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_policer.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_port_range.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_ptp.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_ptp.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_qdisc.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_router.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_router.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_span.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_span.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_switchdev.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_switchdev.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_trap.c
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/spectrum_trap.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/trap.h
+- sources/linux/drivers/net/ethernet/mellanox/mlxsw/txheader.h
+
+## Child Folders

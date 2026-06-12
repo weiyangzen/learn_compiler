@@ -1,0 +1,107 @@
+# Folder Research: sources/gcc/libquadmath/math
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 96
+- recursive_file_count: 96
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/libquadmath/math/acoshq.c
+- sources/gcc/libquadmath/math/acosq.c
+- sources/gcc/libquadmath/math/asinhq.c
+- sources/gcc/libquadmath/math/asinq.c
+- sources/gcc/libquadmath/math/atan2q.c
+- sources/gcc/libquadmath/math/atanhq.c
+- sources/gcc/libquadmath/math/atanq.c
+- sources/gcc/libquadmath/math/cacoshq.c
+- sources/gcc/libquadmath/math/cacosq.c
+- sources/gcc/libquadmath/math/casinhq.c
+- sources/gcc/libquadmath/math/casinhq_kernel.c
+- sources/gcc/libquadmath/math/casinq.c
+- sources/gcc/libquadmath/math/catanhq.c
+- sources/gcc/libquadmath/math/catanq.c
+- sources/gcc/libquadmath/math/cbrtq.c
+- sources/gcc/libquadmath/math/ccoshq.c
+- sources/gcc/libquadmath/math/ceilq.c
+- sources/gcc/libquadmath/math/cexpq.c
+- sources/gcc/libquadmath/math/cimagq.c
+- sources/gcc/libquadmath/math/clog10q.c
+- sources/gcc/libquadmath/math/clogq.c
+- sources/gcc/libquadmath/math/complex.c
+- sources/gcc/libquadmath/math/conjq.c
+- sources/gcc/libquadmath/math/copysignq.c
+- sources/gcc/libquadmath/math/coshq.c
+- sources/gcc/libquadmath/math/cosq.c
+- sources/gcc/libquadmath/math/cosq_kernel.c
+- sources/gcc/libquadmath/math/cprojq.c
+- sources/gcc/libquadmath/math/crealq.c
+- sources/gcc/libquadmath/math/csinhq.c
+- sources/gcc/libquadmath/math/csinq.c
+- sources/gcc/libquadmath/math/csqrtq.c
+- sources/gcc/libquadmath/math/ctanhq.c
+- sources/gcc/libquadmath/math/ctanq.c
+- sources/gcc/libquadmath/math/erfq.c
+- sources/gcc/libquadmath/math/exp2q.c
+- sources/gcc/libquadmath/math/expm1q.c
+- sources/gcc/libquadmath/math/expq.c
+- sources/gcc/libquadmath/math/expq_table.h
+- sources/gcc/libquadmath/math/fabsq.c
+- sources/gcc/libquadmath/math/fdimq.c
+- sources/gcc/libquadmath/math/finiteq.c
+- sources/gcc/libquadmath/math/floorq.c
+- sources/gcc/libquadmath/math/fmaq.c
+- sources/gcc/libquadmath/math/fmaxq.c
+- sources/gcc/libquadmath/math/fminq.c
+- sources/gcc/libquadmath/math/fmodq.c
+- sources/gcc/libquadmath/math/frexpq.c
+- sources/gcc/libquadmath/math/hypotq.c
+- sources/gcc/libquadmath/math/ilogbq.c
+- sources/gcc/libquadmath/math/isinfq.c
+- sources/gcc/libquadmath/math/isnanq.c
+- sources/gcc/libquadmath/math/issignalingq.c
+- sources/gcc/libquadmath/math/j0q.c
+- sources/gcc/libquadmath/math/j1q.c
+- sources/gcc/libquadmath/math/jnq.c
+- sources/gcc/libquadmath/math/ldexpq.c
+- sources/gcc/libquadmath/math/lgammaq.c
+- sources/gcc/libquadmath/math/lgammaq_neg.c
+- sources/gcc/libquadmath/math/lgammaq_product.c
+- sources/gcc/libquadmath/math/llrintq.c
+- sources/gcc/libquadmath/math/llroundq.c
+- sources/gcc/libquadmath/math/log10q.c
+- sources/gcc/libquadmath/math/log1pq.c
+- sources/gcc/libquadmath/math/log2q.c
+- sources/gcc/libquadmath/math/logbq.c
+- sources/gcc/libquadmath/math/logq.c
+- sources/gcc/libquadmath/math/lrintq.c
+- sources/gcc/libquadmath/math/lroundq.c
+- sources/gcc/libquadmath/math/modfq.c
+- sources/gcc/libquadmath/math/nanq.c
+- sources/gcc/libquadmath/math/nearbyintq.c
+- sources/gcc/libquadmath/math/nextafterq.c
+- sources/gcc/libquadmath/math/powq.c
+- sources/gcc/libquadmath/math/rem_pio2q.c
+- sources/gcc/libquadmath/math/remainderq.c
+- sources/gcc/libquadmath/math/remquoq.c
+- sources/gcc/libquadmath/math/rintq.c
+- sources/gcc/libquadmath/math/roundq.c
+- sources/gcc/libquadmath/math/scalblnq.c
+- sources/gcc/libquadmath/math/scalbnq.c
+- sources/gcc/libquadmath/math/signbitq.c
+- sources/gcc/libquadmath/math/sincos_table.c
+- sources/gcc/libquadmath/math/sincosq.c
+- sources/gcc/libquadmath/math/sincosq_kernel.c
+- sources/gcc/libquadmath/math/sinhq.c
+- sources/gcc/libquadmath/math/sinq.c
+- sources/gcc/libquadmath/math/sinq_kernel.c
+- sources/gcc/libquadmath/math/sqrtq.c
+- sources/gcc/libquadmath/math/tanhq.c
+- sources/gcc/libquadmath/math/tanq.c
+- sources/gcc/libquadmath/math/tanq_kernel.c
+- sources/gcc/libquadmath/math/tgammaq.c
+- sources/gcc/libquadmath/math/tgammaq_product.c
+- sources/gcc/libquadmath/math/truncq.c
+- sources/gcc/libquadmath/math/x2y2m1q.c
+
+## Child Folders

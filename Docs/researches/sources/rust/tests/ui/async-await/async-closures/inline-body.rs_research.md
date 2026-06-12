@@ -1,0 +1,35 @@
+# Research: sources/rust/tests/ui/async-await/async-closures/inline-body.rs
+
+## Purpose
+This Rust UI test exercises async closure lowering, call trait inference, and borrow checking in `sources/rust/tests/ui/async-await/async-closures/inline-body.rs`. It is a compile-pass test whose source encodes the expected compiler behavior through inline annotations and crate directives.
+
+## Important APIs and Data Structures
+- Functions: `block_on`, `call_once`, `main`
+
+## Control Flow
+- The test includes `main`, so the compiler checks a complete crate entry point even when no meaningful runtime path is expected.
+- Async constructs are lowered to futures/coroutines, then checked for captures, lifetimes, sendness, drop behavior, or diagnostic quality depending on the surrounding code.
+- The intended path is successful compilation; any new diagnostic or internal compiler error would be a regression signal.
+
+## Dependencies
+- Imports: `use std::future::Future;`, `use std::pin::pin;`, `use std::task::*;`
+
+## Integration Points
+- Sits in the Rust compiler UI suite as coverage for async closure lowering, call trait inference, and borrow checking.
+- Harness directives shape compilation: `//@ edition: 2021`; `//@ compile-flags: -Zinline-mir`; `//@ build-pass`
+- Relevant language/compiler subsystems: async/await syntax, async closures, associated type bindings, impl Trait, pinning/futures polling, borrow checker interactions, macros, edition/feature gates.
+
+## Risks
+- Async lowering changes can shift inferred generator state, capture modes, drop order, or the spans attached to diagnostics.
+- Borrow checking and trait inference regressions may appear as changed errors even when the source has no runtime behavior.
+- The source is explicitly guarding against an internal compiler error or hang, so non-crashing behavior is part of the contract.
+
+## Test and Build Signals
+- No inline `//~` diagnostic annotations were found in the source.
+- Compile directives present: `//@ edition: 2021`; `//@ compile-flags: -Zinline-mir`; `//@ build-pass`
+- The file is expected to compile successfully without running meaningful runtime assertions.
+
+## Source Cues
+- line 25: `async fn call_once<T>(f: impl AsyncFnOnce() -> T) -> T {`
+- line 13: `pub fn block_on<T>(fut: impl Future<Output = T>) -> T {`
+- line 26: `f().await`

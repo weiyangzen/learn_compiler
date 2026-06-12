@@ -1,0 +1,106 @@
+# Folder Research: sources/linux/drivers/media/tuners
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 95
+- recursive_file_count: 95
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/media/tuners/Kconfig
+- sources/linux/drivers/media/tuners/Makefile
+- sources/linux/drivers/media/tuners/e4000.c
+- sources/linux/drivers/media/tuners/e4000.h
+- sources/linux/drivers/media/tuners/e4000_priv.h
+- sources/linux/drivers/media/tuners/fc0011.c
+- sources/linux/drivers/media/tuners/fc0011.h
+- sources/linux/drivers/media/tuners/fc0012-priv.h
+- sources/linux/drivers/media/tuners/fc0012.c
+- sources/linux/drivers/media/tuners/fc0012.h
+- sources/linux/drivers/media/tuners/fc0013-priv.h
+- sources/linux/drivers/media/tuners/fc0013.c
+- sources/linux/drivers/media/tuners/fc0013.h
+- sources/linux/drivers/media/tuners/fc001x-common.h
+- sources/linux/drivers/media/tuners/fc2580.c
+- sources/linux/drivers/media/tuners/fc2580.h
+- sources/linux/drivers/media/tuners/fc2580_priv.h
+- sources/linux/drivers/media/tuners/it913x.c
+- sources/linux/drivers/media/tuners/it913x.h
+- sources/linux/drivers/media/tuners/m88rs6000t.c
+- sources/linux/drivers/media/tuners/m88rs6000t.h
+- sources/linux/drivers/media/tuners/max2165.c
+- sources/linux/drivers/media/tuners/max2165.h
+- sources/linux/drivers/media/tuners/max2165_priv.h
+- sources/linux/drivers/media/tuners/mc44s803.c
+- sources/linux/drivers/media/tuners/mc44s803.h
+- sources/linux/drivers/media/tuners/mc44s803_priv.h
+- sources/linux/drivers/media/tuners/msi001.c
+- sources/linux/drivers/media/tuners/mt2060.c
+- sources/linux/drivers/media/tuners/mt2060.h
+- sources/linux/drivers/media/tuners/mt2060_priv.h
+- sources/linux/drivers/media/tuners/mt2063.c
+- sources/linux/drivers/media/tuners/mt2063.h
+- sources/linux/drivers/media/tuners/mt20xx.c
+- sources/linux/drivers/media/tuners/mt20xx.h
+- sources/linux/drivers/media/tuners/mt2131.c
+- sources/linux/drivers/media/tuners/mt2131.h
+- sources/linux/drivers/media/tuners/mt2131_priv.h
+- sources/linux/drivers/media/tuners/mt2266.c
+- sources/linux/drivers/media/tuners/mt2266.h
+- sources/linux/drivers/media/tuners/mxl301rf.c
+- sources/linux/drivers/media/tuners/mxl301rf.h
+- sources/linux/drivers/media/tuners/mxl5005s.c
+- sources/linux/drivers/media/tuners/mxl5005s.h
+- sources/linux/drivers/media/tuners/mxl5007t.c
+- sources/linux/drivers/media/tuners/mxl5007t.h
+- sources/linux/drivers/media/tuners/qm1d1b0004.c
+- sources/linux/drivers/media/tuners/qm1d1b0004.h
+- sources/linux/drivers/media/tuners/qm1d1c0042.c
+- sources/linux/drivers/media/tuners/qm1d1c0042.h
+- sources/linux/drivers/media/tuners/qt1010.c
+- sources/linux/drivers/media/tuners/qt1010.h
+- sources/linux/drivers/media/tuners/qt1010_priv.h
+- sources/linux/drivers/media/tuners/r820t.c
+- sources/linux/drivers/media/tuners/r820t.h
+- sources/linux/drivers/media/tuners/si2157.c
+- sources/linux/drivers/media/tuners/si2157.h
+- sources/linux/drivers/media/tuners/si2157_priv.h
+- sources/linux/drivers/media/tuners/tda18212.c
+- sources/linux/drivers/media/tuners/tda18212.h
+- sources/linux/drivers/media/tuners/tda18218.c
+- sources/linux/drivers/media/tuners/tda18218.h
+- sources/linux/drivers/media/tuners/tda18218_priv.h
+- sources/linux/drivers/media/tuners/tda18250.c
+- sources/linux/drivers/media/tuners/tda18250.h
+- sources/linux/drivers/media/tuners/tda18250_priv.h
+- sources/linux/drivers/media/tuners/tda18271-common.c
+- sources/linux/drivers/media/tuners/tda18271-fe.c
+- sources/linux/drivers/media/tuners/tda18271-maps.c
+- sources/linux/drivers/media/tuners/tda18271-priv.h
+- sources/linux/drivers/media/tuners/tda18271.h
+- sources/linux/drivers/media/tuners/tda827x.c
+- sources/linux/drivers/media/tuners/tda827x.h
+- sources/linux/drivers/media/tuners/tda8290.c
+- sources/linux/drivers/media/tuners/tda8290.h
+- sources/linux/drivers/media/tuners/tda9887.c
+- sources/linux/drivers/media/tuners/tda9887.h
+- sources/linux/drivers/media/tuners/tea5761.c
+- sources/linux/drivers/media/tuners/tea5761.h
+- sources/linux/drivers/media/tuners/tea5767.c
+- sources/linux/drivers/media/tuners/tea5767.h
+- sources/linux/drivers/media/tuners/tua9001.c
+- sources/linux/drivers/media/tuners/tua9001.h
+- sources/linux/drivers/media/tuners/tua9001_priv.h
+- sources/linux/drivers/media/tuners/tuner-i2c.h
+- sources/linux/drivers/media/tuners/tuner-simple.c
+- sources/linux/drivers/media/tuners/tuner-simple.h
+- sources/linux/drivers/media/tuners/tuner-types.c
+- sources/linux/drivers/media/tuners/xc2028-types.h
+- sources/linux/drivers/media/tuners/xc2028.c
+- sources/linux/drivers/media/tuners/xc2028.h
+- sources/linux/drivers/media/tuners/xc4000.c
+- sources/linux/drivers/media/tuners/xc4000.h
+- sources/linux/drivers/media/tuners/xc5000.c
+- sources/linux/drivers/media/tuners/xc5000.h
+
+## Child Folders

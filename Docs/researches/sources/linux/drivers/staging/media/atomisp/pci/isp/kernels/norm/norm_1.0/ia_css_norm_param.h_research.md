@@ -1,0 +1,25 @@
+# Research: sources/linux/drivers/staging/media/atomisp/pci/isp/kernels/norm/norm_1.0/ia_css_norm_param.h
+
+## Purpose
+This ISP parameter layout header belongs to the `norm/norm_1.0` atomisp ISP kernel area and documents the host-side contract for normalization/kernel support. The in-file comments identify this surface as: __IA_CSS_NORM_PARAM_H
+
+## Important APIs and Data Structures
+- No local functions, structs, enums, or non-guard macros are defined; the file is an include/contract placeholder for the kernel family.
+
+## Control Flow
+- No executable control flow is present in the file.
+
+## Dependencies
+- Direct includes: none.
+
+## Integration Points
+- Integrated as the binary parameter contract consumed by host encode code and ISP firmware for this kernel stage.
+- Same-directory companions in this work item: `ia_css_norm.host.c`, `ia_css_norm.host.h`.
+
+## Risks
+- Main risk is contract drift: declarations and layout comments can diverge from the host implementation or firmware expectations.
+
+## Test and Build Signals
+- Source size: 11 lines; generated report is based only on this listed file and its literal include/declaration text.
+- Header has include guards, so build coverage should detect duplicate declaration or guard-name regressions.
+- Build signal: consumers should compile with this header alone after its direct includes, catching missing type definitions or stale prototypes.

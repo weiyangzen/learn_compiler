@@ -1,0 +1,29 @@
+# Research: sources/cmake/Tests/RunCMake/AutoExportDll/AIXExportExplicit-build-result.txt
+
+## Purpose
+
+`AIXExportExplicit-build-result.txt` is an expected-output artifact for the `RunCMake/AutoExportDll` test lane. Its purpose is to pin the exact diagnostic or exit-status behavior that the `RunCMake` harness should observe.
+
+## Important APIs and Data Structures
+
+The file is pure fixture data rather than executable logic. Its important payload is the recorded content `[^0]`.
+
+## Control Flow
+
+There is no runtime control flow in the file itself. The surrounding test harness loads it as an oracle and compares the generated stdout, stderr, or result code against this recorded payload.
+
+## Dependencies
+
+The file is consumed indirectly by the harness in `sources/cmake/Tests/RunCMake/AutoExportDll/RunCMakeTest.cmake`. Its strongest dependency is exact textual stability because the tests compare literal content rather than normalized semantics.
+
+## Integration Points
+
+The file integrates into the `RunCMake/AutoExportDll` test lane under `sources/cmake/Tests/RunCMake/AutoExportDll`. It is wired into configuration by `sources/cmake/Tests/RunCMake/AutoExportDll/CMakeLists.txt`. Behavior is validated through the `RunCMake` script `sources/cmake/Tests/RunCMake/AutoExportDll/RunCMakeTest.cmake`. It relies on companion fixtures in the same directory, notably `AIXExportExplicit-build-stdout.txt`, `AIXExportExplicit.cmake`, `AIXExportExplicitLib.c`, `AIXExportExplicitMain.c`, `AutoExport.cmake`, `AutoExportBuild-stderr.txt`.
+
+## Risks
+
+The risk is brittleness to harmless formatting or diagnostic wording changes. Because the file acts as an expected-output oracle, even small upstream messaging differences can fail the test without indicating a real semantic regression.
+
+## Test/Build Signals
+
+The strongest validation signal is the `RunCMake` harness in `sources/cmake/Tests/RunCMake/AutoExportDll/RunCMakeTest.cmake`. Success is determined by exact comparison between produced output and this stored expectation.

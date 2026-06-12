@@ -1,0 +1,81 @@
+# Folder Research: sources/llvm-project/polly/lib/External/isl/test_inputs/codegen
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 67
+- recursive_file_count: 347
+- direct_child_folder_count: 3
+
+## Direct Files
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/atomic.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/atomic2.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/atomic3.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/atomic4.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/bilinear.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/cholesky.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/component0.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/component1.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/component2.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/component3.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/component4.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/component5.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/component6.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/component7.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/correlation.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/disjuncts.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/disjuncts2.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/dwt.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/empty.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/expansion.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/filter.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/gemm.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/group.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/hoist.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/hoist2.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/isolate1.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/isolate2.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/isolate3.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/isolate4.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/isolate5.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/isolate6.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/isolate7.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/jacobi_kernel4.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/lu.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/mod.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/mod2.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/polly.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/polly2.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/polly3.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/redundant.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/residue.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/roman.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/separate.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/separate2.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/separation_class.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/separation_class2.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/separation_class3.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/separation_class4.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/shift.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/shift2.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/shift_unroll.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/single_valued.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/sor1d-part.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/stride.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/stride5.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/stride6.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/stride7.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/unroll.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/unroll10.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/unroll11.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/unroll2.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/unroll3.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/unroll4.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/unroll6.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/unroll7.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/unroll8.c
+- sources/llvm-project/polly/lib/External/isl/test_inputs/codegen/unroll9.c
+
+## Child Folders
+- cloog
+- omega
+- pldi2012

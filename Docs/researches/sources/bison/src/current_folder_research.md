@@ -1,0 +1,106 @@
+# Folder Research: sources/bison/src
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 95
+- recursive_file_count: 95
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/bison/src/AnnotationList.c
+- sources/bison/src/AnnotationList.h
+- sources/bison/src/InadequacyList.c
+- sources/bison/src/InadequacyList.h
+- sources/bison/src/Sbitset.c
+- sources/bison/src/Sbitset.h
+- sources/bison/src/assoc.c
+- sources/bison/src/assoc.h
+- sources/bison/src/closure.c
+- sources/bison/src/closure.h
+- sources/bison/src/complain.c
+- sources/bison/src/complain.h
+- sources/bison/src/conflicts.c
+- sources/bison/src/conflicts.h
+- sources/bison/src/counterexample.c
+- sources/bison/src/counterexample.h
+- sources/bison/src/derivation.c
+- sources/bison/src/derivation.h
+- sources/bison/src/derives.c
+- sources/bison/src/derives.h
+- sources/bison/src/files.c
+- sources/bison/src/files.h
+- sources/bison/src/fixits.c
+- sources/bison/src/fixits.h
+- sources/bison/src/flex-scanner.h
+- sources/bison/src/getargs.c
+- sources/bison/src/getargs.h
+- sources/bison/src/glyphs.c
+- sources/bison/src/glyphs.h
+- sources/bison/src/gram.c
+- sources/bison/src/gram.h
+- sources/bison/src/graphviz.c
+- sources/bison/src/graphviz.h
+- sources/bison/src/i18n-strings.c
+- sources/bison/src/ielr.c
+- sources/bison/src/ielr.h
+- sources/bison/src/lalr.c
+- sources/bison/src/lalr.h
+- sources/bison/src/local.mk
+- sources/bison/src/location.c
+- sources/bison/src/location.h
+- sources/bison/src/lr0.c
+- sources/bison/src/lr0.h
+- sources/bison/src/lssi.c
+- sources/bison/src/lssi.h
+- sources/bison/src/main.c
+- sources/bison/src/muscle-tab.c
+- sources/bison/src/muscle-tab.h
+- sources/bison/src/named-ref.c
+- sources/bison/src/named-ref.h
+- sources/bison/src/nullable.c
+- sources/bison/src/nullable.h
+- sources/bison/src/output.c
+- sources/bison/src/output.h
+- sources/bison/src/parse-gram.c
+- sources/bison/src/parse-gram.h
+- sources/bison/src/parse-gram.y
+- sources/bison/src/parse-simulation.c
+- sources/bison/src/parse-simulation.h
+- sources/bison/src/print-graph.c
+- sources/bison/src/print-graph.h
+- sources/bison/src/print-xml.c
+- sources/bison/src/print-xml.h
+- sources/bison/src/print.c
+- sources/bison/src/print.h
+- sources/bison/src/reader.c
+- sources/bison/src/reader.h
+- sources/bison/src/reduce.c
+- sources/bison/src/reduce.h
+- sources/bison/src/relation.c
+- sources/bison/src/relation.h
+- sources/bison/src/scan-code-c.c
+- sources/bison/src/scan-code.h
+- sources/bison/src/scan-code.l
+- sources/bison/src/scan-gram-c.c
+- sources/bison/src/scan-gram.h
+- sources/bison/src/scan-gram.l
+- sources/bison/src/scan-skel-c.c
+- sources/bison/src/scan-skel.h
+- sources/bison/src/scan-skel.l
+- sources/bison/src/state-item.c
+- sources/bison/src/state-item.h
+- sources/bison/src/state.c
+- sources/bison/src/state.h
+- sources/bison/src/strversion.c
+- sources/bison/src/strversion.h
+- sources/bison/src/symlist.c
+- sources/bison/src/symlist.h
+- sources/bison/src/symtab.c
+- sources/bison/src/symtab.h
+- sources/bison/src/system.h
+- sources/bison/src/tables.c
+- sources/bison/src/tables.h
+- sources/bison/src/uniqstr.c
+- sources/bison/src/uniqstr.h
+
+## Child Folders

@@ -1,0 +1,87 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.dg/cpp/trad
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 76
+- recursive_file_count: 76
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/Wunused.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/Wunused.h
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/__STDC__.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/argcount.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/assembler.S
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/assert1.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/assert2.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/assert3.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/builtins.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/builtins.h
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/cmdlne-C.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/cmdlne-C2.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/cmdlne-dD.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/cmdlne-dM.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/comment-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/comment-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/comment.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/define.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/defined.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/directive.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/escaped-eof.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/escaped-nl.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/funlike-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/funlike-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/funlike-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/funlike-5.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/funlike.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/hash.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/include.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/literals-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/literals-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/maccom1.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/maccom2.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/maccom3.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/maccom4.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/maccom6.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/macro.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/macroargs.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi1.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi1c.h
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi1nd.h
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi1ndp.h
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi1x.h
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi2.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi2a.h
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi2b.h
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi2c.h
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi3.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi3.def
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi3.h
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi4.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi5.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi6.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi6a.h
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi6b.h
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi6c.h
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi6d.h
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi6e.h
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi7.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi7a.h
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/mi7b.h
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/null-drctv.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/num-sign.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/paste.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/pr65238-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/pr65238-4.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/pr69869.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/quote.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/recurse-1.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/recurse-2.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/recurse-3.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/redef1.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/redef2.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/strify.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/uchar.c
+- sources/gcc/gcc/testsuite/gcc.dg/cpp/trad/xwin1.c
+
+## Child Folders

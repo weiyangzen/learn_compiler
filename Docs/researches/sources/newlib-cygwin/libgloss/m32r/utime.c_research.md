@@ -1,0 +1,22 @@
+# Research: sources/newlib-cygwin/libgloss/m32r/utime.c
+
+## Purpose
+Provides the m32r timestamp-update wrapper, matching newlib's expected exported symbol while translating to that target's monitor, trap, or fallback behavior. M32R libgloss support for simulator, Mon2000, UART/debug output, trap syscalls, and an embedded GDB remote stub.
+
+## Important APIs/Data Structures
+Primary functions/entry labels: `_utime`. Trap/syscall services used: `SYS_utime`. Includes: `sys/types.h`, `sys/stat.h`, `syscall.h`, `eit.h`.
+
+## Control Flow
+Control flow is intentionally narrow: the exported libc syscall symbol is entered, applies target-specific constants or minimal validation, invokes the monitor/trap/fallback behavior, and returns the target ABI result.
+
+## Dependencies
+Uses `syscall.h`, `eit.h`, trap assembly, Mon2000 trap #15 conventions, UART-mapped addresses, and GDB remote protocol helpers. Direct includes in this file are `sys/types.h`, `sys/stat.h`, `syscall.h`, `eit.h`.
+
+## Integration Points
+Built by `m32r/Makefile.inc` into `crt0.o`, `libgloss.a`, `libmon.a`, monitor specs/scripts, and standalone debug objects. This file specifically satisfies the newlib `utime` syscall surface for that target or fallback library.
+
+## Risks
+Syscall numbers, register conventions, and trap return/errno conventions must match the simulator or monitor exactly.
+
+## Test/Build Signals
+The M32R build should produce `libgloss.a`, `libmon.a`, `m32r-lib.o`, and `m32r-stub.o`; monitor/GDB sessions are key runtime signals.

@@ -1,0 +1,100 @@
+# Folder Research: sources/gcc/gcc/testsuite/gcc.target/aarch64/acle
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 89
+- recursive_file_count: 89
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/acle_fma.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/acle_sqrt.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/armv8-r.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/asm-inlined-sysreg-1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/asm-inlined-sysreg-2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/bf16_feature.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/bf16_sve_feature.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/bti_def.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/chkfeat-1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/crc32b.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/crc32cb.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/crc32cd.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/crc32ch.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/crc32cw.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/crc32d.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/crc32h.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/crc32w.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/data-intrinsics.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/fp8-helpers-neon.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/fp8-helpers-sme.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/fp8-helpers-sve.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/fp8.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/fpmr-1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/fpmr-2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/fpmr-3.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/fpmr-4.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/fpmr-5.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/fpmr-6.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/gcs-1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/jcvt_1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/jcvt_2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/ls64_asm.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/ls64_asm_2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/ls64_guard-1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/ls64_guard-2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/ls64_guard-3.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/ls64_guard-4.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/ls64_ld64b-2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/ls64_ld64b-3.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/ls64_ld64b.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/ls64_ld_st_o0.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/ls64_lto.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/ls64_st64b-2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/ls64_st64b.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/ls64_st64bv-2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/ls64_st64bv-3.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/ls64_st64bv.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/ls64_st64bv0-2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/ls64_st64bv0-3.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/ls64_st64bv0.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/ls64_strict_align.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/memtag_1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/memtag_2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/memtag_2a.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/memtag_3.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/memtag_4.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/memtag_guard-1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/memtag_guard-2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/memtag_guard-3.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/memtag_guard-4.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/pauth_def.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/pld_pli.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/pld_pli_illegal.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/pldir.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/pmull64.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/pr108140.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/pr110100.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/pr110132.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/rcpc3.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/rintnzx_1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/rng_1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/rng_2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/rwsr-1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/rwsr-2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/rwsr-3.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/rwsr-4.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/rwsr-armv8p9.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/rwsr-gated-1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/rwsr-gated-2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/rwsr-ungated.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/rwsr.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/tme.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/tme_guard-1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/tme_guard-2.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/tme_guard-3.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/tme_guard-4.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/uhadd_1.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/vmmlaq_f16_mf8.c
+- sources/gcc/gcc/testsuite/gcc.target/aarch64/acle/vmmlaq_f32_mf8.c
+
+## Child Folders

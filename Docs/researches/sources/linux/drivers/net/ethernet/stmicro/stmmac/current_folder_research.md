@@ -1,0 +1,105 @@
+# Folder Research: sources/linux/drivers/net/ethernet/stmicro/stmmac
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 94
+- recursive_file_count: 94
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/Kconfig
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/Makefile
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/chain_mode.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/common.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/descs.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/descs_com.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-anarion.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-dwc-qos-eth.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-eic7700.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-generic.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-imx.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-ingenic.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-intel-plat.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-intel.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-intel.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-ipq806x.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-loongson.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-loongson1.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-lpc18xx.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-mediatek.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-meson.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-meson8b.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-motorcomm.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-nuvoton.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-qcom-ethqos.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-renesas-gbeth.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-rk.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-rzn1.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-s32.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-socfpga.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-sophgo.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-spacemit.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-starfive.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-sti.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-stm32.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-sun55i.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-sun8i.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-sunxi.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-tegra.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-thead.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac-visconti.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac100.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac1000.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac1000_core.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac1000_dma.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac100_core.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac100_dma.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac4.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac4_core.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac4_descs.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac4_descs.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac4_dma.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac4_dma.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac4_lib.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac5.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac5.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac_dma.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwmac_lib.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwxgmac2.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwxgmac2_core.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwxgmac2_descs.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwxgmac2_dma.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/dwxlgmac2.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/enh_desc.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/hwif.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/hwif.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/mmc.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/mmc_core.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/norm_desc.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/ring_mode.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_est.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_est.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_ethtool.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_fpe.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_fpe.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_hwtstamp.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_libpci.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_libpci.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_main.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_mdio.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_pci.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_pcs.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_pcs.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_platform.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_platform.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_ptp.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_ptp.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_selftests.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_tc.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_vlan.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_vlan.h
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_xdp.c
+- sources/linux/drivers/net/ethernet/stmicro/stmmac/stmmac_xdp.h
+
+## Child Folders

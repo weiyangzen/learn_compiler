@@ -1,0 +1,82 @@
+# Folder Research: sources/newlib-cygwin/newlib/libc/include
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 67
+- recursive_file_count: 137
+- direct_child_folder_count: 4
+
+## Direct Files
+- sources/newlib-cygwin/newlib/libc/include/_ansi.h
+- sources/newlib-cygwin/newlib/libc/include/_newlib_version.h
+- sources/newlib-cygwin/newlib/libc/include/_syslist.h
+- sources/newlib-cygwin/newlib/libc/include/alloca.h
+- sources/newlib-cygwin/newlib/libc/include/ar.h
+- sources/newlib-cygwin/newlib/libc/include/argz.h
+- sources/newlib-cygwin/newlib/libc/include/assert.h
+- sources/newlib-cygwin/newlib/libc/include/complex.h
+- sources/newlib-cygwin/newlib/libc/include/cpio.h
+- sources/newlib-cygwin/newlib/libc/include/ctype.h
+- sources/newlib-cygwin/newlib/libc/include/devctl.h
+- sources/newlib-cygwin/newlib/libc/include/dirent.h
+- sources/newlib-cygwin/newlib/libc/include/elf.h
+- sources/newlib-cygwin/newlib/libc/include/envlock.h
+- sources/newlib-cygwin/newlib/libc/include/envz.h
+- sources/newlib-cygwin/newlib/libc/include/errno.h
+- sources/newlib-cygwin/newlib/libc/include/fastmath.h
+- sources/newlib-cygwin/newlib/libc/include/fcntl.h
+- sources/newlib-cygwin/newlib/libc/include/fenv.h
+- sources/newlib-cygwin/newlib/libc/include/fnmatch.h
+- sources/newlib-cygwin/newlib/libc/include/ftw.h
+- sources/newlib-cygwin/newlib/libc/include/getopt.h
+- sources/newlib-cygwin/newlib/libc/include/glob.h
+- sources/newlib-cygwin/newlib/libc/include/grp.h
+- sources/newlib-cygwin/newlib/libc/include/iconv.h
+- sources/newlib-cygwin/newlib/libc/include/ieeefp.h
+- sources/newlib-cygwin/newlib/libc/include/inttypes.h
+- sources/newlib-cygwin/newlib/libc/include/langinfo.h
+- sources/newlib-cygwin/newlib/libc/include/libgen.h
+- sources/newlib-cygwin/newlib/libc/include/limits.h
+- sources/newlib-cygwin/newlib/libc/include/locale.h
+- sources/newlib-cygwin/newlib/libc/include/malloc.h
+- sources/newlib-cygwin/newlib/libc/include/math.h
+- sources/newlib-cygwin/newlib/libc/include/memory.h
+- sources/newlib-cygwin/newlib/libc/include/ndbm.h
+- sources/newlib-cygwin/newlib/libc/include/newlib.h
+- sources/newlib-cygwin/newlib/libc/include/paths.h
+- sources/newlib-cygwin/newlib/libc/include/pthread.h
+- sources/newlib-cygwin/newlib/libc/include/pwd.h
+- sources/newlib-cygwin/newlib/libc/include/reent.h
+- sources/newlib-cygwin/newlib/libc/include/regdef.h
+- sources/newlib-cygwin/newlib/libc/include/regex.h
+- sources/newlib-cygwin/newlib/libc/include/sched.h
+- sources/newlib-cygwin/newlib/libc/include/search.h
+- sources/newlib-cygwin/newlib/libc/include/setjmp.h
+- sources/newlib-cygwin/newlib/libc/include/signal.h
+- sources/newlib-cygwin/newlib/libc/include/spawn.h
+- sources/newlib-cygwin/newlib/libc/include/stdatomic.h
+- sources/newlib-cygwin/newlib/libc/include/stdbit.h
+- sources/newlib-cygwin/newlib/libc/include/stdint.h
+- sources/newlib-cygwin/newlib/libc/include/stdio.h
+- sources/newlib-cygwin/newlib/libc/include/stdio_ext.h
+- sources/newlib-cygwin/newlib/libc/include/stdlib.h
+- sources/newlib-cygwin/newlib/libc/include/string.h
+- sources/newlib-cygwin/newlib/libc/include/strings.h
+- sources/newlib-cygwin/newlib/libc/include/tar.h
+- sources/newlib-cygwin/newlib/libc/include/termios.h
+- sources/newlib-cygwin/newlib/libc/include/tgmath.h
+- sources/newlib-cygwin/newlib/libc/include/threads.h
+- sources/newlib-cygwin/newlib/libc/include/time.h
+- sources/newlib-cygwin/newlib/libc/include/unctrl.h
+- sources/newlib-cygwin/newlib/libc/include/unistd.h
+- sources/newlib-cygwin/newlib/libc/include/utime.h
+- sources/newlib-cygwin/newlib/libc/include/utmp.h
+- sources/newlib-cygwin/newlib/libc/include/wchar.h
+- sources/newlib-cygwin/newlib/libc/include/wctype.h
+- sources/newlib-cygwin/newlib/libc/include/wordexp.h
+
+## Child Folders
+- machine
+- rpc
+- ssp
+- sys

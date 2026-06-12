@@ -1,0 +1,87 @@
+# Folder Research: sources/gcc/contrib
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 65
+- recursive_file_count: 159
+- direct_child_folder_count: 11
+
+## Direct Files
+- sources/gcc/contrib/analyze_brprob.py
+- sources/gcc/contrib/analyze_brprob_spec.py
+- sources/gcc/contrib/bench-stringop
+- sources/gcc/contrib/check-MAINTAINERS.py
+- sources/gcc/contrib/check-internal-format-escaping.py
+- sources/gcc/contrib/check-params-in-docs.py
+- sources/gcc/contrib/check_GNU_style.py
+- sources/gcc/contrib/check_GNU_style.sh
+- sources/gcc/contrib/check_GNU_style_lib.py
+- sources/gcc/contrib/check_makefile_deps.sh
+- sources/gcc/contrib/check_warning_flags.sh
+- sources/gcc/contrib/compare-debug
+- sources/gcc/contrib/compare-lto
+- sources/gcc/contrib/compareSumTests3
+- sources/gcc/contrib/compare_tests
+- sources/gcc/contrib/compare_two_ftime_report_sets
+- sources/gcc/contrib/config-list.mk
+- sources/gcc/contrib/dg-cmp-results.sh
+- sources/gcc/contrib/dg-extract-results.py
+- sources/gcc/contrib/dg-extract-results.sh
+- sources/gcc/contrib/dg-out-generator.pl
+- sources/gcc/contrib/dglib.pm
+- sources/gcc/contrib/diffsummary.py
+- sources/gcc/contrib/download_prerequisites
+- sources/gcc/contrib/filter-clang-warnings.py
+- sources/gcc/contrib/filter_gcc_for_doxygen
+- sources/gcc/contrib/filter_knr2ansi.pl
+- sources/gcc/contrib/filter_params.py
+- sources/gcc/contrib/gcc-git-customization.sh
+- sources/gcc/contrib/gcc_build
+- sources/gcc/contrib/gcc_update
+- sources/gcc/contrib/gen_autofdo_event.py
+- sources/gcc/contrib/gennews
+- sources/gcc/contrib/git-add-user-branch.sh
+- sources/gcc/contrib/git-add-vendor-branch.sh
+- sources/gcc/contrib/git-backport.py
+- sources/gcc/contrib/git-commit-mklog.py
+- sources/gcc/contrib/git-descr.sh
+- sources/gcc/contrib/git-fetch-vendor.sh
+- sources/gcc/contrib/git-fix-changelog.py
+- sources/gcc/contrib/git-undescr.sh
+- sources/gcc/contrib/gthr_supp_vxw_5x.c
+- sources/gcc/contrib/index-prop
+- sources/gcc/contrib/jit-coverage-report.py
+- sources/gcc/contrib/make-obstacks-texi.pl
+- sources/gcc/contrib/make_sunver.pl
+- sources/gcc/contrib/mark_spam.py
+- sources/gcc/contrib/mklog.py
+- sources/gcc/contrib/paranoia.cc
+- sources/gcc/contrib/patch_tester.sh
+- sources/gcc/contrib/prepare-commit-msg
+- sources/gcc/contrib/prepare_patch.sh
+- sources/gcc/contrib/regenerate-sarif-spec-index.py
+- sources/gcc/contrib/relpath.sh
+- sources/gcc/contrib/repro_fail
+- sources/gcc/contrib/sarif-listener.py
+- sources/gcc/contrib/test_installed
+- sources/gcc/contrib/test_mklog.py
+- sources/gcc/contrib/test_recheck
+- sources/gcc/contrib/test_summary
+- sources/gcc/contrib/texi2pod.pl
+- sources/gcc/contrib/uninclude
+- sources/gcc/contrib/unused_functions.py
+- sources/gcc/contrib/update-copyright.py
+- sources/gcc/contrib/warn_summary
+
+## Child Folders
+- bpf-vmtest-tool
+- ci-containers
+- dg-lint
+- gcc-changelog
+- header-tools
+- legacy
+- mdcompact
+- reghunt
+- regression
+- testsuite-management
+- unicode

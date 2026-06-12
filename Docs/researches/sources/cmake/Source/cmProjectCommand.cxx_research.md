@@ -1,0 +1,9 @@
+# Research: sources/cmake/Source/cmProjectCommand.cxx
+
+- Purpose: Implements the `project()` command, including argument parsing, policy-sensitive project variable updates, metadata validation, language enabling, and include-hook execution.
+- Important APIs/data structures: File-local `ProjectArguments` and `ProjectArgumentParser`, helpers `IncludeByVariable` and `TopLevelCMakeVarCondSet`, regex validation for versions, and use of policies CMP0180 and CMP0096.
+- Control flow: The command parses keyword arguments after the project name, warns about top-level ordering relative to `cmake_minimum_required`, runs `*_INCLUDE_BEFORE` hooks, sets project/source/binary/top-level variables and caches, validates duplicate/missing keywords, enforces LANGUAGES ordering, normalizes VERSION and COMPAT_VERSION, populates `PROJECT_*`, `<name>_*`, and `CMAKE_PROJECT_*` metadata variables, enables languages, and finally runs post-project include hooks.
+- Dependencies: Uses `cmArgumentParser`, `cmMakefile`, `cmPolicies`, `cmDiagnostics`, `cmList`, `cmSystemTools`, and `cmsys::RegularExpression`.
+- Integration points: Central entry point for defining the active project, language set, and exported project metadata consumed by later commands and generators.
+- Risks: Variable behavior depends on policies and root/non-root status; include hooks can inject arbitrary listfile execution before or after variable initialization, and language argument ordering is intentionally strict to avoid ambiguous parsing.
+- Test/build signals: High-value tests should cover VERSION/COMPAT_VERSION validation, duplicate keyword errors, top-level diagnostics, CMP0096 version normalization differences, CMP0180 normal-definition updates, include-hook file/module lookup, and default `C`/`CXX` enablement when no languages are specified.

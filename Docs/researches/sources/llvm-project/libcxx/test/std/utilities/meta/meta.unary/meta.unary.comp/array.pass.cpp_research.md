@@ -1,0 +1,29 @@
+# Research: sources/llvm-project/libcxx/test/std/utilities/meta/meta.unary/meta.unary.comp/array.pass.cpp
+
+## Purpose
+This libc++ type-traits test exercises the std::is_array category classifier through positive and negative sample types, including cv-qualified variants when the trait semantics require them.
+
+## Important APIs/Data Structures
+- Primary API under test: `std::is_array`.
+- Direct includes: `<type_traits>`, `"test_macros.h"`.
+- Notable local fixtures/helpers: `T`, `incomplete_type`, `test_array_imp`, `test_array`.
+
+## Control Flow
+- The test defines positive and negative helper templates, then invokes them from `main` on built-in types and local fixture types. Control flow is intentionally flat: compilation succeeds only if all `std::is_array` expectations hold, with `7` `static_assert` spellings present in the source.
+
+## Dependencies
+- No file-local lit restrictions are declared; the broader libc++ test configuration selects applicable language modes and features.
+- Header dependencies are limited to `<type_traits>`, `"test_macros.h"`.
+- Depends on libc++ `<type_traits>` and local `test_macros.h` feature macros for standard-version gated assertions.
+
+## Integration Points
+- Lives under libc++ `std/utilities/meta/meta.unary`, so it integrates with the type-traits conformance suite rather than production library code. Failures point at libc++ trait implementation, compiler builtins used by those traits, or standard-version gating in `<type_traits>`. The report path mirrors the source path so checklist automation can associate this research item with `sources/llvm-project/libcxx/test/std/utilities/meta/meta.unary/meta.unary.comp/array.pass.cpp`.
+
+## Risks
+- False positives are possible if `std::is_array` is implemented with compiler intrinsics whose behavior differs across Clang, GCC, MSVC, or language modes.
+- Incomplete-type probes are sensitive to standard wording and compiler SFINAE behavior.
+
+## Test/Build Signals
+- Test kind: `ordinary pass file` in the libc++ lit suite.
+- Assertion signals in source: 7 textual `static_assert` entries and 0 textual runtime `assert(` entries.
+- Runtime pass condition is normal process exit after all assertions and compile-time checks succeed.

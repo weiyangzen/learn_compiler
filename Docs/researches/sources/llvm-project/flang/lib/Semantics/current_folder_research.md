@@ -1,0 +1,102 @@
+# Folder Research: sources/llvm-project/flang/lib/Semantics
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 91
+- recursive_file_count: 91
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/llvm-project/flang/lib/Semantics/CMakeLists.txt
+- sources/llvm-project/flang/lib/Semantics/assignment.cpp
+- sources/llvm-project/flang/lib/Semantics/assignment.h
+- sources/llvm-project/flang/lib/Semantics/attr.cpp
+- sources/llvm-project/flang/lib/Semantics/canonicalize-acc.cpp
+- sources/llvm-project/flang/lib/Semantics/canonicalize-acc.h
+- sources/llvm-project/flang/lib/Semantics/canonicalize-directives.cpp
+- sources/llvm-project/flang/lib/Semantics/canonicalize-directives.h
+- sources/llvm-project/flang/lib/Semantics/canonicalize-do.cpp
+- sources/llvm-project/flang/lib/Semantics/canonicalize-do.h
+- sources/llvm-project/flang/lib/Semantics/canonicalize-omp.cpp
+- sources/llvm-project/flang/lib/Semantics/canonicalize-omp.h
+- sources/llvm-project/flang/lib/Semantics/check-acc-structure.cpp
+- sources/llvm-project/flang/lib/Semantics/check-acc-structure.h
+- sources/llvm-project/flang/lib/Semantics/check-allocate.cpp
+- sources/llvm-project/flang/lib/Semantics/check-allocate.h
+- sources/llvm-project/flang/lib/Semantics/check-arithmeticif.cpp
+- sources/llvm-project/flang/lib/Semantics/check-arithmeticif.h
+- sources/llvm-project/flang/lib/Semantics/check-call.cpp
+- sources/llvm-project/flang/lib/Semantics/check-call.h
+- sources/llvm-project/flang/lib/Semantics/check-case.cpp
+- sources/llvm-project/flang/lib/Semantics/check-case.h
+- sources/llvm-project/flang/lib/Semantics/check-coarray.cpp
+- sources/llvm-project/flang/lib/Semantics/check-coarray.h
+- sources/llvm-project/flang/lib/Semantics/check-cuda.cpp
+- sources/llvm-project/flang/lib/Semantics/check-cuda.h
+- sources/llvm-project/flang/lib/Semantics/check-data.cpp
+- sources/llvm-project/flang/lib/Semantics/check-data.h
+- sources/llvm-project/flang/lib/Semantics/check-deallocate.cpp
+- sources/llvm-project/flang/lib/Semantics/check-deallocate.h
+- sources/llvm-project/flang/lib/Semantics/check-declarations.cpp
+- sources/llvm-project/flang/lib/Semantics/check-declarations.h
+- sources/llvm-project/flang/lib/Semantics/check-directive-structure.h
+- sources/llvm-project/flang/lib/Semantics/check-do-forall.cpp
+- sources/llvm-project/flang/lib/Semantics/check-do-forall.h
+- sources/llvm-project/flang/lib/Semantics/check-if-stmt.cpp
+- sources/llvm-project/flang/lib/Semantics/check-if-stmt.h
+- sources/llvm-project/flang/lib/Semantics/check-io.cpp
+- sources/llvm-project/flang/lib/Semantics/check-io.h
+- sources/llvm-project/flang/lib/Semantics/check-namelist.cpp
+- sources/llvm-project/flang/lib/Semantics/check-namelist.h
+- sources/llvm-project/flang/lib/Semantics/check-nullify.cpp
+- sources/llvm-project/flang/lib/Semantics/check-nullify.h
+- sources/llvm-project/flang/lib/Semantics/check-omp-atomic.cpp
+- sources/llvm-project/flang/lib/Semantics/check-omp-loop.cpp
+- sources/llvm-project/flang/lib/Semantics/check-omp-metadirective.cpp
+- sources/llvm-project/flang/lib/Semantics/check-omp-structure.cpp
+- sources/llvm-project/flang/lib/Semantics/check-omp-structure.h
+- sources/llvm-project/flang/lib/Semantics/check-purity.cpp
+- sources/llvm-project/flang/lib/Semantics/check-purity.h
+- sources/llvm-project/flang/lib/Semantics/check-return.cpp
+- sources/llvm-project/flang/lib/Semantics/check-return.h
+- sources/llvm-project/flang/lib/Semantics/check-select-rank.cpp
+- sources/llvm-project/flang/lib/Semantics/check-select-rank.h
+- sources/llvm-project/flang/lib/Semantics/check-select-type.cpp
+- sources/llvm-project/flang/lib/Semantics/check-select-type.h
+- sources/llvm-project/flang/lib/Semantics/check-stop.cpp
+- sources/llvm-project/flang/lib/Semantics/check-stop.h
+- sources/llvm-project/flang/lib/Semantics/compute-offsets.cpp
+- sources/llvm-project/flang/lib/Semantics/compute-offsets.h
+- sources/llvm-project/flang/lib/Semantics/data-to-inits.cpp
+- sources/llvm-project/flang/lib/Semantics/data-to-inits.h
+- sources/llvm-project/flang/lib/Semantics/definable.cpp
+- sources/llvm-project/flang/lib/Semantics/definable.h
+- sources/llvm-project/flang/lib/Semantics/dump-expr.cpp
+- sources/llvm-project/flang/lib/Semantics/expression.cpp
+- sources/llvm-project/flang/lib/Semantics/mod-file.cpp
+- sources/llvm-project/flang/lib/Semantics/mod-file.h
+- sources/llvm-project/flang/lib/Semantics/openmp-dsa.cpp
+- sources/llvm-project/flang/lib/Semantics/openmp-modifiers.cpp
+- sources/llvm-project/flang/lib/Semantics/openmp-utils.cpp
+- sources/llvm-project/flang/lib/Semantics/pointer-assignment.cpp
+- sources/llvm-project/flang/lib/Semantics/pointer-assignment.h
+- sources/llvm-project/flang/lib/Semantics/program-tree.cpp
+- sources/llvm-project/flang/lib/Semantics/resolve-directives.cpp
+- sources/llvm-project/flang/lib/Semantics/resolve-directives.h
+- sources/llvm-project/flang/lib/Semantics/resolve-labels.cpp
+- sources/llvm-project/flang/lib/Semantics/resolve-labels.h
+- sources/llvm-project/flang/lib/Semantics/resolve-names-utils.cpp
+- sources/llvm-project/flang/lib/Semantics/resolve-names-utils.h
+- sources/llvm-project/flang/lib/Semantics/resolve-names.cpp
+- sources/llvm-project/flang/lib/Semantics/resolve-names.h
+- sources/llvm-project/flang/lib/Semantics/rewrite-parse-tree.cpp
+- sources/llvm-project/flang/lib/Semantics/rewrite-parse-tree.h
+- sources/llvm-project/flang/lib/Semantics/runtime-type-info.cpp
+- sources/llvm-project/flang/lib/Semantics/scope.cpp
+- sources/llvm-project/flang/lib/Semantics/semantics.cpp
+- sources/llvm-project/flang/lib/Semantics/symbol.cpp
+- sources/llvm-project/flang/lib/Semantics/tools.cpp
+- sources/llvm-project/flang/lib/Semantics/type.cpp
+- sources/llvm-project/flang/lib/Semantics/unparse-with-symbols.cpp
+
+## Child Folders

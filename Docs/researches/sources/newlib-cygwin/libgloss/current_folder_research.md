@@ -1,0 +1,86 @@
+# Folder Research: sources/newlib-cygwin/libgloss
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 23
+- recursive_file_count: 1512
+- direct_child_folder_count: 52
+
+## Direct Files
+- sources/newlib-cygwin/libgloss/Makefile.am
+- sources/newlib-cygwin/libgloss/Makefile.in
+- sources/newlib-cygwin/libgloss/aclocal.m4
+- sources/newlib-cygwin/libgloss/close.c
+- sources/newlib-cygwin/libgloss/configure
+- sources/newlib-cygwin/libgloss/configure.ac
+- sources/newlib-cygwin/libgloss/debug.c
+- sources/newlib-cygwin/libgloss/debug.h
+- sources/newlib-cygwin/libgloss/fstat.c
+- sources/newlib-cygwin/libgloss/getpid.c
+- sources/newlib-cygwin/libgloss/glue.h
+- sources/newlib-cygwin/libgloss/isatty.c
+- sources/newlib-cygwin/libgloss/kill.c
+- sources/newlib-cygwin/libgloss/lseek.c
+- sources/newlib-cygwin/libgloss/open.c
+- sources/newlib-cygwin/libgloss/print.c
+- sources/newlib-cygwin/libgloss/putnum.c
+- sources/newlib-cygwin/libgloss/read.c
+- sources/newlib-cygwin/libgloss/sbrk.c
+- sources/newlib-cygwin/libgloss/stat.c
+- sources/newlib-cygwin/libgloss/syscall.h
+- sources/newlib-cygwin/libgloss/unlink.c
+- sources/newlib-cygwin/libgloss/write.c
+
+## Child Folders
+- aarch64
+- arc
+- arc64
+- arm
+- bfin
+- cr16
+- cris
+- crx
+- csky
+- d30v
+- epiphany
+- fr30
+- frv
+- ft32
+- hp74x
+- i386
+- i960
+- iq2000
+- libnosys
+- lm32
+- m32c
+- m32r
+- m68hc11
+- m68k
+- mcore
+- mep
+- microblaze
+- mips
+- mn10200
+- mn10300
+- moxie
+- msp430
+- mt
+- nds32
+- nios2
+- or1k
+- pa
+- pru
+- riscv
+- rl78
+- rs6000
+- rx
+- sparc
+- sparc_leon
+- spu
+- testsuite
+- tic6x
+- v850
+- visium
+- wince
+- xstormy16
+- xtensa

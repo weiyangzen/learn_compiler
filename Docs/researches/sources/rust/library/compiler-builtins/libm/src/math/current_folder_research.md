@@ -1,0 +1,119 @@
+# Folder Research: sources/rust/library/compiler-builtins/libm/src/math
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 104
+- recursive_file_count: 156
+- direct_child_folder_count: 4
+
+## Direct Files
+- sources/rust/library/compiler-builtins/libm/src/math/acos.rs
+- sources/rust/library/compiler-builtins/libm/src/math/acosf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/acosh.rs
+- sources/rust/library/compiler-builtins/libm/src/math/acoshf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/asin.rs
+- sources/rust/library/compiler-builtins/libm/src/math/asinf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/asinh.rs
+- sources/rust/library/compiler-builtins/libm/src/math/asinhf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/atan.rs
+- sources/rust/library/compiler-builtins/libm/src/math/atan2.rs
+- sources/rust/library/compiler-builtins/libm/src/math/atan2f.rs
+- sources/rust/library/compiler-builtins/libm/src/math/atanf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/atanh.rs
+- sources/rust/library/compiler-builtins/libm/src/math/atanhf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/cbrt.rs
+- sources/rust/library/compiler-builtins/libm/src/math/cbrtf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/ceil.rs
+- sources/rust/library/compiler-builtins/libm/src/math/copysign.rs
+- sources/rust/library/compiler-builtins/libm/src/math/cos.rs
+- sources/rust/library/compiler-builtins/libm/src/math/cosf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/cosh.rs
+- sources/rust/library/compiler-builtins/libm/src/math/coshf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/erf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/erff.rs
+- sources/rust/library/compiler-builtins/libm/src/math/exp.rs
+- sources/rust/library/compiler-builtins/libm/src/math/exp10.rs
+- sources/rust/library/compiler-builtins/libm/src/math/exp10f.rs
+- sources/rust/library/compiler-builtins/libm/src/math/exp2.rs
+- sources/rust/library/compiler-builtins/libm/src/math/exp2f.rs
+- sources/rust/library/compiler-builtins/libm/src/math/expf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/expm1.rs
+- sources/rust/library/compiler-builtins/libm/src/math/expm1f.rs
+- sources/rust/library/compiler-builtins/libm/src/math/expo2.rs
+- sources/rust/library/compiler-builtins/libm/src/math/fabs.rs
+- sources/rust/library/compiler-builtins/libm/src/math/fdim.rs
+- sources/rust/library/compiler-builtins/libm/src/math/floor.rs
+- sources/rust/library/compiler-builtins/libm/src/math/fma.rs
+- sources/rust/library/compiler-builtins/libm/src/math/fmin_fmax.rs
+- sources/rust/library/compiler-builtins/libm/src/math/fminimum_fmaximum.rs
+- sources/rust/library/compiler-builtins/libm/src/math/fminimum_fmaximum_num.rs
+- sources/rust/library/compiler-builtins/libm/src/math/fmod.rs
+- sources/rust/library/compiler-builtins/libm/src/math/frexp.rs
+- sources/rust/library/compiler-builtins/libm/src/math/hypot.rs
+- sources/rust/library/compiler-builtins/libm/src/math/hypotf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/ilogb.rs
+- sources/rust/library/compiler-builtins/libm/src/math/j0.rs
+- sources/rust/library/compiler-builtins/libm/src/math/j0f.rs
+- sources/rust/library/compiler-builtins/libm/src/math/j1.rs
+- sources/rust/library/compiler-builtins/libm/src/math/j1f.rs
+- sources/rust/library/compiler-builtins/libm/src/math/jn.rs
+- sources/rust/library/compiler-builtins/libm/src/math/jnf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/k_cos.rs
+- sources/rust/library/compiler-builtins/libm/src/math/k_cosf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/k_expo2.rs
+- sources/rust/library/compiler-builtins/libm/src/math/k_expo2f.rs
+- sources/rust/library/compiler-builtins/libm/src/math/k_sin.rs
+- sources/rust/library/compiler-builtins/libm/src/math/k_sinf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/k_tan.rs
+- sources/rust/library/compiler-builtins/libm/src/math/k_tanf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/ldexp.rs
+- sources/rust/library/compiler-builtins/libm/src/math/lgamma.rs
+- sources/rust/library/compiler-builtins/libm/src/math/lgamma_r.rs
+- sources/rust/library/compiler-builtins/libm/src/math/lgammaf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/lgammaf_r.rs
+- sources/rust/library/compiler-builtins/libm/src/math/log.rs
+- sources/rust/library/compiler-builtins/libm/src/math/log10.rs
+- sources/rust/library/compiler-builtins/libm/src/math/log10f.rs
+- sources/rust/library/compiler-builtins/libm/src/math/log1p.rs
+- sources/rust/library/compiler-builtins/libm/src/math/log1pf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/log2.rs
+- sources/rust/library/compiler-builtins/libm/src/math/log2f.rs
+- sources/rust/library/compiler-builtins/libm/src/math/logf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/mod.rs
+- sources/rust/library/compiler-builtins/libm/src/math/modf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/modff.rs
+- sources/rust/library/compiler-builtins/libm/src/math/nextafter.rs
+- sources/rust/library/compiler-builtins/libm/src/math/nextafterf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/pow.rs
+- sources/rust/library/compiler-builtins/libm/src/math/powf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/rem_pio2.rs
+- sources/rust/library/compiler-builtins/libm/src/math/rem_pio2_large.rs
+- sources/rust/library/compiler-builtins/libm/src/math/rem_pio2f.rs
+- sources/rust/library/compiler-builtins/libm/src/math/remainder.rs
+- sources/rust/library/compiler-builtins/libm/src/math/remainderf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/remquo.rs
+- sources/rust/library/compiler-builtins/libm/src/math/remquof.rs
+- sources/rust/library/compiler-builtins/libm/src/math/rint.rs
+- sources/rust/library/compiler-builtins/libm/src/math/round.rs
+- sources/rust/library/compiler-builtins/libm/src/math/roundeven.rs
+- sources/rust/library/compiler-builtins/libm/src/math/scalbn.rs
+- sources/rust/library/compiler-builtins/libm/src/math/sin.rs
+- sources/rust/library/compiler-builtins/libm/src/math/sincos.rs
+- sources/rust/library/compiler-builtins/libm/src/math/sincosf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/sinf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/sinh.rs
+- sources/rust/library/compiler-builtins/libm/src/math/sinhf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/sqrt.rs
+- sources/rust/library/compiler-builtins/libm/src/math/tan.rs
+- sources/rust/library/compiler-builtins/libm/src/math/tanf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/tanh.rs
+- sources/rust/library/compiler-builtins/libm/src/math/tanhf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/tgamma.rs
+- sources/rust/library/compiler-builtins/libm/src/math/tgammaf.rs
+- sources/rust/library/compiler-builtins/libm/src/math/trunc.rs
+
+## Child Folders
+- approx
+- arch
+- generic
+- support

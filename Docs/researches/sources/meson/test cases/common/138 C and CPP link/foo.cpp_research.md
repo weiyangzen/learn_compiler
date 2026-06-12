@@ -1,0 +1,26 @@
+# Research: sources/meson/test cases/common/138 C and CPP link/foo.cpp
+
+## Purpose
+C++ fixture source for `sources/meson/test cases/common/138 C and CPP link`. It supplies a small compile/link/runtime behavior checked by Meson project tests.
+
+Source size: 971 bytes. Parent fixture/directory: `sources/meson/test cases/common/138 C and CPP link`.
+
+## Important APIs/Data Structures
+- Functions: `get_number_index`, `six_one`.
+- Includes: `vector`.
+
+## Control Flow
+- The surrounding build file compiles or includes this file; behavior is observed through compile/link success or simple runtime return values.
+
+## Dependencies
+- Header dependencies: `vector`.
+
+## Integration Points
+- Referenced by build definitions in `sources/meson/test cases/common/138 C and CPP link` or a nearby parent directory.
+- Participates in Meson project-test compile, link, generated-source, include-order, or runtime checks.
+
+## Risks
+- Include path order or generated header availability can change compile results.
+
+## Test/Build Signals
+- Compile/link success under the parent project test is a required signal.

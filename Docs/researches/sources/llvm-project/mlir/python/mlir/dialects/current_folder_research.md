@@ -1,0 +1,109 @@
+# Folder Research: sources/llvm-project/mlir/python/mlir/dialects
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 94
+- recursive_file_count: 131
+- direct_child_folder_count: 4
+
+## Direct Files
+- sources/llvm-project/mlir/python/mlir/dialects/AMDGPUOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/AffineOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/ArithOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/AsyncOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/BufferizationEnums.td
+- sources/llvm-project/mlir/python/mlir/dialects/BufferizationOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/BufferizationTransformOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/BuiltinOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/ComplexOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/ControlFlowOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/EmitC.td
+- sources/llvm-project/mlir/python/mlir/dialects/FuncOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/GPUOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/GPUTransformOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/IRDLOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/IndexOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/LLVMOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/LinalgOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/LinalgStructuredTransformEnums.td
+- sources/llvm-project/mlir/python/mlir/dialects/LinalgStructuredTransformOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/MLProgramOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/MathOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/MemRefOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/MemRefTransformOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/NVGPUOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/NVGPUTransformOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/NVVMOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/OpenACCOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/OpenMPOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/PDLOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/ROCDLOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/SCFLoopTransformOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/SCFOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/SMTOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/SPIRVOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/ShapeOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/ShardOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/SparseTensorAttrDefs.td
+- sources/llvm-project/mlir/python/mlir/dialects/SparseTensorOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/SparseTensorTransformOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/TensorOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/TensorTransformOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/TosaOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/TransformAttrs.td
+- sources/llvm-project/mlir/python/mlir/dialects/TransformDebugExtensionOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/TransformOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/TransformPDLExtensionOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/TransformSMTExtensionOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/TransformTuneExtensionOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/UBOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/Vector.td
+- sources/llvm-project/mlir/python/mlir/dialects/VectorAttributes.td
+- sources/llvm-project/mlir/python/mlir/dialects/VectorOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/VectorTransformOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/VectorTransformsBase.td
+- sources/llvm-project/mlir/python/mlir/dialects/X86.td
+- sources/llvm-project/mlir/python/mlir/dialects/X86TransformOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/XeGPUTransformOps.td
+- sources/llvm-project/mlir/python/mlir/dialects/_ods_common.py
+- sources/llvm-project/mlir/python/mlir/dialects/affine.py
+- sources/llvm-project/mlir/python/mlir/dialects/amdgpu.py
+- sources/llvm-project/mlir/python/mlir/dialects/arith.py
+- sources/llvm-project/mlir/python/mlir/dialects/bufferization.py
+- sources/llvm-project/mlir/python/mlir/dialects/builtin.py
+- sources/llvm-project/mlir/python/mlir/dialects/cf.py
+- sources/llvm-project/mlir/python/mlir/dialects/complex.py
+- sources/llvm-project/mlir/python/mlir/dialects/emitc.py
+- sources/llvm-project/mlir/python/mlir/dialects/ext.py
+- sources/llvm-project/mlir/python/mlir/dialects/func.py
+- sources/llvm-project/mlir/python/mlir/dialects/index.py
+- sources/llvm-project/mlir/python/mlir/dialects/irdl.py
+- sources/llvm-project/mlir/python/mlir/dialects/llvm.py
+- sources/llvm-project/mlir/python/mlir/dialects/math.py
+- sources/llvm-project/mlir/python/mlir/dialects/memref.py
+- sources/llvm-project/mlir/python/mlir/dialects/ml_program.py
+- sources/llvm-project/mlir/python/mlir/dialects/nvgpu.py
+- sources/llvm-project/mlir/python/mlir/dialects/nvvm.py
+- sources/llvm-project/mlir/python/mlir/dialects/openacc.py
+- sources/llvm-project/mlir/python/mlir/dialects/openmp.py
+- sources/llvm-project/mlir/python/mlir/dialects/pdl.py
+- sources/llvm-project/mlir/python/mlir/dialects/python_test.py
+- sources/llvm-project/mlir/python/mlir/dialects/quant.py
+- sources/llvm-project/mlir/python/mlir/dialects/rocdl.py
+- sources/llvm-project/mlir/python/mlir/dialects/scf.py
+- sources/llvm-project/mlir/python/mlir/dialects/shape.py
+- sources/llvm-project/mlir/python/mlir/dialects/shard.py
+- sources/llvm-project/mlir/python/mlir/dialects/smt.py
+- sources/llvm-project/mlir/python/mlir/dialects/sparse_tensor.py
+- sources/llvm-project/mlir/python/mlir/dialects/spirv.py
+- sources/llvm-project/mlir/python/mlir/dialects/tensor.py
+- sources/llvm-project/mlir/python/mlir/dialects/tosa.py
+- sources/llvm-project/mlir/python/mlir/dialects/ub.py
+- sources/llvm-project/mlir/python/mlir/dialects/vector.py
+- sources/llvm-project/mlir/python/mlir/dialects/x86.py
+
+## Child Folders
+- async_dialect
+- gpu
+- linalg
+- transform

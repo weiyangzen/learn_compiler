@@ -1,0 +1,37 @@
+# Research: sources/linux/drivers/gpu/drm/drm_edid.c
+
+## Purpose
+`drm_edid.c` is the DRM core implementation for EDID handling. It reads EDID data from DDC or driver-supplied callbacks, accepts debugfs/firmware overrides, validates and stores raw EDID blocks, parses sink capabilities into `struct drm_display_info`, builds connector mode lists, fills ELD audio data, handles tiled-display metadata, and generates HDMI AVI/vendor infoframes from DRM modes.
+
+## Important APIs/Data Structures
+- `struct drm_edid` is the file-local opaque EDID container. It keeps the allocated byte size and a pointer to the raw `struct edid`; all non-legacy paths try to carry the explicit allocation size instead of trusting the extension count.
+- `struct drm_edid_iter` walks validated base and extension blocks while clamping iteration by allocated size. `struct cea_db_iter` and `struct cea_db` iterate CTA data blocks from both CTA EDID extensions and DisplayID CTA blocks.
+- `enum edid_block_status` classifies read, header, checksum, zero-block, and version failures. `edid_block_check()`, `drm_edid_block_valid()`, `drm_edid_is_valid()`, and `drm_edid_valid()` are the core validation gates.
+- EDID quirk state is represented by internal quirk bits plus exported `enum drm_edid_quirk` bits stored in `connector->display_info.quirks`.
+- Static mode tables (`drm_dmt_modes`, established modes, CTA VIC modes, HDMI 4K modes, and compact `minimode` tables) are used to synthesize `struct drm_display_mode` entries.
+- Public EDID lifetime/read APIs include `drm_edid_alloc()`, `drm_edid_dup()`, `drm_edid_free()`, `drm_edid_raw()`, `drm_edid_read_custom()`, `drm_edid_read_ddc()`, `drm_edid_read()`, `drm_get_edid()`, `drm_edid_read_base_block()`, and switcheroo wrappers.
+- Public parsing/query APIs include `drm_edid_get_product_id()`, `drm_edid_print_product_id()`, `drm_edid_get_panel_id()`, `drm_edid_match()`, `drm_edid_get_monitor_name()`, `drm_edid_is_digital()`, `drm_detect_hdmi_monitor()`, `drm_detect_monitor_audio()`, `drm_edid_to_sad()`, and `drm_edid_to_speaker_allocation()`.
+- Public mode/infoframe APIs include `drm_mode_find_dmt()`, `drm_match_cea_mode()`, `drm_display_mode_from_cea_vic()`, `drm_edid_connector_update()`, `drm_edid_connector_add_modes()`, legacy `drm_connector_update_edid_property()` and `drm_add_edid_modes()`, `drm_add_modes_noedid()`, `drm_hdmi_avi_infoframe_from_display_mode()`, `drm_hdmi_avi_infoframe_quant_range()`, and `drm_hdmi_vendor_infoframe_from_display_mode()`.
+
+## Control Flow
+EDID acquisition starts with `drm_edid_read()` or `drm_edid_read_ddc()`, which reject forced-off connectors, optionally probe DDC, and call `drm_edid_read_custom()`. `_drm_do_get_edid()` first checks debugfs/firmware overrides, then reads the base block through a `read_block_fn`, validates and repairs a near-valid header when allowed, allocates enough memory for extensions, reads extension blocks, handles HDMI Forum EEODB extension-count overrides, and filters invalid nonfatal extension blocks before returning an allocated EDID buffer.
+
+Connector update is split from mode creation. `drm_edid_connector_update()` calls `update_display_info()`, `_drm_update_tile_info()`, and `_drm_edid_connector_property_update()`. The update path resets prior EDID-derived state, applies quirks, stores physical size and color depth, parses CTA/HDMI/DisplayID data blocks, updates HDR, DSC, FRL, SCDC, YCbCr 4:2:0, audio, VRR monitor-range, MSO, non-desktop, and ELD fields, then replaces the connector EDID blob and related properties.
+
+Mode construction happens later in `drm_edid_connector_add_modes()`, which rebuilds a temporary `drm_edid` from the connector EDID property and calls `_drm_edid_connector_add_modes()`. Modes are added in EDID preference order: detailed timings, CVT descriptors, standard timings, established timings, CTA VDB and HDMI VSDB modes, alternate CTA clocks, DisplayID detailed/formula timings, and inferred GTF/CVT/DMT modes from range descriptors. Preferred-mode quirks can rewrite the preferred flag afterward.
+
+CTA parsing is centralized through `cea_db_iter`. `drm_parse_cea_ext()` records CTA revision, color formats, HDMI/HF-VSDB fields, SCDC and scrambling support, deep color, FRL and DSC capabilities, Microsoft/AMD vendor blocks, HDR metadata, VCDB quantization support, VDB VIC lists, YCbCr 4:2:0 maps, and audio presence. `drm_edid_to_eld()` then consumes CTA audio and speaker blocks to populate the connector ELD buffer under `eld_mutex`.
+
+Infoframe helpers take already parsed connector display info plus a DRM mode. AVI infoframe generation chooses CTA or HDMI VICs, preserves valid aspect-ratio signaling, filters HDMI 2.0 VICs for HDMI 1.4 sinks, and fills scan/content defaults. Vendor infoframe generation only succeeds when the sink supports HDMI infoframes and the mode requires HDMI VIC or 3D structure signaling.
+
+## Dependencies
+The file depends on Linux core helpers for bitfields, byte order, CEC physical addresses, HDMI infoframe definitions, I2C transfers, module parameters, PCI/vga_switcheroo, sequence buffers, allocation, and debug output. DRM dependencies include connector, driver, EDID, ELD, encoder, mode, property blob, tile group, DisplayID iterator, and internal CRTC/debugfs plumbing. The DDC read path depends on standard EDID I2C addresses and segment addressing.
+
+## Integration Points
+Display drivers call the read/update/add-modes sequence during connector probing. Legacy drivers still use `drm_get_edid()` plus `drm_add_edid_modes()`, while newer code can keep `const struct drm_edid *` ownership explicit and call `drm_edid_connector_update()` before `drm_edid_connector_add_modes()`. Debugfs EDID override and firmware EDID loading feed the same validation and connector-update pipeline. Audio drivers consume the connector ELD data populated here, and HDMI/DP encoder code consumes parsed `display_info` plus AVI/vendor infoframe helpers. DisplayID tile parsing integrates with DRM tile groups and connector tile properties.
+
+## Risks
+EDID parsing is exposed to malformed monitor data. The main safety risks are extension-count mismatches, partial reads, zero blocks, checksum-tolerated CTA blocks, unchecked CTA data-block lengths, and legacy callers that infer EDID size from raw fields. Mode generation risks include duplicate modes, inaccurate reduced-blanking or interlace inference, quirks that change preferred modes or bpc, and clock tolerances around CTA/HDMI detailed timings. Display capability parsing can affect bandwidth decisions through max TMDS, FRL, DSC, deep color, and YCbCr data, so off-by-one or length mistakes can cause invalid modes or missing valid modes. The EDID property update path also increments connector epoch counters only when the raw EDID blob changes, so stale display-info state must be fully reset before parsing.
+
+## Test/Build Signals
+Useful build signals are successful DRM core compilation with EDID, DisplayID, HDMI, ELD, and I2C support enabled. Runtime test signals include DDC success and failure probes, firmware/debugfs override acceptance and rejection, valid/invalid checksum behavior, HF-EEODB extension-count handling, connector EDID blob updates, expected `display_info` fields for HDMI/DP/eDP/DVI sinks, ELD SAD and speaker allocation contents, correct mode counts and preferred mode flags, HDR/DSC/FRL/SCDC parsing, tile property updates for tiled DisplayID blocks, and correct AVI/vendor infoframes for CTA, HDMI 4K, limited/full quantization, and 3D modes.

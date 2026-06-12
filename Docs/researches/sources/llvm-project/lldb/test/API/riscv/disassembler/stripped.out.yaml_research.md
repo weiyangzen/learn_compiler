@@ -1,0 +1,27 @@
+# Research: sources/llvm-project/lldb/test/API/riscv/disassembler/stripped.out.yaml
+
+## Purpose
+- Describes a synthetic ELF object fixture consumed by `yaml2obj` for adjacent LLDB tests in `sources/llvm-project/lldb/test/API/riscv/disassembler`.
+- The file header targets EM_RISCV with ELFCLASS64.
+
+## Important APIs/Data Structures
+- ELF sections include `.text`, `_Z12do_zbb_stuffv`, `main`.
+- Section/file types present include `ET_DYN`, `SHT_PROGBITS`, `STT_FUNC`.
+- Symbol records include `.text` as `SHT_PROGBITS`, `_Z12do_zbb_stuffv` as `STT_FUNC`, `main` as `STT_FUNC`.
+- Embedded byte payloads include `EF002002AA87172500000335A5A782653000137101FF814601470A88EFF05FFD029097210000938161298280010017250000130525A9972700009387A7A86388A7009727000083B7E7A491C38287828017250000130505A797250000938585A6898D93D73540FD91BE95858599C59727000083B7A7A291C3828782809727000083C747A49DE7411106E49727000083B7E79F91C717250000033545A28297EFF01FF9A260854717270000230DF7A041018280828071BF411106E422E000083376B5403366B5403346B5403316B5603356B560A260026441018280011106EC22E8001001452330A4FE2326A4FEEFF0BFFC033504FEE260426405618280`.
+
+## Control Flow
+- There is no executable source control flow in this YAML; control is declarative. The test converts it to an object file, loads it into LLDB, and observes section/symbol behavior.
+- The fixture varies `.text` and `.comment` sizes/types so unified-section-list merge logic can prefer or preserve the correct section data.
+
+## Dependencies
+- Depends on LLVM `yaml2obj` schema for ELF, including valid `FileHeader`, `ProgramHeaders`, `Sections`, and `Symbols` keys.
+
+## Integration Points
+- Integrated by Python tests that call `self.yaml2obj(...)` and then `target symbols add` or `CreateTarget` against the generated artifact.
+
+## Risks
+- Small edits to section names, types, addresses, sizes, or content bytes can invalidate exact byte comparisons in the Python test.
+
+## Test and Build Signals
+- Build signal is successful `yaml2obj` conversion. Test signal is LLDB reporting the expected section validity, size, type, and raw bytes.

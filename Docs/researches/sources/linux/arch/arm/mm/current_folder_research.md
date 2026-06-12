@@ -1,0 +1,118 @@
+# Folder Research: sources/linux/arch/arm/mm
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 107
+- recursive_file_count: 107
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/linux/arch/arm/mm/Kconfig
+- sources/linux/arch/arm/mm/Makefile
+- sources/linux/arch/arm/mm/abort-ev4.S
+- sources/linux/arch/arm/mm/abort-ev4t.S
+- sources/linux/arch/arm/mm/abort-ev5t.S
+- sources/linux/arch/arm/mm/abort-ev5tj.S
+- sources/linux/arch/arm/mm/abort-ev6.S
+- sources/linux/arch/arm/mm/abort-ev7.S
+- sources/linux/arch/arm/mm/abort-lv4t.S
+- sources/linux/arch/arm/mm/abort-macro.S
+- sources/linux/arch/arm/mm/abort-nommu.S
+- sources/linux/arch/arm/mm/alignment.c
+- sources/linux/arch/arm/mm/cache-b15-rac.c
+- sources/linux/arch/arm/mm/cache-fa.S
+- sources/linux/arch/arm/mm/cache-feroceon-l2.c
+- sources/linux/arch/arm/mm/cache-l2x0-pmu.c
+- sources/linux/arch/arm/mm/cache-l2x0.c
+- sources/linux/arch/arm/mm/cache-nop.S
+- sources/linux/arch/arm/mm/cache-tauros2.c
+- sources/linux/arch/arm/mm/cache-tauros3.h
+- sources/linux/arch/arm/mm/cache-uniphier.c
+- sources/linux/arch/arm/mm/cache-v4.S
+- sources/linux/arch/arm/mm/cache-v4wb.S
+- sources/linux/arch/arm/mm/cache-v4wt.S
+- sources/linux/arch/arm/mm/cache-v6.S
+- sources/linux/arch/arm/mm/cache-v7.S
+- sources/linux/arch/arm/mm/cache-v7m.S
+- sources/linux/arch/arm/mm/cache-xsc3l2.c
+- sources/linux/arch/arm/mm/cache.c
+- sources/linux/arch/arm/mm/context.c
+- sources/linux/arch/arm/mm/copypage-fa.c
+- sources/linux/arch/arm/mm/copypage-feroceon.c
+- sources/linux/arch/arm/mm/copypage-v4mc.c
+- sources/linux/arch/arm/mm/copypage-v4wb.c
+- sources/linux/arch/arm/mm/copypage-v4wt.c
+- sources/linux/arch/arm/mm/copypage-v6.c
+- sources/linux/arch/arm/mm/copypage-xsc3.c
+- sources/linux/arch/arm/mm/copypage-xscale.c
+- sources/linux/arch/arm/mm/dma-mapping-nommu.c
+- sources/linux/arch/arm/mm/dma-mapping.c
+- sources/linux/arch/arm/mm/dma.h
+- sources/linux/arch/arm/mm/dump.c
+- sources/linux/arch/arm/mm/extable.c
+- sources/linux/arch/arm/mm/fault-armv.c
+- sources/linux/arch/arm/mm/fault.c
+- sources/linux/arch/arm/mm/fault.h
+- sources/linux/arch/arm/mm/flush.c
+- sources/linux/arch/arm/mm/fsr-2level.c
+- sources/linux/arch/arm/mm/fsr-3level.c
+- sources/linux/arch/arm/mm/idmap.c
+- sources/linux/arch/arm/mm/init.c
+- sources/linux/arch/arm/mm/iomap.c
+- sources/linux/arch/arm/mm/ioremap.c
+- sources/linux/arch/arm/mm/kasan_init.c
+- sources/linux/arch/arm/mm/l2c-common.c
+- sources/linux/arch/arm/mm/l2c-l2x0-resume.S
+- sources/linux/arch/arm/mm/mm.h
+- sources/linux/arch/arm/mm/mmap.c
+- sources/linux/arch/arm/mm/mmu.c
+- sources/linux/arch/arm/mm/nommu.c
+- sources/linux/arch/arm/mm/pabort-legacy.S
+- sources/linux/arch/arm/mm/pabort-v6.S
+- sources/linux/arch/arm/mm/pabort-v7.S
+- sources/linux/arch/arm/mm/pageattr.c
+- sources/linux/arch/arm/mm/pgd.c
+- sources/linux/arch/arm/mm/physaddr.c
+- sources/linux/arch/arm/mm/pmsa-v7.c
+- sources/linux/arch/arm/mm/pmsa-v8.c
+- sources/linux/arch/arm/mm/proc-arm1020.S
+- sources/linux/arch/arm/mm/proc-arm1020e.S
+- sources/linux/arch/arm/mm/proc-arm1022.S
+- sources/linux/arch/arm/mm/proc-arm1026.S
+- sources/linux/arch/arm/mm/proc-arm720.S
+- sources/linux/arch/arm/mm/proc-arm740.S
+- sources/linux/arch/arm/mm/proc-arm7tdmi.S
+- sources/linux/arch/arm/mm/proc-arm920.S
+- sources/linux/arch/arm/mm/proc-arm922.S
+- sources/linux/arch/arm/mm/proc-arm925.S
+- sources/linux/arch/arm/mm/proc-arm926.S
+- sources/linux/arch/arm/mm/proc-arm940.S
+- sources/linux/arch/arm/mm/proc-arm946.S
+- sources/linux/arch/arm/mm/proc-arm9tdmi.S
+- sources/linux/arch/arm/mm/proc-fa526.S
+- sources/linux/arch/arm/mm/proc-feroceon.S
+- sources/linux/arch/arm/mm/proc-macros.S
+- sources/linux/arch/arm/mm/proc-mohawk.S
+- sources/linux/arch/arm/mm/proc-sa110.S
+- sources/linux/arch/arm/mm/proc-sa1100.S
+- sources/linux/arch/arm/mm/proc-syms.c
+- sources/linux/arch/arm/mm/proc-v6.S
+- sources/linux/arch/arm/mm/proc-v7-2level.S
+- sources/linux/arch/arm/mm/proc-v7-3level.S
+- sources/linux/arch/arm/mm/proc-v7-bugs.c
+- sources/linux/arch/arm/mm/proc-v7.S
+- sources/linux/arch/arm/mm/proc-v7m.S
+- sources/linux/arch/arm/mm/proc-xsc3.S
+- sources/linux/arch/arm/mm/proc-xscale.S
+- sources/linux/arch/arm/mm/proc.c
+- sources/linux/arch/arm/mm/ptdump_debugfs.c
+- sources/linux/arch/arm/mm/pv-fixup-asm.S
+- sources/linux/arch/arm/mm/tlb-fa.S
+- sources/linux/arch/arm/mm/tlb-v4.S
+- sources/linux/arch/arm/mm/tlb-v4wb.S
+- sources/linux/arch/arm/mm/tlb-v4wbi.S
+- sources/linux/arch/arm/mm/tlb-v6.S
+- sources/linux/arch/arm/mm/tlb-v7.S
+- sources/linux/arch/arm/mm/tlb.c
+
+## Child Folders

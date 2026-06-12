@@ -1,0 +1,22 @@
+# Research: sources/rust/tests/ui/codegen/no-mangle-on-internal-lang-items.rs
+
+## Purpose
+This source is a focused Rust UI regression for rustc code generation and backend regression behavior. It targets no mangle on internal lang items, using a reduced crate so rustc reaches the relevant language, diagnostic, or backend path without unrelated project context.
+
+## Important APIs/Data Structures
+Functions: `internal_lang_function`, `main`. Compiler-facing constructs include `symbol export and monomorphization naming`. Enabled unstable features: `rustc_attrs`.
+
+## Control Flow
+The test enters through `main`; then drives rustc far enough to monomorphize and/or lower the crate to backend codegen artifacts; then expects 1 error annotation(s) and 0 warning annotation(s) to match rustc output.
+
+## Dependencies
+Feature gates: `rustc_attrs`. Unsafe-sensitive code appears 1 time(s).
+
+## Integration Points
+This file integrates with Rust compiletest as a UI fixture for rustc code generation and backend regression behavior. Compiletest directives steer the harness with `edition:2024`. Backend integration includes monomorphization, layout/ABI selection, LLVM lowering, and target-option validation where requested by directives.
+
+## Risks
+Expected diagnostics are span- and wording-sensitive; unrelated inference or suggestion changes can require `.stderr` updates. The test uses unstable features, so parser or gate changes can move failures earlier than the intended behavior. Codegen tests can be target-, optimization-, and LLVM-version-sensitive, especially when checking miscompiles, ABI layout, or backend flags.
+
+## Test/Build Signals
+Inline annotations request 1 error(s), 0 warning(s), and 0 note/help marker(s).

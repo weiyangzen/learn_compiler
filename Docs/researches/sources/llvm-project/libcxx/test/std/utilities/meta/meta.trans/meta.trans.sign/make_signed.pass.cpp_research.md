@@ -1,0 +1,30 @@
+# Research: sources/llvm-project/libcxx/test/std/utilities/meta/meta.trans/meta.trans.sign/make_signed.pass.cpp
+
+## Purpose
+validates `std::make_signed` and `_t` mappings to signed integer-like types, including enums.
+
+## Important APIs/Data Structures
+- standard APIs under test: `conditional`, `make_signed`, `make_signed_t`
+- local fixtures/data structures: `BigEnum`, `Enum`, `HugeEnum`, `T`, `U`
+- local helper functions: `main`, `test_make_signed`
+- compile-time assertions: `0` `static_assert` occurrence(s)
+
+## Control Flow
+`test_make_signed` compares transformed integral, character, bool-sensitive, and enum types. Conditional expectations account for platform widths of large enum fixtures.
+
+## Dependencies
+- headers: `type_traits`, `test_macros.h`
+- test harness helpers: `ASSERT_SAME_TYPE`, `test_macros`, `test_make_signed`
+
+## Integration Points
+- Runs as a libc++ lit test under `libcxx/test/std/utilities/meta`, mapping directly to the C++ standard type-traits subclauses.
+- The `.pass` suffix means the file is compiled and, when it has `main`, executed by the test suite.
+- Uses libc++ `test_macros.h` for portable assertions, standard-version gates, diagnostics, and vendor feature handling.
+
+## Risks
+The main risk is under-covering cv/ref/function/array edge cases when the trait implementation changes; most failures appear only as compile-time assertion mismatches.
+
+## Test/Build Signals
+- no explicit lit `UNSUPPORTED`/`REQUIRES` directives in the file
+- build signal is compile-time checking through `0` static assertions plus any `ASSERT_SAME_TYPE`/diagnostic expectations.
+- runtime signal is a zero-returning `main`; most semantics are checked before execution.

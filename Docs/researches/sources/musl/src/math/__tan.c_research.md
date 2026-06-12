@@ -1,0 +1,22 @@
+# Research: sources/musl/src/math/__tan.c
+
+## Purpose
+This file implements the internal __tan trigonometric kernel. It evaluates polynomial approximations on already-reduced arguments and is intended to be called by public sin/cos/tan-family functions after range reduction.
+
+## Important APIs/data structures
+Functions: __tan. Tables/arrays: T.
+
+## Control flow
+The control path checks floating-point classes and magnitude thresholds before applying the core approximation or bit extraction. For helper routines, this keeps exception raising and edge-case behavior centralized for callers. Key branches cover argument reduction, polynomial evaluation, classification/sign bit extraction.
+
+## Dependencies
+Includes: "libm.h".
+
+## Integration points
+Integration is internal to libm: public math functions call this helper for range reduction, kernel approximation, classification, sign extraction, or exceptional-result construction.
+
+## Risks
+Numerical constants and bit thresholds are fragile; changing them can alter ulp error, exception flags, signed-zero behavior, or NaN propagation. Some paths intentionally trigger floating-point exceptions through arithmetic expressions; simplifying them may remove required flags.
+
+## Test/build signals
+Build signals: compile under the target floating-point ABI with libm.h macros available and no missing helper symbols. Test signals: compare special cases for NaN, infinities, signed zero, domain endpoints, and representative finite values against musl/libm conformance expectations, including floating-point exception flags where relevant.

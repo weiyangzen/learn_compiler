@@ -1,0 +1,86 @@
+# Folder Research: sources/llvm-project/compiler-rt/lib/scudo/standalone
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 71
+- recursive_file_count: 105
+- direct_child_folder_count: 4
+
+## Direct Files
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/CMakeLists.txt
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/allocator_common.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/allocator_config.def
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/allocator_config.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/allocator_config_wrapper.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/atomic_helpers.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/bytemap.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/checksum.cpp
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/checksum.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/chunk.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/combined.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/common.cpp
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/common.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/condition_variable.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/condition_variable_base.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/condition_variable_linux.cpp
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/condition_variable_linux.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/crc32_hw.cpp
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/flags.cpp
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/flags.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/flags.inc
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/flags_parser.cpp
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/flags_parser.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/fuchsia.cpp
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/fuchsia.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/internal_defs.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/linux.cpp
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/linux.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/list.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/mem_map.cpp
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/mem_map.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/mem_map_base.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/mem_map_fuchsia.cpp
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/mem_map_fuchsia.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/mem_map_linux.cpp
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/mem_map_linux.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/memtag.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/mutex.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/options.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/platform.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/primary32.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/primary64.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/quarantine.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/release.cpp
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/release.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/report.cpp
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/report.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/report_linux.cpp
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/report_linux.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/secondary.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/size_class_allocator.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/size_class_map.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/stack_depot.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/stats.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/string_utils.cpp
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/string_utils.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/thread_annotations.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/timing.cpp
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/timing.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/tracing.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/trusty.cpp
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/trusty.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/tsd.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/tsd_exclusive.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/tsd_shared.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/type_traits.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/vector.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/wrappers_c.cpp
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/wrappers_c.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/wrappers_c_checks.h
+- sources/llvm-project/compiler-rt/lib/scudo/standalone/wrappers_cpp.cpp
+
+## Child Folders
+- fuzz
+- include
+- tests
+- tools

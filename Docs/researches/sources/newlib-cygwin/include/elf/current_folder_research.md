@@ -1,0 +1,82 @@
+# Folder Research: sources/newlib-cygwin/include/elf
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 71
+- recursive_file_count: 71
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/newlib-cygwin/include/elf/aarch64.h
+- sources/newlib-cygwin/include/elf/alpha.h
+- sources/newlib-cygwin/include/elf/arc.h
+- sources/newlib-cygwin/include/elf/arm.h
+- sources/newlib-cygwin/include/elf/avr.h
+- sources/newlib-cygwin/include/elf/bfin.h
+- sources/newlib-cygwin/include/elf/common.h
+- sources/newlib-cygwin/include/elf/cr16.h
+- sources/newlib-cygwin/include/elf/cr16c.h
+- sources/newlib-cygwin/include/elf/cris.h
+- sources/newlib-cygwin/include/elf/crx.h
+- sources/newlib-cygwin/include/elf/d10v.h
+- sources/newlib-cygwin/include/elf/d30v.h
+- sources/newlib-cygwin/include/elf/dlx.h
+- sources/newlib-cygwin/include/elf/dwarf.h
+- sources/newlib-cygwin/include/elf/epiphany.h
+- sources/newlib-cygwin/include/elf/external.h
+- sources/newlib-cygwin/include/elf/fr30.h
+- sources/newlib-cygwin/include/elf/frv.h
+- sources/newlib-cygwin/include/elf/h8.h
+- sources/newlib-cygwin/include/elf/hppa.h
+- sources/newlib-cygwin/include/elf/i370.h
+- sources/newlib-cygwin/include/elf/i386.h
+- sources/newlib-cygwin/include/elf/i860.h
+- sources/newlib-cygwin/include/elf/i960.h
+- sources/newlib-cygwin/include/elf/ia64.h
+- sources/newlib-cygwin/include/elf/internal.h
+- sources/newlib-cygwin/include/elf/ip2k.h
+- sources/newlib-cygwin/include/elf/iq2000.h
+- sources/newlib-cygwin/include/elf/lm32.h
+- sources/newlib-cygwin/include/elf/m32c.h
+- sources/newlib-cygwin/include/elf/m32r.h
+- sources/newlib-cygwin/include/elf/m68hc11.h
+- sources/newlib-cygwin/include/elf/m68k.h
+- sources/newlib-cygwin/include/elf/mcore.h
+- sources/newlib-cygwin/include/elf/mep.h
+- sources/newlib-cygwin/include/elf/metag.h
+- sources/newlib-cygwin/include/elf/microblaze.h
+- sources/newlib-cygwin/include/elf/mips.h
+- sources/newlib-cygwin/include/elf/mmix.h
+- sources/newlib-cygwin/include/elf/mn10200.h
+- sources/newlib-cygwin/include/elf/mn10300.h
+- sources/newlib-cygwin/include/elf/moxie.h
+- sources/newlib-cygwin/include/elf/msp430.h
+- sources/newlib-cygwin/include/elf/mt.h
+- sources/newlib-cygwin/include/elf/nios2.h
+- sources/newlib-cygwin/include/elf/openrisc.h
+- sources/newlib-cygwin/include/elf/or32.h
+- sources/newlib-cygwin/include/elf/pj.h
+- sources/newlib-cygwin/include/elf/ppc.h
+- sources/newlib-cygwin/include/elf/ppc64.h
+- sources/newlib-cygwin/include/elf/reloc-macros.h
+- sources/newlib-cygwin/include/elf/rl78.h
+- sources/newlib-cygwin/include/elf/rx.h
+- sources/newlib-cygwin/include/elf/s390.h
+- sources/newlib-cygwin/include/elf/score.h
+- sources/newlib-cygwin/include/elf/sh.h
+- sources/newlib-cygwin/include/elf/sparc.h
+- sources/newlib-cygwin/include/elf/spu.h
+- sources/newlib-cygwin/include/elf/tic6x-attrs.h
+- sources/newlib-cygwin/include/elf/tic6x.h
+- sources/newlib-cygwin/include/elf/tilegx.h
+- sources/newlib-cygwin/include/elf/tilepro.h
+- sources/newlib-cygwin/include/elf/v850.h
+- sources/newlib-cygwin/include/elf/vax.h
+- sources/newlib-cygwin/include/elf/vxworks.h
+- sources/newlib-cygwin/include/elf/x86-64.h
+- sources/newlib-cygwin/include/elf/xc16x.h
+- sources/newlib-cygwin/include/elf/xgate.h
+- sources/newlib-cygwin/include/elf/xstormy16.h
+- sources/newlib-cygwin/include/elf/xtensa.h
+
+## Child Folders

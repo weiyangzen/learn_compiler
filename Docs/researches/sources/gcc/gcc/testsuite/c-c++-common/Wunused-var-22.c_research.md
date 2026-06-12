@@ -1,0 +1,28 @@
+# Research: sources/gcc/gcc/testsuite/c-c++-common/Wunused-var-22.c
+
+## Purpose
+This file is a warning testcase for unused declarations, parameters, values, typedefs, or locals. It exercises the behavior through 2 small helper or test functions that isolate the trigger.
+
+## Important APIs/Data Structures
+- Functions defined: `foo(void)`, `bar(void)`.
+- Key calls/builtins: `baz`.
+
+## Control Flow
+The executable surface is split across 2 function definition(s): `foo`, `bar`. Control flow is intentionally compact and diagnostic-driven, with 1 loops, 1 returns.
+
+## Dependencies
+- Includes: none; the file is self-contained or relies on compiler builtins and explicit forward declarations.
+- External/compiler dependencies: limited to the DejaGNU testsuite harness and the warning option named in the file directives.
+
+## Integration Points
+- This source plugs into the shared `c-c++-common` DejaGNU suite and is compiled to validate front-end diagnostics rather than runtime output.
+- Compiler option hooks: `-O2 -Wunused-but-set-variable=2`.
+
+## Risks
+- The test is coupled to exact diagnostic wording; changes near `variable 'a' set but not used` can break the expectation even if the underlying warning remains semantically correct.
+
+## Test/Build Signals
+- Line count: 60; function definitions: 2; includes: 0.
+- `dg-do`: `compile`.
+- `dg-options`: `-O2 -Wunused-but-set-variable=2`.
+- Expected diagnostic directives: 6 warnings.

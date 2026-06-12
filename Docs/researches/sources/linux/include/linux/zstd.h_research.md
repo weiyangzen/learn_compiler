@@ -1,0 +1,26 @@
+# Research: sources/linux/include/linux/zstd.h
+
+## Purpose
+This header declares the kernel-facing wrapper API for zstd compression and decompression. It exposes the subset of upstream zstd functionality needed by kernel users while hiding non-exported upstream symbols behind Linux-style names, explicit workspace sizing, dictionary helpers, streaming interfaces, frame inspection, and sequence-producer support.
+
+## Important APIs/Data Structures
+Helper APIs include `zstd_compress_bound()`, `zstd_is_error()`, `zstd_get_error_code()`, `zstd_get_error_name()`, and compression-level helpers. Most public types are aliases to `ZSTD_*` types from `linux/zstd_lib.h`: `zstd_error_code`, `zstd_custom_mem`, dictionary load/content enums, `zstd_strategy`, `zstd_compression_parameters`, `zstd_frame_parameters`, `zstd_parameters`, `zstd_cctx`, `zstd_dctx`, `zstd_cstream`, `zstd_dstream`, buffer types, frame headers, and sequences. Parameter APIs include `zstd_get_params()`, `zstd_get_cparams()`, and `zstd_cctx_set_param()`.
+
+Single-pass compression uses `zstd_cctx_workspace_bound()`, `zstd_cctx_workspace_bound_with_ext_seq_prod()`, `zstd_init_cctx()`, `zstd_compress_cctx()`, context create/free helpers, `zstd_create_cdict_byreference()`, `zstd_free_cdict()`, and `zstd_compress_using_cdict()`. Single-pass decompression uses `zstd_dctx_workspace_bound()`, `zstd_init_dctx()`, `zstd_decompress_dctx()`, dictionary helpers, context create/free helpers, and `zstd_decompress_using_ddict()`. Streaming APIs include workspace-bound/init/reset/compress/flush/end functions for compression and workspace-bound/init/reset/decompress functions for decompression. Frame and advanced APIs include `zstd_find_frame_compressed_size()`, `zstd_get_frame_header()`, `zstd_register_sequence_producer()`, and `zstd_compress_sequences_and_literals()`.
+
+## Control Flow
+One-shot compression callers select parameters from a level and estimated source size, allocate a workspace at least as large as the bound for those parameters, initialize a compression context in that workspace, then call `zstd_compress_cctx()` with an output buffer sized by `zstd_compress_bound()` or other caller knowledge. One-shot decompression callers allocate a decompression workspace, initialize a context, and call `zstd_decompress_dctx()` with a destination buffer large enough for the decompressed size. Dictionary paths create compression or decompression dictionaries by reference, keep the dictionary memory alive, use them with an initialized context, and free dictionary objects when finished.
+
+Streaming compression callers initialize a stream with parameters and an optional pledged source size, repeatedly call `zstd_compress_stream()` while presenting remaining input and output space, optionally call `zstd_flush_stream()` until it returns zero for flush points, and call `zstd_end_stream()` until zero to finish the frame. Streaming decompression callers initialize with a maximum window size and call `zstd_decompress_stream()` until it returns zero for a fully decoded and flushed frame, using the returned nonzero size as an input-size hint. Error-bearing `size_t` returns are checked with `zstd_is_error()`.
+
+## Dependencies
+The header includes `linux/types.h`, `linux/zstd_errors.h`, and `linux/zstd_lib.h`. It depends on the upstream zstd type definitions, Linux wrapper implementations, caller-managed workspaces, custom allocation support, and zstd's convention that many functions return either a byte count or an encoded error in `size_t`.
+
+## Integration Points
+Kernel filesystems, compression backends, firmware paths, and memory-management users can use this wrapper without exporting upstream zstd symbols directly. Workspace-bound APIs integrate with kernel allocation policies by letting callers preallocate memory. Frame inspection supports callers that need to size buffers or skip frames before decoding. External sequence producer and sequence/literal compression APIs integrate with producers that generate block-level matches outside the standard zstd parser.
+
+## Risks
+Every `size_t` result that may encode an error must be checked with `zstd_is_error()` before being treated as a size. Workspace bounds are parameter-dependent; reusing a workspace for stronger parameters than it was sized for can fail. Single-pass decompression requires a destination capacity large enough for the full decompressed output; unknown-size input should use streaming. Dictionary-by-reference helpers require the dictionary buffer to outlive the dictionary object and all uses. Streaming callers must preserve buffer `pos` fields correctly and loop until flush/end returns zero. Maximum window size on decompression is an important memory limit for untrusted frames.
+
+## Test/Build Signals
+Build signals include users of one-shot, streaming, dictionary, frame-inspection, and external-sequence APIs, plus compatibility with the included `zstd_lib.h` type aliases. Runtime signals include round-trip compression/decompression across compression levels, error-name/code decoding, workspace-too-small failures, dictionary lifetime tests, streaming partial-input/output progress, flush and end loops, maximum-window rejection, frame header parsing for zstd and skippable frames, and sequence/literal compression error handling.

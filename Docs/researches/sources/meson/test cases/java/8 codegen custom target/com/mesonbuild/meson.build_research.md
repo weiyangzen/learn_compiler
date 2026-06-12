@@ -1,0 +1,22 @@
+# Research: sources/meson/test cases/java/8 codegen custom target/com/mesonbuild/meson.build
+
+## Purpose
+Defines a Java language support test for `8 codegen custom target`. target fixture(s) `confgen`.
+
+## Important APIs/Data Structures
+Meson call surface: `find_program`, `custom_target`, `sleep`, `copy`. Local variables/data objects: `python`, `config_file`. Declared target name(s): `confgen`.
+
+## Control Flow
+Dependency/tool discovery covers dependency calls none visible, module imports none visible, and programs `python3`. Target declarations create the build graph nodes that later compile, link, generate, install, or feed tests.
+
+## Dependencies
+helper program(s): `python3`.
+
+## Integration Points
+Integrates with the Meson test suite as the build definition for `8 codegen custom target` in the `java` area. Companion source, option, and `test.json` files in the same directory provide compile inputs and harness expectations.
+
+## Risks
+The main risks are argument validation drift, platform-specific dependency availability, and changes in Meson interpreter semantics that could turn an expected failure into a skip or an unexpected pass.
+
+## Test/Build Signals
+Configure-time signal comes from Meson parsing this file and producing the expected case outcome. Build/test signal comes from declared target(s) `confgen` and registered test(s) none visible.

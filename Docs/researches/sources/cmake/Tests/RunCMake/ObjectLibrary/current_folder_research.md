@@ -1,0 +1,85 @@
+# Folder Research: sources/cmake/Tests/RunCMake/ObjectLibrary
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 74
+- recursive_file_count: 74
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/cmake/Tests/RunCMake/ObjectLibrary/BadObjSource1-result.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/BadObjSource1-stderr.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/BadObjSource1.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/BadObjSource2.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/BadSourceExpression1-result.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/BadSourceExpression1-stderr.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/BadSourceExpression1.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/BadSourceExpression2-result.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/BadSourceExpression2-stderr.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/BadSourceExpression2.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/BadSourceExpression3-result.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/BadSourceExpression3-stderr.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/BadSourceExpression3.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/CMakeLists.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/CheckTargetObjects.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/Dependencies.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/DependenciesShort.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/Export.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/Import.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/ImportMultiArch-check.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/ImportMultiArch.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/Install.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/InstallLinkedObj1-result.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/InstallLinkedObj1-stderr.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/InstallLinkedObj1.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/InstallLinkedObj2.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/InstallNotSupported-result.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/InstallNotSupported-stderr.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/InstallNotSupported.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/LinkObjLHSShared.c
+- sources/cmake/Tests/RunCMake/ObjectLibrary/LinkObjLHSShared.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/LinkObjLHSStatic.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/LinkObjRHSObject-build-result.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/LinkObjRHSObject-build-stdout.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/LinkObjRHSObject.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/LinkObjRHSObject2-build-result.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/LinkObjRHSObject2.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/LinkObjRHSShared.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/LinkObjRHSShared2.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/LinkObjRHSStatic.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/LinkObjRHSStatic2.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/MissingSource-result.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/MissingSource-stderr.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/MissingSource.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/ObjWithObj.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/OwnSources-result.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/OwnSources-stderr.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/OwnSources.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/PostBuild-result.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/PostBuild-stderr.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/PostBuild.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/PreBuild-result.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/PreBuild-stderr.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/PreBuild.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/PreLink-result.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/PreLink-stderr.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/PreLink.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/RunCMakeTest.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/TargetOverrideMultiArch-result.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/TargetOverrideMultiArch-stderr.txt
+- sources/cmake/Tests/RunCMake/ObjectLibrary/TargetOverrideMultiArch.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/TargetOverrideSingleArch.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/TransitiveDependencies.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/a.c
+- sources/cmake/Tests/RunCMake/ObjectLibrary/b.c
+- sources/cmake/Tests/RunCMake/ObjectLibrary/bad.def
+- sources/cmake/Tests/RunCMake/ObjectLibrary/check_object_files.cmake
+- sources/cmake/Tests/RunCMake/ObjectLibrary/depends_lib.c
+- sources/cmake/Tests/RunCMake/ObjectLibrary/depends_main.c
+- sources/cmake/Tests/RunCMake/ObjectLibrary/depends_obj0.c
+- sources/cmake/Tests/RunCMake/ObjectLibrary/depends_obj1.c
+- sources/cmake/Tests/RunCMake/ObjectLibrary/exe.c
+- sources/cmake/Tests/RunCMake/ObjectLibrary/exe2.c
+- sources/cmake/Tests/RunCMake/ObjectLibrary/requires.c
+
+## Child Folders

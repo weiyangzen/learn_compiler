@@ -1,0 +1,88 @@
+# Folder Research: sources/gcc/gcc/m2/gm2-compiler
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 77
+- recursive_file_count: 77
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/m2/gm2-compiler/CLexBuf.def
+- sources/gcc/gcc/m2/gm2-compiler/DynamicPath.def
+- sources/gcc/gcc/m2/gm2-compiler/FifoQueue.def
+- sources/gcc/gcc/m2/gm2-compiler/FilterError.def
+- sources/gcc/gcc/m2/gm2-compiler/Lists.def
+- sources/gcc/gcc/m2/gm2-compiler/M2ALU.def
+- sources/gcc/gcc/m2/gm2-compiler/M2AsmUtil.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Base.def
+- sources/gcc/gcc/m2/gm2-compiler/M2BasicBlock.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Batch.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Bitset.def
+- sources/gcc/gcc/m2/gm2-compiler/M2CaseList.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Check.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Code.def
+- sources/gcc/gcc/m2/gm2-compiler/M2ColorString.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Comp.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Const.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Debug.def
+- sources/gcc/gcc/m2/gm2-compiler/M2DebugStack.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Defaults.def
+- sources/gcc/gcc/m2/gm2-compiler/M2DriverOptions.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Emit.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Error.def
+- sources/gcc/gcc/m2/gm2-compiler/M2EvalSym.def
+- sources/gcc/gcc/m2/gm2-compiler/M2FileName.def
+- sources/gcc/gcc/m2/gm2-compiler/M2GCCDeclare.def
+- sources/gcc/gcc/m2/gm2-compiler/M2GenGCC.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Graph.def
+- sources/gcc/gcc/m2/gm2-compiler/M2LangDump.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Lex.def
+- sources/gcc/gcc/m2/gm2-compiler/M2LexBuf.def
+- sources/gcc/gcc/m2/gm2-compiler/M2MetaError.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Optimize.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Options.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Pass.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Preprocess.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Printf.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Quads.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Quiet.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Range.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Reserved.def
+- sources/gcc/gcc/m2/gm2-compiler/M2SSA.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Scaffold.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Scope.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Search.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Size.def
+- sources/gcc/gcc/m2/gm2-compiler/M2StackAddress.def
+- sources/gcc/gcc/m2/gm2-compiler/M2StackSpell.def
+- sources/gcc/gcc/m2/gm2-compiler/M2StackWord.def
+- sources/gcc/gcc/m2/gm2-compiler/M2StateCheck.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Students.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Swig.def
+- sources/gcc/gcc/m2/gm2-compiler/M2SymInit.def
+- sources/gcc/gcc/m2/gm2-compiler/M2System.def
+- sources/gcc/gcc/m2/gm2-compiler/M2Version.def
+- sources/gcc/gcc/m2/gm2-compiler/NameKey.def
+- sources/gcc/gcc/m2/gm2-compiler/ObjectFiles.def
+- sources/gcc/gcc/m2/gm2-compiler/Output.def
+- sources/gcc/gcc/m2/gm2-compiler/P0SymBuild.def
+- sources/gcc/gcc/m2/gm2-compiler/P0SyntaxCheck.def
+- sources/gcc/gcc/m2/gm2-compiler/P1Build.def
+- sources/gcc/gcc/m2/gm2-compiler/P1SymBuild.def
+- sources/gcc/gcc/m2/gm2-compiler/P2Build.def
+- sources/gcc/gcc/m2/gm2-compiler/P2SymBuild.def
+- sources/gcc/gcc/m2/gm2-compiler/P3Build.def
+- sources/gcc/gcc/m2/gm2-compiler/P3SymBuild.def
+- sources/gcc/gcc/m2/gm2-compiler/PCBuild.def
+- sources/gcc/gcc/m2/gm2-compiler/PCSymBuild.def
+- sources/gcc/gcc/m2/gm2-compiler/PHBuild.def
+- sources/gcc/gcc/m2/gm2-compiler/PathName.def
+- sources/gcc/gcc/m2/gm2-compiler/Sets.def
+- sources/gcc/gcc/m2/gm2-compiler/SymbolConversion.def
+- sources/gcc/gcc/m2/gm2-compiler/SymbolKey.def
+- sources/gcc/gcc/m2/gm2-compiler/SymbolTable.def
+- sources/gcc/gcc/m2/gm2-compiler/bnflex.def
+- sources/gcc/gcc/m2/gm2-compiler/cflex.def
+- sources/gcc/gcc/m2/gm2-compiler/m2flex.def
+
+## Child Folders

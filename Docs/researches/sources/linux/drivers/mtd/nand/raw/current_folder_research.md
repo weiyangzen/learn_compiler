@@ -1,0 +1,88 @@
+# Folder Research: sources/linux/drivers/mtd/nand/raw
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 72
+- recursive_file_count: 102
+- direct_child_folder_count: 5
+
+## Direct Files
+- sources/linux/drivers/mtd/nand/raw/Kconfig
+- sources/linux/drivers/mtd/nand/raw/Makefile
+- sources/linux/drivers/mtd/nand/raw/ams-delta.c
+- sources/linux/drivers/mtd/nand/raw/arasan-nand-controller.c
+- sources/linux/drivers/mtd/nand/raw/au1550nd.c
+- sources/linux/drivers/mtd/nand/raw/cadence-nand-controller.c
+- sources/linux/drivers/mtd/nand/raw/cafe_nand.c
+- sources/linux/drivers/mtd/nand/raw/cs553x_nand.c
+- sources/linux/drivers/mtd/nand/raw/davinci_nand.c
+- sources/linux/drivers/mtd/nand/raw/denali.c
+- sources/linux/drivers/mtd/nand/raw/denali.h
+- sources/linux/drivers/mtd/nand/raw/denali_dt.c
+- sources/linux/drivers/mtd/nand/raw/denali_pci.c
+- sources/linux/drivers/mtd/nand/raw/diskonchip.c
+- sources/linux/drivers/mtd/nand/raw/fsl_elbc_nand.c
+- sources/linux/drivers/mtd/nand/raw/fsl_ifc_nand.c
+- sources/linux/drivers/mtd/nand/raw/fsl_upm.c
+- sources/linux/drivers/mtd/nand/raw/fsmc_nand.c
+- sources/linux/drivers/mtd/nand/raw/gpio.c
+- sources/linux/drivers/mtd/nand/raw/hisi504_nand.c
+- sources/linux/drivers/mtd/nand/raw/intel-nand-controller.c
+- sources/linux/drivers/mtd/nand/raw/internals.h
+- sources/linux/drivers/mtd/nand/raw/loongson-nand-controller.c
+- sources/linux/drivers/mtd/nand/raw/lpc32xx_mlc.c
+- sources/linux/drivers/mtd/nand/raw/lpc32xx_slc.c
+- sources/linux/drivers/mtd/nand/raw/marvell_nand.c
+- sources/linux/drivers/mtd/nand/raw/meson_nand.c
+- sources/linux/drivers/mtd/nand/raw/mpc5121_nfc.c
+- sources/linux/drivers/mtd/nand/raw/mtk_nand.c
+- sources/linux/drivers/mtd/nand/raw/mxc_nand.c
+- sources/linux/drivers/mtd/nand/raw/mxic_nand.c
+- sources/linux/drivers/mtd/nand/raw/nand_amd.c
+- sources/linux/drivers/mtd/nand/raw/nand_base.c
+- sources/linux/drivers/mtd/nand/raw/nand_bbt.c
+- sources/linux/drivers/mtd/nand/raw/nand_esmt.c
+- sources/linux/drivers/mtd/nand/raw/nand_hynix.c
+- sources/linux/drivers/mtd/nand/raw/nand_ids.c
+- sources/linux/drivers/mtd/nand/raw/nand_jedec.c
+- sources/linux/drivers/mtd/nand/raw/nand_legacy.c
+- sources/linux/drivers/mtd/nand/raw/nand_macronix.c
+- sources/linux/drivers/mtd/nand/raw/nand_micron.c
+- sources/linux/drivers/mtd/nand/raw/nand_onfi.c
+- sources/linux/drivers/mtd/nand/raw/nand_samsung.c
+- sources/linux/drivers/mtd/nand/raw/nand_sandisk.c
+- sources/linux/drivers/mtd/nand/raw/nand_timings.c
+- sources/linux/drivers/mtd/nand/raw/nand_toshiba.c
+- sources/linux/drivers/mtd/nand/raw/nandsim.c
+- sources/linux/drivers/mtd/nand/raw/ndfc.c
+- sources/linux/drivers/mtd/nand/raw/nuvoton-ma35d1-nand-controller.c
+- sources/linux/drivers/mtd/nand/raw/omap2.c
+- sources/linux/drivers/mtd/nand/raw/omap_elm.c
+- sources/linux/drivers/mtd/nand/raw/orion_nand.c
+- sources/linux/drivers/mtd/nand/raw/pasemi_nand.c
+- sources/linux/drivers/mtd/nand/raw/pl35x-nand-controller.c
+- sources/linux/drivers/mtd/nand/raw/plat_nand.c
+- sources/linux/drivers/mtd/nand/raw/qcom_nandc.c
+- sources/linux/drivers/mtd/nand/raw/r852.c
+- sources/linux/drivers/mtd/nand/raw/r852.h
+- sources/linux/drivers/mtd/nand/raw/renesas-nand-controller.c
+- sources/linux/drivers/mtd/nand/raw/rockchip-nand-controller.c
+- sources/linux/drivers/mtd/nand/raw/sh_flctl.c
+- sources/linux/drivers/mtd/nand/raw/sharpsl.c
+- sources/linux/drivers/mtd/nand/raw/sm_common.c
+- sources/linux/drivers/mtd/nand/raw/sm_common.h
+- sources/linux/drivers/mtd/nand/raw/socrates_nand.c
+- sources/linux/drivers/mtd/nand/raw/stm32_fmc2_nand.c
+- sources/linux/drivers/mtd/nand/raw/sunxi_nand.c
+- sources/linux/drivers/mtd/nand/raw/technologic-nand-controller.c
+- sources/linux/drivers/mtd/nand/raw/tegra_nand.c
+- sources/linux/drivers/mtd/nand/raw/txx9ndfmc.c
+- sources/linux/drivers/mtd/nand/raw/vf610_nfc.c
+- sources/linux/drivers/mtd/nand/raw/xway_nand.c
+
+## Child Folders
+- atmel
+- bcm47xxnflash
+- brcmnand
+- gpmi-nand
+- ingenic

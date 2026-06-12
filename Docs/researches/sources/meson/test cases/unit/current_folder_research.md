@@ -1,0 +1,145 @@
+# Folder Research: sources/meson/test cases/unit
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 0
+- recursive_file_count: 514
+- direct_child_folder_count: 134
+
+## Direct Files
+
+## Child Folders
+- 1 soname
+- 10 build_rpath
+- 100 relative find program
+- 101 rlib linkage
+- 102 python without pkgconfig
+- 103 strip
+- 104 debug function
+- 105 pkgconfig relocatable with absolute path
+- 106 underspecified mtest
+- 107 subproject symlink
+- 108 new subproject on reconfigure
+- 109 configure same noop
+- 11 cross prog
+- 110 freeze
+- 111 replace unencodable xml chars
+- 112 classpath
+- 113 list build options
+- 114 complex link cases
+- 115 c cpp stds
+- 116 empty project
+- 117 genvslite
+- 118 meson package cache dir
+- 119 openssl cmake bug
+- 12 promote
+- 120 rewrite
+- 121 executable suffix
+- 122 persp options
+- 123 reconfigure base options
+- 124 interactive tap
+- 125 declare_dep var
+- 126 python extension
+- 127 pkgsubproj
+- 128 test slice
+- 129 sanitizers
+- 13 reconfigure
+- 130 long opt vs D
+- 131 vala internal glib
+- 132 custom target index test
+- 133 nasm language only
+- 134 promote link_language
+- 135 minimal bindgen
+- 14 testsetup selection
+- 15 prebuilt object
+- 16 prebuilt static
+- 17 prebuilt shared
+- 18 pkgconfig static
+- 19 array option
+- 2 testsetups
+- 20 subproj dep variables
+- 21 exit status
+- 22 warning location
+- 23 unfound pkgconfig
+- 24 compiler run_command
+- 25 non-permitted kwargs
+- 26 install umask
+- 27 pkgconfig usage
+- 28 ndebug if-release
+- 29 guessed linker dependencies
+- 3 subproject defaults
+- 30 shared_mod linking
+- 31 forcefallback
+- 32 pkgconfig use libraries
+- 33 cross file overrides always args
+- 34 command line
+- 35 dist script
+- 36 exe_wrapper behaviour
+- 37 mixed command line args
+- 38 pkgconfig format
+- 39 external, internal library rpath
+- 4 suite selection
+- 40 featurenew subprojects
+- 41 rpath order
+- 42 dep order
+- 43 promote wrap
+- 44 vscpp17
+- 45 native dep pkgconfig var
+- 46 native file binary
+- 47 reconfigure
+- 48 testsetup default
+- 49 pkgconfig csharp library
+- 5 compiler detection
+- 50 noncross options
+- 51 ldflagdedup
+- 52 pkgconfig static link order
+- 53 clang-format
+- 54 introspect buildoptions
+- 55 dedup compiler libs
+- 56 introspection
+- 57 pkg_config_path option
+- 58 introspect buildoptions
+- 59 native file override
+- 6 std override
+- 60 identity cross
+- 62 cmake_prefix_path
+- 63 cmake parser
+- 64 alias target
+- 65 static archive stripping
+- 66 static link
+- 67 test env value
+- 68 clang-tidy
+- 69 cross
+- 7 run installed
+- 70 cross test passed
+- 71 summary
+- 72 wrap file url
+- 73 dep files
+- 74 pkgconfig prefixes
+- 75 subdir libdir
+- 76 as link whole
+- 77 nostdlib
+- 78 user options for subproject
+- 79 global-rpath
+- 8 -L -l order
+- 80 wrap-git
+- 81 meson version compare
+- 82 cross only introspect
+- 83 change option choices
+- 84 nested subproject regenerate depends
+- 85 cpp modules
+- 86 prelinking
+- 87 run native test
+- 88 multiple envvars
+- 89 pkgconfig build rpath order
+- 9 d dedup
+- 90 devenv
+- 91 install skip subprojects
+- 92 new subproject in configured project
+- 93 clangformat
+- 94 custominc
+- 95 implicit force fallback
+- 96 compiler.links file arg
+- 97 link full name
+- 98 install all targets
+- 99 custom target name

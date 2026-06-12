@@ -1,0 +1,100 @@
+# Folder Research: sources/gcc/gcc/testsuite/obj-c++.dg/property
+
+Derived from accepted per-file research for learn_compiler subset B.
+
+- direct_file_count: 89
+- recursive_file_count: 89
+- direct_child_folder_count: 0
+
+## Direct Files
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-1.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-10.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-11.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-12.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-13.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-14.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-15.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-16.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-17.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-18.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-19.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-2.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-20.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-21.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-22.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-23.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-24.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-25.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-26.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-27.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-28.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-29.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-3.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-4.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-5.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-6.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-7.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-8.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-9.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-deprecated-1.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-deprecated-2.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-unavailable-1.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/at-property-unavailable-2.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/cxx-property-1.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/cxx-property-2.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-1.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-10.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-11.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-12.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-13.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-14.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-15.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-16.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-17.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-18.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-19.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-2.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-20.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-21.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-22.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-3.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-4.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-5.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-6.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-7.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-8.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-9.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-deprecated-1.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dotsyntax-unavailable-1.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dynamic-1.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dynamic-2.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dynamic-3.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dynamic-4.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dynamic-5.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/dynamic-6.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/fsf-property-basic.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/fsf-property-method-access.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/fsf-property-named-ivar.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/nullability-00.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/property-1.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/property-encoding-1.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/property-neg-1.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/property-neg-2.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/property-neg-3.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/property-neg-4.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/property-neg-5.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/property-neg-6.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/property-neg-7.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/synthesize-1.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/synthesize-10.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/synthesize-11.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/synthesize-2.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/synthesize-3.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/synthesize-4.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/synthesize-5.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/synthesize-6.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/synthesize-7.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/synthesize-8.mm
+- sources/gcc/gcc/testsuite/obj-c++.dg/property/synthesize-9.mm
+
+## Child Folders
